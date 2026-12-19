@@ -447,7 +447,7 @@
       <li>自分の基板のターゲットを確かめる。<code>make</code> のターゲット名（3-5節）から、<code>boards/&lt;ベンダー&gt;/&lt;基板&gt;/&lt;変種&gt;.px4board</code> が決まる（第2章の8節）。</li>
       <li>そのファイルで、<code>CONFIG_MODULES_&lt;名前&gt;=y</code>（または <code>CONFIG_SYSTEMCMDS_</code>、<code>CONFIG_DRIVERS_</code>）を探す。変種のファイルは、<code>default</code> の差分だけを書くので、変種を使っているなら、そちらも見る。</li>
       <li>無ければ、同じ機能が別の変種にあるかを見る。fmu-v6x には、<code>multicopter</code>、<code>rover</code>、<code>uuv</code>、<code>airship</code>、<code>spacecraft</code>、<code>zenoh</code> などの変種がある。</li>
-      <li>実機では、<code>ver all</code>（版の情報）、<code>param show</code>（パラメータがあるか）、モジュールの名前を打って <code>command not found</code> かを確かめる。</li>
+      <li>実機では、<code>ver all</code>（版の情報）、<code>param find 名前</code>（パラメータがあるか。第6章の2-4節）、モジュールの名前を打って <code>command not found</code> かを確かめる。</li>
       <li>ビルドして自分で足すなら、<code>make &lt;ターゲット&gt; boardconfig</code> で選ぶ（第2章の8節）。足したあと、フラッシュがあふれないかを、ビルドで確かめる（8-2節）。</li>
     </ol>
     <p>公式の文書は、FMUv2 のファームウェアでモジュールが足りないときは、まず FMUv3 のファームウェア（2 MB を使う）に更新できるかを見る、できなければ、必要なモジュールを足し、別のモジュールを外してフラッシュに収める、と書いています。</p>
@@ -592,7 +592,7 @@
   <nav class="pager" aria-label="章の移動">
     <a class="prev" href="ch04-communication.html">← 4. 通信規格</a>
     <a href="../index.html">目次</a>
-    <span class="next">次: 第6章 パラメータの使い方（作成中）</span>
+    <a class="next" href="ch06-parameters.html">6. パラメータの使い方 →</a>
   </nav>
 
 </div></main>
