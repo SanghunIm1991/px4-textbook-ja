@@ -1,0 +1,6 @@
+# GitHub Pages（Jekyll）の設定。HTML は front matter を持たないので、そのまま配られる。
+# 記録用のファイルはサイトに載せない。
+exclude:
+  - CLAUDE.md
+  - docs/
+  - README.md

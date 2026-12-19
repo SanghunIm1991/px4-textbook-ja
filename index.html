@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PX4の教科書 — ドローン開発の最前線に入るための知識</title>
+<meta name="description" content="PX4 を少し触ったことがある人が、設計思想・通信規格・各コンポーネント・マイコンへの要求・パラメータ・テストまでを体系的に学ぶための日本語の教科書。">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="masthead"><div class="wrap">
+  <h1>PX4の教科書<br><span style="font-size:.6em;font-weight:400">ドローン開発の最前線に入るための知識</span></h1>
+  <p class="lead">PX4 を2時間ほど触ってみた人が、その中身を体系的に理解し、開発の現場の会話についていけるようになるための日本語の教科書です。演習は置かず、読み物として、1章を30〜60分で読める量にまとめています。</p>
+  <dl class="meta">
+    <div><dt>対象の版</dt><dd>PX4 v1.18（2026年11月公開の安定版）</dd></div>
+    <div><dt>読み方</dt><dd>第1部から順に。第2部の特集は興味のある章から読んでもよい</dd></div>
+  </dl>
+</div></header>
+
+<main><div class="wrap">
+
+  <section class="part" aria-labelledby="p1">
+    <h2 id="p1">第1部 基礎 — PX4という仕組みを捉える</h2>
+    <ol class="chapter-list">
+      <li><a class="ch-title" href="chapters/ch00-introduction.html">0. はじめに</a><span class="ch-desc">この教科書の想定読者、読む順番、表記の約束</span></li>
+      <li><a class="ch-title" href="chapters/ch01-overview.html">1. PX4の概要とエコシステム</a><span class="ch-desc">PX4 とは何か、誰が作り、周りにどんな道具と規格があるか</span></li>
+      <li><span class="ch-title">2. 設計思想とアーキテクチャ<span class="status-draft">作成中</span></span><span class="ch-desc">モジュールと出版・購読、層の分け方、OS の抽象化</span></li>
+      <li><span class="ch-title">3. uORBとモジュールの実際<span class="status-draft">作成中</span></span><span class="ch-desc">メッセージ定義、トピックの流れ、スケジューリング、シェル</span></li>
+      <li><span class="ch-title">4. 通信規格<span class="status-draft">作成中</span></span><span class="ch-desc">MAVLink、uXRCE-DDS と ROS 2、RC、機体の中のバス、ESC のプロトコル</span></li>
+      <li><span class="ch-title">5. ハードウェアとマイコンへの要求<span class="status-draft">作成中</span></span><span class="ch-desc">フライトコントローラの構成、Pixhawk の標準、マイコンに求められる性能</span></li>
+      <li><span class="ch-title">6. パラメータの使い方<span class="status-draft">作成中</span></span><span class="ch-desc">パラメータの仕組み、命名、主な群、調整と配布</span></li>
+    </ol>
+  </section>
+
+  <section class="part" aria-labelledby="p2">
+    <h2 id="p2">第2部 コンポーネントの特集 — 一つひとつの部品を知る</h2>
+    <ol class="chapter-list">
+      <li><span class="ch-title">7. 特集: センサ系<span class="status-draft">作成中</span></span><span class="ch-desc">センサのドライバ、sensors モジュール、電池の監視</span></li>
+      <li><span class="ch-title">8. 特集: 状態推定<span class="status-draft">作成中</span></span><span class="ch-desc">EKF2、着陸の検出</span></li>
+      <li><span class="ch-title">9. 特集: 司令塔と安全機能<span class="status-draft">作成中</span></span><span class="ch-desc">commander、アーミング、フェイルセーフ、手動の操縦の入力</span></li>
+      <li><span class="ch-title">10. 特集: ミッションと飛行モード<span class="status-draft">作成中</span></span><span class="ch-desc">navigator、flight_mode_manager、dataman</span></li>
+      <li><span class="ch-title">11. 特集: 制御器<span class="status-draft">作成中</span></span><span class="ch-desc">位置・姿勢・角速度の制御の段</span></li>
+      <li><span class="ch-title">12. 特集: 出力<span class="status-draft">作成中</span></span><span class="ch-desc">制御の割り当て、PWM・DShot、IO プロセッサ、DroneCAN</span></li>
+      <li><span class="ch-title">13. 特集: 通信とログ<span class="status-draft">作成中</span></span><span class="ch-desc">mavlink、uxrce_dds_client、logger</span></li>
+    </ol>
+  </section>
+
+  <section class="part" aria-labelledby="p3">
+    <h2 id="p3">第3部 実践 — 現場で使う</h2>
+    <ol class="chapter-list">
+      <li><span class="ch-title">14. テストと検証<span class="status-draft">作成中</span></span><span class="ch-desc">SITL・HITL、自動テスト、ログ解析、飛行試験の進め方</span></li>
+      <li><span class="ch-title">15. 開発の最前線へ<span class="status-draft">作成中</span></span><span class="ch-desc">オフボード制御、ROS 2 連携、外部の飛行モード、貢献の流れ</span></li>
+    </ol>
+  </section>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>この教科書は PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。PX4 の公式の文書（docs.px4.io、CC BY 4.0）とソースコード（BSD-3-Clause）を参照し、自分の言葉でまとめ直したものです。各章の末尾に出典を載せています。</p>
+  <p>文章のライセンス: <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>。PX4 は Dronecode Foundation のプロジェクトです。</p>
+</div></footer>
+</body>
+</html>
