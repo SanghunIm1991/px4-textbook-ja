@@ -17,9 +17,9 @@ PX4 を2時間ほど触ってみた人が、その中身を体系的に理解し
 | 場所 | 中身 |
 |---|---|
 | `index.html`、`chapters/`、`assets/` | 教科書の本体（HTML と CSS。ビルドは不要） |
-| `docs/` | 作成の手順と判断の記録（サイトには載せない） |
+| `docs/` | 作成の手順と判断の記録（作者の環境を前提にした手順。サイトには載せない） |
 | `tools/` | 章の点検に使うスクリプト（サイトには載せない） |
 
 ## ライセンス
 
-文章と図は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、コードは MIT License です。範囲は [LICENSE](LICENSE) に書いています。
+文章と図は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、コードは MIT License です。PX4 のソースコードからの抜粋は、PX4 の BSD 3-Clause License に従います。範囲は [LICENSE](LICENSE) に書いています。
