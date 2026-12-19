@@ -206,7 +206,7 @@
     <p>トピックの性質で、最初に知っておきたいのは次の3点です。</p>
     <ul>
       <li>既定では、トピックは最新の1つの値だけを保持します。購読者が読む前に次の値が来ると、古い値は上書きされます。</li>
-      <li>出版者の速さが購読者より上回ったり、キューが満杯になったりすると、メッセージは失われます。1秒あたりに失われた数（全購読者の合計）は、シェルの <code>uorb top</code> の <code>#LOST</code> の欄に出ます。</li>
+      <li>出版者の速さが購読者より上回ったり、キューが満杯になったりすると、メッセージは失われます。v1.18.0 の <code>uorb top</code> には失われた数の欄がないので、失われているかどうかは、出版の頻度と購読側の処理の頻度を見比べて判断します（第3章の7-3節）。</li>
       <li>センサのように同じ種類のものが複数あるときは、同じトピックに複数のインスタンス（<code>INST</code>）が作られます。購読者はどのインスタンスを読むかを選べます。</li>    </ul>
     <p>詳しい書き方（<code>.msg</code> の書式、<code>Publication</code> と <code>Subscription</code> のクラスの使い分け、複数インスタンスとキュー長、メッセージの版の管理）は、第3章（uORBとモジュールの実際）で扱います。</p>
 
@@ -217,8 +217,8 @@
 
 uorb top
 
-listener sensor_accel 5</code></pre>
-    <p><code>ls /obj</code> は、存在するトピックの一覧を出します。<code>uorb top</code> は、トピックごとの購読者の数（<code>#SUB</code>）、出版の頻度（<code>#MSG</code>、Hz）、1秒あたりに失われた数（全購読者の合計。<code>#LOST</code>）、キューの大きさ（<code>#QSIZE</code>）をリアルタイムに表示します。<code>listener トピック名 個数</code> は、そのトピックのメッセージを指定した個数だけ出力します。「周期は何 Hz か」という第0章の第9節の疑問は、<code>uorb top</code> の <code>#MSG</code> で確かめられます。</p>
+listener sensor_accel -n 5</code></pre>
+    <p><code>ls /obj</code> は、存在するトピックの一覧を出します。<code>uorb top</code> は、トピックごとのインスタンスの番号（<code>INST</code>）、購読者の数（<code>#SUB</code>）、1秒あたりの出版の数（<code>RATE</code>、Hz）、キュー長（<code>#Q</code>）、構造体の大きさ（<code>SIZE</code>、バイト）を、繰り返し更新して表示します（v1.18.0 のソースでの表示。公式の文書の例とは欄が違います）。<code>listener トピック名 -n 個数</code> は、そのトピックのメッセージを指定した個数だけ出力します。「周期は何 Hz か」という第0章の第9節の疑問は、<code>uorb top</code> の <code>RATE</code> で確かめられます。表示の読み方は、第3章の6節で詳しく見ます。</p>
     <div class="callout point"><p class="callout-label">ポイント</p><p>「誰がこのトピックを出して、誰が読んでいるか」を、ソースを読まずに調べる地図があります。公式の文書の「uORB の出版・購読のグラフ」のページは、ソースコードから抽出した、モジュールとトピックのつながりの図です。リポジトリの <code>Tools/uorb_graph</code> にも、関連のファイルがあります。</p></div>
   </section>
 
@@ -565,7 +565,7 @@ CONFIG_MODULES_MC_RATE_CONTROL=y</code></pre>
   <nav class="pager" aria-label="章の移動">
     <a class="prev" href="ch01-overview.html">← 1. PX4の概要とエコシステム</a>
     <a href="../index.html">目次</a>
-    <span class="next">次: 第3章 uORBとモジュールの実際（作成中）</span>
+    <a class="next" href="ch03-uorb-modules.html">3. uORBとモジュールの実際 →</a>
   </nav>
 
 </div></main>

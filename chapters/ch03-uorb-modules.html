@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. uORBとモジュールの実際 — PX4の教科書</title>
+<meta name="description" content="メッセージ定義（.msg）、出版・購読のクラス、メッセージの版の管理、モジュールの骨組み、シェルでの観察までを v1.18 のソースに沿ってたどり、「トピックでつなぐ」設計がコードの上でどう実現されているかを整理する章。">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="masthead"><div class="wrap">
+  <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 第1部 基礎</p>
+  <h1><span class="chapter-no">第3章</span>uORBとモジュールの実際</h1>
+  <dl class="meta">
+    <div><dt>読む時間の目安</dt><dd>約45分</dd></div>
+    <div><dt>前提</dt><dd>第0章〜第2章</dd></div>
+    <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
+  </dl>
+</div></header>
+
+<main><div class="wrap">
+
+  <p class="lead">第2章で、PX4 のモジュールは uORB のトピックだけでつながっていると見ました。では、そのつながりは、コードの上でどう書かれているのでしょうか。たとえば、推定の出力に項目を1つ足したいとき、あるいは自分で小さなモジュールを書くとき、手を入れる場所はおよそ4か所に絞られます。メッセージの定義、出版と購読の数行、モジュールの骨組み、そして動いている機体を観察するシェルです。この章では、その順にたどります。第2部の特集で個々のモジュールのソースを読むときも、第15章（開発の最前線へ）で自分のモジュールを書くときも、ここで見る部品がそのまま現れます。</p>
+  <p class="name-hint">名前の手がかり: uORB〈ソースのコメントでは lightweight object broker（軽量のオブジェクトの仲介役）と説明されている〉、ワークアイテム〈work item。work=仕事、item=1件の項目〉</p>
+  <p class="name-hint">コードとコマンドの出どころ: この章に載せるコード・コマンドの断片は、PX4 の公式の文書（v1.18）と、タグ v1.18.0 のソースコードに基づく抜粋・要約、または説明のために書いた例です。6節の表示の例は、公式の文書とソースの出力の書式に基づく想定の表示で、数値や名前は例です（実機で取った出力ではありません）。</p>
+
+  <nav class="toc" aria-labelledby="toc-h">
+    <h2 id="toc-h">この章の目次</h2>
+    <ol start="0">
+      <li><a href="#s0">この章で分かるようになること</a></li>
+      <li><a href="#s1">全体像</a></li>
+      <li><a href="#s2">メッセージの定義（.msg）</a></li>
+      <li><a href="#s3">出版と購読の API</a></li>
+      <li><a href="#s4">メッセージの版の管理</a></li>
+      <li><a href="#s5">モジュールの骨組み</a></li>
+      <li><a href="#s6">実行中の観察</a></li>
+      <li><a href="#s7">つまずきやすい点</a></li>
+      <li><a href="#summary">まとめ</a></li>
+      <li><a href="#glossary">用語集</a></li>
+      <li><a href="#sources">出典</a></li>
+    </ol>
+  </nav>
+
+  <section class="chapter-section" aria-labelledby="s0">
+    <h2 id="s0">0. この章で分かるようになること</h2>
+    <ol>
+      <li>.msg ファイルを読み書きし、1つの定義から C++ の構造体、トピックの識別子、ログ用の情報などが作られる流れを説明できる。</li>
+      <li>キュー長・複数のトピック名・メッセージの版の宣言が、それぞれ何のためにあるかを言える。</li>
+      <li>Publication、Subscription、SubscriptionInterval、SubscriptionCallbackWorkItem を、場面に応じて選べる。</li>
+      <li><code>updated()</code>・<code>update()</code>・<code>copy()</code> の違いと、キューがあるトピックの読み方を説明できる。</li>
+      <li>モジュールの骨組み（ModuleBase、ModuleParams、ワークアイテムの <code>Run()</code>）を読み、起動から停止までのどこで何が起きるかをたどれる。</li>
+      <li>シェルのコマンド（<code>listener</code>、<code>uorb top</code>、<code>work_queue status</code>、<code>top</code>、<code>perf</code>、<code>param show</code>）を、「何が分かるか」で使い分けられる。</li>
+      <li>トピックが更新されない、値が欠ける、ワークキューが止まる、といった症状から、原因の見当をつけられる。</li>
+    </ol>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s1">
+    <h2 id="s1">1. 全体像</h2>
+    <p>この章の主役は、1つのトピックが生まれて使われるまでの一本道です。まず、人が <code>.msg</code> というファイルでデータの形を定義します。ビルドのときに、これをもとに C++ の構造体やトピックの識別子などが自動で作られます。実行中は、出版する側のモジュールが構造体に値を入れて <code>publish()</code> を呼び、購読する側が値を読みます。ワークキューで動くモジュールは、「更新があったら <code>Run()</code> を呼んでほしい」と購読側に登録しておくので、出版されるたびに <code>Run()</code> が予約されます。次の図は、その流れを、加速度センサの生の値のトピック <code>sensor_accel</code> を例にして1枚にしたものです。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 450" role="img" aria-label="トピックの一生。上の段で、.msg の定義からビルドで構造体・メタデータ・ログ用の項目情報・DDS 用のヘッダが生成される。下の段で、出版する側が publish を呼ぶとトピックが更新され、コールバック付きの購読する側が更新の通知を受けてワークキュー上の Run を起こし、Run の中で copy によりトピックの値を読む。生成物から下の段の3つの箱へ線が伸びる。">
+          <defs>
+            <marker id="ah31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="20" y="20" width="150" height="90" rx="8"/>
+          <text class="t-b" x="95" y="50" text-anchor="middle">.msg の定義</text>
+          <text class="t-m" x="95" y="72" text-anchor="middle">SensorAccel.msg</text>
+          <text class="t-s" x="95" y="92" text-anchor="middle">項目・定数・コメント</text>
+          <rect class="box-sub" x="250" y="20" width="530" height="90" rx="8"/>
+          <text class="t-b" x="515" y="44" text-anchor="middle">ビルドで生成されるもの</text>
+          <text class="t-s" x="515" y="64" text-anchor="middle">構造体 sensor_accel_s と ORB_ID(sensor_accel)</text>
+          <text class="t-s" x="515" y="80" text-anchor="middle">トピックのメタデータ（名前・大きさ・キュー長）</text>
+          <text class="t-s" x="515" y="96" text-anchor="middle">ログ用の項目情報と、DDS 用の直列化ヘッダ</text>
+          <line class="line" x1="170" y1="65" x2="250" y2="65" marker-end="url(#ah31)"/>
+          <text class="t-s" x="210" y="57" text-anchor="middle">ビルド</text>
+
+          <line class="line" x1="320" y1="110" x2="320" y2="190" marker-end="url(#ah31)"/>
+          <line class="line" x1="515" y1="110" x2="515" y2="190" marker-end="url(#ah31)"/>
+          <line class="line" x1="710" y1="110" x2="710" y2="190" marker-end="url(#ah31)"/>
+
+          <rect class="box" x="250" y="190" width="140" height="80" rx="8"/>
+          <text class="t-b" x="320" y="217" text-anchor="middle">出版する側</text>
+          <text class="t-m" x="320" y="237" text-anchor="middle">Publication</text>
+          <text class="t-s" x="320" y="256" text-anchor="middle">publish() を呼ぶ</text>
+          <rect class="box-sub" x="445" y="190" width="140" height="80" rx="8"/>
+          <text class="t-b" x="515" y="217" text-anchor="middle">トピック</text>
+          <text class="t-m" x="515" y="237" text-anchor="middle">sensor_accel</text>
+          <text class="t-s" x="515" y="256" text-anchor="middle">最新値かキュー</text>
+          <rect class="box" x="640" y="190" width="140" height="80" rx="8"/>
+          <text class="t-b" x="710" y="217" text-anchor="middle">購読する側</text>
+          <text class="t-m" x="710" y="237" text-anchor="middle">Subscription</text>
+          <text class="t-s" x="710" y="256" text-anchor="middle">コールバック付き</text>
+          <line class="line" x1="390" y1="230" x2="445" y2="230" marker-end="url(#ah31)"/>
+          <line class="line" x1="585" y1="230" x2="640" y2="230" marker-end="url(#ah31)"/>
+
+          <line class="line" x1="710" y1="270" x2="710" y2="330" marker-end="url(#ah31)"/>
+          <text class="t-s" x="720" y="304">起こす</text>
+          <rect class="box" x="640" y="330" width="140" height="80" rx="8"/>
+          <text class="t-b" x="710" y="358" text-anchor="middle">Run()</text>
+          <text class="t-s" x="710" y="378" text-anchor="middle">ワークキュー上で動く</text>
+          <text class="t-s" x="710" y="396" text-anchor="middle">入力を読み、出版する</text>
+          <path class="line" d="M640,370 H515 V270" marker-end="url(#ah31)"/>
+          <text class="t-s" x="577" y="362" text-anchor="middle">copy() で読む</text>
+
+          <rect class="box" x="20" y="426" width="20" height="14" rx="3"/>
+          <text class="t-s" x="50" y="438">自分で書くもの</text>
+          <rect class="box-sub" x="250" y="426" width="20" height="14" rx="3"/>
+          <text class="t-s" x="280" y="438">ビルドや uORB が用意するもの</text>
+        </svg>
+      </div>
+      <figcaption>図3-1 .msg から Run() までの流れ（簡略化。濃い枠は人が書くもの、淡い枠はビルドや uORB が用意するもの。購読する側の通知を受けた Run() の予約と、Run() の中での読み取りは、5節で詳しく見る）</figcaption>
+    </figure>
+    <p>図の読み方です。上の段は、ビルドのときに起きることで、<code>.msg</code> から4種類のものが生成されます（2-4節）。下の段は、実行中の流れです。出版する側が <code>publish()</code> を呼ぶと、トピックの値が更新されます。コールバック付きの購読する側は、更新の通知を受けてワークキュー上の <code>Run()</code> を起こし、<code>Run()</code> の中で <code>copy()</code> などを使って値を読みます（3節、5節）。上の段から下の段の3つの箱へ伸びる線は、出版する側も、トピックの実体も、購読する側も、生成された型とメタデータを使うことを表します。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s2">
+    <h2 id="s2">2. メッセージの定義（.msg）</h2>
+    <p>トピックの中身は、リポジトリの <code>msg/</code> の下にある <code>.msg</code> ファイルで決まります。第2章の3-1節（トピックの性質）で見たとおり、<code>.msg</code> の定義は、PX4 の内部だけでなく、ログ、ROS 2、Flight Review などの離れた場所への「契約」になります。この節では、その書式と、ビルドで何が作られるかを見ます。</p>
+
+    <h3 id="s2-1">2-1. 書式</h3>
+    <p>1つの <code>.msg</code> は、1つの構造体の定義です。ファイル名は CamelCase で、トピック名はその snake_case です。たとえば <code>SensorAccel.msg</code> は <code>sensor_accel</code>、<code>VehicleLocalPosition.msg</code> は <code>vehicle_local_position</code> を定義します。次の表は、定義に書けるものです。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">.msg に書ける要素</caption>
+      <thead><tr><th>要素</th><th>書き方の例</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>項目</td><td><code>float32 x</code></td><td>「型 名前」の順。型は <code>bool</code>、<code>uint8</code>、<code>float32</code> などで、名前は snake_case</td></tr>
+        <tr><td>配列</td><td><code>float32[4] q</code></td><td>要素の数を <code>[]</code> に書く。姿勢の四元数 <code>q</code>（<code>vehicle_attitude</code>）がこの形</td></tr>
+        <tr><td>定数</td><td><code>uint8 ORB_QUEUE_LENGTH = 8</code></td><td>構造体の定数になる。C++ では <code>vehicle_status_s::ARMING_STATE_ARMED</code> のように「構造体名::定数名」で参照する</td></tr>
+        <tr><td>入れ子</td><td><code>PositionSetpoint current</code></td><td>別の <code>.msg</code> で定義した型を項目として持つ（<code>PositionSetpointTriplet</code> が <code>PositionSetpoint</code> を3つ持つ形）</td></tr>
+        <tr><td>コメント</td><td><code># [m/s] 説明</code></td><td><code>#</code> から行末まで。項目のコメントは同じ行に書き、先頭に [単位] を付ける。単位が無い値は <code>[-]</code>、取りうる値の組は <code>[@enum 名前]</code>、無効を表す値は <code>[@invalid NaN]</code> と書く</td></tr>
+        <tr><td>予約された名前</td><td><code>timestamp</code>、<code>MESSAGE_VERSION</code>、<code>ORB_QUEUE_LENGTH</code>、<code># TOPICS</code> の行</td><td>それぞれ、時刻、版（4節）、キュー長（2-3節）、複数のトピック名（2-2節）のための特別な書き方</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>uint64 timestamp</code> は、すべてのメッセージに必須です。logger がトピックを記録するのに必要だからで、出版するときに、モジュールが現在時刻（システム起動からのマイクロ秒）を入れます。コメントの書き方は、文書「uORB Documentation Standard」に標準があり、メッセージの先頭に短い説明を置くことが決まりになっています。</p>
+    <p>説明のための例を1つ書きます。傾きが限度を超えたことを知らせる、架空の <code>TiltWarning.msg</code> です。</p>
+    <p class="code-label">msg/TiltWarning.msg（説明のための例）</p>
+    <pre><code># Tilt warning (example for this textbook)
+
+uint64 timestamp # [us] Time since system start
+float32 tilt # [rad] Current tilt angle
+bool exceeded # Tilt is above the limit
+
+uint8 ORB_QUEUE_LENGTH = 4</code></pre>
+    <p>この定義から、トピック <code>tilt_warning</code>、構造体 <code>tilt_warning_s</code>、ヘッダ <code>&lt;uORB/topics/tilt_warning.h&gt;</code>、識別子 <code>ORB_ID(tilt_warning)</code> が作られます。新しい <code>.msg</code> は、<code>msg/CMakeLists.txt</code> の一覧にも書き足す必要があります。</p>
+
+    <h3 id="s2-2">2-2. 1つの定義から複数のトピック名</h3>
+    <p>同じ形のデータを、別の名前の窓口に出したいことがあります。そのために、定義の末尾に <code># TOPICS</code> で始まる行を置き、トピック名を空白で区切って並べます。たとえば <code>ActuatorOutputs.msg</code> は、<code>actuator_outputs</code>、<code>actuator_outputs_sim</code>、<code>actuator_outputs_debug</code> の3つのトピックを定義します。<code>msg/versioned/VehicleAttitude.msg</code> のように、<code># TOPICS</code> の行を複数に分けて書く定義もあります。</p>
+    <p>ヘッダは定義ごとに1つで（<code>actuator_outputs.h</code>）、そこに3つのトピックの <code>ORB_ID</code> が宣言されます。コードの上では、同じ構造体 <code>actuator_outputs_s</code> を使いながら、<code>ORB_ID(actuator_outputs_sim)</code> のように識別子だけを変えます。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>「複数のトピック名」と「複数のインスタンス」は別の仕組みです。前者は、同じ形の別のトピックを作る書き方で、ビルドのときに決まります。後者は、同じトピックに複数の出版者が並ぶ仕組みで（3-6節）、センサが複数あるときなど、実行中に決まります。</p></div>
+
+    <h3 id="s2-3">2-3. キューの長さ</h3>
+    <p>既定では、トピックは最新の1つの値だけを持ちます。出版が購読者の読み取りより速いと、古い値は上書きされます。状態や目標値のように「最新の値だけが要る」トピックでは、これで構いません。一方、コマンドのように1件も落としたくないトピックがあります。そこで、定義に <code>uint8 ORB_QUEUE_LENGTH = 4</code> のような定数を書くと、その長さのキュー（順番待ちの列）が作られます。長さは2の累乗（2、4、8、…）にします。</p>
+    <p>実際の定義では、<code>vehicle_command</code> と <code>vehicle_command_ack</code> が 8、<code>event</code> が 16、センサの <code>sensor_accel</code> や <code>sensor_gyro</code> が 8 です。キューを長くすると、そのぶんメモリを使います。バッファは最初の出版のときに、構造体の大きさ × キュー長だけ確保されます。キューが満杯のときに出版された値は、購読者が読んでいなくても失われます。</p>
+
+    <h3 id="s2-4">2-4. ビルドで生成されるもの</h3>
+    <p><code>.msg</code> は、ビルドのときに、次の表のものに変換されます。ファームウェアに入るのは、<code>msg/</code> と <code>msg/versioned/</code> にある最新の定義だけです。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">.msg からビルドで生成されるもの</caption>
+      <thead><tr><th>生成物</th><th>中身</th><th>使う場所</th></tr></thead>
+      <tbody>
+        <tr><td>C++ のヘッダ<br><code>uORB/topics/&lt;名前&gt;.h</code></td><td>構造体 <code>&lt;名前&gt;_s</code>、定数、トピックの宣言</td><td>出版・購読するモジュール</td></tr>
+        <tr><td>トピックのメタデータ</td><td>名前、構造体の大きさ、メッセージのハッシュ（項目の定義から計算した値）、キュー長</td><td>uORB の本体、<code>listener</code>、logger</td></tr>
+        <tr><td>項目の情報</td><td>項目の名前と型の一覧（圧縮してファームウェアに埋め込まれる）</td><td>logger が、ULog ファイルの先頭に項目の定義を書くとき。<code>listener</code> が値を表示するとき</td></tr>
+        <tr><td>DDS 用のヘッダ<br><code>uORB/ucdr/&lt;名前&gt;.h</code></td><td>構造体を DDS の形式に直列化（メモリ上の構造体を、送るためのバイトの列に並べ直すこと）・復元する関数</td><td><code>uxrce_dds_client</code>（第4章の uXRCE-DDS）</td></tr>
+      </tbody>
+    </table></div>
+    <p>ROS 2 の側は、PX4 のリポジトリの <code>.msg</code> を、<code>px4_msgs</code> というパッケージ（PX4 のリリースごとのブランチがある）に取り込んで使います。ROS 2 の側が PX4 に依存するのは、このメッセージの定義だけです。</p>
+    <p>生成される構造体では、項目が大きい型から順に並べ替えられ、必要なら詰め物（パディング）が入ります。そのため、メモリ上の並びや <code>listener</code> の表示の順は、<code>.msg</code> に書いた順とは限りません。</p>
+
+    <h3 id="s2-5">2-5. 定義を変えるときの決まり</h3>
+    <p>トピックの項目を変えると、ログを読む外部のツールに影響が出ます。そのため、公式の文書は次の約束を求めています。項目を消したり名前を変えたりするときは、行を消さず、<code># DEPRECATED: float32 x</code> のようにコメントにして残します（<code>msg/versioned/ManualControlSetpoint.msg</code> に実例があります）。ログを読む外部のツールが新旧の定義を見分けられるようにし、消した項目が将来また足されてしまうのを防ぐためです。単位が変わるなど意味が変わるときは、項目の名前も変えて、古い項目を同じ形で残します。Flight Review に影響する変更は、先に Flight Review 側に反映します（第2章の2-2節）。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s3">
+    <h2 id="s3">3. 出版と購読の API</h2>
+    <p>生成されたヘッダを使って出版・購読するコードは、C++ のクラスで書くのが一般的です。この章の例も、第2部で読む多くのモジュールも、<code>uORB::Publication</code> や <code>uORB::Subscription</code> を使っています。<code>platforms/common/uORB</code> に、次のクラスがあります。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">主な uORB のクラス</caption>
+      <thead><tr><th>クラス</th><th>役割</th></tr></thead>
+      <tbody>
+        <tr><td><code>uORB::Publication&lt;構造体&gt;</code></td><td>出版する。最初の <code>publish()</code> で、トピックが自動で公開される</td></tr>
+        <tr><td><code>uORB::PublicationMulti&lt;構造体&gt;</code></td><td>複数インスタンスの出版者になる（3-6節）</td></tr>
+        <tr><td><code>uORB::Subscription</code></td><td>購読する。<code>updated()</code>・<code>update()</code>・<code>copy()</code> で自分のタイミングで読む</td></tr>
+        <tr><td><code>uORB::SubscriptionInterval</code></td><td>購読する。読めるようになる頻度に上限を付ける</td></tr>
+        <tr><td><code>uORB::SubscriptionCallbackWorkItem</code></td><td>購読する。更新があるたびに、指定したワークアイテムを起こす</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="s3-1">3-1. 出版する</h3>
+    <p>出版は、構造体を作り、<code>timestamp</code> と値を入れて、<code>publish()</code> を呼ぶだけです。最初の <code>publish()</code> のときに、トピックが公開（advertise）されます。</p>
+    <pre><code>uORB::Publication&lt;tilt_warning_s&gt; _warning_pub{ORB_ID(tilt_warning)};
+
+tilt_warning_s msg{};
+msg.timestamp = hrt_absolute_time();
+msg.tilt = tilt;
+_warning_pub.publish(msg);</code></pre>
+    <p><code>hrt_absolute_time()</code> は、システム起動からのマイクロ秒を返す関数です。同じトピックに、複数のモジュールが <code>Publication</code> で出版することもできます。出版は割り込みの中からも呼べますが、その前に、割り込みの外で一度は公開と出版を済ませておく必要があります。</p>
+
+    <h3 id="s3-2">3-2. 購読して読む</h3>
+    <p>購読は、トピックの識別子を渡して <code>Subscription</code> を作り、読みたいときに関数を呼びます。</p>
+    <pre><code>uORB::Subscription _status_sub{ORB_ID(vehicle_status)};
+
+vehicle_status_s status;
+if (_status_sub.update(&amp;status)) {
+	// 前回の読み取りのあとに更新があったときだけ、ここに来る
+}</code></pre>
+    <p>読む関数は3つあります。違いは、「更新がないとき」と「読み取り位置を進めるか」です。読み取り位置とは、購読者ごとに uORB が覚えている「どこまで読んだか」の目印（コードでは世代、generation と呼ぶ番号）のことです。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">updated・update・copy の違い</caption>
+      <thead><tr><th>関数</th><th>更新がないとき</th><th>読み取り位置</th><th>使う場面</th></tr></thead>
+      <tbody>
+        <tr><td><code>updated()</code></td><td><code>false</code> を返す（読まない）</td><td>進めない</td><td>更新の有無だけを知りたい。読む前に分岐したい</td></tr>
+        <tr><td><code>update(&amp;data)</code></td><td><code>false</code> を返し、何もコピーしない</td><td>進める</td><td>更新があったときだけ読んで処理したい</td></tr>
+        <tr><td><code>copy(&amp;data)</code></td><td>直近の値をコピーして <code>true</code> を返す（一度も出版されていなければ <code>false</code>）。ただし、キュー長が1より大きいトピックで未読があるときは、<code>update()</code> と同じく、未読のうち最も古い値を返す</td><td>進める</td><td>更新の有無に関わらず、いまの値が欲しい（キュー長1の、状態のトピック）</td></tr>
+      </tbody>
+    </table></div>
+    <p>ソースの <code>src/examples/work_item</code> のように、<code>updated()</code> で確かめてから <code>copy()</code> で読む形もよく見かけます。<code>update()</code> は、この2段を1回にまとめたものです。読み取り位置を進めるのは <code>update()</code> と <code>copy()</code> だけなので、<code>updated()</code> だけを呼び続けても、読み取り位置は変わらず、<code>updated()</code> は <code>true</code> を返し続けます（7-2節）。</p>
+    <p>購読の順序には、2つの性質があります。1つ目は、出版者より先に購読を作ってもよいことです。トピックがまだ公開されていなければ、<code>updated()</code>・<code>update()</code>・<code>copy()</code> が呼ばれるたびに、購読をやり直します。2つ目は、購読を始める前に出版された最新の値が、「未読」として読めることです。そのため、遅れて起動したモジュールも、最初の <code>update()</code> で最新の値を受け取ります。</p>
+
+    <h3 id="s3-3">3-3. キューがあるときの読み方</h3>
+    <p>キュー長が1のトピックでは、<code>update()</code> が返すのは、いつも最新の1つです。キュー長が1より大きいトピックでは、購読者ごとの読み取り位置から、古いものから順に1つずつ返されます。そのため、取りこぼしたくないトピックは、更新がなくなるまで繰り返し読みます。</p>
+    <pre><code>vehicle_command_s cmd;
+while (_cmd_sub.update(&amp;cmd)) {
+	// 1件ずつ処理する
+}</code></pre>
+    <p>購読者が遅れたときの違いを、キュー長 1 と 4 で比べます。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">キュー長 1 と 4 での読み取りの違い</caption>
+      <thead><tr><th>状況</th><th>キュー長 1</th><th>キュー長 4</th></tr></thead>
+      <tbody>
+        <tr><td>読む前に3回出版された</td><td><code>update()</code> が <code>true</code> になるのは1回で、値は3回目のもの（1回目と2回目は読めない）</td><td><code>update()</code> が3回続けて <code>true</code>。1回目、2回目、3回目の順に読める</td></tr>
+        <tr><td>読む前に5回出版された</td><td>5回目の値だけ</td><td>古い側が押し出され、読めるのは2〜5回目の4つ。1回目は失われる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="s3-4">3-4. 読む頻度に上限を付ける</h3>
+    <p><code>SubscriptionInterval</code> は、<code>Subscription</code> に「最短の更新の間隔」を足したものです。間隔の中で新しい値が出版されても、間隔が過ぎるまで <code>updated()</code> は <code>true</code> になりません。毎回見る必要がないトピックに使います。典型は、パラメータの変更の通知 <code>parameter_update</code> です（5-3節）。</p>
+    <pre><code>uORB::SubscriptionInterval _param_sub{ORB_ID(parameter_update), 1_s};</code></pre>
+    <p><code>1_s</code> は、時間を表す書き方（<code>time_literals</code>）で、1秒です。間隔の中で出版された途中の値はこの購読者には届きませんが、更新があったという印は残るので、間隔が過ぎたあとの <code>updated()</code> で最新の値を読めます。パラメータの変更が見落とされず、最大1秒ほど遅れて反映されるのは、このためです。</p>
+
+    <h3 id="s3-5">3-5. 更新でワークアイテムを起こす</h3>
+    <p>第2章の4-2節で、制御のモジュールは「データの到着で動く」と見ました。それを実現するのが <code>SubscriptionCallbackWorkItem</code> です。ワークアイテム（ワークキューに載せる実行の単位）を渡して作り、<code>registerCallback()</code> で登録すると、そのトピックが出版されるたびに、ワークアイテムの <code>ScheduleNow()</code> が呼ばれ、ワークキューが <code>Run()</code> を実行します。</p>
+    <pre><code>uORB::SubscriptionCallbackWorkItem _accel_sub{this, ORB_ID(sensor_accel)};
+
+// init() の中で
+if (!_accel_sub.registerCallback()) { return false; }</code></pre>
+    <p>この仕組みには、知っておきたい性質が2つあります。1つ目は、通知が出版する側の <code>publish()</code> の中で呼ばれるので、中身はワークアイテムの予約だけの軽い処理で、<code>Run()</code> 自体は購読する側のワークキューのスレッドで動くことです。2つ目は、すでに予約されているワークアイテムは二重には予約されないことです。<code>Run()</code> が走る前に3回出版されても、<code>Run()</code> は1回しか呼ばれません。なお、<code>set_required_updates()</code> で「更新が何回たまってから起こすか」、<code>set_interval_us()</code> で「最短の間隔」も指定できます。</p>
+    <p>実際のモジュールは、起こすきっかけのトピックを1つだけ <code>SubscriptionCallbackWorkItem</code> にして、そのほかのトピックは、<code>Run()</code> の中で普通の <code>Subscription</code> で読みます。第2章の4-2節の <code>mc_att_control</code> も、<code>vehicle_attitude</code> がきっかけです。起こし方は、次のように選びます。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">モジュールを動かすきっかけの選び方</caption>
+      <thead><tr><th>方法</th><th>動き</th><th>使う場面</th></tr></thead>
+      <tbody>
+        <tr><td><code>SubscriptionCallbackWorkItem</code></td><td>トピックの更新で <code>Run()</code> を起こす</td><td>ワークキューのモジュールで、データの到着に合わせて処理する</td></tr>
+        <tr><td><code>ScheduleOnInterval()</code> など</td><td>決まった周期や時刻に <code>Run()</code> を起こす</td><td>入力のトピックがない処理、時間で動く処理</td></tr>
+        <tr><td><code>px4_poll()</code> と C の購読</td><td>専用のタスクが、更新が来るまで待つ</td><td>自分で待ってよい専用のタスク（第2章の4-2節の <code>navigator</code> など）</td></tr>
+      </tbody>
+    </table></div>
+    <p>ワークキューのモジュールで <code>px4_poll()</code> のように待つ方法を使ってはいけない理由は、第2章の4-1節で見たとおりです。</p>
+
+    <h3 id="s3-6">3-6. 複数のインスタンス</h3>
+    <p>同じ種類のセンサが複数あるときは、同じトピックの複数のインスタンスが作られます。出版する側は <code>PublicationMulti</code> を使います。最初の <code>publish()</code> で空いているインスタンスの番号が割り当てられ、<code>get_instance()</code> で番号を確かめられます。<code>PublicationMulti</code> を壊すと、その番号は次の出版者に空けられます（v1.18.0 のソースでは、キュー長が1のトピックの場合です。キューのあるトピックは、残った値を読めるように公開されたまま残ります）。同じトピックで、<code>PublicationMulti</code> と、1つのインスタンスを共有する <code>Publication</code> を混ぜてはいけません。</p>
+    <p>購読する側は、インスタンスの番号を指定します。何も指定しなければ、0 番です。</p>
+    <pre><code>uORB::Subscription _accel1_sub{ORB_ID(sensor_accel), 1};</code></pre>
+    <p>インスタンスの最大数は 10 で、メモリが少ない基板では 4 です。全インスタンスを順に読むときは、<code>SubscriptionMultiArray</code> が使えます。複数のセンサのうちどれを使うかの選択は、<code>sensors</code> モジュールが担います（第7章（センサ系））。シェルでは、<code>listener トピック名 -i 番号</code> と、<code>uorb top</code> の <code>INST</code> の列で、インスタンスを区別します。</p>
+
+    <h3 id="s3-7">3-7. C の関数による書き方</h3>
+    <p>C++ のクラスの下には、C の関数（<code>orb_subscribe()</code>、<code>orb_copy()</code>、<code>orb_publish()</code> など）があります。公式の入門（Hello Sky）のサンプル <code>src/examples/px4_simple_app</code> は、この C の関数と、更新が来るまで待つ <code>px4_poll()</code> を使っています。ワークキューで動くモジュールを書くときは、3-5節の方法を使います。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s4">
+    <h2 id="s4">4. メッセージの版の管理</h2>
+    <p>PX4 の本体と、ROS 2 のアプリは、別々のタイミングで更新されます。<code>.msg</code> の定義が変わったとき、古い定義で作られたアプリが新しい PX4 と話せなくなると困ります。そこで v1.16 から、メッセージに版を付ける仕組みが加わりました。</p>
+    <h3 id="s4-1">4-1. 3つの部品</h3>
+    <ul>
+      <li><strong>版つきの定義</strong>: 版を管理するメッセージは <code>msg/versioned/</code> に置き、定義の中に <code>uint32 MESSAGE_VERSION = 4</code> のように現在の版を書きます。古い版は、<code>msg/px4_msgs_old/msg/</code> に、版を表す接尾辞を付けて保管します（<code>VehicleStatusV3.msg</code> など）。ファームウェアに入るのは最新の定義だけです。</li>
+      <li><strong>版の間の変換</strong>: 古い版と新しい版の対応を、<code>msg/translation_node/translations/</code> の C++ のヘッダに、双方向で書きます。</li>
+      <li><strong>翻訳ノード</strong>: ROS 2 の側で動くノードで、DDS 上の出版と購読を観察し、版が合わない相手の間で、メッセージを変換して届けます。公式の文書は、この翻訳ノードを実験的（Experimental）なものと位置づけています。</li>
+    </ul>
+    <p>ROS 2 の側のトピック名には、版が接尾辞として付き、<code>&lt;トピック名&gt;_v&lt;版&gt;</code> の形になります。版が 0 のものには、接尾辞を付けません。PX4 の側の DDS クライアントは、定義に <code>MESSAGE_VERSION</code> があれば、この接尾辞を自動で付けます。v1.18.0 では、<code>vehicle_status</code> の版は 4（<code>px4_msgs_old</code> に V0〜V3 が保管されている）、<code>vehicle_local_position</code> は 1、<code>vehicle_attitude</code> は 0 です。この規則に当てはめると、ROS 2 から見た <code>vehicle_status</code> は <code>/fmu/out/vehicle_status_v4</code>、<code>vehicle_attitude</code> は接尾辞のない <code>/fmu/out/vehicle_attitude</code> になります。</p>
+    <h3 id="s4-2">4-2. 開発者から見ると</h3>
+    <p>版つきの定義を変える作業は、版のないメッセージより増えます。古い定義を <code>px4_msgs_old</code> に写し、<code>MESSAGE_VERSION</code> を1つ上げ、新旧を結ぶ変換のヘッダを書き、<code>all_translations.h</code> から読み込む、という手順です。入れ子で使われている定義を変えると、それを含むメッセージも版を上げる必要があります。そのため、版を付けるのは、ROS 2 のアプリとの間で版をまたいだ互換を保ちたいメッセージに絞り、そのほかは版のない <code>msg/</code> に置くのが基本です。v1.18.0 でも、<code>sensor_combined</code> や <code>failsafe_flags</code> のように、ROS 2 に出しているが版のない定義があります。</p>
+    <p>ROS 2 のアプリを書く側は、型の <code>MESSAGE_VERSION</code> からトピック名の接尾辞を作る関数を用意すると、版が上がっても書き直さずに済みます（公式の文書に例があります）。翻訳ノードには制約もあります。あるアプリが1つの版で出版と購読の両方を行い、別のアプリが同じトピックを別の版で出版・購読する構成は扱えず（公式の文書によれば、出版が循環してしまう）、サービス（要求と応答）の変換は、ROS 2 の Humble では動きません。ROS 2 と uXRCE-DDS の全体は、第4章（通信規格）で扱います。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s5">
+    <h2 id="s5">5. モジュールの骨組み</h2>
+    <p>出版・購読のコードを置く入れ物が、モジュールです。モジュールは、シェルから <code>名前 start</code>・<code>名前 stop</code>・<code>名前 status</code> で操作できるプログラムで、v1.18.0 では <code>ModuleBase</code> というクラスが、その共通の動きを持ちます。この節では、ソースの <code>src/examples/work_item</code>（ワークキューで動く最小限のモジュール）を題材に、骨組みを読みます。モジュールを一から作る手順の全部（ディレクトリの作成、ビルドの設定、起動スクリプトへの追加、試験）は、第15章（開発の最前線へ）で、実際に動かしながら扱います。</p>
+
+    <h3 id="s5-1">5-1. ModuleBase と、シェルから見たモジュール</h3>
+    <p>モジュールの入口は、<code>&lt;名前&gt;_main</code> という関数です。<code>work_item</code> の例では <code>work_item_example_main</code> で、ここで <code>ModuleBase::main()</code> を呼ぶだけです。<code>ModuleBase::main()</code> は、コマンドの1つ目の引数を見て、次のように振り分けます。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">ModuleBase のコマンドの振り分け</caption>
+      <thead><tr><th>引数</th><th>起きること</th><th>モジュールが書くもの</th></tr></thead>
+      <tbody>
+        <tr><td>なし、<code>help</code>、<code>-h</code>、<code>info</code>、<code>usage</code></td><td>使い方を表示する</td><td><code>print_usage()</code></td></tr>
+        <tr><td><code>start</code></td><td>すでに動いていればエラー。そうでなければモジュールを起こす</td><td><code>task_spawn()</code></td></tr>
+        <tr><td><code>stop</code></td><td>停止を要求し、終わるのを待つ。約5秒たっても終わらなければ、強制的に片付ける</td><td><code>Run()</code> の中で <code>should_exit()</code> を見る</td></tr>
+        <tr><td><code>status</code></td><td>動いていれば、モジュールの状態を表示する</td><td><code>print_status()</code>（何も書かなければ <code>running</code> と出る）</td></tr>
+        <tr><td>それ以外</td><td>モジュール独自のサブコマンドとして渡す</td><td><code>custom_command()</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>この3つの関数（<code>task_spawn</code>、<code>custom_command</code>、<code>print_usage</code>）は、クラスの中で <code>static Descriptor desc;</code> と宣言した変数に、<code>.cpp</code> の側で <code>ModuleBase::Descriptor WorkItemExample::desc{task_spawn, custom_command, print_usage};</code> のように登録します。<code>Descriptor</code> は、関数と、動いているインスタンスの置き場、タスクの番号を持つ小さな入れ物です。<code>print_usage()</code> の中の <code>PRINT_MODULE_USAGE_*</code> という書き方は、シェルのヘルプになるとともに、公式の文書の「Modules &amp; Commands Reference」を自動で作る元にもなります。NuttX では、説明文を作る <code>PRINT_MODULE_DESCRIPTION</code> は何もしない関数で、ファームウェアの大きさを増やしません。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>古い資料では、モジュールが <code>class MyModule : public ModuleBase&lt;MyModule&gt;</code> のように、自分の型を渡す書き方をしていることがあります。v1.18.0 の <code>module.h</code> のコメントによると、いまの <code>ModuleBase</code> は、この書き方（テンプレート）を置き換えたもので、共通の処理を1つにまとめ、モジュールごとの違いを <code>Descriptor</code> で渡す方式です。古い資料のコードを写すときは、版を確かめてください。</p></div>
+
+    <h3 id="s5-2">5-2. ワークキューで動くモジュール</h3>
+    <p><code>work_item</code> の例のクラスは、3つのクラスを継承します。説明用に骨組みだけを書くと、次のようになります。</p>
+    <pre><code>class MyModule : public ModuleBase, public ModuleParams, public px4::ScheduledWorkItem
+{
+public:
+	static Descriptor desc;
+	static int task_spawn(int argc, char *argv[]);
+	static int custom_command(int argc, char *argv[]);
+	static int print_usage(const char *reason = nullptr);
+	bool init();
+private:
+	void Run() override;
+};</code></pre>
+    <p><code>ModuleBase</code> は 5-1節の共通の動き、<code>ModuleParams</code> はパラメータの扱い（5-3節）、<code>px4::ScheduledWorkItem</code> はワークキューに載るための部品です。<code>WorkItem</code> が持つのは、いますぐ予約する <code>ScheduleNow()</code> と、取り消しの <code>ScheduleClear()</code> です。<code>ScheduledWorkItem</code> は、それに加えて、時刻や周期で予約する <code>ScheduleDelayed()</code>、<code>ScheduleOnInterval()</code>、<code>ScheduleAt()</code> を持ち、<code>ScheduleClear()</code> は時刻の予約も取り消すように広げられています。コンストラクタでは、<code>ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::test1)</code> のように、モジュールの名前と、載せるワークキューを指定します。</p>
+    <p>起動から停止までの流れが、次の図です。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 340" role="img" aria-label="ワークキューで動くモジュールの一生。上の段で、起動コマンド、task_spawn、init の順に進む。下の段は右から左へ、更新が届いて Run が予約される段、Run が実行される段、停止の段。更新が届く段と Run の段は、更新のたびに繰り返す。">
+          <defs>
+            <marker id="ah32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box-sub" x="20" y="30" width="220" height="96" rx="8"/>
+          <text class="t-b" x="130" y="56" text-anchor="middle">1. 起動</text>
+          <text class="t-m" x="130" y="76" text-anchor="middle">work_item_example start</text>
+          <text class="t-s" x="130" y="96" text-anchor="middle">ModuleBase::main が受けて</text>
+          <text class="t-s" x="130" y="112" text-anchor="middle">task_spawn を呼ぶ</text>
+          <rect class="box-sub" x="290" y="30" width="220" height="96" rx="8"/>
+          <text class="t-b" x="400" y="56" text-anchor="middle">2. task_spawn</text>
+          <text class="t-s" x="400" y="78" text-anchor="middle">インスタンスを new で作り</text>
+          <text class="t-s" x="400" y="94" text-anchor="middle">desc に登録して</text>
+          <text class="t-s" x="400" y="110" text-anchor="middle">task_id_is_work_queue を設定</text>
+          <rect class="box-sub" x="560" y="30" width="220" height="96" rx="8"/>
+          <text class="t-b" x="670" y="56" text-anchor="middle">3. init()</text>
+          <text class="t-s" x="670" y="78" text-anchor="middle">registerCallback() で</text>
+          <text class="t-s" x="670" y="94" text-anchor="middle">きっかけのトピックを</text>
+          <text class="t-s" x="670" y="110" text-anchor="middle">購読登録する</text>
+          <line class="line" x1="240" y1="78" x2="290" y2="78" marker-end="url(#ah32)"/>
+          <line class="line" x1="510" y1="78" x2="560" y2="78" marker-end="url(#ah32)"/>
+          <line class="line" x1="670" y1="126" x2="670" y2="196" marker-end="url(#ah32)"/>
+
+          <rect class="box" x="560" y="196" width="220" height="96" rx="8"/>
+          <text class="t-b" x="670" y="222" text-anchor="middle">4. 更新が届く</text>
+          <text class="t-s" x="670" y="244" text-anchor="middle">他のモジュールが</text>
+          <text class="t-s" x="670" y="260" text-anchor="middle">publish() を呼ぶと</text>
+          <text class="t-s" x="670" y="276" text-anchor="middle">ScheduleNow() で予約される</text>
+          <rect class="box" x="290" y="196" width="220" height="96" rx="8"/>
+          <text class="t-b" x="400" y="222" text-anchor="middle">5. Run()</text>
+          <text class="t-s" x="400" y="244" text-anchor="middle">パラメータの更新を確認</text>
+          <text class="t-s" x="400" y="260" text-anchor="middle">copy() で入力を読む</text>
+          <text class="t-s" x="400" y="276" text-anchor="middle">計算して publish()</text>
+          <rect class="box-sub" x="20" y="196" width="220" height="96" rx="8"/>
+          <text class="t-b" x="130" y="222" text-anchor="middle">6. 停止</text>
+          <text class="t-s" x="130" y="244" text-anchor="middle">stop → request_stop()</text>
+          <text class="t-s" x="130" y="260" text-anchor="middle">Run() が should_exit() を見て</text>
+          <text class="t-s" x="130" y="276" text-anchor="middle">exit_and_cleanup() で後片付け</text>
+          <line class="line" x1="560" y1="244" x2="510" y2="244" marker-end="url(#ah32)"/>
+          <line class="line" x1="290" y1="244" x2="240" y2="244" marker-end="url(#ah32)"/>
+          <text class="t-s" x="265" y="236" text-anchor="middle">stop 時</text>
+
+          <rect class="box" x="20" y="316" width="20" height="14" rx="3"/>
+          <text class="t-s" x="50" y="328">更新のたびに繰り返す（4・5）</text>
+          <rect class="box-sub" x="330" y="316" width="20" height="14" rx="3"/>
+          <text class="t-s" x="360" y="328">1回だけ起きる（1〜3、6）</text>
+        </svg>
+      </div>
+      <figcaption>図3-2 ワークキューで動くモジュールの一生（<code>src/examples/work_item</code> に沿った簡略化。濃い枠は更新のたびに繰り返す部分、淡い枠は1回だけ起きる部分）（この図の濃淡は、図3-1とは意味が違う）</figcaption>
+    </figure>
+    <p>図の読み方です。上の段は、シェルで <code>start</code> を打ってから、購読の登録が終わるまでです。<code>task_spawn()</code> は、インスタンスを作って <code>desc</code> に登録し、タスクの番号に <code>task_id_is_work_queue</code>（「ワークキューで動く」という印）を入れます。<code>init()</code> は、<code>registerCallback()</code> を呼び、これが成功すれば起動は成功です。下の段は右から左へ読みます。4と5は、更新のたびに繰り返されます。<code>stop</code> が打たれると、次の <code>Run()</code> が <code>should_exit()</code> で停止の要求に気づき、予約を取り消して後片付けをします。後片付けでインスタンスが壊れるとき、デストラクタで購読の登録も外れます。</p>
+    <p><code>Run()</code> の中身は、定石があります。最初に停止の要求を見て、次にパラメータの更新を確かめ、入力を読み、計算して、出版します。</p>
+    <pre><code>void MyModule::Run()
+{
+	if (should_exit()) { ScheduleClear(); exit_and_cleanup(desc); return; }
+
+	if (_param_sub.updated()) {
+		parameter_update_s p;
+		_param_sub.copy(&amp;p);
+		updateParams();
+	}
+	// 入力を読む → 計算する → 出版する
+}</code></pre>
+    <p>載せるワークキューは、<code>px4::wq_configurations</code> の定数から選びます（<code>WorkQueueManager.hpp</code>）。<code>test1</code> は例や試験のための名前で、実際のモジュールは用途に合ったものを選びます。たとえば、制御器は <code>rate_ctrl</code> や <code>nav_and_controllers</code>、センサのドライバはバスごとの <code>SPI0</code> や <code>I2C1</code>、優先度が低くてよい処理は <code>lp_default</code> です。優先度は「0 が最も高く、負の値が小さいほど低い」相対の値で、v1.18.0 の既定値は、<code>rate_ctrl</code> が 0、<code>nav_and_controllers</code> が -13、<code>lp_default</code> が -50 です。基板の設定で変えられます（第2章の4-1節）。</p>
+
+    <h3 id="s5-3">5-3. パラメータと ModuleParams</h3>
+    <p>パラメータの値は、<code>ModuleParams</code> を継承したクラスの中で、<code>DEFINE_PARAMETERS</code> というマクロで宣言して使います。</p>
+    <pre><code>DEFINE_PARAMETERS(
+	(ParamInt&lt;px4::params::SYS_AUTOSTART&gt;) _param_sys_autostart
+)
+// 値は _param_sys_autostart.get() で読む</code></pre>
+    <p>パラメータが書き換えられると、uORB のトピック <code>parameter_update</code> が出版されます。<code>ModuleParams</code> は、自分で購読はしないので、モジュールが <code>parameter_update</code> を購読して、更新があったら <code>updateParams()</code> を呼びます。それで、宣言した全パラメータが読み直されます。<code>work_item</code> の例が、1秒に1回だけ確かめる <code>SubscriptionInterval</code> を使うのは、このためです（3-4節）。ライブラリのクラスも <code>ModuleParams</code> を継承し、コンストラクタで親のモジュールを渡すと、親の <code>updateParams()</code> で子の分もまとめて更新されます。パラメータそのものの仕組みと、定義の書き方は、第6章（パラメータの使い方）で扱います。</p>
+
+    <h3 id="s5-4">5-4. perf カウンタ</h3>
+    <p>モジュールの中の処理時間や周期を測るために、PX4 には perf カウンタがあります。種類は3つです。<code>PC_COUNT</code> は出来事の回数、<code>PC_ELAPSED</code> は処理にかかった時間、<code>PC_INTERVAL</code> は出来事の間隔を測ります。</p>
+    <pre><code>perf_counter_t _loop_perf{perf_alloc(PC_ELAPSED, MODULE_NAME": cycle")};
+
+perf_begin(_loop_perf);   // Run() の最初で
+perf_end(_loop_perf);     // Run() の最後で</code></pre>
+    <p>カウンタは <code>perf_free()</code> で解放します。<code>work_item</code> の例は、<code>print_status()</code> の中でカウンタの値を表示するので、<code>work_item_example status</code> で、自分の処理時間が見えます。すべてのカウンタは、シェルの <code>perf</code> コマンドでまとめて見られます（6節）。ワークキューで動くモジュールは、他のモジュールと同じスレッドを共有するので、<code>Run()</code> の最大の時間を測っておくと、他のモジュールへの影響が分かります（7-4節）。</p>
+
+    <h3 id="s5-5">5-5. 専用のタスクで動くモジュール</h3>
+    <p>自分で待つ必要があるモジュール（第2章の4-2節の <code>navigator</code>、<code>logger</code> など）は、専用のタスクで動きます。ひな形は <code>src/templates/template_module</code> で、<code>task_spawn()</code> が <code>px4_task_spawn_cmd()</code> でタスクを作り、タスクの中の <code>run()</code> が <code>while (!should_exit())</code> の繰り返しを回します。待つ処理（<code>px4_poll()</code>、<code>px4_usleep()</code>）は、このタスクの中でだけ使えます。コマンドの引数（<code>start -f -p 42</code> など）を読む処理も、ひな形に含まれています。</p>
+
+    <h3 id="s5-6">5-6. ビルドに組み込まれる</h3>
+    <p>モジュールは、<code>CMakeLists.txt</code> の <code>px4_add_module(MODULE ... MAIN ... SRCS ...)</code> で宣言します。<code>MAIN</code> に書いた名前が、シェルのコマンド名（5-1節の <code>&lt;名前&gt;_main</code>）になります。ファームウェアに入れるかどうかは、<code>Kconfig</code> のシンボルと、基板の <code>.px4board</code>（第2章の8節）で決まります。<code>work_item</code> の例は、シンボル <code>EXAMPLES_WORK_ITEM</code> が既定では無効（<code>default n</code>）で、<code>boards/px4/sitl/default.px4board</code> などに <code>CONFIG_EXAMPLES_WORK_ITEM=y</code> が書かれています。そのため、SITL のシェルでは、<code>work_item_example start</code> が使えます。<code>boards/px4/fmu-v6x/default.px4board</code> には書かれていないので、その実機のファームウェアには入りません。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s6">
+    <h2 id="s6">6. 実行中の観察</h2>
+    <p>ここまでの部品が、動いている機体の中でどう働いているかは、シェルで観察できます。第2章の3-2節では、<code>listener</code> と <code>uorb top</code> を紹介しました。この節では、どの入口からシェルに入るか、どのコマンドで何が分かるか、そして症状から追う順序を整理します。</p>
+
+    <h3 id="s6-1">6-1. シェルの入口</h3>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 300" role="img" aria-label="シェルの入口の3つ。MAVLink コンソール、System Console、SITL の pxh が、どれも同じシェルにつながり、シェルから listener、uorb top、work_queue status、top と perf、param show、モジュール名 status といったコマンドを使う。">
+          <defs>
+            <marker id="ah33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="20" y="20" width="230" height="64" rx="8"/>
+          <text class="t-b" x="135" y="44" text-anchor="middle">MAVLink コンソール</text>
+          <text class="t-s" x="135" y="62" text-anchor="middle">QGroundControl の Analyze 画面</text>
+          <text class="t-s" x="135" y="76" text-anchor="middle">無線越しでも使える</text>
+          <rect class="box" x="20" y="110" width="230" height="64" rx="8"/>
+          <text class="t-b" x="135" y="134" text-anchor="middle">System Console</text>
+          <text class="t-s" x="135" y="152" text-anchor="middle">デバッグ用の UART に端末をつなぐ</text>
+          <text class="t-s" x="135" y="166" text-anchor="middle">起動のログがすべて見える</text>
+          <rect class="box" x="20" y="200" width="230" height="64" rx="8"/>
+          <text class="t-b" x="135" y="224" text-anchor="middle">pxh&gt;（SITL）</text>
+          <text class="t-s" x="135" y="242" text-anchor="middle">PC 上のシミュレーションのシェル</text>
+          <text class="t-s" x="135" y="256" text-anchor="middle">top は NuttX のシェルだけ</text>
+          <path class="line" d="M250,52 H290 V142"/>
+          <path class="line" d="M250,232 H290 V142"/>
+          <line class="line" x1="250" y1="142" x2="330" y2="142" marker-end="url(#ah33)"/>
+          <rect class="box-sub" x="330" y="105" width="190" height="74" rx="8"/>
+          <text class="t-b" x="425" y="134" text-anchor="middle">シェル</text>
+          <text class="t-s" x="425" y="152" text-anchor="middle">NuttX の基板は nsh</text>
+          <text class="t-s" x="425" y="168" text-anchor="middle">SITL は pxh</text>
+          <line class="line" x1="520" y1="142" x2="590" y2="142" marker-end="url(#ah33)"/>
+          <rect class="box-sub" x="590" y="55" width="190" height="174" rx="8"/>
+          <text class="t-b" x="685" y="82" text-anchor="middle">コマンド</text>
+          <text class="t-m" x="685" y="108" text-anchor="middle">listener</text>
+          <text class="t-m" x="685" y="128" text-anchor="middle">uorb top</text>
+          <text class="t-m" x="685" y="148" text-anchor="middle">work_queue status</text>
+          <text class="t-m" x="685" y="168" text-anchor="middle">top, perf</text>
+          <text class="t-m" x="685" y="188" text-anchor="middle">param show</text>
+          <text class="t-m" x="685" y="208" text-anchor="middle">&lt;モジュール名&gt; status</text>
+        </svg>
+      </div>
+      <figcaption>図3-3 シェルの3つの入口（濃い枠は人が操作する入口、淡い枠は PX4 側。どの入口からでも、ほぼ同じ使い方でコマンドを打てる。ただし、使えるのは基板のファームウェアに入っているコマンドだけ）</figcaption>
+    </figure>
+    <p>図の読み方です。濃い枠の3つが入口で、どれからも、ほぼ同じ使い方でコマンドを打てます。<strong>MAVLink コンソール</strong>は、QGroundControl の Analyze 画面にあり、NuttX の基板が QGroundControl とつながってさえいれば使えるので、テレメトリの無線や Wi-Fi 越しにも使えるのが利点です。PC のターミナルからは <code>Tools/mavlink_shell.py</code> でも入れます。<strong>System Console</strong>は、基板のデバッグ用の UART に USB-UART 変換のケーブルなどをつなぐ入口で、起動のログがすべて見えるのは、ここだけです。起動に失敗する基板では、これを使います。<strong>pxh&gt;</strong> は、SITL（第1章）を起動した端末に出るシェルです。</p>
+    <p>入口の違いで、1つ気をつけることがあります。MAVLink コンソールや <code>pxh&gt;</code> のようなシェルは、そこで自分が起動したモジュールの出力しか、直接は表示しません。ワークキューで動くモジュールが <code>PX4_INFO</code> などで出した文は、シェルには直接は出ません。NuttX の基板の一部では、<code>dmesg -f &amp;</code> を使うと、ほかのタスクの出力も表示できます。また、ファームウェアに入っていないコマンドは <code>command not found</code> と返ります。RAM やフラッシュが少ない基板では、モジュールが外されているからです（第2章の8節、第5章（ハードウェアとマイコンへの要求））。</p>
+
+    <h3 id="s6-2">6-2. 主なコマンドと分かること</h3>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">観察に使う主なコマンド</caption>
+      <thead><tr><th>コマンド</th><th>何が分かるか</th><th>使う場面</th></tr></thead>
+      <tbody>
+        <tr><td><code>uorb top</code><br><code>uorb top -a</code><br><code>uorb top -1 名前</code></td><td>トピックごとの出版の頻度（RATE）、購読者の数（#SUB）、インスタンス（INST）、キュー長（#Q）、構造体の大きさ（SIZE）。何かキーを押すと終わる。既定では、出版中で購読者のいるトピックだけを出し、<code>-a</code> で全部、<code>-1</code> で1回だけ、名前を渡すとその名前を含むトピックに絞る</td><td>最初の一手。「期待する周期で出ているか」「誰かが読んでいるか」</td></tr>
+        <tr><td><code>uorb status</code></td><td>すでに出版か購読がされたトピックの一覧と、その購読者の数・キュー長・大きさ</td><td>トピックがそもそも存在するか</td></tr>
+        <tr><td><code>listener 名前</code><br><code>listener 名前 -n 5</code><br><code>listener 名前 -i 1 -r 10</code></td><td>トピックの値の中身。<code>-n</code> で件数、<code>-i</code> でインスタンス、<code>-r</code> で1秒あたりの表示の頻度の上限を指定する（<code>-n</code> を付けずに <code>-r</code> を付けると、約30秒ぶんの件数を表示し続ける。<code>q</code> で止まる）。<code>timestamp</code> の横に、いまから何秒前の値かが出る</td><td>値がおかしい、古い、あるはずの値がない</td></tr>
+        <tr><td><code>&lt;モジュール名&gt; status</code></td><td>モジュールが動いているか。<code>print_status()</code> に書かれていれば、perf カウンタなどの内部の状態</td><td>モジュールが起動しているか。自分のモジュールの状態</td></tr>
+        <tr><td><code>work_queue status</code></td><td>ワークキューごとの項目と、各項目の実行の頻度（RATE）と間隔（INTERVAL）</td><td>周期が期待どおりか、同じキューの誰かが遅いか</td></tr>
+        <tr><td><code>top</code>（NuttX のみ）</td><td>タスクの CPU 使用率、スタックの使用量（起動してからの最大）、優先度。ワークキューのスレッドは <code>wq:名前</code> として見えるが、中のワークアイテムは見えない</td><td>CPU とスタックの余裕。専用のタスクの CPU の使いすぎ</td></tr>
+        <tr><td><code>perf</code><br><code>perf reset</code></td><td>すべての perf カウンタ。<code>reset</code> で数え直し。<code>perf latency</code> は、高精度タイマ（HRT）の遅れの分布</td><td>処理時間の最大値、周期の揺れ</td></tr>
+        <tr><td><code>param show 名前</code></td><td>パラメータの現在値。名前の末尾に <code>*</code> を付けると絞り込める。<code>-c</code> は既定値から変えたものだけ</td><td>設定が意図どおりか（第6章）</td></tr>
+        <tr><td><code>dmesg</code>、<code>free</code></td><td>起動の出力の履歴、空いている RAM（NuttX の基板で使える）</td><td>起動の様子、メモリの余裕</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>公式の文書に載っている出力例や使い方の例は、版によって、v1.18.0 のソースと違うことがあります。たとえば、文書の <code>uorb top</code> の例には <code>#MSG</code> や <code>#LOST</code> の欄がありますが、v1.18.0 のソースが出力する欄は <code>INST #SUB RATE #Q SIZE</code> で、失われた数の欄はありません。また、<code>listener</code> の件数は、v1.18.0 のソースでは <code>-n 5</code> の形でだけ読まれ、<code>listener sensor_accel 5</code> のように位置で書いた数は読まれません。ソースの引数の解析が読むのは <code>-i</code>、<code>-r</code>、<code>-n</code> の3つです。迷ったときは、<code>listener</code> や <code>uorb</code> を引数なしで呼ぶと使い方が表示されるので、手元のファームウェアの実際の書式を確かめてください。</p></div>
+
+    <h3 id="s6-3">6-3. 表示の例</h3>
+    <p>次の表示は、書式に基づく想定の例です。数値は説明のためのもので、実機の出力とは違います。</p>
+    <p><code>uorb top -1</code> は、2秒ほど測って、その間の出版の頻度を1回だけ表示します。</p>
+    <pre><code>update: 1s, topics: 85, total publications: 2310, 355.4 kB/s
+TOPIC NAME     INST #SUB RATE #Q SIZE
+sensor_accel      0    2  800  8   48
+vehicle_attitude  0    9  250  1   56
+（以下略）</code></pre>
+    <p>1行目は、トピックの数と、全体の出版の頻度、データ量です。行の <code>RATE</code> は1秒あたりの出版の数で、出版されていないトピックや、購読者のいないトピックは、既定では行が出ません。<code>SIZE</code> はバイト数で、<code>sensor_accel</code> は、項目の合計 44 バイトに詰め物が入って 48、<code>vehicle_attitude</code> は 49 バイトに詰め物が入って 56 になります（2-4節）。</p>
+    <p><code>listener vehicle_attitude</code> は、中身を1件出します。</p>
+    <pre><code>TOPIC: vehicle_attitude
+    timestamp: 120345678 (0.002000 seconds ago)
+    timestamp_sample: 120345600 (78 us before timestamp)
+    q: [0.99993, 0.00123, -0.00410, 0.01210] (Roll: 0.1 deg, Pitch: -0.5 deg, Yaw: 1.4 deg)
+    delta_q_reset: [0.00000, 0.00000, 0.00000, 0.00000]
+    quat_reset_counter: 0</code></pre>
+    <p><code>timestamp</code> の横の「seconds ago」は、値が出版されてから何秒たったかです。これが大きいときは、出版が止まっているか遅れています。<code>timestamp_sample</code> の横は、元の測定から出版までの遅れで、四元数 <code>q</code> には、オイラー角に直した値が添えられます。インスタンスが複数あるトピックは、先頭に <code>TOPIC: 名前 2 instances</code> と出て、インスタンスごとに表示されます。一度も出版されていないトピックは <code>never published</code>、知らない名前は <code>Topic 名前 did not match any known topics</code> と返ります（7-1節）。</p>
+    <p><code>work_queue status</code> は、キューごとの木の形で表示します。</p>
+    <pre><code>Work Queue: 11 threads                          RATE        INTERVAL
+|__ 1) wq:rate_ctrl
+|   |__ 1) control_allocator                250.0 Hz         4000 us
+|   |__ 2) mc_rate_control                  250.0 Hz         4000 us
+（以下略）</code></pre>
+    <p>項目ごとに、1秒あたりの実行回数と、実行の平均の間隔が出ます（項目は名前の順）。同じキューの項目は、同じスレッドで順番に実行されるので、1つの項目の <code>Run()</code> が長いと、他の項目の間隔にも響きます。この例の2つは、第2章の4-2節の表で見た出力の割り当てと角速度の制御で、前者が後者の出力で動くので、周期がそろいます。</p>
+    <p><code>perf</code> のカウンタは、種類ごとに次の形で表示されます。</p>
+    <pre><code>work_item_example: cycle: 12040 events, 361200us elapsed, 30.00us avg, min 18us max 210us 12.500us rms
+work_item_example: interval: 12040 events, 1250.00us avg, min 800us max 4200us 310.000us rms</code></pre>
+    <p>1行目は <code>PC_ELAPSED</code>（処理時間）のカウンタで、平均 30 マイクロ秒、最大 210 マイクロ秒を表します。最大値は、同じキューの他のモジュールを待たせうる時間の目安です。2行目は <code>PC_INTERVAL</code>（実行の間隔）のカウンタです。<code>top</code>（NuttX のみ）は、タスクごとの CPU 使用率と、起動してからのスタックの最大の使用量（<code>USED/STACK</code>）を出します。</p>
+
+    <h3 id="s6-4">6-4. 調べる順序</h3>
+    <p>トピックの値がおかしいときは、まず <code>uorb top</code> で、そのトピックが出ているか、期待する周期か、誰かが読んでいるかを見ます。出ていなければ、出版するはずのモジュールを <code>&lt;モジュール名&gt; status</code> で確かめ、動いていなければ、起動スクリプトの条件（第2章の7節）か、ファームウェアにモジュールが入っているか（第2章の8節）を疑います。出ているなら、<code>listener</code> で中身と <code>timestamp</code> の古さを見ます。値が正しいのに購読側の動きがおかしいときは、購読側の <code>status</code>、<code>work_queue status</code>、<code>perf</code> に進みます。周期が崩れる原因は、たいてい、同じワークキューの誰かが長く走っていることです（7-4節）。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s7">
+    <h2 id="s7">7. つまずきやすい点</h2>
+    <p>ここまでの仕組みから起きやすい不具合を、症状、原因、確かめ方の順に並べます。</p>
+
+    <h3 id="s7-1">7-1. トピックが出てこない</h3>
+    <p><strong>症状</strong>: <code>listener</code> が <code>never published</code> と返す、または <code>did not match any known topics</code> と返す。購読するモジュールが、いつまでも更新を受け取らない。</p>
+    <p><strong>原因</strong>: <code>never published</code> は、ファームウェアはその名前のトピックを知っている（ビルドに含まれている）が、指定したインスタンスをまだ誰も出版（公開）していないことを表します。出版するはずのモジュールが起動していない、起動の条件（パラメータ）が満たされていない、そのモジュールが、まだ一度も出版する条件に達していない、のいずれかです。<code>did not match any known topics</code> は、ファームウェアが、その名前のトピックを知らないことを表します。名前の綴りの間違いか、新しく作った <code>.msg</code> を <code>msg/CMakeLists.txt</code> の一覧に足し忘れたことが原因です。</p>
+    <p><strong>確かめ方</strong>: 名前の綴りは、<code>listener</code> が <code>did not match any known topics</code> を返すかどうかで確かめます（<code>uorb status</code> の一覧に出るのは、すでに出版か購読がされたトピックだけです）。出版するモジュールは <code>&lt;モジュール名&gt; status</code> で、起動しているかを確かめます。</p>
+
+    <h3 id="s7-2">7-2. updated() がいつも true、またはいつも false</h3>
+    <p><strong>症状</strong>: <code>updated()</code> が呼ぶたびに <code>true</code> で、同じ値を何度も処理してしまう。逆に、期待した頻度で <code>true</code> にならない。</p>
+    <p><strong>原因</strong>: いつも <code>true</code> になるのは、読み取り位置を進めていないからです。<code>updated()</code> は位置を進めないので、<code>copy()</code> か <code>update()</code> を呼ばないと、未読のままです（3-2節）。<code>true</code> になる頻度が低いのは、<code>SubscriptionInterval</code> の間隔で間引かれている、別のインスタンスを見ている（3-6節）、そもそも出版が遅い、のいずれかです。</p>
+    <p><strong>確かめ方</strong>: 出版の実際の頻度を <code>uorb top</code> の <code>RATE</code> で見て、インスタンスは <code>INST</code> の列と <code>listener -i</code> で見ます。コードでは、<code>SubscriptionInterval</code> の間隔の指定を確かめます。</p>
+
+    <h3 id="s7-3">7-3. 値が欠ける</h3>
+    <p><strong>症状</strong>: コマンドやイベントのような1件ずつ処理したいデータが、ときどき処理されない。</p>
+    <p><strong>原因</strong>: キュー長が1のトピックは、読む前に次の出版があると、前の値を失います（3-3節）。さらに、<code>SubscriptionCallbackWorkItem</code> で起こされる <code>Run()</code> は、予約済みのときは二重に予約されないので、出版の回数より少ない回数しか呼ばれないことがあります（3-5節）。状態や目標値のように最新の値だけが要るトピックなら、これは設計のとおりで、問題ではありません。</p>
+    <p><strong>確かめ方</strong>: <code>uorb top</code> の <code>#Q</code> でキュー長を見ます。v1.18.0 の <code>uorb top</code> には、失われた数の欄がないので、出版の頻度（<code>uorb top</code> の <code>RATE</code>）と、購読側が処理している頻度（<code>work_queue status</code> の <code>RATE</code>、perf の <code>events</code> の数）を見比べます。直し方は、<code>.msg</code> に <code>ORB_QUEUE_LENGTH</code> を足し、読む側を <code>while (update(&amp;データ))</code> の形にすることです。</p>
+
+    <h3 id="s7-4">7-4. ワークキューの中でブロックする</h3>
+    <p><strong>症状</strong>: 自分のモジュールを足したあと、別のモジュールの周期が乱れる。制御の周期が揺れる。</p>
+    <p><strong>原因</strong>: ワークキューの中のワークアイテムは、同じスレッドで順番に実行され、お互いに割り込めません（第2章の4-1節）。<code>Run()</code> の中で、眠る（<code>px4_usleep()</code>）、更新を待つ（<code>px4_poll()</code>）、ファイルを読み書きする、長い計算をする、のどれかをすると、同じキューの他のモジュールが、その間、実行されません。</p>
+    <p><strong>確かめ方</strong>: <code>work_queue status</code> で、同じキューの項目の <code>RATE</code> が下がっていないか、<code>INTERVAL</code> が伸びていないかを見ます。自分のモジュールには、<code>PC_ELAPSED</code> の perf カウンタを付け、<code>perf</code> で最大の時間を見ます。直し方は、待つ処理を、時刻や更新による予約（<code>ScheduleDelayed()</code> など）に置き換える、または長い処理を別のタスクや別のキュー（<code>lp_default</code> など）に分けることです。</p>
+
+    <h3 id="s7-5">7-5. パラメータを変えても反映されない</h3>
+    <p><strong>症状と原因</strong>: <code>param set</code> で値を変えたのに、モジュールの動きが変わらない。<code>parameter_update</code> を購読していない、または更新があっても <code>updateParams()</code> を呼んでいないと、<code>DEFINE_PARAMETERS</code> で宣言した値は起動時のままです（5-3節）。</p>
+    <p><strong>確かめ方</strong>: <code>param show 名前</code> でパラメータ自体が変わっていることを確かめ、<code>Run()</code> の中に 5-2節の定石の部分があるかを見ます。</p>
+
+    <h3 id="s7-6">7-6. モジュールが起動しない</h3>
+    <p><strong>症状</strong>: <code>名前 start</code> が失敗する。または <code>command not found</code> と返る。</p>
+    <p><strong>原因</strong>: <code>command not found</code> は、そのモジュールが、基板のファームウェアに入っていないことを表します（5-6節）。<code>Task already running</code> は、すでに動いていることを表します。<code>init()</code> が失敗する（たとえば <code>registerCallback()</code> が <code>false</code>）と、<code>task_spawn()</code> が失敗を返し、起動に失敗します。</p>
+    <p><strong>確かめ方</strong>: <code>.px4board</code> に、モジュールの <code>CONFIG_</code> のシンボルがあるかを見ます（第2章の8節）。起動の失敗の理由は、System Console や <code>dmesg</code> のログに出ます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="summary">
+    <h2 id="summary">まとめ</h2>
+    <ul>
+      <li>トピックの形は <code>.msg</code> で決まる。ファイル名の CamelCase が、トピック名の snake_case になる。<code>timestamp</code> は必須で、<code>ORB_QUEUE_LENGTH</code> はキュー長、<code># TOPICS</code> は同じ形の複数のトピック名を表す。</li>
+      <li>ビルドで、C++ の構造体とヘッダ、トピックのメタデータ、ログ用の項目情報、DDS 用の直列化ヘッダが生成される。新しい <code>.msg</code> は <code>msg/CMakeLists.txt</code> にも書く。</li>
+      <li>読み取り位置を進めるのは <code>update()</code> と <code>copy()</code> で、<code>updated()</code> は進めない。キューのあるトピックは、<code>update()</code> を繰り返して読む。</li>
+      <li><code>SubscriptionCallbackWorkItem</code> は更新でワークアイテムを起こす。予約済みのものは二重に予約されないので、<code>Run()</code> の回数は出版の回数より少なくなりうる。</li>
+      <li>v1.16 以降、ROS 2 のアプリと版をまたいで互換を保ちたい定義は <code>msg/versioned/</code> に置き、<code>MESSAGE_VERSION</code> で版を管理する。翻訳ノードが、版の違うアプリの間を変換する。</li>
+      <li>モジュールは <code>ModuleBase</code>、<code>ModuleParams</code>、<code>ScheduledWorkItem</code> を継承し、<code>task_spawn</code>、<code>init</code>、<code>Run</code>、<code>print_usage</code> を書く。<code>Run()</code> の定石は、停止の確認、パラメータの確認、入力、計算、出版である。</li>
+      <li>シェルは、MAVLink コンソール、System Console、SITL の <code>pxh&gt;</code> から入る。<code>uorb top</code> で出版の頻度、<code>listener</code> で値、<code>work_queue status</code> と <code>perf</code> で周期と処理時間を見る。</li>
+      <li>不具合は、「トピックが出ているか → 値は正しいか → 購読側は動いているか → 同じキューの誰かが遅くないか」の順に追う。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="glossary">
+    <h2 id="glossary">用語集</h2>
+    <p>各語の「元の語」は、覚えるための手がかりとして、元の英単語とその短い意味、略語なら元の綴りを示しています。</p>
+    <dl class="glossary">
+      <dt>メッセージ定義（.msg）</dt>
+      <dd><span class="origin">元の語: message definition〈message=伝言、definition=定義〉</span><br>トピックの項目と定数を書くファイル。ビルドで C++ の構造体などに変換される。</dd>
+      <dt>直列化</dt>
+      <dd><span class="origin">元の語: serialization〈serial=一列に並んだ〉</span><br>メモリ上の構造体を、通信や保存のためのバイトの列に並べ直すこと。逆の操作を復元（deserialization）という。</dd>
+      <dt>ORB_ID</dt>
+      <dd><span class="origin">元の語: ORB_ID〈ID は identifier（識別子）〉</span><br>トピックを指すマクロ。<code>ORB_ID(vehicle_status)</code> のように、トピックの名前を渡して使う。</dd>
+      <dt>出版者・購読者</dt>
+      <dd><span class="origin">元の語: publisher / subscriber〈publish=公表する、subscribe=定期的に受け取る〉</span><br>トピックに値を書く側と、読む側。</dd>
+      <dt>公開（advertise）</dt>
+      <dd><span class="origin">元の語: advertise〈知らせる、宣伝する〉</span><br>出版者が、トピックを使える状態にすること。<code>Publication</code> は、最初の <code>publish()</code> で自動で行う。</dd>
+      <dt>インスタンス</dt>
+      <dd><span class="origin">元の語: instance〈実例、1つ分〉</span><br>同じトピックに並ぶ、独立した出版の窓口。センサが複数あるときに、番号（0 から）で区別する。</dd>
+      <dt>キュー</dt>
+      <dd><span class="origin">元の語: queue〈順番待ちの列〉</span><br>トピックが持つ、複数の値を順に溜める領域。長さは <code>ORB_QUEUE_LENGTH</code> で決める。</dd>
+      <dt>世代</dt>
+      <dd><span class="origin">元の語: generation〈世代〉</span><br>購読者がどこまで読んだかを表す番号。<code>update()</code> と <code>copy()</code> で進む。</dd>
+      <dt>コールバック</dt>
+      <dd><span class="origin">元の語: callback〈call=呼ぶ、back=後で〉</span><br>出来事が起きたときに、あらかじめ登録しておいた処理が呼ばれる仕組み。</dd>
+      <dt>ワークアイテム</dt>
+      <dd><span class="origin">元の語: work item〈work=仕事、item=項目〉</span><br>ワークキューに載せる実行の単位。<code>Run()</code> を持つ。</dd>
+      <dt>ModuleBase</dt>
+      <dd><span class="origin">元の語: ModuleBase〈module=部品、base=土台〉</span><br>モジュールの <code>start</code>・<code>stop</code>・<code>status</code> などの共通の動きを持つクラス。</dd>
+      <dt>ModuleParams</dt>
+      <dd><span class="origin">元の語: ModuleParams〈params は parameters の略〉</span><br>モジュールのパラメータの宣言と読み直しを受け持つクラス。</dd>
+      <dt>perf カウンタ</dt>
+      <dd><span class="origin">元の語: performance counter〈performance=性能、counter=数える道具〉</span><br>回数、処理時間、間隔を測る PX4 の仕組み。シェルの <code>perf</code> で一覧できる。</dd>
+      <dt>メッセージの版</dt>
+      <dd><span class="origin">元の語: message versioning〈version=版〉</span><br>メッセージの定義に版を付け、古い版と新しい版の間で変換できるようにする仕組み（v1.16 から）。</dd>
+      <dt>翻訳ノード</dt>
+      <dd><span class="origin">元の語: translation node〈translation=翻訳、node=ROS 2 の実行単位〉</span><br>ROS 2 の側で動き、版の違うメッセージを変換するノード。</dd>
+      <dt>パディング</dt>
+      <dd><span class="origin">元の語: padding〈詰め物〉</span><br>構造体の並びを整えるために入れる、使わない余白のバイト。</dd>
+      <dt>シェル（nsh、pxh&gt;）</dt>
+      <dd><span class="origin">元の語: shell〈殻〉、NuttShell〈NuttX のシェル〉</span><br>コマンドを打って PX4 を操作する入口。NuttX の基板では nsh、SITL では <code>pxh&gt;</code> というプロンプトのシェルが出る。</dd>
+      <dt>System Console</dt>
+      <dd><span class="origin">元の語: System Console〈system=システム、console=操作卓〉</span><br>基板のデバッグ用の UART につなぐ入口。起動のログがすべて見える。</dd>
+      <dt>MAVLink コンソール</dt>
+      <dd><span class="origin">元の語: MAVLink Console〈MAVLink は第4章で扱う通信規格〉</span><br>QGroundControl から、MAVLink を通してシェルに入る入口。</dd>
+    </dl>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="sources">
+    <h2 id="sources">出典</h2>
+    <p>この章は次の公式の文書とソースコードを参照し、自分の言葉でまとめ直したものです（逐語の転載ではありません）。図は、この教科書のために描き直したものです。コードの断片は、説明のために書いた例です。PX4 の文書は CC BY 4.0、ソースコードは BSD-3-Clause で公開されています。</p>
+    <ul class="sources">
+      <li><a href="https://docs.px4.io/v1.18/en/middleware/uorb">PX4 Guide (v1.18): uORB Messaging</a>（.msg の書式、複数のトピック、キュー長、版の管理、複数インスタンス、<code>listener</code>、<code>uorb top</code>）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/uorb/uorb_documentation">PX4 Guide (v1.18): uORB Documentation Standard</a>（コメントの書き方）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/px4_ros2_msg_translation_node">PX4 Guide (v1.18): PX4 ROS 2 Message Translation Node</a>（版つきの定義、翻訳ノード、トピック名の接尾辞）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/user_guide">PX4 Guide (v1.18): ROS 2 User Guide</a>（px4_msgs）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/modules/module_template">PX4 Guide (v1.18): Module Template for Full Applications</a>、<a href="https://docs.px4.io/v1.18/en/modules/hello_sky">First Application Tutorial (Hello Sky)</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/concept/architecture">PX4 Guide (v1.18): Architectural Overview</a>（タスクとワークキュータスク）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/debug/consoles">PX4 Guide (v1.18): PX4 Consoles/Shells</a>、<a href="https://docs.px4.io/v1.18/en/debug/mavlink_shell">MAVLink Shell</a>、<a href="https://docs.px4.io/v1.18/en/debug/system_console">System Console</a>、<a href="https://docs.px4.io/v1.18/en/debug/sensor_uorb_topic_debugging">Sensor/Topic Debugging using the Listener Command</a></li>
+      <li>uORB のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Publication.hpp">Publication.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/PublicationMulti.hpp">PublicationMulti.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Subscription.cpp">Subscription.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionInterval.hpp">SubscriptionInterval.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionCallback.hpp">SubscriptionCallback.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceNode.hpp">uORBDeviceNode.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceMaster.cpp">uORBDeviceMaster.cpp</a>（<code>uorb top</code> の出力）、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORB.h">uORB.h</a></li>
+      <li>メッセージの生成（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/CMakeLists.txt">msg/CMakeLists.txt</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/Tools/msg/templates/uorb/msg.h.em">msg.h.em</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/Tools/msg/templates/uorb/msg.cpp.em">msg.cpp.em</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/msg/versioned">msg/versioned</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/msg/px4_msgs_old/msg">msg/px4_msgs_old/msg</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/msg/translation_node/translations">msg/translation_node/translations</a></li>
+      <li>モジュールとワークキューのソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module.h">module.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/module_base.cpp">module_base.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module_params.h">module_params.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/ScheduledWorkItem.hpp">ScheduledWorkItem.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/WorkQueueManager.hpp">WorkQueueManager.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/Kconfig">px4_work_queue/Kconfig</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueue.cpp">WorkQueue.cpp</a></li>
+      <li>サンプルとひな形（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/examples/work_item">src/examples/work_item</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/examples/px4_simple_app">src/examples/px4_simple_app</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/templates/template_module">src/templates/template_module</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/sitl/default.px4board">boards/px4/sitl/default.px4board</a></li>
+      <li>シェルのコマンドのソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/topic_listener/listener_main.cpp">listener_main.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/uorb/uorb.cpp">uorb.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/perf/perf.cpp">perf.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/work_queue/work_queue_main.cpp">work_queue_main.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/param/param.cpp">param.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/perf/perf_counter.h">perf_counter.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/nuttx/src/px4/common/print_load.cpp">print_load.cpp</a>（<code>top</code> の表示）</li>
+    </ul>
+  </section>
+
+  <nav class="pager" aria-label="章の移動">
+    <a class="prev" href="ch02-architecture.html">← 2. 設計思想とアーキテクチャ</a>
+    <a href="../index.html">目次</a>
+    <span class="next">次: 第4章 通信規格（作成中）</span>
+  </nav>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。文章のライセンス: <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>。</p>
+</div></footer>
+</body>
+</html>
