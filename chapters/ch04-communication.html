@@ -252,7 +252,7 @@
     <p>注意点が2つあります。ID の数字から部品の種類を推測しない（その役目は <code>HEARTBEAT</code> の <code>type</code> と <code>autopilot</code> の項目が持つ）こと、そして、<code>HEARTBEAT</code> は接続の確認に使う、ということです。<code>HEARTBEAT</code> は、PX4 が既定で毎秒1回、どのモードでも送ります（衛星通信の Iridium 用のモードを除く）。無線のリンクでは、これが4〜5回続けて来なければ切断と見なすのが、公式の文書の目安です。</p>
 
     <h3 id="s3-4">3-4. 方言と、メッセージ定義の読み方</h3>
-    <p>メッセージの定義は、XML のファイルにまとまっています。最小の集まりの <code>minimal.xml</code>、多くのシステムが共通に使う <code>standard.xml</code> と <code>common.xml</code>、開発中の定義を置く <code>development.xml</code> などがあり、こうした定義の集まりの種類を「方言」と呼びます。PX4 は、ビルドのときの <code>CONFIG_MAVLINK_DIALECT</code> で方言を選び、既定は <code>common</code> です（SITL のビルドは <code>development</code>）。</p>
+    <p>メッセージの定義は、XML のファイルにまとまっています。最小の集まりの <code>minimal.xml</code>、多くのシステムが共通に使う <code>standard.xml</code> と <code>common.xml</code>、開発中の定義を置く <code>development.xml</code> などがあり、こうした定義の集まりの種類を「方言（ダイアレクト）」と呼びます。PX4 は、ビルドのときの <code>CONFIG_MAVLINK_DIALECT</code> で方言を選び、既定は <code>common</code> です（SITL のビルドは <code>development</code>）。</p>
     <p>第0章の7節で、座標系（NED・FRD・ENU）を学びました。MAVLink のメッセージを読むときは、定義の表のどこを見ればその値の単位と座標系が分かるかを、知っておく必要があります。次の表は、定義の表で目にする印と、その読み方です。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">メッセージ定義の表の読み方</caption>
@@ -336,7 +336,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
       <li>鍵は、<code>SETUP_SIGNING</code>（メッセージ ID 256）で設定する。どのリンクからでも受け付けるが、アーム中は拒否される。鍵が無いときだけ署名なしで受け付けるので、最初の鍵は、USB のような信頼できる接続で設定する。同じ鍵を、通信する地上局とコンパニオンのすべてに入れる。鍵があるときの変更は、いまの鍵で署名したメッセージでなければ通らない。無効にするときは、鍵と時刻の印をすべて0にしたメッセージを、署名つきで送る。</li>
       <li><code>SETUP_SIGNING</code> は、同報か PX4 宛てのものだけを適用し、他のリンクへ転送しない。</li>
       <li>非標準の <code>MAV_SIGN_CFG</code> パラメータは、v1.18 では無い。</li>
-      <li>署名が有効なとき、署名の無いメッセージは、原則として捨てられる。例外は <code>HEARTBEAT</code>（ID 0）と <code>RADIO_STATUS</code>（ID 109）で、すべてのリンクで受け付ける。<code>ADSB_VEHICLE</code>（ID 246）と <code>COLLISION</code>（ID 247）は、<code>MAV_n_MODE</code> が 12（ADS-B/Traffic）のリンクだけで受け付ける。</li>
+      <li>署名が有効なとき、署名の無いメッセージは、原則として捨てられる。例外（許可リスト）は <code>HEARTBEAT</code>（ID 0）と <code>RADIO_STATUS</code>（ID 109）で、すべてのリンクで受け付ける。<code>ADSB_VEHICLE</code>（ID 246）と <code>COLLISION</code>（ID 247）は、<code>MAV_n_MODE</code> が 12（ADS-B/Traffic）のリンクだけで受け付ける。</li>
       <li>署名は、USB を含むすべてのリンクで有効になる。</li>
     </ul>
     <p>鍵を失ったときに、ソフトウェアで復旧する方法はありません。SD カードを抜いて鍵のファイルを消すか、SWD などのデバッグ用の端子からファームウェアを書き直します。</p>
@@ -430,7 +430,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
         <tr><td>橋渡し役</td><td>PX4 の <code>mavlink</code> モジュールだけ</td><td><code>uxrce_dds_client</code> と、コンパニオン側のエージェント</td></tr>
         <tr><td>線</td><td>UART、UDP、USB</td><td>UART、UDP</td></tr>
         <tr><td>見せるトピックの決め方</td><td>モードとストリームの頻度（3-5節）</td><td><code>dds_topics.yaml</code>（ビルドで決まる）</td></tr>
-        <tr><td>座標系</td><td>メッセージごとに違う（3-4節）</td><td>FRD と NED</td></tr>
+        <tr><td>座標系</td><td>メッセージごとに違う（3-4節）</td><td>定義に別の断りが無い限り、FRD と NED（5-2節）</td></tr>
       </tbody>
     </table></div>
     <p>実際の機体では、地上局とは MAVLink、コンパニオンの ROS 2 とは uXRCE-DDS、と併用することが多くあります。地上局との間に挟むテレメトリ無線は、UART の線を無線で延ばす役で、TELEM 1 の既定（57600 ボー、Normal）がこの使い方に合わせてあります。ROS 2 を使わずにコンパニオンのプログラムから機体を扱うなら、第0章の6-4節で触れた MAVSDK（MAVLink 用のライブラリ）が使えます。ROS 2 からオフボード制御をする実際の手順は、第15章（開発の最前線へ）で扱います。</p>
@@ -527,7 +527,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
 
     <h3 id="s9-2">9-2. 地上局が機体を見つけない</h3>
     <p><strong>症状</strong>: テレメトリ無線やコンパニオンの MAVLink がつながらない。</p>
-    <p><strong>原因</strong>: <code>MAV_n_CONFIG</code> にポートが割り当てられていない（TELEM 2 の既定は無効）、割り当てたあとに再起動していない、<code>SER_*_BAUD</code> が相手と違う、同じポートを別のサービスが先に使っている（2-2節）、が多くあります。</p>
+    <p><strong>原因</strong>: <code>MAV_n_CONFIG</code> にポートが割り当てられていない（TELEM 2 の既定は無効）、割り当てたあとに再起動していない、<code>SER_*_BAUD</code> が相手と違う、同じポートに別のサービスも割り当てられていて、そちらが優先された（2-2節）、が多くあります。</p>
     <p><strong>確かめ方</strong>: <code>param show MAV_n_CONFIG</code> と <code>param show SER_&lt;タグ&gt;_BAUD</code> で設定を見て、<code>mavlink status</code> でインスタンスが動き、送受信のレートが 0 でないかを見ます。起動のログに「Conflicting config」が出ていないかも見ます。</p>
 
     <h3 id="s9-3">9-3. ROS 2 でトピックが見えない・空に見える</h3>
@@ -614,6 +614,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
       <li>mavlink のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/module.yaml">module.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/mavlink_main.cpp">mavlink_main.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/mavlink_sign_control.cpp">mavlink_sign_control.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/cdcacm_autostart/cdcacm_autostart_params.yaml">cdcacm_autostart_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/Tools/serial/serial_params.c.jinja">serial_params.c.jinja</a></li>
       <li>uXRCE-DDS・Zenoh のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/uxrce_dds_client/module.yaml">module.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/uxrce_dds_client/dds_topics.yaml">dds_topics.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/uxrce_dds_client/uxrce_dds_client.cpp">uxrce_dds_client.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/zenoh/Kconfig">zenoh/Kconfig</a></li>
       <li>RC・CAN・ESC のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/rc_input/RCInput.cpp">RCInput.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/px4io/px4io.cpp">px4io.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/uavcan/actuators/esc.hpp">uavcan/actuators/esc.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/InputRc.msg">InputRc.msg</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rc/sbus.cpp">sbus.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rc/dsm.cpp">dsm.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rc/crsf.h">crsf.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/commander_params.yaml">commander_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/uavcan/uavcan_params.yaml">uavcan_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/dshot/module.yaml">dshot/module.yaml</a></li>
+      <li>基板ごとの設定（v1.18.0）: <a href="https://docs.px4.io/v1.18/en/advanced_config/ethernet_setup">PX4 Guide (v1.18): PX4 Ethernet Setup</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/default.px4board">fmu-v6x/default.px4board</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/init/rc.board_defaults">fmu-v6x/init/rc.board_defaults</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6c/default.px4board">fmu-v6c/default.px4board</a></li>
     </ul>
   </section>
 
