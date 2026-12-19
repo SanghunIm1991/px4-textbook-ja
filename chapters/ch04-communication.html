@@ -161,7 +161,7 @@
       </tbody>
     </table></div>
     <p>公式の文書が勧める設定の順番があります。まず <code>*_CONFIG</code> を設定して再起動します。次に、増えた <code>SER_*_BAUD</code> を設定します。その後で、そのサービスのパラメータ（たとえば MAVLink なら 3-5節のもの）を設定します。</p>
-    <p>ポートの名前（TELEM 2 など）が、実際のデバイスのファイル（<code>/dev/ttyS...</code>）のどれかは、基板で違います。公式の文書の対応表では、fmu-v6x の TEL1 は <code>ttyS6</code>、TEL2 は <code>ttyS4</code>、TEL3 は <code>ttyS1</code>、GPS1 は <code>ttyS0</code>、RC は <code>ttyS5</code> です。fmu-v6c の TEL1 は <code>ttyS5</code>、TEL2 は <code>ttyS3</code> です。番号は、その基板で有効にした UART・USART を、マイコンの側の番号（USART1、USART2、…）の小さい順に並べて、0から振ったものです。どれを有効にするかは基板で違うので、対応は基板ごとに文書で確かめます。</p>
+    <p>ポートの名前（TELEM 2 など）が、実際のデバイスのファイル（<code>/dev/ttyS...</code>）のどれかは、基板で違います。公式の文書の対応表では、fmu-v6x の TEL1 は <code>ttyS6</code>、TEL2 は <code>ttyS4</code>、TEL3 は <code>ttyS1</code>、GPS1 は <code>ttyS0</code>、IO と RC の欄は <code>ttyS5</code> です（fmu-v6x では IO との線で、受信機の信号は IO が読みます。6-2節）。fmu-v6c の TEL1 は <code>ttyS5</code>、TEL2 は <code>ttyS3</code> です。番号は、その基板で有効にした UART・USART を、マイコンの側の番号（USART1、USART2、…）の小さい順に並べて、0から振ったものです。どれを有効にするかは基板で違うので、対応は基板ごとに文書で確かめます。</p>
     <p>1つのポートに2つのサービスを割り当てると、競合になります。起動のスクリプトは、サービスを決まった順に調べ、先に調べたものにポートを渡します。パラメータを設定した順番は関係ありません。負けたほうは起動せず、「Conflicting config for 〈デバイス〉」という警告を出します（フラッシュを切り詰めたビルドでは出ません）。公式の文書は、利用者に分かる形の知らせは無い、と注意しています。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>TELEM 2 を最初から MAVLink（Onboard）と説明する文書もありますが、v1.18.0 のソースの <code>MAV_0_CONFIG</code>・<code>MAV_1_CONFIG</code>・<code>MAV_2_CONFIG</code> の既定は、TEL1・無効・無効です。ただし、基板ごとの既定値がこれを上書きすることがあります。たとえば Ethernet を持つ fmu-v6x では、<code>MAV_2_CONFIG</code> が 1000（Ethernet）、<code>MAV_2_RATE</code> が 100000、<code>MAV_2_UDP_PRT</code> と <code>MAV_2_REMOTE_PRT</code> が 14550 で、地上局向けの MAVLink が最初から動きます。基板によって変わるので、<code>param show MAV_1_CONFIG</code> で実際の値を確かめてください。</p></div>
   </section>
@@ -491,7 +491,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
       <caption class="sr-only">DroneCAN のパラメータ</caption>
       <thead><tr><th>パラメータ</th><th>役割</th><th>既定</th></tr></thead>
       <tbody>
-        <tr><td><code>UAVCAN_ENABLE</code></td><td>0: 無効。1: センサのみ、ノード ID は手動（動的な割り当てなし）。2: センサ、動的なノード ID の割り当て（DNA）、ファームウェアの更新。3: センサに加えて ESC も（モーターの出力を UAVCAN にする）</td><td>0</td></tr>
+        <tr><td><code>UAVCAN_ENABLE</code></td><td>0: 無効。1: センサのみ、ノード ID は手動（動的な割り当てなし）。2: センサ、動的なノード ID の割り当て（DNA）、ファームウェアの更新。3: センサに加えて ESC も（モーターの出力を UAVCAN にする）</td><td>0（STM32F7・STM32H7・i.MX RT の基板では、起動スクリプトが 2 にする）</td></tr>
         <tr><td><code>UAVCAN_NODE_ID</code></td><td>フライトコントローラ自身のノード ID（1〜125）</td><td>1</td></tr>
         <tr><td><code>UAVCAN_BITRATE</code></td><td>バスの通信の速さ</td><td>1000000</td></tr>
         <tr><td><code>UAVCAN_ESC_IFACE</code></td><td>ESC の指令を出す CAN のインターフェース（ビットマスク）</td><td>255</td></tr>
@@ -547,7 +547,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
 
     <h3 id="s9-6">9-6. CAN の機器が現れない</h3>
     <p><strong>症状</strong>: DroneCAN の GNSS などが、一覧に出ない。</p>
-    <p><strong>原因</strong>: <code>UAVCAN_ENABLE</code> が既定の 0 のまま、バスの終端抵抗の不足や機器ごとの個別のポートへの配線、DNA に必要な SD カードが無い、<code>UAVCAN_BITRATE</code> の不一致、が多くあります。ノードの一覧には出るのに値が来ないときは、その種類の <code>UAVCAN_SUB_*</code> が 0 のままでないかを見ます（気圧、電池、測距、オプティカルフローは既定で 0）。</p>
+    <p><strong>原因</strong>: <code>UAVCAN_ENABLE</code> が 0 になっている（STM32F4 の基板では既定が 0）、バスの終端抵抗の不足や機器ごとの個別のポートへの配線、DNA に必要な SD カードが無い、<code>UAVCAN_BITRATE</code> の不一致、が多くあります。ノードの一覧には出るのに値が来ないときは、その種類の <code>UAVCAN_SUB_*</code> が 0 のままでないかを見ます（気圧、電池、測距、オプティカルフローは既定で 0）。</p>
     <p><strong>確かめ方</strong>: <code>param show UAVCAN_ENABLE</code>、<code>uavcan status</code> で、ノードの一覧を見ます。配線は、両端だけに終端があるか（フライトコントローラや GNSS の内蔵の終端を含めて数える）を確かめます。</p>
   </section>
 
@@ -621,7 +621,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
   <nav class="pager" aria-label="章の移動">
     <a class="prev" href="ch03-uorb-modules.html">← 3. uORBとモジュールの実際</a>
     <a href="../index.html">目次</a>
-    <span class="next">次: 第5章 ハードウェアとマイコンへの要求（作成中）</span>
+    <a class="next" href="ch05-hardware.html">5. ハードウェアとマイコンへの要求 →</a>
   </nav>
 
 </div></main>

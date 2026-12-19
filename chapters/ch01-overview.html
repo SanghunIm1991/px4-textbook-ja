@@ -162,7 +162,7 @@
     <div class="callout warn"><p class="callout-label">注意</p><p>公式の文書は、エージェントを、接続する経路ごとに1つずつ動かすよう勧めています。シミュレーションでは、エージェントの既定の接続先は UDP の 8888 番です。</p></div>
 
     <h3 id="s5-5">5-5. 基板を選びたくなったとき: Pixhawk の標準</h3>
-    <p>機体に載せる基板を選ぶ場面では、Pixhawk の標準が基準になります。PX4 の公式の文書は、Pixhawk の標準に完全に準拠し、Pixhawk の商標を使い、いまも製造されている基板を、PX4 のプロジェクトが支える対象としています。それらの基板は、PX4 のメンテナーと Dronecode のテストチームが、保守・更新・試験を行います。各基板には、FMUv6X、FMUv6C、FMUv5X、FMUv5、FMUv4、FMUv3 のような FMU の版を示すラベルが付いています。たとえば、Holybro の Pixhawk 6X と CUAV の Pixhawk V6X は FMUv6X、Holybro の Pixhawk 6C は FMUv6C、Holybro の Pixhawk 4 は FMUv5 の基板として挙げられています。基板を選ぶときは、まずこのラベルで世代をそろえて比べるのが近道です。ラベルの背後にある Pixhawk の標準の中身は、第5章（ハードウェアとマイコンへの要求）で扱います。</p>
+    <p>機体に載せる基板を選ぶ場面では、Pixhawk の標準が基準になります。PX4 の公式の文書は、Pixhawk の標準に完全に準拠し、Pixhawk の商標を使い、いまも製造されている基板を、PX4 のプロジェクトが支える対象としています。それらの基板は、PX4 のメンテナーと Dronecode のテストチームが、保守・更新・試験を行います。各基板には、FMUv6X、FMUv6C、FMUv5X、FMUv5、FMUv4、FMUv3 のような FMU の版を示すラベルが付いています。たとえば、Holybro の Pixhawk 6X と CUAV の Pixhawk V6X は FMUv6X、Holybro の Pixhawk 6C は FMUv6C、Holybro の Pixhawk 4 は FMUv5 の基板として挙げられています。基板を選ぶときは、まずこのラベルで設計をそろえて比べるのが近道です。ラベルの背後にある Pixhawk の標準の中身は、第5章（ハードウェアとマイコンへの要求）で扱います。</p>
 
     <h3 id="s5-6">5-6. 実機の前に試したくなったとき: シミュレータ</h3>
     <p>新しい飛行のコードを、いきなり実機で試す開発者はいません。PX4 の開発では、シミュレーションを3つの形で使い分けます。1つ目の SITL（Software-in-the-Loop）は、フライトスタック（PX4 の飛行制御のソフトウェア）を PC の上で動かす形です。シミュレータと同じ PC でも、同じネットワークの別の PC でも構いません。2つ目の HITL（Hardware-in-the-Loop）は、実際の基板の上で PX4 を動かし、モーターなどの出力は止めたまま、内部のソフトウェアは通常どおり動かす形です。3つ目の SIH（Simulation-In-Hardware）は、物理のシミュレーションを PX4 の内部の C++ のモジュールとして動かす形で、外部の依存がありません。基板の上でも <code>SYS_HITL=2</code> で動かせます。</p>

@@ -478,7 +478,7 @@ perf_end(_loop_perf);     // Run() の最後で</code></pre>
     <pre><code>update: 1s, topics: 85, total publications: 2310, 355.4 kB/s
 TOPIC NAME     INST #SUB RATE #Q SIZE
 sensor_accel      0    2  800  8   48
-vehicle_attitude  0    9  250  1   56
+vehicle_attitude  0    9  200  1   56
 （以下略）</code></pre>
     <p>1行目は、トピックの数と、全体の出版の頻度、データ量です。行の <code>RATE</code> は1秒あたりの出版の数で、出版されていないトピックや、購読者のいないトピックは、既定では行が出ません。<code>SIZE</code> はバイト数で、<code>sensor_accel</code> は、項目の合計 44 バイトに詰め物が入って 48、<code>vehicle_attitude</code> は 49 バイトに詰め物が入って 56 になります（2-4節）。</p>
     <p><code>listener vehicle_attitude</code> は、中身を1件出します。</p>
@@ -492,8 +492,8 @@ vehicle_attitude  0    9  250  1   56
     <p><code>work_queue status</code> は、キューごとの木の形で表示します。</p>
     <pre><code>Work Queue: 11 threads                          RATE        INTERVAL
 |__ 1) wq:rate_ctrl
-|   |__ 1) control_allocator                250.0 Hz         4000 us
-|   |__ 2) mc_rate_control                  250.0 Hz         4000 us
+|   |__ 1) control_allocator                800.0 Hz         1250 us
+|   |__ 2) mc_rate_control                  800.0 Hz         1250 us
 （以下略）</code></pre>
     <p>項目ごとに、1秒あたりの実行回数と、実行の平均の間隔が出ます（項目は名前の順）。同じキューの項目は、同じスレッドで順番に実行されるので、1つの項目の <code>Run()</code> が長いと、他の項目の間隔にも響きます。この例の2つは、第2章の4-2節の表で見た出力の割り当てと角速度の制御で、前者が後者の出力で動くので、周期がそろいます。</p>
     <p><code>perf</code> のカウンタは、種類ごとに次の形で表示されます。</p>
