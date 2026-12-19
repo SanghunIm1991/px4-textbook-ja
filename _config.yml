@@ -3,4 +3,6 @@
 exclude:
   - CLAUDE.md
   - docs/
+  - tools/
+  - px4-src/
   - README.md
