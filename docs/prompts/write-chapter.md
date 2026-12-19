@@ -26,7 +26,7 @@ D:\PX4Text\px4-src（公式リポジトリのタグ v1.18.0。文書は docs/en/
 部は「【第N部 名前】」、前提は「【前提の章】」。
 
 ## 分量
-本文（用語集・出典を除く）で【1.6万〜2.2万】字。上限は 2.4万字。読む時間の目安を、書いた量に合わせて書く。
+本文（用語集・出典を除く）で【1.6万〜2.2万】字。執筆の時点の上限は 2.2万字（レビューの反映で増える分を残すため。`--draft` の点検で見る）。読む時間の目安を、書いた量に合わせて書く。
 
 ## 特に注意すること（実際に起きた誤り）
 - 新旧の向きの逆転。原文の文と照らす
@@ -45,8 +45,9 @@ D:\PX4Text\px4-src（公式リポジトリのタグ v1.18.0。文書は docs/en/
 pager は、前 = 【前の章へのリンク】、次 = `<span class="next">次: 第【N+1】章 【題】（作成中）</span>`。出典の URL は、文書なら https://docs.px4.io/v1.18/en/〈docs/en/ の後のパスから .md を除いたもの〉、ソースなら https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/〈パス〉。実際に参照したものだけを、漏れなく載せる。
 
 ## 書いた後の点検
-- `py -3.13 -I tools/check_chapter.py chapters/【ファイル】`（D:\PX4Text で実行）と `bash ~/.claude/skills/pages-html-page/references/static-checks.sh chapters/【ファイル】` を実行し、出た行を1つずつ判断して直す
+- `py -3.13 -I tools/check_chapter.py --draft chapters/【ファイル】`（D:\PX4Text で実行）と `bash ~/.claude/skills/pages-html-page/references/static-checks.sh chapters/【ファイル】` を実行し、出た行を1つずつ判断して直す
 - `check_chapter.py` が見ないもの（下線の無い名前、既定値、使い方）は、自分で px4-src と照らす
+- 完了の条件: `--draft` の字数の指摘が無く、残った「要確認」のすべてに、正しいと言える理由と根拠を報告に書けること（`tools/known_names.txt` は変えない）
 - 点検を省かない。迷ったことは、省く方向に決めず、報告に書く
 
 Bash・PowerShell の description は、必ず「目的: … / 実行内容: … / 危険度: 低|中|高（根拠）」の形で書く。素の python・python3 は使わず `py -3.13` を使う。ブラウザは起動しない。操作が拒否されたら、別の手段で回り込まず、報告に書く。

@@ -27,8 +27,8 @@
 3. **独立レビュー（新しい Opus、静的、1回だけ）**: `docs/prompts/review-chapter.md` の【 】を埋めて依頼する。執筆役が「自信が低い」と挙げた点と、執筆役・メインの解釈を、レビューの対象として渡す。
 4. **反映（Opus）**: 重い指摘の根拠を `px4-src` で確かめ、章を一時フォルダに写してから、`py -3.13 -I tools/apply_review.py <指摘.md> <章>` で確かめ、`--write` を付けて反映する。指摘の件数をレビュー役の報告と照らし、「要確認」に出た行を1つずつ見る。修正案が前・後の文字どおりの組でないときは、Sonnet が修正案の文のまま反映する。
 5. **点検（Opus）**: 次のすべてを行い、出た行を1つずつ判断する。
-   - 変わった行を読み、つなぎ目・古い記述の残り・図との食い違いを見る
-   - `py -3.13 -I tools/check_chapter.py <章>`
+   - 変わった行を読み、つなぎ目を見る。直した主張・名前・図の箱ごとに、同じことを書いた箇所（学習目標、まとめ、用語集、図の題・凡例・説明・代替文）と、参照先の節の中身を検索し、残りが無いことを確かめる
+   - `py -3.13 -I tools/check_chapter.py <章>`（スクリプトを直したときは、先に `--self-test`）。正しいと確かめた名前は、理由を付けて `tools/known_names.txt` に足す
    - `bash ~/.claude/skills/pages-html-page/references/static-checks.sh <章>`（「style が見つからない」は、CSS が外部のファイルのために出る既知の表示）
    - `py -3.13 -I tools/render_figures.py <章> <一時フォルダ>` で図を描き、明るい表示と暗い表示の両方を目視する（1章ずつ実行する）
 6. **つなぐ**: `index.html` と前の章の「次へ」を、書いた章につなぐ。公開の状況を書いた2か所（`README.md` の「公開の状況」と、第0章の3節の「いま読めるのは」の文）も直す。
@@ -38,9 +38,19 @@
    bash -c 'source ~/.claude/skills/git-conventions/references/push_scan_core.sh; git diff --cached -U0 | grep "^+" | grep -v "^+++" | grep -iE "$SECRET_PAT|$MAIL_PAT|$PATH_PAT" -c'
    ```
 8. **報告**: ユーザーへ短く報告する（区切りは「承認済みの操作と範囲」の表）。
+9. **公開**: 区切りの報告のあとに、次の順で行う。完了の条件は、公開版が手元と一致し、`docs/handoff.md` と QA表が公開後の状態と合っていること。
+   1. `bash ~/.claude/skills/git-conventions/references/push_scan_core.sh origin/master..HEAD` で点検する。「追跡しない語」も点検されていること（`.push_scan_local.txt` が手元に要る）を見る。
+   2. push の承認を得る。決まりから外れる点があれば、問いの中に書く。
+   3. `git push origin master` のあと、変えたページが手元と一致するまで確かめる（反映に1分ほどかかる）。
+
+      ```bash
+      f=chapters/<章>.html; curl -s "https://sanghunim1991.github.io/px4-textbook-ja/$f?v=$(date +%s)" | cmp - <(git show HEAD:$f) && echo 一致
+      ```
+   4. スマートフォンの実機で、幅とページ全体の表示を見てもらうよう、ユーザーに頼む。
+   5. `docs/handoff.md`（公開した範囲、表示の確認の結果か「未確認」）と QA表を直してコミットする。このコミットは、次の push で公開する。
 
 進め方を変えたら、この文書を直し、QA表に、どの行を置き換えるかを書いた新しい行を足す。
 
 ## ブラウザの起動について
 
-`pages-html-page` スキルの「Claude はブラウザを起動しない」の、このプロジェクトだけの例外（2026-12-19 にユーザーが決めた）。`tools/render_figures.py` で、画面を出さずに、1章ずつ図を描くことに限る。スマートフォンの幅とページ全体の表示は、章を公開したあとに、ユーザーに実機で見てもらう（2026-12-20 にユーザーが決めた）。push のあとの報告で必ず頼み、結果を `docs/handoff.md` に書く。
+`pages-html-page` スキルの「Claude はブラウザを起動しない」の、このプロジェクトだけの例外（2026-12-19 にユーザーが決めた）。`tools/render_figures.py` で、画面を出さずに、1章ずつ図を描くことに限る。スマートフォンの幅とページ全体の表示は、章を公開したあとに、ユーザーに実機で見てもらう（手順9。2026-12-20 にユーザーが決めた）。
