@@ -104,7 +104,7 @@ def check(path, src_files, own_files, known, show_list=False, body_max=BODY_MAX)
     labels = [t for svg in re.findall(r"<svg.*?</svg>", raw, flags=re.S) for t in re.findall(r"<text[^>]*>(.*?)</text>", svg, flags=re.S)]
     for kind, code in [("code", c) for c in re.findall(r"<code>(.*?)</code>", raw, flags=re.S)] + [("svg", t) for t in labels]:
         code = html.unescape(re.sub(r"<[^>]+>", "", code))
-        found = set(re.findall(r"(?<![\w*])[A-Z][A-Z0-9]*(?:_(?:[A-Z0-9]+|\*|n(?=_)))+(?![\w*])", code))
+        found = set(re.findall(r"(?<![\w*])[A-Z][A-Z0-9]*(?:_(?:[A-Z0-9]+\*?|\*|n(?=_)))+(?![\w*])", code))
         found |= set(re.findall(r"(?<!\w)[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?!\w)", code, flags=re.A))
         names |= found
         if not found and kind == "code":
@@ -156,14 +156,20 @@ def check(path, src_files, own_files, known, show_list=False, body_max=BODY_MAX)
     return notes
 
 
+def body_limit(options):
+    return DRAFT_MAX if "--draft" in options else BODY_MAX
+
+
 def self_test(src_files, own_files):
     page = """<html><head></head><body><h2 id="s1">1. 例</h2>
-<p>ユーザー <code>ZZZ_NO_SUCH</code> <code>ZZZ_KNOWN</code> <code>SYS_AUTOSTART</code> 1節 9-9節 第98章の1節</p>
+<p>ユーザー <code>ZZZ_NO_SUCH</code> <code>ZZZ_KNOWN</code> <code>SYS_AUTOSTART</code> <code>zzz_no_topic</code> <code>sensor_gyro</code>
+<code>ZZZ_NO*_STAR</code> <code>CAL_GYRO*_PRIO</code> <code>EKF2_EN_BOOT</code> <svg><text>ZZZ_IN_SVG</text></svg> 1節 9-9節 第98章の1節</p>
 <a href="#none"></a><a href="#s1"></a><a href="no-such.html"></a><a href="../index.html"></a>
 <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/no/such.c"></a><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/LICENSE"></a>
 <a href="https://docs.px4.io/v1.18/en/no/such"></a><a href="https://docs.px4.io/v1.18/en/msg_docs/NoSuchMsg"></a>
 </body></html>"""
-    expect = ["本文が上限 10 字", "避ける語「ユーザー」", "無い名前 ZZZ_NO_SUCH", "ZZZ_STALE は要らない", "出典のパスが無い: no/such.c",
+    expect = ["本文が上限 10 字", "避ける語「ユーザー」", "無い名前 ZZZ_NO_SUCH", "ZZZ_STALE は要らない", "無い名前 zzz_no_topic", "無い名前 ZZZ_NO*_STAR",
+              "無い名前 EKF2_EN_BOOT", "無い名前 ZZZ_IN_SVG", "出典のパスが無い: no/such.c",
               "出典の文書が無い: no/such", "出典のメッセージが無い: msg_docs/NoSuchMsg", "章の中のリンク切れ: #none",
               "相対リンクの先が無い: no-such.html", "節が無い 9-9節", "まだ無い章の節への参照: 第98章の1節"]
     known = known_names(["# 注釈", "", "ch99 ZZZ_KNOWN 例", "ch99 ZZZ_STALE 例", "ch98 ZZZ_NO_SUCH ほかの章の登録は効かない"])
@@ -174,6 +180,8 @@ def self_test(src_files, own_files):
         notes = check(path, src_files, own_files, known, body_max=10)
     missed = [e for e in expect if not any(e in n for n in notes)]
     extra = [n for n in notes if not any(e in n for e in expect)]
+    if (body_limit({"--draft"}), body_limit(set())) != (22000, 24000):
+        missed.append("--draft で上限が変わる")
     try:
         known_names(["ch99 ZZZ_NO_REASON"])
         missed.append("理由の無い行で止まる")
@@ -199,4 +207,4 @@ if __name__ == "__main__":
     else:
         known = known_names(read(KNOWN).splitlines())
         for target in targets:
-            check(target, sources, own, known, "--list" in options, DRAFT_MAX if "--draft" in options else BODY_MAX)
+            check(target, sources, own, known, "--list" in options, body_limit(options))

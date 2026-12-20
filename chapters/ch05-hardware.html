@@ -229,7 +229,7 @@
 
     <h3 id="s2-3">2-3. 電源と電池の監視</h3>
     <p>電源の入力は、基板の命です。fmu-v6x は、電源の入力を2つ持ちます（<code>BOARD_NUMBER_BRICKS</code> が 2。brick は電池の電圧を降ろして基板に渡す電源モジュールのこと）。公式の文書は、2つの入力に SMBus（電池の情報をやりとりするための線）が付くと書いています。電圧と電流は、デジタルの素子（INA226、INA228、INA238 のいずれか）で I2C から読み、そのほかの電圧（センサ用の 3.3 V、5 V など）は ADC（アナログの電圧を数値にする回路）で測ります。センサ用の 3.3 V の電源は、FMU が入り切りできます（<code>GPIO_VDD_3V3_SENSORS_EN</code>）。</p>
-    <p>電圧と電流の換算の値（<code>BAT1_V_DIV</code>、<code>BAT1_A_PER_V</code>）は、基板ごとに既定が違います。fmu-v6c の <code>init/rc.board_defaults</code> は、<code>BAT1_V_DIV</code> と <code>BAT2_V_DIV</code> を 18.1、<code>BAT1_A_PER_V</code> と <code>BAT2_A_PER_V</code> を 36.367515152 に設定します。基板と電源モジュールの組み合わせが違えば、換算の値も変わります。電池の監視の設定は、第9章（司令塔と安全機能）で扱います。</p>
+    <p>電圧と電流の換算の値（<code>BAT1_V_DIV</code>、<code>BAT1_A_PER_V</code>）は、基板ごとに既定が違います。fmu-v6c の <code>init/rc.board_defaults</code> は、<code>BAT1_V_DIV</code> と <code>BAT2_V_DIV</code> を 18.1、<code>BAT1_A_PER_V</code> と <code>BAT2_A_PER_V</code> を 36.367515152 に設定します。基板と電源モジュールの組み合わせが違えば、換算の値も変わります。電池の監視は第7章（センサ系）の8-6節、残量の推定と、電池が減ったときの動きは第9章（司令塔と安全機能）で扱います。</p>
 
     <h3 id="s2-4">2-4. 記憶: フラッシュ、RAM、FRAM、EEPROM、SD カード</h3>
     <p>基板の記憶は、何を、どこに、どのくらい残すかで使い分けられています。</p>
