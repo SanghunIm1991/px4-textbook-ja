@@ -6,6 +6,9 @@
 照合しなかった <code> は件数を表示する（--list を付けると中身も表示する）。
 確かめ済みの名前は tools/known_names.txt に章ごとに書く。その章では件数だけを表示する。
 --draft      執筆の時点の上限（レビューの反映で増える分を残した字数）で見る
+--shared <章の番号> [語 ...]  ほかの章との食い違いを探す材料を出す（判断は人が読んで行う）。その章への予告、
+             その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
+             名前も語も出ない食い違い（言い換えた説明など）は出ない
 --self-test  わざと誤りを入れた章で、誤りを見つけること、正しいものを指摘しないことを確かめる
 """
 import glob
@@ -22,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "px4-src")
 KNOWN = os.path.join(ROOT, "tools", "known_names.txt")
 BODY_MAX = 24000
-DRAFT_MAX = 22000
+DRAFT_MAX = 20500
 AVOID = ["飛行コントローラ", "ユーザー", "Claude", "貼ってほしい", "教えてほしい", "確かめられなかった", "確認できなかった"]
 
 
@@ -51,18 +54,20 @@ def missing_names(names):
 
     廃止された名前を「在る」と数えないように、リリースノートと移行用のスクリプトは除く。
     """
-    if not names:
-        return []
-    pattern = {n: n.replace("_n_", "_0_").replace("*", "[A-Z0-9_]+") for n in sorted(names)}
+    # 名前ごとの式で探すと遅い（数百の名前で1分を超えた）ので、_ を含む語を全部取り出してから照らす
     out = subprocess.run(
-        ["git", "-C", SRC, "grep", "-I", "-h", "-o", "-w", "-E", "-f", "-",
+        ["git", "-C", SRC, "grep", "-I", "-h", "-o", "-E", "[A-Za-z0-9_]*_[A-Za-z0-9_]*",
          "--", ".", ":!docs/ko", ":!docs/uk", ":!docs/zh", ":!docs/en/releases",
-         ":!Tools/migrate_param_file.py", ":!Tools/test_migrate_param_file.py"],
-        input="\n".join(pattern.values()).encode(), capture_output=True)
-    if out.returncode not in (0, 1):
+         ":!Tools/migrate_param_file.py", ":!Tools/test_migrate_param_file.py"], capture_output=True)
+    if out.returncode:
         sys.exit("git grep が失敗した: " + out.stderr.decode("utf-8", "replace"))
-    found = set(out.stdout.decode("utf-8", "replace").split("\n"))
-    return [n for n, p in pattern.items() if p not in found and not any(re.fullmatch(p, f) for f in found)]
+    words = set(out.stdout.decode("utf-8", "replace").split("\n"))
+    missing = []
+    for name in sorted(names):
+        pattern = name.replace("_n_", "_0_").replace("*", "[A-Z0-9_]+")
+        if pattern not in words and not ("*" in name and any(re.fullmatch(pattern, w) for w in words)):
+            missing.append(name)
+    return missing
 
 
 def known_names(lines):
@@ -78,6 +83,20 @@ def known_names(lines):
     return known
 
 
+def names_in(raw):
+    """<code> と図の中の名前と、照合しなかった <code> の中身を返す。"""
+    names, skipped = set(), set()
+    labels = [t for svg in re.findall(r"<svg.*?</svg>", raw, flags=re.S) for t in re.findall(r"<text[^>]*>(.*?)</text>", svg, flags=re.S)]
+    for kind, code in [("code", c) for c in re.findall(r"<code>(.*?)</code>", raw, flags=re.S)] + [("svg", t) for t in labels]:
+        code = html.unescape(re.sub(r"<[^>]+>", "", code))
+        found = set(re.findall(r"(?<![\w*])[A-Z][A-Z0-9]*(?:_(?:[A-Z0-9]+\*?|\*|n(?=_)))+(?![\w*])", code))
+        found |= set(re.findall(r"(?<!\w)[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?!\w)", code, flags=re.A))
+        names |= found
+        if not found and kind == "code":
+            skipped.add(code.strip())
+    return names, skipped
+
+
 def section_ids(number):
     files = glob.glob(os.path.join(ROOT, "chapters", f"ch{number:02d}-*.html"))
     if len(files) > 1:
@@ -85,8 +104,8 @@ def section_ids(number):
     return set(re.findall(r'id="(s[\d-]+)"', read(files[0]))) if files else None
 
 
-def check(path, src_files, own_files, known, show_list=False, body_max=BODY_MAX):
-    """点検の結果を表示し、指摘の一覧を返す。"""
+def check(path, src_files, own_files, known, absent, show_list=False, body_max=BODY_MAX):
+    """点検の結果を表示し、指摘の一覧を返す。absent は px4-src に無い名前の集まり（全章の分をまとめて調べたもの）。"""
     raw = read(path)
     num = int(re.search(r"ch(\d+)-", os.path.basename(path)).group(1))
     text = re.sub(r"<head>.*?</head>|<svg.*?</svg>|<footer.*?</footer>", "", raw, flags=re.S)
@@ -100,16 +119,8 @@ def check(path, src_files, own_files, known, show_list=False, body_max=BODY_MAX)
     for i, line in enumerate(no_footer.split("\n"), 1):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
 
-    names, skipped = set(), set()
-    labels = [t for svg in re.findall(r"<svg.*?</svg>", raw, flags=re.S) for t in re.findall(r"<text[^>]*>(.*?)</text>", svg, flags=re.S)]
-    for kind, code in [("code", c) for c in re.findall(r"<code>(.*?)</code>", raw, flags=re.S)] + [("svg", t) for t in labels]:
-        code = html.unescape(re.sub(r"<[^>]+>", "", code))
-        found = set(re.findall(r"(?<![\w*])[A-Z][A-Z0-9]*(?:_(?:[A-Z0-9]+\*?|\*|n(?=_)))+(?![\w*])", code))
-        found |= set(re.findall(r"(?<!\w)[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?!\w)", code, flags=re.A))
-        names |= found
-        if not found and kind == "code":
-            skipped.add(code.strip())
-    missing, confirmed = missing_names(names), known.get(num, set())
+    names, skipped = names_in(raw)
+    missing, confirmed = sorted(names & absent), known.get(num, set())
     notes += [f"要確認: px4-src に無い名前 {n}" for n in missing if n not in confirmed]
     notes += [f"known_names.txt の ch{num:02d} {n} は要らない（章に無いか、px4-src に在る）" for n in sorted(confirmed - set(missing))]
 
@@ -156,6 +167,37 @@ def check(path, src_files, own_files, known, show_list=False, body_max=BODY_MAX)
     return notes
 
 
+def shared(number, words):
+    """ほかの章との食い違いを探す材料を表示する。"""
+    pages = {int(re.search(r"ch(\d+)-", f).group(1)): read(f) for f in sorted(glob.glob(os.path.join(ROOT, "chapters", "ch*.html")))}
+    own_names = names_in(pages.pop(number))[0] if number in pages else set()
+    if not own_names:
+        print(f"第{number}章はまだ無い。予告と、指定した語だけを出す")
+
+    def show(title, pattern):
+        rows = []
+        for n, raw in pages.items():
+            body = re.sub(r"<head>.*?</head>|<footer.*?</footer>|<nav.*?</nav>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
+            for i, line in enumerate(body.split("\n"), 1):
+                plain = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", line))).strip()
+                last = -1
+                for m in re.finditer(pattern, plain):
+                    if m.start() > last:  # 前の抜き出しに入っている分は繰り返さない
+                        last = m.end() + 60
+                        rows.append(f"  ch{n:02d}:{i} {plain[max(0, m.start() - 60):last]}")
+        if rows:
+            print(f"# {title}（{len(rows)}か所）")
+            print("\n".join(rows))
+        return len(rows)
+
+    total = show(f"第{number}章への予告・参照", rf"第{number}章")
+    for word in words:
+        total += show(f"語: {word}", re.escape(word))
+    for name in sorted(own_names):
+        total += show(f"名前: {name}", rf"(?<!\w){re.escape(name)}(?!\w)")
+    print(f"合計 {total} か所")
+
+
 def body_limit(options):
     return DRAFT_MAX if "--draft" in options else BODY_MAX
 
@@ -177,10 +219,10 @@ def self_test(src_files, own_files):
         path = os.path.join(folder, "ch99-test.html")
         with open(path, "w", encoding="utf-8") as f:
             f.write(page)
-        notes = check(path, src_files, own_files, known, body_max=10)
+        notes = check(path, src_files, own_files, known, set(missing_names(names_in(page)[0])), body_max=10)
     missed = [e for e in expect if not any(e in n for n in notes)]
     extra = [n for n in notes if not any(e in n for e in expect)]
-    if (body_limit({"--draft"}), body_limit(set())) != (22000, 24000):
+    if (body_limit({"--draft"}), body_limit(set())) != (20500, 24000):
         missed.append("--draft で上限が変わる")
     try:
         known_names(["ch99 ZZZ_NO_REASON"])
@@ -195,6 +237,9 @@ def self_test(src_files, own_files):
 if __name__ == "__main__":
     options = {a for a in sys.argv[1:] if a.startswith("--")}
     targets = [a for a in sys.argv[1:] if a not in options]
+    if options == {"--shared"} and targets and targets[0].isdigit():
+        shared(int(targets[0]), targets[1:])
+        sys.exit()
     if options - {"--list", "--draft", "--self-test"} or bool(targets) == ("--self-test" in options):
         sys.exit(__doc__)
     if not os.path.isdir(SRC):
@@ -206,5 +251,6 @@ if __name__ == "__main__":
         self_test(sources, own)
     else:
         known = known_names(read(KNOWN).splitlines())
+        absent = set(missing_names(set().union(*(names_in(read(t))[0] for t in targets))))  # 検索は遅いので、全章で1回
         for target in targets:
-            check(target, sources, own, known, "--list" in options, body_limit(options))
+            check(target, sources, own, known, absent, "--list" in options, body_limit(options))
