@@ -119,7 +119,7 @@
       </div>
       <figcaption>図5-1 フライトコントローラの基板の中の部品（fmu-v6x の例。簡略化）。濃い枠は基板の上の部品、淡い枠は PX4 のプログラムが動くマイコン。線の上の文字は、つなぐ線の種類。矢印はデータが主に流れる向きで、両端に矢印がある線は双方向。</figcaption>
     </figure>
-    <p>図5-1の読み方です。FMU のマイコンは、フライトスタックの全部を動かし、第2章と第3章で見たモジュールは、すべてここで動きます。IMU、気圧計・磁気センサ、電源の入力は、FMU へ値を送る側です。IMU は姿勢の推定の主な材料で、複数が載ります。電源の入力は、電池の電圧と電流の値を送ります。IO のマイコンは、もう1つの小さなマイコンで、メインの出力（モーターの指令）と RC の入力を受け持ちます。FMU が止まったときの流れは2-1節で見ます。FRAM はパラメータを、EEPROM は基板の版や工場での較正値を、SD カードはログなどを残します。外部のポートは、第4章で見た GNSS、テレメトリ無線、CAN の機器をつなぐ口です。</p>
+    <p>図5-1の読み方です。FMU のマイコンは、フライトスタックの全部を動かし、第2章と第3章で見たモジュールは、すべてここで動きます。IMU、気圧計・磁気センサ、電源の入力は、FMU へ値を送る側です。IMU は姿勢の推定の主な材料で、複数が載ります。電源の入力は、電池の電圧と電流の値を送ります。IO のマイコンは、もう1つの小さなマイコンで、メインの出力（モーターの指令）と RC の入力を受け持ちます。FMU が止まったときの流れは2-1節で見ます。FRAM はパラメータを、EEPROM は基板の版や工場での校正値を、SD カードはログなどを残します。外部のポートは、第4章で見た GNSS、テレメトリ無線、CAN の機器をつなぐ口です。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
@@ -240,11 +240,11 @@
         <tr><td>フラッシュ</td><td>FMU のマイコンの中（fmu-v6x・fmu-v6c では内蔵の 2 MB。fmu-v6xrt は外付けの 64 MB で、プログラムを RAM に写さずに直接実行できる XIP フラッシュ）</td><td>ファームウェア（PX4 のプログラムと、起動スクリプトなどのファイル）</td><td>残る</td></tr>
         <tr><td>RAM</td><td>FMU のマイコンの中</td><td>実行中の変数、スタック、uORB のメッセージの置き場</td><td>消える</td></tr>
         <tr><td>FRAM</td><td>基板の上（fmu-v6x・fmu-v6c では FM25V02A。32 KB を SPI でつなぐ）</td><td>パラメータ（<code>/fs/mtd_params</code>）</td><td>残る</td></tr>
-        <tr><td>EEPROM</td><td>基板の上（fmu-v6x では、ベースボードと IMU の基板に24LC64T。I2C でつなぐ）</td><td>工場での較正値（<code>/fs/mtd_caldata</code>。利用者が行う較正の結果は、<code>CAL_</code> で始まるパラメータとして FRAM に入る）、基板の版と改訂（<code>/fs/mtd_mft_ver</code>、<code>/fs/mtd_mft_rev</code>）、基板の ID（<code>/fs/mtd_id</code>）、ネットワークの設定（<code>/fs/mtd_net</code>）</td><td>残る</td></tr>
+        <tr><td>EEPROM</td><td>基板の上（fmu-v6x では、ベースボードと IMU の基板に24LC64T。I2C でつなぐ）</td><td>工場での校正値（<code>/fs/mtd_caldata</code>。利用者が行う校正の結果は、<code>CAL_</code> で始まるパラメータとして FRAM に入る）、基板の版と改訂（<code>/fs/mtd_mft_ver</code>、<code>/fs/mtd_mft_rev</code>）、基板の ID（<code>/fs/mtd_id</code>）、ネットワークの設定（<code>/fs/mtd_net</code>）</td><td>残る</td></tr>
         <tr><td>SD カード</td><td>基板のスロット</td><td>ログ、起動の追加のスクリプト（第2章の7-3節）、MAVLink の署名の鍵（第4章の4節）</td><td>残る（取り外せる）</td></tr>
       </tbody>
     </table></div>
-    <p>パラメータは、FRAM の1つの区画に置かれます。fmu-v6x の <code>mtd.cpp</code> は、FRAM の領域をパラメータ用の1つの区画に割り当て、2つの EEPROM の領域を、版・較正値・ID・ネットワークの区画に分けます。SD カードは外せるので、ログの回収に向きますが、機体を飛ばす間に SD カードの接触が切れると、ログが残りません。基板の版と、記憶に保存された改訂の情報は、3-4節で、センサセットの切り替えに使われる様子を見ます。</p>
+    <p>パラメータは、FRAM の1つの区画に置かれます。fmu-v6x の <code>mtd.cpp</code> は、FRAM の領域をパラメータ用の1つの区画に割り当て、2つの EEPROM の領域を、版・校正値・ID・ネットワークの区画に分けます。SD カードは外せるので、ログの回収に向きますが、機体を飛ばす間に SD カードの接触が切れると、ログが残りません。基板の版と、記憶に保存された改訂の情報は、3-4節で、センサセットの切り替えに使われる様子を見ます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
@@ -524,7 +524,7 @@
     <h2 id="summary">まとめ</h2>
     <ul>
       <li>Pixhawk 系の基板は、FMU（フライトスタックが動く）と IO（メインの出力と RC 入力を受け持ち、FMU を見張る）の2つのマイコンを持つものが多い。IO は、FMU のデータが 500 ms 途絶え、条件がそろうと、故障時の値を出す。IO の無い基板もある。</li>
-      <li>センサは、冗長のために、バスと電源を分けて載せる。複数の使い方は設定で決まり、F7・H7・i.MX RT の基板では、IMU ごとに推定を並べ、STM32F4 の基板では、主の IMU を1つ選ぶのが既定。パラメータは FRAM、工場での較正値や基板の版は EEPROM、ログは SD カード、プログラムはフラッシュに入る。</li>
+      <li>センサは、冗長のために、バスと電源を分けて載せる。複数の使い方は設定で決まり、F7・H7・i.MX RT の基板では、IMU ごとに推定を並べ、STM32F4 の基板では、主の IMU を1つ選ぶのが既定。パラメータは FRAM、工場での校正値や基板の版は EEPROM、ログは SD カード、プログラムはフラッシュに入る。</li>
       <li>Pixhawk の標準は、FMU の版ごとの設計、コネクタ、FMU とベースボードをつなぐバス（PAB）などを決める。FMU の版は新しいほど上とは限らず、v6X・v6C・v6U・v6X-RT は、センサの数、Ethernet、PAB、マイコンの種類が違う、構成の違い。</li>
       <li>基板は、Pixhawk 標準、メーカー支援、実験的、販売の終わったものに分かれ、誰が支えるかと保証の範囲が違う。「PX4 が動く」と「PX4 のチームが支える」は別。</li>
       <li>マイコンには、FPU、制御の周期を守れる CPU の余裕、RAM とスタック、フラッシュ、SPI・I2C・UART・CAN・タイマ・DMA などが要る。公式の文書に数値の基準は無く、<code>COM_CPU_MAX</code> と <code>COM_RAM_MAX</code>（既定 95 %）が、離陸前の点検の目安になる。</li>
@@ -550,7 +550,7 @@
       <dt>FRAM</dt>
       <dd><span class="origin">元の語: Ferroelectric RAM〈ferroelectric=強誘電体の〉</span><br>電源を切っても中身が残り、書き換えに強いメモリ。パラメータの保存に使う。</dd>
       <dt>EEPROM</dt>
-      <dd><span class="origin">元の語: Electrically Erasable Programmable Read-Only Memory〈電気で消して書き込める読み出し専用メモリ〉</span><br>電気で書き換えられる、電源を切っても残る小さなメモリ。工場での較正値や基板の版の保存に使う。</dd>
+      <dd><span class="origin">元の語: Electrically Erasable Programmable Read-Only Memory〈電気で消して書き込める読み出し専用メモリ〉</span><br>電気で書き換えられる、電源を切っても残る小さなメモリ。工場での校正値や基板の版の保存に使う。</dd>
       <dt>DRDY</dt>
       <dd><span class="origin">元の語: data ready〈データの準備ができた〉</span><br>センサが、新しい値の準備ができたことを知らせる信号の線。</dd>
       <dt>DMA</dt>
