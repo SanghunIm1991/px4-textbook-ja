@@ -179,7 +179,7 @@
         <dt>主なパラメータ</dt><dd><code>SENS_IMU_MODE</code>（IMU の選択をどこで行うか）、<code>IMU_GYRO_RATEMAX</code>・<code>IMU_GYRO_CUTOFF</code>（角速度）、<code>IMU_INTEG_RATE</code>（積分の周期）、<code>SYS_HAS_*</code>（部品の起動）</dd>
         <dt>ソース</dt><dd><code>src/modules/sensors</code>（<code>sensors.cpp</code>、<code>voted_sensors_update.cpp</code> と、<code>vehicle_*</code> の部品のフォルダ）</dd>
       </dl>
-      <p>実行の仕組みは、第2章と第3章で見たものと同じ、ワークキューの上の動きです。<code>sensors</code> 本体は、ワークキュー <code>nav_and_controllers</code> に載り、IMU の <code>vehicle_imu</code> の更新で起動されます。更新が来ないときの備えとして、10 ms 後にも自分を呼びます。<code>print_usage</code> の説明には「専用のスレッドで動き、選ばれたジャイロのトピックを待つ」とありますが、実装はワークキューです。</p>
+      <p>実行の仕組みは、第2章と第3章で見たものと同じ、ワークキューの上の動きです。<code>sensors</code> 本体は、ワークキュー <code>nav_and_controllers</code> に載り、IMU の <code>vehicle_imu</code> の更新で起動されます。更新が来ないときの備えとして、10 ms 後にも自分を呼びます。<code>print_usage</code> の説明には「専用のスレッドで動き、選ばれたジャイロのトピックを待つ」とありますが、実装はこれと違い、ワークキューです（ソースに従います）。</p>
     </div>
 
     <h3 id="s3-2">3-2. 部品の一覧</h3>

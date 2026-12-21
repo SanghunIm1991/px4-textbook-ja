@@ -1,11 +1,10 @@
 """章の HTML を点検する（読み取りだけ）。使い方: py -3.13 -I tools/check_chapter.py chapters/ch04-communication.html [...]
 
-見るもの: 文字数、避ける語、px4-src に無い名前・出典のパス、切れたリンク、実在しない節への参照。
+見るもの: 文字数（目安の 2.4万字を超えたら知らせる。字数のために内容は削らない）、避ける語、px4-src に無い名前・出典のパス、切れたリンク、実在しない節への参照。
 「要確認」は誤りとは限らない（MAVLink の規格の名前など、px4-src に無くて正しいものもある）。
 指摘が 0 件でも、次は見ていない: 名前の意味・既定値・使い方、下線の無い名前、外部の URL が開けるか。
 照合しなかった <code> は件数を表示する（--list を付けると中身も表示する）。
 確かめ済みの名前は tools/known_names.txt に章ごとに書く。その章では件数だけを表示する。
---draft      執筆の時点の上限（レビューの反映で増える分を残した字数）で見る
 --shared <章の番号> [語 ...]  ほかの章との食い違いを探す材料を出す（判断は人が読んで行う）。その章への予告、
              その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
              名前も語も出ない食い違い（言い換えた説明など）は出ない
@@ -25,7 +24,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "px4-src")
 KNOWN = os.path.join(ROOT, "tools", "known_names.txt")
 BODY_MAX = 24000
-DRAFT_MAX = 20500
 AVOID = ["飛行コントローラ", "ユーザー", "Claude", "貼ってほしい", "教えてほしい", "確かめられなかった", "確認できなかった"]
 
 
@@ -107,13 +105,14 @@ def section_ids(number):
 def check(path, src_files, own_files, known, absent, show_list=False, body_max=BODY_MAX):
     """点検の結果を表示し、指摘の一覧を返す。absent は px4-src に無い名前の集まり（全章の分をまとめて調べたもの）。"""
     raw = read(path)
-    num = int(re.search(r"ch(\d+)-", os.path.basename(path)).group(1))
+    found = re.search(r"ch(\d+)-", os.path.basename(path))
+    num = int(found.group(1)) if found else None  # 付録（abbreviations.html など）は章の番号を持たない
     text = re.sub(r"<head>.*?</head>|<svg.*?</svg>|<footer.*?</footer>", "", raw, flags=re.S)
     body = re.sub(r'<section[^>]*aria-labelledby="(?:glossary|sources)".*?</section>|<nav.*?</nav>', "", text, flags=re.S)
     size = len(visible(body))
     notes = []
     if size > body_max:
-        notes.append(f"本文が上限 {body_max} 字を超えている")
+        notes.append(f"本文が目安 {body_max} 字を超えている（読む時間の目安を見直す。内容は削らない）")
 
     no_footer = re.sub(r"<footer.*?</footer>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
     for i, line in enumerate(no_footer.split("\n"), 1):
@@ -198,10 +197,6 @@ def shared(number, words):
     print(f"合計 {total} か所")
 
 
-def body_limit(options):
-    return DRAFT_MAX if "--draft" in options else BODY_MAX
-
-
 def self_test(src_files, own_files):
     page = """<html><head></head><body><h2 id="s1">1. 例</h2>
 <p>ユーザー <code>ZZZ_NO_SUCH</code> <code>ZZZ_KNOWN</code> <code>SYS_AUTOSTART</code> <code>zzz_no_topic</code> <code>sensor_gyro</code>
@@ -210,7 +205,7 @@ def self_test(src_files, own_files):
 <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/no/such.c"></a><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/LICENSE"></a>
 <a href="https://docs.px4.io/v1.18/en/no/such"></a><a href="https://docs.px4.io/v1.18/en/msg_docs/NoSuchMsg"></a>
 </body></html>"""
-    expect = ["本文が上限 10 字", "避ける語「ユーザー」", "無い名前 ZZZ_NO_SUCH", "ZZZ_STALE は要らない", "無い名前 zzz_no_topic", "無い名前 ZZZ_NO*_STAR",
+    expect = ["本文が目安 10 字", "避ける語「ユーザー」", "無い名前 ZZZ_NO_SUCH", "ZZZ_STALE は要らない", "無い名前 zzz_no_topic", "無い名前 ZZZ_NO*_STAR",
               "無い名前 EKF2_EN_BOOT", "無い名前 ZZZ_IN_SVG", "出典のパスが無い: no/such.c",
               "出典の文書が無い: no/such", "出典のメッセージが無い: msg_docs/NoSuchMsg", "章の中のリンク切れ: #none",
               "相対リンクの先が無い: no-such.html", "節が無い 9-9節", "まだ無い章の節への参照: 第98章の1節"]
@@ -222,8 +217,6 @@ def self_test(src_files, own_files):
         notes = check(path, src_files, own_files, known, set(missing_names(names_in(page)[0])), body_max=10)
     missed = [e for e in expect if not any(e in n for n in notes)]
     extra = [n for n in notes if not any(e in n for e in expect)]
-    if (body_limit({"--draft"}), body_limit(set())) != (20500, 24000):
-        missed.append("--draft で上限が変わる")
     try:
         known_names(["ch99 ZZZ_NO_REASON"])
         missed.append("理由の無い行で止まる")
@@ -240,7 +233,7 @@ if __name__ == "__main__":
     if options == {"--shared"} and targets and targets[0].isdigit():
         shared(int(targets[0]), targets[1:])
         sys.exit()
-    if options - {"--list", "--draft", "--self-test"} or bool(targets) == ("--self-test" in options):
+    if options - {"--list", "--self-test"} or bool(targets) == ("--self-test" in options):
         sys.exit(__doc__)
     if not os.path.isdir(SRC):
         sys.exit("px4-src が無い。docs/workflow.md の「手元のソース」を見る")
@@ -253,4 +246,4 @@ if __name__ == "__main__":
         known = known_names(read(KNOWN).splitlines())
         absent = set(missing_names(set().union(*(names_in(read(t))[0] for t in targets))))  # 検索は遅いので、全章で1回
         for target in targets:
-            check(target, sources, own, known, absent, "--list" in options, body_limit(options))
+            check(target, sources, own, known, absent, "--list" in options)
