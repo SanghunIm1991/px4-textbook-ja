@@ -204,7 +204,7 @@
       <li>手動の操縦の入力による割り込み（オーバーライド）の見直し（互換性を壊す変更）。古い <code>COM_RC_OVERRIDE</code> と <code>COM_RC_STICK_OV</code> は廃止され、スティックの動きの速さに基づく新しい <code>MAN_OVERRIDE_SPD</code> に置き換えられた。</li>
       <li>EKF2 の融合の元（どのセンサを使うか）を、飛行中に MAVLink で切り替えられる。古い <code>EKF2_EN_BOOT</code> は、新しいビットマスクの <code>EKF2_SENS_EN</code> に置き換えられた。</li>
       <li>GPS の設定が、受信機ごとの <code>SENS_GPS{0,1}_*</code> に分かれた（アンテナのオフセット、遅延、機器の対応づけ）。</li>
-      <li>UAVCAN（DroneCAN の旧名。CAN の上で、センサや ESC などをつなぐ、ドローン向けの規格）のノードのファームウェアを、SD カードの <code>.bin</code> から書き込める。</li>
+      <li>UAVCAN（DroneCAN の旧名。CAN〈Controller Area Network。2本の差動の線で、複数の機器をつなぐバス〉の上で、センサや ESC などをつなぐ、ドローン向けの規格）のノードのファームウェアを、SD カードの <code>.bin</code> から書き込める。</li>
       <li>MAVLink 越しのシリアルのパススルー。</li>
       <li>ModalAI VOXL 2 向けに、Debian パッケージとして1つにまとまったビルドが付く。</li>
       <li>基板の机上の試験（<code>Tools/bench_test/</code>）の一式の追加。</li>

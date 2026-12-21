@@ -155,7 +155,7 @@
     <p>公式の文書は、PX4 のすべての機体が1つのコードベースを共有すると明記しています。船・ローバー・潜水艇も含みます。機体ごとの違いは、使うモジュールの組み合わせとパラメータで吸収されます。マルチコプターの起動では <code>mc_rate_control</code>・<code>mc_att_control</code>・<code>mc_pos_control</code> が、固定翼では <code>fw_*</code> のモジュールが、ローバーでは <code>rover_*</code> のモジュールが使われます。得るものは、1つの機体で磨かれた共通の部分（推定、司令、ログ、通信）を他の機体の開発が再利用できることです。気をつけることは、共通のモジュールを直すと、すべての機体の種類に影響しうることです。</p>
 
     <h3 id="s2-5">2-5. ハードウェアと OS の抽象化</h3>
-    <p>PX4 の実行環境の条件は、POSIX 風の API と、リアルタイムのスケジューリングを備えていることです。公式の文書は、Linux、macOS、NuttX、QuRT を挙げています（第1章で挙げた3つに加え、QuRT も挙げています）。このおかげで、同じモジュールのコードが、フライトコントローラの上でも、開発用の PC のシミュレーションでも動きます。得るものは、実機を用意する前に、PC の上で飛行のコードの大半を試せることです。気をつけることは、5節で見るように、OS ごとに実行のされ方が違い、PC で動いても実機の性能の余裕は別問題だということです（第0章の第9節）。</p>
+    <p>PX4 の実行環境の条件は、POSIX 風の API と、リアルタイムのスケジューリングを備えていることです。公式の文書は、Linux、macOS、NuttX、QuRT（Qualcomm のセンサ用のプロセッサの上で動く OS）を挙げています（第1章で挙げた3つに加え、QuRT も挙げています）。このおかげで、同じモジュールのコードが、フライトコントローラの上でも、開発用の PC のシミュレーションでも動きます。得るものは、実機を用意する前に、PC の上で飛行のコードの大半を試せることです。気をつけることは、5節で見るように、OS ごとに実行のされ方が違い、PC で動いても実機の性能の余裕は別問題だということです（第0章の第9節）。</p>
 
     <div class="callout point"><p class="callout-label">ポイント</p><p>5つの柱は、1つの設計判断の別の面です。「部品を、トピックという名前だけでつなぐ」と決めたので、部品が入れ替えやすく、非同期で、どの OS にも載せやすくなります。不具合を追うときも、「このトピックを誰が出し、誰が読むか」を見る癖をつけると、設計に沿った探し方になります。</p></div>
   </section>
@@ -231,14 +231,14 @@ listener sensor_accel -n 5</code></pre>
       <thead><tr><th>観点</th><th>タスク（スレッド）</th><th>ワークキュータスク</th></tr></thead>
       <tbody>
         <tr><td>スタックと優先度</td><td>モジュールごとに専用のスタックと優先度を持つ</td><td>同じキューの中のモジュールが、そのキューのスタックとスレッドの優先度を共有する</td></tr>
-        <tr><td>メモリ</td><td>モジュールの数だけスタックが要る</td><td>RAM の消費が少なくて済む</td></tr>
+        <tr><td>メモリ</td><td>モジュールの数だけスタックが要る</td><td>RAM（Random Access Memory。実行中のデータやスタックを置く、読み書きできるメモリ）の消費が少なくて済む</td></tr>
         <tr><td>コンテキストスイッチ</td><td>タスクの数だけ切り替えが起きうる</td><td>切り替えが少なくなりうる</td></tr>
         <tr><td>待つこと（ブロック）</td><td>自分で待つことができる（navigator は <code>px4_poll</code> で更新を待つ）</td><td>スリープ、メッセージのポーリング、ブロックする入出力をしてはいけない</td></tr>
         <tr><td>起こし方</td><td>自分で待つ（周期的な待機やポーリング）</td><td>決まった未来の時刻、または uORB トピックの更新のコールバックで実行される</td></tr>
       </tbody>
     </table></div>
-    <p>ワークキューを使う理由は、メモリとコンテキストスイッチです。「コンテキストスイッチ」とは、CPU が実行するタスクを切り替えるときに、実行状態の保存と復元を行うことで、それ自体が時間を消費します。多数の小さなモジュールを、タスクごとに専用のスタックを持たせて動かすと、マイコンの限られた RAM を食います。そこで、同じ優先度でよいモジュールは、1つのキューの上で順番に実行します。代わりに、キューの中の1つがブロックすると、同じキューの他のモジュールの実行も止まります。これが、ワークキューの中でスリープやポーリングをしてはいけない理由です。長い計算が必要なモジュールは、別のタスクか、別のキューに置きます。</p>
-    <p>ワークキューは複数あります。たとえば角速度の制御のための <code>wq:rate_ctrl</code>、位置・姿勢の制御器のための <code>wq:nav_and_controllers</code>、バスごとの <code>wq:SPI0</code>・<code>wq:I2C1</code> など、用途ごとのキューがあります。実機では <code>work_queue status</code> で一覧できます（第3章）。どのモジュールをどのキューに載せるかは、各モジュールのコードで決まっています。一方、キューごとのスタックの大きさと優先度は <code>CONFIG_WQ_*</code> の Kconfig の設定値で、既定値は <code>platforms/common/px4_work_queue/Kconfig</code> にあり、基板の設定で変えられます。</p>
+    <p>ワークキューを使う理由は、メモリとコンテキストスイッチです。「コンテキストスイッチ」とは、CPU（Central Processing Unit。命令を実行する中枢の回路）が実行するタスクを切り替えるときに、実行状態の保存と復元を行うことで、それ自体が時間を消費します。多数の小さなモジュールを、タスクごとに専用のスタックを持たせて動かすと、マイコンの限られた RAM を食います。そこで、同じ優先度でよいモジュールは、1つのキューの上で順番に実行します。代わりに、キューの中の1つがブロックすると、同じキューの他のモジュールの実行も止まります。これが、ワークキューの中でスリープやポーリングをしてはいけない理由です。長い計算が必要なモジュールは、別のタスクか、別のキューに置きます。</p>
+    <p>ワークキューは複数あります。たとえば角速度の制御のための <code>wq:rate_ctrl</code>、位置・姿勢の制御器のための <code>wq:nav_and_controllers</code>、バスごとの <code>wq:SPI0</code>・<code>wq:I2C1</code>（SPI は Serial Peripheral Interface、I2C は Inter-Integrated Circuit。どちらも、基板の上でセンサなどの部品をマイコンにつなぐ通信）など、用途ごとのキューがあります。実機では <code>work_queue status</code> で一覧できます（第3章）。どのモジュールをどのキューに載せるかは、各モジュールのコードで決まっています。一方、キューごとのスタックの大きさと優先度は <code>CONFIG_WQ_*</code> の Kconfig の設定値で、既定値は <code>platforms/common/px4_work_queue/Kconfig</code> にあり、基板の設定で変えられます。</p>
 
     <h3 id="s4-2">4-2. 実際のモジュールはどう動いているか</h3>
     <p>代表的なモジュールが、どちらの方式で、何をきっかけに実行されるかを、ソース（v1.18.0）で確かめた結果が次の表です。</p>
@@ -316,7 +316,7 @@ listener sensor_accel -n 5</code></pre>
 
   <section class="chapter-section" aria-labelledby="s7">
     <h2 id="s7">7. 起動の流れ</h2>
-    <p>電源を入れたとき、どのモジュールが動くかは、起動スクリプトが決めます。スクリプトは ROMFS というファイルシステムの形でファームウェアに組み込まれます。v1.18.0 では <code>ROMFS/px4fmu_common/init.d</code>（NuttX 用。<code>rc.vehicle_setup</code> や <code>rc.mc_apps</code> など一部は POSIX でも使う）と <code>ROMFS/px4fmu_common/init.d-posix</code>（POSIX だけで使うもの）に置かれ、最初に実行されるのは <code>rcS</code> です。</p>
+    <p>電源を入れたとき、どのモジュールが動くかは、起動スクリプトが決めます。スクリプトは、ROMFS（名前の ROM は Read-Only Memory。書き換えない前提で内容が残るメモリに置く、読み出し専用のファイルシステム）という形でファームウェアに組み込まれます。v1.18.0 では <code>ROMFS/px4fmu_common/init.d</code>（NuttX 用。<code>rc.vehicle_setup</code> や <code>rc.mc_apps</code> など一部は POSIX でも使う）と <code>ROMFS/px4fmu_common/init.d-posix</code>（POSIX だけで使うもの）に置かれ、最初に実行されるのは <code>rcS</code> です。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 250" role="img" aria-label="起動の流れ。上の段は左から右へ、rcS、パラメータの読み込み、機体の設定の読み込み（rc.autostart、SYS_AUTOSTART）。下の段は右から左へ、共通のモジュール（sensors、ekf2、commander）、機体の種類別のモジュール（rc.vehicle_setup、rc.mc_apps、rc.fw_apps）、航法・拡張・ログ（navigator、extras.txt、rc.logging）。">
@@ -383,7 +383,7 @@ param set-default CA_ROTOR0_PX 1
 param set-default CA_ROTOR0_PY 1
 param set-default CA_ROTOR1_PX -1
 param set-default CA_ROTOR1_PY -1</code></pre>
-    <p>機体の設定は、共通の初期設定（<code>rc.mc_defaults</code>）を読み込み、そのうえで機体固有のパラメータの初期値を <code>param set-default</code> で与えます。<code>rc.mc_defaults</code> は、<code>VEHICLE_TYPE</code> を <code>mc</code>（マルチコプター）にして、RTL の高度などの既定値を設定します。ロータの位置（<code>CA_ROTOR0_PX</code> など）が、6節の <code>control_allocator</code> の入力の形を決めます。</p>
+    <p>機体の設定は、共通の初期設定（<code>rc.mc_defaults</code>）を読み込み、そのうえで機体固有のパラメータの初期値を <code>param set-default</code> で与えます。<code>rc.mc_defaults</code> は、<code>VEHICLE_TYPE</code> を <code>mc</code>（マルチコプター）にして、RTL（Return to Launch。機体が元の場所へ戻る、帰還の飛行モード）の高度などの既定値を設定します。ロータの位置（<code>CA_ROTOR0_PX</code> など）が、6節の <code>control_allocator</code> の入力の形を決めます。</p>
     <p><code>rc.vehicle_setup</code> が <code>mc</code> を見て <code>rc.mc_apps</code> を実行すると、マルチコプターの主なモジュールが次の順に起動します（抜粋。括弧は条件）。</p>
     <pre><code>control_allocator start
 mc_rate_control start
@@ -532,7 +532,7 @@ CONFIG_MODULES_MC_RATE_CONTROL=y</code></pre>
       <dt>機体の設定（airframe）</dt>
       <dd><span class="origin">元の語: airframe〈機体、機体の骨組み〉</span><br>機体の種類ごとの初期設定ファイル。<code>SYS_AUTOSTART</code> の番号で選ばれる。</dd>
       <dt>ROMFS</dt>
-      <dd><span class="origin">元の語: ROM File System〈ROM=読み出し専用の記憶、file system=ファイルの管理の仕組み〉</span><br>起動スクリプトなどをファームウェアに組み込んだ、読み出し専用のファイルシステム。</dd>
+      <dd><span class="origin">元の語: ROMFS（略語。公式の資料に元の綴りは書かれていない）</span><br>起動スクリプトなどをファームウェアに組み込んだ、読み出し専用のファイルシステム。</dd>
       <dt>Kconfig</dt>
       <dd><span class="origin">元の語: Kconfig〈configuration=設定〉</span><br>ビルドの設定項目を定義し、選ぶための仕組み。PX4 では、基板に入れるモジュールとドライバの選択に使う。</dd>
     </dl>

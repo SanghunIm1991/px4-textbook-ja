@@ -465,7 +465,7 @@ perf_end(_loop_perf);     // Run() の最後で</code></pre>
         <tr><td><code>&lt;モジュール名&gt; status</code></td><td>モジュールが動いているか。<code>print_status()</code> に書かれていれば、perf カウンタなどの内部の状態</td><td>モジュールが起動しているか。自分のモジュールの状態</td></tr>
         <tr><td><code>work_queue status</code></td><td>ワークキューごとの項目と、各項目の実行の頻度（RATE）と間隔（INTERVAL）</td><td>周期が期待どおりか、同じキューの誰かが遅いか</td></tr>
         <tr><td><code>top</code>（NuttX のみ）</td><td>タスクの CPU 使用率、スタックの使用量（起動してからの最大）、優先度。ワークキューのスレッドは <code>wq:名前</code> として見えるが、中のワークアイテムは見えない</td><td>CPU とスタックの余裕。専用のタスクの CPU の使いすぎ</td></tr>
-        <tr><td><code>perf</code><br><code>perf reset</code></td><td>すべての perf カウンタ。<code>reset</code> で数え直し。<code>perf latency</code> は、高精度タイマ（HRT）の遅れの分布</td><td>処理時間の最大値、周期の揺れ</td></tr>
+        <tr><td><code>perf</code><br><code>perf reset</code></td><td>すべての perf カウンタ。<code>reset</code> で数え直し。<code>perf latency</code> は、高精度タイマ（HRT。High-resolution timer）の遅れの分布</td><td>処理時間の最大値、周期の揺れ</td></tr>
         <tr><td><code>param show 名前</code></td><td>パラメータの現在値。名前の末尾に <code>*</code> を付けると絞り込める。<code>-c</code> は既定値から変えたものだけ</td><td>設定が意図どおりか（第6章）</td></tr>
         <tr><td><code>dmesg</code>、<code>free</code></td><td>起動の出力の履歴、空いている RAM（NuttX の基板で使える）</td><td>起動の様子、メモリの余裕</td></tr>
       </tbody>
