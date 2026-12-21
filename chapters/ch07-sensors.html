@@ -21,7 +21,7 @@
 <main><div class="wrap">
 
   <p class="lead">第2部は、ここから部品ごとの特集に入ります。最初に扱うのは、機体が自分の姿勢や位置を知るための入口である、センサです。第3章では、センサのドライバが出版した値を、あるモジュールが読み、補正して、別のトピックで出版し直すところまでを見ました。この章は、その「あるモジュール」である <code>sensors</code> の中身を開きます。ドライバが出した値が、どこで積分され、フィルタをかけられ、補正され、複数のセンサから1つが選ばれて、推定器と制御器に届くのかを説明できるようになります。第8章（状態推定）、第9章（司令塔と安全機能）、第11章（制御器）は、この章で作られた値を前提にします。</p>
-  <p class="name-hint">名前の手がかり: IMU〈Inertial Measurement Unit。慣性を測る装置。ジャイロと加速度センサの組〉、GNSS〈Global Navigation Satellite System。衛星測位の総称〉、FRD〈Front-Right-Down。機体の前・右・下を正とする座標軸〉</p>
+  <p class="name-hint">名前の手がかり: IMU〈Inertial Measurement Unit。慣性を測る装置。ジャイロと加速度センサの組〉、GNSS〈Global Navigation Satellite System。衛星測位の総称〉、FRD〈Forward-Right-Down。機体の前・右・下を正とする座標軸〉</p>
   <p class="name-hint">コードとコマンドの出どころ: この章に載せる名前・数値・動きは、PX4 の公式の文書（v1.18）と、タグ v1.18.0 のソースコードに基づきます。文書とソースが食い違うところは、ソースに従い、本文に書きます。シェルの表示の例は、ソースの出力の書式に基づく想定の表示で、実機で確かめたものではなく、数値は作った値です。</p>
 
   <nav class="toc" aria-labelledby="toc-h">

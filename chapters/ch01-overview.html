@@ -45,7 +45,7 @@
     <h2 id="s0">0. この章で分かるようになること</h2>
     <ol>
       <li>PX4 がどんな出自を持ち、いまは誰がホストしているかを説明できる。</li>
-      <li>BSD-3-Clause というライセンスが、製品に組み込む会社にとって何を意味するかを説明できる。</li>
+      <li>PX4 のソースコードのライセンスである BSD-3-Clause（BSD は、再利用・改変・再配布を許すライセンスの系統の名前）が、製品に組み込む会社にとって何を意味するかを説明できる。</li>
       <li>PX4 が対応する機体の種類と、動作する OS を言える。</li>
       <li>QGroundControl・MAVLink・MAVSDK・ROS 2・Pixhawk の標準・シミュレータ・Flight Review の役割を、使う場面と結びつけて説明できる。</li>
       <li>安定版・beta・rc・main の違いと、v1.18 で何が変わったかを説明できる。</li>
@@ -145,7 +145,7 @@
 
     <h3 id="s5-1">5-1. 機体を設定し、飛ばしたくなったとき: QGroundControl</h3>
     <p>最初に出会う道具は、すでにお馴染みの QGroundControl（QGC）でしょう。公式の文書は、QGC を、PX4 または ArduPilot で動く機体のための、飛行制御と機体設定の完全な地上局と説明しています。機体の設定、自律飛行のためのミッションの計画、地図の上の機体の位置と軌跡の表示、映像の表示、ジョイスティックの接続、複数機体の管理、飛行ログのダウンロード、MAVLink のコンソールと通信の確認ができます。Windows、macOS、Linux、Android、iOS で動作します。初心者向けに作られていますが、MAVLink の通信の中身を観察できるなど、開発者にも役立つ機能を備えています。</p>
-    <p>QGC のソースは GitHub で公開されていて、リポジトリには Apache-2.0 と GPL-3.0 の2つのライセンスの文書が置かれています。QGC のコードを製品に取り込む場合は、リポジトリのライセンスの説明で適用の条件を確かめてください。</p>
+    <p>QGC のソースは GitHub で公開されていて、リポジトリには Apache-2.0 と GPL-3.0（GPL は GNU General Public License で、3.0 は版の番号。改変して配布するときにソースの公開を求める、コピーレフトのライセンス）の2つのライセンスの文書が置かれています。QGC のコードを製品に取り込む場合は、リポジトリのライセンスの説明で適用の条件を確かめてください。</p>
 
     <h3 id="s5-2">5-2. 外の機器と話したくなったとき: MAVLink</h3>
     <p>地上局、コンパニオンコンピュータ、カメラなど、PX4 の外の機器と話す必要が出てきたとき、必ず出会うのが MAVLink です。公式の文書は、MAVLink を、ドローンとの間や、機体の中の部品どうしの通信のための、非常に軽量なメッセージのプロトコルと説明しています。データの流れ（テレメトリなど）はトピックとして配信され（出版・購読の形）、パラメータやミッションのような設定のやりとりは、再送を伴う1対1の通信で行われます。メッセージの種類は XML（eXtensible Markup Language。構造のあるデータを、タグで書くテキスト形式）のファイルで定義され、そのファイルの集まりを「ダイアレクト（方言）」と呼びます。基準のファイルが <code>common.xml</code> です。ほとんどの地上局とオートパイロットが <code>common.xml</code> を実装しています。</p>
@@ -209,7 +209,7 @@
       <li>ModalAI VOXL 2 向けに、Debian パッケージとして1つにまとまったビルドが付く。</li>
       <li>基板の机上の試験（<code>Tools/bench_test/</code>）の一式の追加。</li>
     </ul>
-    <p>リリースのページは、v1.18 が SBOM を同梱する最初のリリースで、飛行中にリモート ID（ID は identifier。機体の識別情報の放送）、GNSS、パラシュートが使えなくなったときのフェイルセーフ（安全のための自動の対処）が加わったとも書いています。<code>EKF2_SENS_EN</code> や <code>MAN_OVERRIDE_SPD</code> のような個別のパラメータは、それぞれ第8章（状態推定）、第9章（司令塔と安全機能）で扱います。古い手順書やブログに <code>COM_RC_OVERRIDE</code> や <code>EKF2_EN_BOOT</code> が出てきたら、v1.18 では存在しない可能性があることを意識してください。</p>
+    <p>リリースのページは、v1.18 が SBOM を同梱する最初のリリースで、飛行中にリモート ID（機体の識別情報の放送。ID は identifier）、GNSS、パラシュートが使えなくなったときのフェイルセーフ（安全のための自動の対処）が加わったとも書いています。<code>EKF2_SENS_EN</code> や <code>MAN_OVERRIDE_SPD</code> のような個別のパラメータは、それぞれ第8章（状態推定）、第9章（司令塔と安全機能）で扱います。古い手順書やブログに <code>COM_RC_OVERRIDE</code> や <code>EKF2_EN_BOOT</code> が出てきたら、v1.18 では存在しない可能性があることを意識してください。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s7">
@@ -219,7 +219,7 @@
       <caption class="sr-only">PX4 と ArduPilot の事実の比較</caption>
       <thead><tr><th>観点</th><th>PX4</th><th>ArduPilot</th></tr></thead>
       <tbody>
-        <tr><td>ライセンス</td><td>ソースコードは BSD 3-Clause。文書は CC BY 4.0</td><td>ソフトウェアは GPLv3（GNU General Public License version 3。ソースの公開を条件に付ける、コピーレフトのライセンス。ArduPilot の公式サイトのライセンスのページ）</td></tr>
+        <tr><td>ライセンス</td><td>ソースコードは BSD 3-Clause。文書は CC BY 4.0</td><td>ソフトウェアは GPLv3（5-1節の GPL-3.0 と同じ、版3の GPL。ArduPilot の公式サイトのライセンスのページ）</td></tr>
         <tr><td>運営</td><td>Dronecode Foundation（Linux Foundation のコラボレーティブ・プロジェクト）がホスト。商標も Dronecode が保有</td><td>ArduPilot Development Team が、コミュニティと商業のパートナーと連携して開発。2016年に Dronecode を離れ、独立したプロジェクトとして成長</td></tr>
         <tr><td>出自</td><td>ETH Zurich の学生プロジェクト（Pixhawk）から</td><td>DIYDrones のコミュニティでの趣味のプロジェクトから</td></tr>
         <tr><td>対応する機体</td><td>マルチコプター、固定翼、VTOL。実験的（experimental）にヘリコプター、ローバー、飛行船、オートジャイロ、気球、潜水艇</td><td>Copter、Plane、Rover、Sub、Blimp、AntennaTracker のファームウェア</td></tr>
@@ -275,7 +275,7 @@
       <dt>Dronecode Foundation</dt>
       <dd><span class="origin">元の語: Dronecode Foundation〈drone=ドローン、code=コード、foundation=財団〉</span><br>PX4 をホストする財団。Linux Foundation のコラボレーティブ・プロジェクトで、PX4 の商標を保有する。</dd>
       <dt>BSD-3-Clause</dt>
-      <dd><span class="origin">元の語: BSD 3-Clause License〈BSD は Berkeley Software Distribution、3-Clause は条項が3つ〉</span><br>改変や再配布を、わずかな条件で認める許容的なライセンス。改変したソースの公開は義務づけない。</dd>
+      <dd><span class="origin">元の語: BSD 3-Clause License〈BSD はライセンスの系統の名前で、公式の資料に元の綴りは書かれていない。3-Clause は条項が3つ〉</span><br>改変や再配布を、わずかな条件で認める許容的なライセンス。改変したソースの公開は義務づけない。</dd>
       <dt>コピーレフト</dt>
       <dd><span class="origin">元の語: copyleft〈copyright（著作権）に対する語〉</span><br>改変して配布するとき、同じ条件でソースの公開を求めるライセンスの考え方。GPLv3 がその例。</dd>
       <dt>SBOM</dt>

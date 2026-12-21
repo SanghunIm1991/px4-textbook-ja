@@ -20,7 +20,7 @@
 
 <main><div class="wrap">
 
-  <p class="lead">PX4 を載せた機体は、1つの箱の中だけで動いているわけではありません。地上局のソフトウェアと話し、機体に載せたコンピュータと話し、送信機の入力を受け、センサを読み、ESC に回転の指令を出します。相手ごとに「どの線でつなぎ、その線の上でどんな決まりの言葉を使うか」が違います。この章では、その全体を、線（UART・I2C・SPI・CAN・Ethernet・USB）と言葉（MAVLink、uXRCE-DDS、SBUS（RC 受信機のプロトコルの名前）や CRSF（Crossfire と ExpressLRS の受信機が使う、RC のプロトコルの名前）、DroneCAN、DShot など）に分けて整理します。第0章の6節で部品の役割を見ました。ここでは、その部品どうしのつなぎ方に踏み込みます。第2部の特集（第7章のセンサ、第12章の出力、第13章の通信とログ）で個々のドライバを読むとき、ここで作る地図が土台になります。</p>
+  <p class="lead">PX4 を載せた機体は、1つの箱の中だけで動いているわけではありません。地上局のソフトウェアと話し、機体に載せたコンピュータと話し、送信機の入力を受け、センサを読み、ESC に回転の指令を出します。相手ごとに「どの線でつなぎ、その線の上でどんな決まりの言葉を使うか」が違います。この章では、その全体を、線（UART・I2C・SPI・CAN・Ethernet・USB）と言葉（MAVLink、uXRCE-DDS、SBUS〈RC 受信機のプロトコルの名前〉や CRSF〈Crossfire と ExpressLRS の受信機が使う、RC のプロトコルの名前〉、DroneCAN、DShot など）に分けて整理します。第0章の6節で部品の役割を見ました。ここでは、その部品どうしのつなぎ方に踏み込みます。第2部の特集（第7章のセンサ、第12章の出力、第13章の通信とログ）で個々のドライバを読むとき、ここで作る地図が土台になります。</p>
   <p class="name-hint">名前の手がかり: MAVLink〈公式のリポジトリの説明は Micro Air Vehicle Message Marshalling Library。Micro Air Vehicle は小型の無人機〉、uXRCE-DDS〈Micro XRCE-DDS。DDS は Data Distribution Service。PX4 の文書の題は「PX4-ROS 2/DDS Bridge」〉、CAN〈Controller Area Network〉、ESC〈Electronic Speed Controller。第0章の6節〉</p>
   <p class="name-hint">コードとコマンドの出どころ: この章に載せるコマンド・パラメータ・数値は、PX4 の公式の文書（v1.18）と、タグ v1.18.0 のソースコードに基づくものです。コマンドの表示の項目は、ソースの出力の書式に基づきます。公式の文書とソースで食い違うところは、ソースに従います。</p>
 
@@ -52,7 +52,7 @@
       <li><code>MAV_n_CONFIG</code>・<code>MAV_n_MODE</code>・<code>MAV_n_RATE</code> でリンクごとの流量と内容を決める考え方を説明できる。</li>
       <li>v1.18 の MAVLink の署名の仕組みと、署名で守れること・守れないことを言える。</li>
       <li>uXRCE-DDS のクライアントとエージェントの役割、トピックの名前空間、QoS の注意点を説明し、MAVLink と使い分けられる。</li>
-      <li>RC 入力のプロトコル（PPM は、1本の信号線に全チャンネルのパルスを並べる、RC 受信機の出力の規格。DSM は、Spektrum 社の方式の、RC 受信機のプロトコルの名前。SBUS・CRSF など）の違いと、PX4 のドライバとの対応を言える。</li>
+      <li>RC 入力のプロトコル（PPM・SBUS・DSM・CRSF など。PPM は、1本の信号線に全チャンネルのパルスを並べる、RC 受信機の出力の規格で、DSM は、Spektrum 社の方式の、RC 受信機のプロトコルの名前）の違いと、PX4 のドライバとの対応を言える。</li>
       <li>DroneCAN の配線と設定、ESC の指令の規格（PWM・OneShot・DShot・CAN）の違いを表で比べられる。</li>
     </ol>
   </section>
@@ -161,7 +161,7 @@
       </tbody>
     </table></div>
     <p>公式の文書が勧める設定の順番があります。まず <code>*_CONFIG</code> を設定して再起動します。次に、増えた <code>SER_*_BAUD</code> を設定します。その後で、そのサービスのパラメータ（たとえば MAVLink なら 3-5節のもの）を設定します。</p>
-    <p>ポートの名前（TELEM 2 など）が、実際のデバイスのファイル（<code>/dev/ttyS...</code>）のどれかは、基板で違います。公式の文書の対応表では、fmu-v6x の TEL1 は <code>ttyS6</code>、TEL2 は <code>ttyS4</code>、TEL3 は <code>ttyS1</code>、GPS1 は <code>ttyS0</code>、IO と RC の欄は <code>ttyS5</code> です（fmu-v6x では IO との線で、受信機の信号は IO が読みます。6-2節）。fmu-v6c の TEL1 は <code>ttyS5</code>、TEL2 は <code>ttyS3</code> です。番号は、その基板で有効にした UART・USART を、マイコンの側の番号（USART1、USART2、…）の小さい順に並べて、0から振ったものです。どれを有効にするかは基板で違うので、対応は基板ごとに文書で確かめます。</p>
+    <p>ポートの名前（TELEM 2 など）が、実際のデバイスのファイル（<code>/dev/ttyS...</code>）のどれかは、基板で違います。公式の文書の対応表では、fmu-v6x の TEL1 は <code>ttyS6</code>、TEL2 は <code>ttyS4</code>、TEL3 は <code>ttyS1</code>、GPS1 は <code>ttyS0</code>、IO と RC の欄は <code>ttyS5</code> です（fmu-v6x では IO との線で、受信機の信号は IO が読みます。6-2節）。fmu-v6c の TEL1 は <code>ttyS5</code>、TEL2 は <code>ttyS3</code> です。番号は、その基板で有効にした UART・USART（USART は、マイコンの側の、シリアル通信の周辺回路の名前の1つ）を、マイコンの側の番号（USART1、USART2、…）の小さい順に並べて、0から振ったものです。どれを有効にするかは基板で違うので、対応は基板ごとに文書で確かめます。</p>
     <p>1つのポートに2つのサービスを割り当てると、競合になります。起動のスクリプトは、サービスを決まった順に調べ、先に調べたものにポートを渡します。パラメータを設定した順番は関係ありません。負けたほうは起動せず、「Conflicting config for 〈デバイス〉」という警告を出します（フラッシュを切り詰めたビルドでは出ません）。公式の文書は、利用者に分かる形の知らせは無い、と注意しています。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>TELEM 2 を最初から MAVLink（Onboard）と説明する文書もありますが、v1.18.0 のソースの <code>MAV_0_CONFIG</code>・<code>MAV_1_CONFIG</code>・<code>MAV_2_CONFIG</code> の既定は、TEL1・無効・無効です。ただし、基板ごとの既定値がこれを上書きすることがあります。たとえば Ethernet を持つ fmu-v6x では、<code>MAV_2_CONFIG</code> が 1000（Ethernet）、<code>MAV_2_RATE</code> が 100000、<code>MAV_2_UDP_PRT</code> と <code>MAV_2_REMOTE_PRT</code> が 14550 で、地上局向けの MAVLink が最初から動きます。基板によって変わるので、<code>param show MAV_1_CONFIG</code> で実際の値を確かめてください。</p></div>
   </section>
@@ -589,7 +589,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
       <dt>QoS</dt>
       <dd><span class="origin">元の語: Quality of Service〈サービスの質〉</span><br>ROS 2 のトピックの、再送や保存などの通信の性質の設定。</dd>
       <dt>PPM、SBUS、CRSF</dt>
-      <dd><span class="origin">元の語: PPM・SBUS・CRSF（略語。公式の資料に元の綴りは書かれていない）</span><br>RC の受信機からフライトコントローラへの、信号の規格。</dd>
+      <dd><span class="origin">元の語: PPM・SBUS・CRSF（略語。PX4 の公式の文書に元の綴りは書かれていない）</span><br>RC の受信機からフライトコントローラへの、信号の規格。</dd>
       <dt>DroneCAN、Cyphal</dt>
       <dd><span class="origin">元の語: DroneCAN〈CAN の上のドローン向けの規格〉、Cyphal〈UAVCAN v1 の改名〉</span><br>CAN の上で使う言葉の規格。</dd>
       <dt>DShot、BDShot</dt>

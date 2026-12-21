@@ -316,7 +316,7 @@ listener sensor_accel -n 5</code></pre>
 
   <section class="chapter-section" aria-labelledby="s7">
     <h2 id="s7">7. 起動の流れ</h2>
-    <p>電源を入れたとき、どのモジュールが動くかは、起動スクリプトが決めます。スクリプトは、ROMFS（名前の ROM は Read-Only Memory。書き換えない前提で内容が残るメモリに置く、読み出し専用のファイルシステム）という形でファームウェアに組み込まれます。v1.18.0 では <code>ROMFS/px4fmu_common/init.d</code>（NuttX 用。<code>rc.vehicle_setup</code> や <code>rc.mc_apps</code> など一部は POSIX でも使う）と <code>ROMFS/px4fmu_common/init.d-posix</code>（POSIX だけで使うもの）に置かれ、最初に実行されるのは <code>rcS</code> です。</p>
+    <p>電源を入れたとき、どのモジュールが動くかは、起動スクリプトが決めます。スクリプトは、ROMFS（読み出し専用のファイルシステム。名前の ROM は Read-Only Memory で、書き換えない前提で内容が残るメモリのこと）という形でファームウェアに組み込まれます。v1.18.0 では <code>ROMFS/px4fmu_common/init.d</code>（NuttX 用。<code>rc.vehicle_setup</code> や <code>rc.mc_apps</code> など一部は POSIX でも使う）と <code>ROMFS/px4fmu_common/init.d-posix</code>（POSIX だけで使うもの）に置かれ、最初に実行されるのは <code>rcS</code> です。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 250" role="img" aria-label="起動の流れ。上の段は左から右へ、rcS、パラメータの読み込み、機体の設定の読み込み（rc.autostart、SYS_AUTOSTART）。下の段は右から左へ、共通のモジュール（sensors、ekf2、commander）、機体の種類別のモジュール（rc.vehicle_setup、rc.mc_apps、rc.fw_apps）、航法・拡張・ログ（navigator、extras.txt、rc.logging）。">
