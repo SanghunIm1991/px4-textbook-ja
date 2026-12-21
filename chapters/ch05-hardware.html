@@ -439,6 +439,7 @@
         <tr><td><code>CONFIG_BOARD_EXTERNAL_METADATA</code></td><td>なし</td><td>パラメータ・イベント・アクチュエータの説明のファイル（<code>parameters.json.xz</code> など）を、ファームウェアに入れない。<code>CONFIG_BOARD_CONSTRAINED_FLASH</code> でも、同じファイルが外れる</td></tr>
       </tbody>
     </table></div>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>設定の名前は、<code>CONFIG_</code>（Kconfig の設定の頭）、<code>BOARD_</code>（基板の項目の群）、中身の順に読みます。ビルドのとき、<code>cmake/kconfig.cmake</code> は <code>CONFIG_BOARD_</code> を外した残り（例: <code>CONSTRAINED_FLASH</code>）を変数にし、制約の3つは、その名前の C/C++ のマクロとしてコードに渡ります。そのため、ソースで効果を探すときは、設定の名前ではなく、マクロの名前（<code>#if defined(CONSTRAINED_FLASH)</code> など）で検索します。例外は <code>CONFIG_BOARD_NO_HELP</code> で、マクロの名前が <code>CONSTRAINED_FLASH_NO_HELP</code> に変わり、その値は、使い方の表示の代わりに案内する公式の文書の URL です。名前の中身の CONSTRAINED は「制約された」、FLASH はプログラムを置くフラッシュメモリ、MEMORY は動いている間の値を置く RAM を指します。</p></div>
     <p>v1.18.0 でこれらを使う基板には、たとえば、fmu-v2（フラッシュとメモリの両方）、fmu-v3・fmu-v4・fmu-v4pro（メモリだけ）、Kakute F7（フラッシュ）、Crazyflie（両方）、CAN の GNSS やセンサなどの小さな周辺機器（ARK の CAN 機器など）があります。IO のファームウェア（<code>px4/io-v2</code>）もフラッシュの制約を使います。同じ基板でも、ファイルの変種で制約が付くことがあります。fmu-v6x の <code>zenoh.px4board</code> は、<code>uxrce_dds_client</code> と <code>uavcan</code> を外し、<code>CONFIG_BOARD_CONSTRAINED_FLASH</code> を足して、Zenoh のモジュールを入れる変種です。</p>
 
     <h3 id="s6-3">6-3. 自分の基板に機能が入っているかの確かめ方</h3>
