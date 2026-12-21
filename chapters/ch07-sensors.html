@@ -126,7 +126,7 @@
     <h2 id="s2">2. センサの種類とドライバの起動</h2>
 
     <h3 id="s2-1">2-1. 種類と役割</h3>
-    <p>公式の文書は、センサを、必須、推奨、任意の3つに分けています。必須は、加速度センサ、ジャイロ、磁気センサ、気圧計です。推奨は、対気速度計、GNSS（RTK を含む）で、任意は、距離センサ、オプティカルフロー、回転数のセンサです。次の表は、それぞれの値が、ドライバから <code>sensors</code> を通って、どう変わるかをまとめます。</p>
+    <p>公式の文書は、センサを、必須、推奨、任意の3つに分けています。必須は、加速度センサ、ジャイロ、磁気センサ、気圧計です。推奨は、対気速度計、GNSS（RTK を含む。RTK は Real Time Kinematic の略で、基準局からの補正の情報を使い、GNSS の位置の精度を上げる方式）で、任意は、距離センサ、オプティカルフロー、回転数のセンサです。次の表は、それぞれの値が、ドライバから <code>sensors</code> を通って、どう変わるかをまとめます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">センサの種類、ドライバのトピック、sensors を通った後のトピック</caption>
       <thead><tr><th>種類</th><th>ドライバが出すトピック</th><th>sensors を通った後</th><th>主な使い手</th></tr></thead>
@@ -282,7 +282,7 @@
       </div>
       <figcaption>図7-2 角速度のフィルタの並び。①〜⑦が本線（濃い枠）で、差分の枝（淡い枠）が、角加速度を作る。②〜④が、ノッチで、動的なもの（②③）が固定のもの（④）より先に来る。</figcaption>
     </figure>
-    <p>図7-2の読み方です。本線は、生の値に、ノッチフィルタを3種類、低域通過を1つ、順にかけます。ノッチフィルタは、特定の周波数だけを落とす道具です。②と③の動的なノッチは、既定では働きません。<code>IMU_GYRO_DNF_EN</code>（既定 0）のビット0を立てると②が、ビット1を立てると③が有効になります。②は、ESC が報告するモーターの回転数から、振動の周波数を計算して、その倍音（既定は3つ。<code>IMU_GYRO_DNF_HMC</code>）まで追いかけます。③は、ジャイロの FFT（第13章）で見つけた振動のピークを追いかけます。FFT を計算する <code>gyro_fft</code> モジュール（<code>IMU_GYRO_FFT_EN</code> で起動）も要ります。④は、<code>IMU_GYRO_NF0_FRQ</code>、<code>IMU_GYRO_NF1_FRQ</code> に固定した周波数を落とします（既定は0で、無効）。⑤の低域通過は、2次のバターワース型で、<code>IMU_GYRO_CUTOFF</code>（既定 40 Hz）より高い周波数を落とします。0 にすると、無効です。</p>
+    <p>図7-2の読み方です。本線は、生の値に、ノッチフィルタを3種類、低域通過を1つ、順にかけます。ノッチフィルタは、特定の周波数だけを落とす道具です。②と③の動的なノッチは、既定では働きません。<code>IMU_GYRO_DNF_EN</code>（既定 0）のビット0を立てると②が、ビット1を立てると③が有効になります。②は、ESC が報告するモーターの回転数から、振動の周波数を計算して、その倍音（既定は3つ。<code>IMU_GYRO_DNF_HMC</code>）まで追いかけます。③は、ジャイロの FFT（信号を周波数ごとの成分に分ける計算。第13章）で見つけた振動のピークを追いかけます。FFT を計算する <code>gyro_fft</code> モジュール（<code>IMU_GYRO_FFT_EN</code> で起動）も要ります。④は、<code>IMU_GYRO_NF0_FRQ</code>、<code>IMU_GYRO_NF1_FRQ</code> に固定した周波数を落とします（既定は0で、無効）。⑤の低域通過は、2次のバターワース型で、<code>IMU_GYRO_CUTOFF</code>（既定 40 Hz）より高い周波数を落とします。0 にすると、無効です。</p>
     <p>フィルタは、校正（⑥）の<strong>前</strong>の、生の値にかかります。⑥の補正は、フィルタのあとの値から、温度と校正のオフセットを引き、機体の座標系へ回転し、最後に、EKF2 が推定したジャイロのバイアスを引きます。バイアスは、いま選ばれている EKF2 のもので、<code>estimator_sensor_bias</code> から、<code>device_id</code> が合うときだけ取ります。</p>
     <p>角加速度（<code>xyz_derivative</code>）は、フィルタをかけたあとの値の差から作ります。差分は、ノイズを増やすので、さらに <code>IMU_DGYRO_CUTOFF</code>（既定 20 Hz）の低域通過をかけます。制御の D 項は、この値を使います（第11章）。</p>
 
@@ -419,7 +419,7 @@
   <section class="chapter-section" aria-labelledby="s8">
     <h2 id="s8">8. センサごとの扱い</h2>
     <h3 id="s8-1">8-1. GNSS</h3>
-    <p>GNSS のドライバは、<code>sensor_gps</code> を、受信機ごとのインスタンスで出します。<code>VehicleGPSPosition</code> は、最大2台までを読み、7-4節のブレンドをしたうえで、<code>vehicle_gps_position</code> を出します。PPS（1秒ごとのパルス）で時刻を合わせるときは、<code>PPS_CAP_GPS_ID</code> で、どの GNSS かを決めます。v1.18 では、GNSS の台数の点検（<code>SYS_HAS_NUM_GNSS</code>。既定 0）も加わりました。シリアルポートの割り当ては第4章、EKF2 での使い方は第8章を見てください。</p>
+    <p>GNSS のドライバは、<code>sensor_gps</code> を、受信機ごとのインスタンスで出します。<code>VehicleGPSPosition</code> は、最大2台までを読み、7-4節のブレンドをしたうえで、<code>vehicle_gps_position</code> を出します。PPS（Pulse Per Second。GNSS の受信機が出す、1秒ごとのパルス）で時刻を合わせるときは、<code>PPS_CAP_GPS_ID</code> で、どの GNSS かを決めます。v1.18 では、GNSS の台数の点検（<code>SYS_HAS_NUM_GNSS</code>。既定 0）も加わりました。シリアルポートの割り当ては第4章、EKF2 での使い方は第8章を見てください。</p>
 
     <h3 id="s8-2">8-2. 気圧計</h3>
     <p><code>VehicleAirData</code> は、気圧計の値を補正し、気圧の高度を計算して、<code>vehicle_air_data</code> に出します。高度の計算は、海面の気圧（<code>SENS_BARO_QNH</code>、既定 1013.25 hPa）が基準です。周囲の温度は、外付けの気圧計か、差圧センサの温度を使い、内蔵の気圧計の温度は使いません（どちらも無いときは、既定の温度を使います）。出す速さは <code>SENS_BARO_RATE</code>（既定 20 Hz）で決まります。</p>
@@ -521,7 +521,7 @@ nsh&gt; listener sensor_selection</code></pre>
       <dt>ブレンド</dt>
       <dd><span class="origin">元の語: blending〈混ぜ合わせ〉</span><br>2台の GNSS の値を、精度に応じた重みで混ぜること。</dd>
       <dt>EKF2</dt>
-      <dd><span class="origin">元の語: Extended Kalman Filter 2〈拡張カルマンフィルタ。第2版〉</span><br>姿勢・速度・位置を推定する推定器。第8章。</dd>
+      <dd><span class="origin">元の語: Extended Kalman Filter〈拡張カルマンフィルタ。EKF2 の「2」が何を指すかは、公式の文書に書かれていない〉</span><br>姿勢・速度・位置を推定する推定器。第8章。</dd>
     </dl>
   </section>
 
