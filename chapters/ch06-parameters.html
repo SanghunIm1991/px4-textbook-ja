@@ -21,7 +21,7 @@
 <main><div class="wrap">
 
   <p class="lead">ここまでの章では、「パラメータで変わる」「既定値は基板や機体で違う」という言い方が何度も出てきました。この章は、そのパラメータそのものを扱う、第1部の最後の章です。ある機体のふるまいを決めている値が、どこから来たのかを説明できるようになり、探す、読む、変える、保存する、持ち出す、までを安全に判断できるようになります。第2部の特集の「主なパラメータ」の欄を、意味・単位・既定値の出どころまで読むための道具になります。</p>
-  <p class="name-hint">名前の手がかり: パラメータ〈parameter。プログラムの外から与えて、動きを変える値〉、BSON〈Binary JSON。JSON を2進数の形にしたデータ形式〉、CBRK〈circuit breaker。電気の回路の遮断器〉、FRAM〈Ferroelectric RAM。電源を切っても中身が残るメモリ。第5章の2-4節〉</p>
+  <p class="name-hint">名前の手がかり: パラメータ〈parameter。プログラムの外から与えて、動きを変える値〉、BSON〈Binary JSON。JSON（JavaScript Object Notation。名前と値の対をテキストで書くデータ形式）を2進数の形にしたデータ形式〉、CBRK〈circuit breaker。電気の回路の遮断器〉、FRAM〈Ferroelectric RAM。電源を切っても中身が残るメモリ。第5章の2-4節〉</p>
   <p class="name-hint">コードとコマンドの出どころ: この章に載せる名前・数値・動きは、PX4 の公式の文書（v1.18）と、タグ v1.18.0 のソースコードに基づきます。文書とソースが食い違うところは、ソースに従います。シェルの表示の例は、公式の文書とソースの出力の書式に基づく想定の表示で、実機で確かめたものではありません。数字や番号はビルドや機体で変わります。MAVLink の規格については、mavlink.io の文書を読んで確かめました。</p>
 
   <nav class="toc" aria-labelledby="toc-h">
@@ -106,7 +106,7 @@
     <h2 id="s2">2. パラメータとは</h2>
 
     <h3 id="s2-1">2-1. float と int32 の平らな表</h3>
-    <p>公式の文書は、PX4 のパラメータを、<code>float</code> と <code>int32_t</code> の値の「平らな表」と説明します。階層も入れ子もなく、名前を鍵にして、4バイトの値が1つ入っているだけです。名前は16文字（ASCII）までで、慣習として、大文字と数字と下線で書きます。MAVLink のパラメータの名前の欄も16文字で、短ければ終わりの印を付けます。名前が定義と、それを使うコードで食い違うと、値と定義が結び付かなくなります。16文字を超える名前は、ビルドで定義を読むスクリプト（<code>srcparser.py</code>）が警告を出します。</p>
+    <p>公式の文書は、PX4 のパラメータを、<code>float</code> と <code>int32_t</code> の値の「平らな表」と説明します。階層も入れ子もなく、名前を鍵にして、4バイトの値が1つ入っているだけです。名前は16文字（ASCII。American Standard Code for Information Interchange。英数字と記号を1バイトで表す文字の符号）までで、慣習として、大文字と数字と下線で書きます。MAVLink のパラメータの名前の欄も16文字で、短ければ終わりの印を付けます。名前が定義と、それを使うコードで食い違うと、値と定義が結び付かなくなります。16文字を超える名前は、ビルドで定義を読むスクリプト（<code>srcparser.py</code>）が警告を出します。</p>
     <p>表の中身は、ビルドが作ります。定義（8節）から、名前順の配列が生成され、実行中に名前から値を探す <code>param_find</code> は、これを二分探索します。1つのパラメータは、配列の番号（ハンドル）で表されます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">パラメータの2つの型</caption>
@@ -327,7 +327,7 @@ x *   COM_CPU_MAX [91,483] : 90.0000
       </tbody>
     </table></div>
     <p>印が無くても、センサの一部の設定のように、アーム中は保留され、ディスアームしてから効くものもあります（第7章の3-3節）。</p>
-    <p>公式の C++ の API の説明は、パラメータはいつでも別の値に変えられるので、コードは常に現在の値を使うべきで、それが難しいときに限り、変更後の再起動が要る、と書きます。その印が <code>@reboot_required</code>（YAML では <code>reboot_required</code>）です。v1.18 のリリースノートには、ジャイロのフィルタや、古いログを消す設定など、すぐ効くパラメータでは、QGroundControl が再起動を求めなくなった、という変更があります。画面が再起動を求めるかどうかは、この印で決まります。</p>
+    <p>公式の C++ の API の説明は、パラメータはいつでも別の値に変えられるので、コードは常に現在の値を使うべきで、それが難しいときに限り、変更後の再起動が要る、と書きます。その印が <code>@reboot_required</code>です。パラメータの定義を書く YAML（YAML Ain't Markup Language。設定を、人が読み書きしやすい形で書くテキスト形式）のファイルでは、<code>reboot_required</code> と書きます。v1.18 のリリースノートには、ジャイロのフィルタや、古いログを消す設定など、すぐ効くパラメータでは、QGroundControl が再起動を求めなくなった、という変更があります。画面が再起動を求めるかどうかは、この印で決まります。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
@@ -452,7 +452,7 @@ x *   COM_CPU_MAX [91,483] : 90.0000
         <tr><td><code>PARAM_SET</code></td><td>値を書く。名前が無い、型が <code>int32</code>・<code>float</code> でない、型が表と違う、読み取り専用、のときは、エラーを返し（それぞれ <code>DOES_NOT_EXIST</code>、<code>TYPE_UNSUPPORTED</code>、<code>TYPE_MISMATCH</code>、<code>READ_ONLY</code>）、そうでなければ値を書いて、必ず現在の値を <code>PARAM_VALUE</code> で返す。</td></tr>
       </tbody>
     </table></div>
-    <p>地上局は、ハッシュを見て、前回の接続で取り込んだパラメータの控えが、いまの機体と同じかを判断します。同じなら、数百個の <code>PARAM_VALUE</code> を取り直さずに済みます。このハッシュは、使用中で、<code>volatile</code> でないパラメータの名前と値から、CRC32 で作られます（<code>param_hash_check</code>）。これは MAVLink の標準ではなく、PX4 の拡張で、地上局が <code>_HASH_CHECK</code> に <code>PARAM_SET</code> を送ると、読み取り専用のエラーを返し、<code>MAV_HASH_CHK_EN</code>（既定 1）が有効なら、送信を止めます。<code>MAV_HASH_CHK_EN</code> を 0 にすると、その MAVLink の接続は、パラメータを送り続けます。</p>
+    <p>地上局は、ハッシュを見て、前回の接続で取り込んだパラメータの控えが、いまの機体と同じかを判断します。同じなら、数百個の <code>PARAM_VALUE</code> を取り直さずに済みます。このハッシュは、使用中で、<code>volatile</code> でないパラメータの名前と値から、CRC32（32 ビットの検査の値を作る計算方式）で作られます（<code>param_hash_check</code>）。これは MAVLink の標準ではなく、PX4 の拡張で、地上局が <code>_HASH_CHECK</code> に <code>PARAM_SET</code> を送ると、読み取り専用のエラーを返し、<code>MAV_HASH_CHK_EN</code>（既定 1）が有効なら、送信を止めます。<code>MAV_HASH_CHK_EN</code> を 0 にすると、その MAVLink の接続は、パラメータを送り続けます。</p>
     <p>一覧を送る速さは、接続の種類で違います。USB 以外のシリアルでは、1回の送信の機会に最大3個、USB と UDP では最大20個です。テレメトリ無線で取得に時間がかかるのは、このためです。</p>
 
     <h3 id="s7-3">7-3. メタデータが地上局へ届くまで</h3>
@@ -499,7 +499,7 @@ x *   COM_CPU_MAX [91,483] : 90.0000
       </div>
       <figcaption>図6-3 メタデータが地上局へ届く流れ（簡略化）。濃い枠は開発の環境・地上局・外部のサーバー、淡い枠は機体の上のファームウェア。容量の小さい基板では、ファームウェアは JSON を持たず、外部のサーバーの同じ内容を地上局が使う。</figcaption>
     </figure>
-    <p>図6-3の読み方です。流れは、定義、ビルド、ファームウェア、地上局の順です。地上局は、<code>MAV_CMD_REQUEST_MESSAGE</code> で <code>COMPONENT_METADATA</code> を要求し、そこに入った置き場所（URI）と CRC32 で、前と同じならキャッシュを使います。機体の中のファイルは MAVLink FTP（<code>mftp://</code>）、外部のサーバーのファイルは HTTP で取り出します。容量が小さい基板（第5章の6節）は、JSON を持たず、サーバー上の、ビルドごとの内容に頼ります。自分でパラメータを足してビルドすると、その名前の説明が出ないことがあります。</p>
+    <p>図6-3の読み方です。流れは、定義、ビルド、ファームウェア、地上局の順です。地上局は、<code>MAV_CMD_REQUEST_MESSAGE</code> で <code>COMPONENT_METADATA</code> を要求し、そこに入った置き場所（URI。Uniform Resource Identifier。資源の置き場所を表す文字列）と CRC32 で、前と同じならキャッシュを使います。機体の中のファイルは MAVLink FTP（<code>mftp://</code>）、外部のサーバーのファイルは HTTP（Hypertext Transfer Protocol。Web のページやファイルを取り出すための通信）で取り出します。容量が小さい基板（第5章の6節）は、JSON を持たず、サーバー上の、ビルドごとの内容に頼ります。自分でパラメータを足してビルドすると、その名前の説明が出ないことがあります。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
