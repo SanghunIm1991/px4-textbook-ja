@@ -6,7 +6,7 @@
 - 第0〜6章（第1部）: 執筆・独立レビュー・反映が済み、目次からリンク済み。
 - 第7章（特集: センサ系）: 執筆・独立レビュー・反映が済み、目次からリンク済み。
 - 第8〜15章: 未着手（目次は「作成中」）。
-- 付録（2026-12-21〜）: 略語集 `chapters/abbreviations.html` を追加（レビュー前）。第0〜7章の略語の初出への書き足し: 第0〜3章が済み、第4章から。Tips集（`chapters/tips.html`、ジンバルロックとクォータニオン）は未着手。レビュー（新しい Opus、静的、1回）は、略語集と書き足しをまとめて1回、Tips集で1回。下調べの表は `work/abbr/abbr_table.md`。
+- 付録（2026-12-21〜）: 略語集 `chapters/abbreviations.html` を追加（レビュー前）。第0〜7章の略語の初出への書き足し: 第0〜4章が済み、第5章から。Tips集（`chapters/tips.html`、ジンバルロックとクォータニオン）は未着手。レビュー（新しい Opus、静的、1回）は、略語集と書き足しをまとめて1回、Tips集で1回。下調べの表は `work/abbr/abbr_table.md`。
 - 公開済み（2026-12-20）: 第0〜7章（`b792515` まで）を https://sanghunim1991.github.io/px4-textbook-ja/ で公開している。リポジトリは `SanghunIm1991/px4-textbook-ja`（Public、記録と履歴も含む）、Pages は `master` の直下から。以後の push は都度確認（経緯は `docs/qa_log.md`）。
 
 ## 次にすること

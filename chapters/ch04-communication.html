@@ -20,8 +20,8 @@
 
 <main><div class="wrap">
 
-  <p class="lead">PX4 を載せた機体は、1つの箱の中だけで動いているわけではありません。地上局のソフトウェアと話し、機体に載せたコンピュータと話し、送信機の入力を受け、センサを読み、ESC に回転の指令を出します。相手ごとに「どの線でつなぎ、その線の上でどんな決まりの言葉を使うか」が違います。この章では、その全体を、線（UART・I2C・SPI・CAN・Ethernet・USB）と言葉（MAVLink、uXRCE-DDS、SBUS や CRSF、DroneCAN、DShot など）に分けて整理します。第0章の6節で部品の役割を見ました。ここでは、その部品どうしのつなぎ方に踏み込みます。第2部の特集（第7章のセンサ、第12章の出力、第13章の通信とログ）で個々のドライバを読むとき、ここで作る地図が土台になります。</p>
-  <p class="name-hint">名前の手がかり: MAVLink〈Micro Air Vehicle（小型の無人機）の通信の決まり。MAV は小型無人機の意味〉、uXRCE-DDS〈Micro XRCE-DDS。DDS は Data Distribution Service。PX4 の文書の題は「PX4-ROS 2/DDS Bridge」〉、CAN〈Controller Area Network〉、ESC〈Electronic Speed Controller。第0章の6節〉</p>
+  <p class="lead">PX4 を載せた機体は、1つの箱の中だけで動いているわけではありません。地上局のソフトウェアと話し、機体に載せたコンピュータと話し、送信機の入力を受け、センサを読み、ESC に回転の指令を出します。相手ごとに「どの線でつなぎ、その線の上でどんな決まりの言葉を使うか」が違います。この章では、その全体を、線（UART・I2C・SPI・CAN・Ethernet・USB）と言葉（MAVLink、uXRCE-DDS、SBUS（RC 受信機のプロトコルの名前）や CRSF（Crossfire と ExpressLRS の受信機が使う、RC のプロトコルの名前）、DroneCAN、DShot など）に分けて整理します。第0章の6節で部品の役割を見ました。ここでは、その部品どうしのつなぎ方に踏み込みます。第2部の特集（第7章のセンサ、第12章の出力、第13章の通信とログ）で個々のドライバを読むとき、ここで作る地図が土台になります。</p>
+  <p class="name-hint">名前の手がかり: MAVLink〈公式のリポジトリの説明は Micro Air Vehicle Message Marshalling Library。Micro Air Vehicle は小型の無人機〉、uXRCE-DDS〈Micro XRCE-DDS。DDS は Data Distribution Service。PX4 の文書の題は「PX4-ROS 2/DDS Bridge」〉、CAN〈Controller Area Network〉、ESC〈Electronic Speed Controller。第0章の6節〉</p>
   <p class="name-hint">コードとコマンドの出どころ: この章に載せるコマンド・パラメータ・数値は、PX4 の公式の文書（v1.18）と、タグ v1.18.0 のソースコードに基づくものです。コマンドの表示の項目は、ソースの出力の書式に基づきます。公式の文書とソースで食い違うところは、ソースに従います。</p>
 
   <nav class="toc" aria-labelledby="toc-h">
@@ -52,7 +52,7 @@
       <li><code>MAV_n_CONFIG</code>・<code>MAV_n_MODE</code>・<code>MAV_n_RATE</code> でリンクごとの流量と内容を決める考え方を説明できる。</li>
       <li>v1.18 の MAVLink の署名の仕組みと、署名で守れること・守れないことを言える。</li>
       <li>uXRCE-DDS のクライアントとエージェントの役割、トピックの名前空間、QoS の注意点を説明し、MAVLink と使い分けられる。</li>
-      <li>RC 入力のプロトコル（PPM・SBUS・DSM・CRSF など）の違いと、PX4 のドライバとの対応を言える。</li>
+      <li>RC 入力のプロトコル（PPM は、1本の信号線に全チャンネルのパルスを並べる、RC 受信機の出力の規格。DSM は、Spektrum 社の方式の、RC 受信機のプロトコルの名前。SBUS・CRSF など）の違いと、PX4 のドライバとの対応を言える。</li>
       <li>DroneCAN の配線と設定、ESC の指令の規格（PWM・OneShot・DShot・CAN）の違いを表で比べられる。</li>
     </ol>
   </section>
@@ -171,7 +171,7 @@
     <p>MAVLink は、ドローンと地上局、ドローンとオンボードの機器の間で使う、軽いメッセージの通信の決まりです。メッセージの定義は XML のファイルに書かれ、そこから各言語のライブラリが生成されます。1節の図のうち、地上局とコンパニオンとのつなぎ目で使うのがこの言葉です。テレメトリ無線、カメラ、ジンバルにも、MAVLink で話すものがあります。</p>
 
     <h3 id="s3-1">3-1. メッセージ・コマンド・マイクロサービス</h3>
-    <p>MAVLink の通信は、大きく3種類に分かれます。1つめは「メッセージ」で、姿勢や位置のように、定期的に流れる状態の知らせです。2つめは「コマンド」で、「アームせよ」「この高度へ離陸せよ」のように、1回の依頼です。これは <code>COMMAND_LONG</code> や <code>COMMAND_INT</code> というメッセージに、<code>MAV_CMD_*</code> という番号を載せて送り、相手が <code>COMMAND_ACK</code> で結果を返します（仕様の上では、この手順も次のマイクロサービスの1つです）。3つめは「マイクロサービス」で、パラメータの読み書き、ミッションの転送、ファイル転送（FTP）のように、複数のメッセージで再送を含めて確実にやり取りする手順です。</p>
+    <p>MAVLink の通信は、大きく3種類に分かれます。1つめは「メッセージ」で、姿勢や位置のように、定期的に流れる状態の知らせです。2つめは「コマンド」で、「アームせよ」「この高度へ離陸せよ」のように、1回の依頼です。これは <code>COMMAND_LONG</code> や <code>COMMAND_INT</code> というメッセージに、<code>MAV_CMD_*</code> という番号を載せて送り、相手が <code>COMMAND_ACK</code> で結果を返します（仕様の上では、この手順も次のマイクロサービスの1つです）。3つめは「マイクロサービス」で、パラメータの読み書き、ミッションの転送、ファイル転送（FTP。File Transfer Protocol）のように、複数のメッセージで再送を含めて確実にやり取りする手順です。</p>
 
     <h3 id="s3-2">3-2. パケットの構造</h3>
     <p>1つのメッセージは、1つのパケットに入って線の上を流れます。PX4 の既定の MAVLink 2 のパケットは、次の図の並びです。</p>
@@ -229,7 +229,7 @@
       </div>
       <figcaption>図4-2 MAVLink 2 のパケットの並び（簡略化。名前は欄の役割の略称で、直後の表の仕様上の名前に対応する。箱の中の数字はバイト数）</figcaption>
     </figure>
-    <p>図の読み方です。先頭の STX は、これから MAVLink 2 のパケットが始まる印（値は 0xFD）で、MAVLink 1 では別の値（0xFE）です。INC と CMP は2種類のフラグで、INC（非互換フラグ）は、受け手が意味を知らなければパケットを捨てなければならない決まり、CMP（互換フラグ）は、知らなくても無視してよい決まりです。署名を付けたパケットでは、INC の最下位のビット（0x01）が立ちます。SEQ から MSGID までは、直後の表のとおりです。ペイロードは、メッセージごとに内容と長さが違い、末尾が0のバイトは省かれて送られます（MAVLink 2。MAVLink 1 は常に全部送る）。CRC は、メッセージの定義ごとに決まる追加の1バイト（CRC_EXTRA）を含めて計算するチェックサムで、送り手と受け手の定義が食い違っていないことの確認にもなります。署名は、署名を付ける場合のみ末尾に13バイト付きます（4節）。最小のパケットは12バイト（ペイロードなし）、署名つきで最大のものは280バイトです。MAVLink 1 は、最小が8バイト、最大が263バイトです。</p>
+    <p>図の読み方です。先頭の STX は、これから MAVLink 2 のパケットが始まる印（値は 0xFD）で、MAVLink 1 では別の値（0xFE）です。INC と CMP は2種類のフラグで、INC（非互換フラグ）は、受け手が意味を知らなければパケットを捨てなければならない決まり、CMP（互換フラグ）は、知らなくても無視してよい決まりです。署名を付けたパケットでは、INC の最下位のビット（0x01）が立ちます。SEQ から MSGID までは、直後の表のとおりです。ペイロードは、メッセージごとに内容と長さが違い、末尾が0のバイトは省かれて送られます（MAVLink 2。MAVLink 1 は常に全部送る）。CRC（Cyclic Redundancy Check）は、メッセージの定義ごとに決まる追加の1バイト（CRC_EXTRA）を含めて計算するチェックサムで、送り手と受け手の定義が食い違っていないことの確認にもなります。署名は、署名を付ける場合のみ末尾に13バイト付きます（4節）。最小のパケットは12バイト（ペイロードなし）、署名つきで最大のものは280バイトです。MAVLink 1 は、最小が8バイト、最大が263バイトです。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">MAVLink 2 のヘッダの欄</caption>
       <thead><tr><th>欄（図の名前）</th><th>仕様上の名前</th><th>バイトの位置</th><th>意味</th></tr></thead>
@@ -307,7 +307,7 @@
         <tr><td>7</td><td>Minimal</td><td>回線の細い地上局向けの、最小の組。<code>ATTITUDE</code> は 10 Hz、<code>GLOBAL_POSITION_INT</code> は 5 Hz で、ほかは毎秒1回以下</td></tr>
         <tr><td>10</td><td>Gimbal</td><td>ジンバル向け</td></tr>
         <tr><td>11</td><td>Onboard Low Bandwidth</td><td>コンパニオン向けの、帯域を絞ったもの</td></tr>
-        <tr><td>12</td><td>ADS-B/Traffic (uAvionix)</td><td>航空機の交通情報の受信機向け</td></tr>
+        <tr><td>12</td><td>ADS-B/Traffic (uAvionix)</td><td>航空機の交通情報の受信機向け（ADS-B は、航空機が自分の位置などを放送する仕組み）</td></tr>
         <tr><td>13</td><td>Low Bandwidth</td><td>地上局向けの、帯域を絞ったもの</td></tr>
       </tbody>
     </table></div>
@@ -327,7 +327,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
     <p>第0章の6-4節で触れたとおり、MAVLink は、署名を設定しない限り、リンクにつながった誰からのメッセージでも受け入れます。公式の文書の整理では、無線の届く範囲にいる者、ネットワークに入れる者、シリアルの端子につなげる者は、パラメータの変更、ミッションの書き換え、アームと解除、飛行の中断（フライトターミネーション）、再起動、シェルの操作（<code>SERIAL_CONTROL</code>）、FTP を、できてしまいます。バッテリーの値を偽る <code>BATTERY_STATUS</code> のような、偽の情報も流せます。</p>
 
     <h3 id="s4-2">4-2. 署名の仕組み</h3>
-    <p>MAVLink 2 は、パケットの末尾に13バイトの署名を付ける仕組みを持ちます。署名は、リンク ID（1バイト）、時刻の印（48 ビット）、署名の本体（48 ビット）でできています。本体は、秘密の鍵（32バイト。機体と地上局の両方が持つ）とパケットの全体をつなげて SHA-256 で計算した値の、先頭の48 ビットです。時刻の印は、リンクごとに必ず増えていく決まりで、古いパケットの再生（リプレイ）を防ぎます。署名があるパケットは、INC の最下位のビットが立ちます（3-2節）。署名は、送り手が信頼できることを確かめるもので、内容を隠す暗号化ではありません。</p>
+    <p>MAVLink 2 は、パケットの末尾に13バイトの署名を付ける仕組みを持ちます。署名は、リンク ID（1バイト）、時刻の印（48 ビット）、署名の本体（48 ビット）でできています。本体は、秘密の鍵（32バイト。機体と地上局の両方が持つ）とパケットの全体をつなげて SHA-256（Secure Hash Algorithm 256。256 ビットの検査の値を作る暗号用の関数）で計算した値の、先頭の48 ビットです。時刻の印は、リンクごとに必ず増えていく決まりで、古いパケットの再生（リプレイ）を防ぎます。署名があるパケットは、INC の最下位のビットが立ちます（3-2節）。署名は、送り手が信頼できることを確かめるもので、内容を隠す暗号化ではありません。</p>
 
     <h3 id="s4-3">4-3. PX4 v1.18 の実装</h3>
     <p>v1.18 は、署名を標準の仕様に合わせました。リリースノートはこれを破壊的な変更と位置づけ、v1.17 から上げる場合は鍵を設定し直す必要があるとしています。PX4 の仕組みは次のとおりです。</p>
@@ -339,10 +339,10 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
       <li>署名が有効なとき、署名の無いメッセージは、原則として捨てられる。例外（許可リスト）は <code>HEARTBEAT</code>（ID 0）と <code>RADIO_STATUS</code>（ID 109）で、すべてのリンクで受け付ける。<code>ADSB_VEHICLE</code>（ID 246）と <code>COLLISION</code>（ID 247）は、<code>MAV_n_MODE</code> が 12（ADS-B/Traffic）のリンクだけで受け付ける。</li>
       <li>署名は、USB を含むすべてのリンクで有効になる。</li>
     </ul>
-    <p>鍵を失ったときに、ソフトウェアで復旧する方法はありません。SD カードを抜いて鍵のファイルを消すか、SWD などのデバッグ用の端子からファームウェアを書き直します。</p>
+    <p>鍵を失ったときに、ソフトウェアで復旧する方法はありません。SD カードを抜いて鍵のファイルを消すか、SWD（Serial Wire Debug。少ない線で、マイコンのデバッグとファームウェアの書き込みを行う端子の規格）などのデバッグ用の端子からファームウェアを書き直します。</p>
 
     <h3 id="s4-4">4-4. 守りの設計の観点</h3>
-    <p>公式のセキュリティの文書は、実運用の前に確かめることを4つに分けています。(1) 署名を有効にする。(2) SD カード、USB、デバッグ用の端子（SWD・JTAG）への物理的なアクセスを守る。(3) MAVLink の UDP や TCP のポートを、信頼できないネットワークやインターネットにさらさない。(4) 署名の限界を知っておく。署名をしても内容は平文なので、傍受した者には読めます。許可リストのメッセージ（4-3節）は偽れます。鍵は自動では更新されず、SD カードを手にした者は鍵を読み出せます。通信を守る最終的な責任は、機体を組み込む側にあります。</p>
+    <p>公式のセキュリティの文書は、実運用の前に確かめることを4つに分けています。(1) 署名を有効にする。(2) SD カード、USB、デバッグ用の端子（SWD・JTAG。JTAG は、Joint Test Action Group の名で呼ばれる、デバッグ用の端子の規格）への物理的なアクセスを守る。(3) MAVLink の UDP や TCP のポートを、信頼できないネットワークやインターネットにさらさない。(4) 署名の限界を知っておく。署名をしても内容は平文なので、傍受した者には読めます。許可リストのメッセージ（4-3節）は偽れます。鍵は自動では更新されず、SD カードを手にした者は鍵を読み出せます。通信を守る最終的な責任は、機体を組み込む側にあります。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
@@ -404,8 +404,8 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
         <tr><td><code>UXRCE_DDS_CFG</code></td><td>クライアントを動かすポート（2-2節）</td><td>無効（0）</td></tr>
         <tr><td><code>UXRCE_DDS_DOM_ID</code></td><td>DDS のドメイン ID（ROS 2 の <code>ROS_DOMAIN_ID</code> と合わせる）</td><td>0</td></tr>
         <tr><td><code>UXRCE_DDS_KEY</code></td><td>セッションの鍵。0 以外で、1台のエージェントに複数のクライアントをつなぐときは、クライアントごとに別の値にする</td><td>1</td></tr>
-        <tr><td><code>UXRCE_DDS_PRT</code>、<code>UXRCE_DDS_AG_IP</code></td><td>UDP のときの、エージェントのポートと IP アドレス（整数で表す）</td><td>8888、2130706433（127.0.0.1）</td></tr>
-        <tr><td><code>UXRCE_DDS_SYNCT</code>、<code>UXRCE_DDS_SYNCC</code></td><td>タイムスタンプの同期を使うか（SYNCT）、さらにエージェントの UTC でシステム時計を合わせるか（SYNCC。SYNCT と合わせて有効にする）</td><td>1、0</td></tr>
+        <tr><td><code>UXRCE_DDS_PRT</code>、<code>UXRCE_DDS_AG_IP</code></td><td>UDP のときの、エージェントのポートと IP（Internet Protocol。ネットワーク上の機器の住所を決める規則）アドレス（整数で表す）</td><td>8888、2130706433（127.0.0.1）</td></tr>
+        <tr><td><code>UXRCE_DDS_SYNCT</code>、<code>UXRCE_DDS_SYNCC</code></td><td>タイムスタンプの同期を使うか（SYNCT）、さらにエージェントの UTC（Coordinated Universal Time。世界で共通の時刻）でシステム時計を合わせるか（SYNCC。SYNCT と合わせて有効にする）</td><td>1、0</td></tr>
         <tr><td><code>UXRCE_DDS_NS_IDX</code></td><td>名前空間の番号。0〜9999 を入れると <code>uav_N</code> になる</td><td>-1（無効）</td></tr>
       </tbody>
     </table></div>
@@ -451,15 +451,15 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
         <tr><td>PPM</td><td>1</td><td>1本の信号線に、全チャンネルのパルスを並べる</td><td>PPM の出力を持つ受信機。RC ポートにつなぐ</td></tr>
         <tr><td>SBUS</td><td>2</td><td>UART。100000 ボー、偶数パリティ、ストップビット2</td><td>SBUS と SBUS2 の受信機。RC ポートにつなぐ</td></tr>
         <tr><td>DSM（Spektrum）</td><td>3</td><td>UART。115200 ボー、パリティなし</td><td>公式の文書では、DSM 用の入力につなぐ</td></tr>
-        <tr><td>ST24</td><td>4</td><td>UART。115200 ボー、パリティなし</td><td>自動判別の対象</td></tr>
-        <tr><td>SUMD</td><td>5</td><td>UART。115200 ボー、パリティなし</td><td>HoTT の受信機が使う（公式の文書）</td></tr>
-        <tr><td>CRSF（Crossfire、ELRS）</td><td>6</td><td>UART。420000 ボー、信号は反転しない</td><td>空いている UART につなぐ。返信（テレメトリ）の道を持つ</td></tr>
-        <tr><td>GHST（ImmersionRC Ghost）</td><td>7</td><td>UART。420000 ボー</td><td>返信の道を持つ</td></tr>
+        <tr><td>ST24</td><td>4</td><td>UART。115200 ボー、パリティなし</td><td>Yuneec の送信機用の RC のプロトコル。自動判別の対象</td></tr>
+        <tr><td>SUMD</td><td>5</td><td>UART。115200 ボー、パリティなし</td><td>Graupner の方式の RC のプロトコル。HoTT の受信機が使う（公式の文書）</td></tr>
+        <tr><td>CRSF（Crossfire、ELRS）</td><td>6</td><td>UART。420000 ボー、信号は反転しない</td><td>空いている UART につなぐ。返信（テレメトリ）の道を持つ。ELRS は、ExpressLRS という RC の無線の規格の略称で、受信機は CRSF で PX4 につなぐ</td></tr>
+        <tr><td>GHST（ImmersionRC Ghost）</td><td>7</td><td>UART。420000 ボー</td><td>ImmersionRC の無線システム Ghost 用の RC のプロトコル。返信の道を持つ</td></tr>
       </tbody>
     </table></div>
     <p>RC を読むドライバは、基板のビルドの設定で違います。fmu-v6x や fmu-v6c のように、入出力用の別のマイコン（IO）を使う基板では、IO が PPM・SBUS・DSM などを読み、PX4 の <code>px4io</code> ドライバがその値を <code>input_rc</code> に載せます。IO の無い fmu-v4 や fmu-v6u などでは、<code>rc_input</code> が読みます。起動のスクリプトが <code>RC_PORT_CONFIG</code> のポートを指定して起動し、規格は <code>RC_INPUT_PROTO</code> で決めます。既定は -1（自動判別）です。この2つのパラメータは、<code>rc_input</code> を含むビルドにしかありません。fmu-v6x と fmu-v6c の既定のビルドには、<code>rc_input</code> は入っていません。自動判別は、SBUS、DSM、ST24、SUMD、PPM（基板が対応していれば）、CRSF、GHST の順に、規格ごとに最大 500 ミリ秒ずつ試し、3秒より長く安定して受信できたら、見つけた規格を <code>RC_INPUT_PROTO</code> に書き込みます。アーム前に1秒より長くフレームが来ないと、ロックを外して探し直します。</p>
     <p>これとは別に、規格ごとの専用ドライバ（<code>crsf_rc</code>、<code>sbus_rc</code>、<code>dsm_rc</code>、<code>ghst_rc</code>）もあります。fmu-v6x の既定のビルドには4つとも入っていて、fmu-v6c には入っていません。ポートは <code>RC_CRSF_PRT_CFG</code> のような専用のパラメータで決め、割り当てるまでは起動しません。</p>
-    <p>PPM や SBUS の受信機は、信号線1本を RC 用の入力につなぎます。CRSF のように送受信の2本を使う受信機は、フライトコントローラの TX・RX と受信機の RX・TX を、たすき掛けにつなぎます。</p>
+    <p>PPM や SBUS の受信機は、信号線1本を RC 用の入力につなぎます。CRSF のように送受信の2本を使う受信機は、フライトコントローラの TX・RX（UART の送信の線と受信の線）と受信機の RX・TX を、たすき掛けにつなぎます。</p>
 
     <h3 id="s6-3">6-3. CRSF の返信とバインド</h3>
     <p>CRSF や GHST は、受信機から PX4 への入力に加えて、PX4 から送信機への返信（バッテリーや位置などのテレメトリ）の道を持ちます。CRSF で返信まで使うには、<code>crsf_rc</code> を含み <code>rc_input</code> を含まないビルドで、空いている UART に受信機をつなぎ、<code>RC_CRSF_PRT_CFG</code> にそのポートを、<code>RC_CRSF_TEL_EN</code> に 1（既定は 0）を設定します。公式の文書は独自のビルドの手順を示していますが、v1.18.0 の fmu-v6x の既定のビルドは、初めからこの構成です。一方、ソースの <code>rc_input</code> も CRSF のチャンネルを読めますが、返信を書くコードは、RC のポートに書き込める基板（<code>BOARD_SUPPORTS_RC_SERIAL_PORT_OUTPUT</code>）でだけ入ります。ソースのコメントは、Pixhawk 系の基板では別の UART を使う手もある、と述べています。v1.18 では、<code>crsf_rc</code> に CRSF のバインド（<code>MAV_CMD_START_RX_PAIR</code>）が加わりました。アーム中と、信号線を1本だけ使う接続では使えません。</p>
@@ -491,7 +491,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
       <caption class="sr-only">DroneCAN のパラメータ</caption>
       <thead><tr><th>パラメータ</th><th>役割</th><th>既定</th></tr></thead>
       <tbody>
-        <tr><td><code>UAVCAN_ENABLE</code></td><td>0: 無効。1: センサのみ、ノード ID は手動（動的な割り当てなし）。2: センサ、動的なノード ID の割り当て（DNA）、ファームウェアの更新。3: センサに加えて ESC も（モーターの出力を UAVCAN にする）</td><td>0（STM32F7・STM32H7・i.MX RT の基板では、起動スクリプトが 2 にする）</td></tr>
+        <tr><td><code>UAVCAN_ENABLE</code></td><td>0: 無効。1: センサのみ、ノード ID は手動（動的な割り当てなし）。2: センサ、動的なノード ID の割り当て（DNA。Dynamic Node Allocation）、ファームウェアの更新。3: センサに加えて ESC も（モーターの出力を UAVCAN にする）</td><td>0（STM32F7・STM32H7・i.MX RT の基板では、起動スクリプトが 2 にする）</td></tr>
         <tr><td><code>UAVCAN_NODE_ID</code></td><td>フライトコントローラ自身のノード ID（1〜125）</td><td>1</td></tr>
         <tr><td><code>UAVCAN_BITRATE</code></td><td>バスの通信の速さ</td><td>1000000</td></tr>
         <tr><td><code>UAVCAN_ESC_IFACE</code></td><td>ESC の指令を出す CAN のインターフェース（ビットマスク）</td><td>255</td></tr>
@@ -515,8 +515,8 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
         <tr><td>DroneCAN の ESC</td><td>CAN のメッセージ</td><td><code>UAVCAN_ENABLE</code> を 3 にする。頻度の上限は 400 Hz（7-2節）</td></tr>
       </tbody>
     </table></div>
-    <p>DShot には、ESC から返信を受ける方法が2つあります。1つは、ESC の返信専用のシリアル線を <code>DSHOT_TEL_CFG</code> で割り当てた UART の RX につなぐ方法で、温度、電圧、電流、消費量、回転数が得られます。もう1つは双方向の DShot（BDShot）で、同じ線の上に、回転数（eRPM）が返ってきます。DMA に対応するタイマーが必要で、公式の文書では STM32H7 と i.MXRT の基板が対象です。BDShot は専用の有効化のパラメータはなく、アクチュエータの設定の画面で、タイマーごとに BDShot150、300、600 を選びます。回転数は、モーターの極数（<code>DSHOT_MOT_POL1</code>〜、既定は 14）から計算されます。</p>
-    <p>拡張 DShot テレメトリ（EDT）は、BDShot の返信に温度、電圧、電流を混ぜて返す仕組みです。<code>DSHOT_BIDIR_EDT</code> を 1 にして再起動すると有効になりますが、ESC のファームウェア側の対応が必要です。v1.18 では、壊れた BDShot のテレメトリを拒否する処理や EDT の信頼性の改善が入りました。</p>
+    <p>DShot には、ESC から返信を受ける方法が2つあります。1つは、ESC の返信専用のシリアル線を <code>DSHOT_TEL_CFG</code> で割り当てた UART の RX につなぐ方法で、温度、電圧、電流、消費量、回転数が得られます。もう1つは双方向の DShot（BDShot）で、同じ線の上に、回転数（eRPM）が返ってきます。DMA（Direct Memory Access。CPU を使わずに、周辺回路とメモリの間でデータを運ぶ仕組み）に対応するタイマーが必要で、公式の文書では STM32H7 と i.MXRT の基板が対象です。BDShot は専用の有効化のパラメータはなく、アクチュエータの設定の画面で、タイマーごとに BDShot150、300、600 を選びます。回転数は、モーターの極数（<code>DSHOT_MOT_POL1</code>〜、既定は 14）から計算されます。</p>
+    <p>拡張 DShot テレメトリ（EDT。Extended DSHOT Telemetry）は、BDShot の返信に温度、電圧、電流を混ぜて返す仕組みです。<code>DSHOT_BIDIR_EDT</code> を 1 にして再起動すると有効になりますが、ESC のファームウェア側の対応が必要です。v1.18 では、壊れた BDShot のテレメトリを拒否する処理や EDT の信頼性の改善が入りました。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">
@@ -575,7 +575,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
       <dt>CAN</dt>
       <dd><span class="origin">元の語: Controller Area Network〈制御機器の領域のネットワーク〉</span><br>2本の差動の線で複数の機器をつなぐ、丈夫なバス。</dd>
       <dt>MAVLink</dt>
-      <dd><span class="origin">元の語: Micro Air Vehicle Link〈micro air vehicle=小型の無人機、link=つなぎ〉</span><br>ドローンの軽いメッセージの通信の決まり。</dd>
+      <dd><span class="origin">元の語: Micro Air Vehicle Message Marshalling Library（MAVLink の公式のリポジトリの説明）</span><br>ドローンの軽いメッセージの通信の決まり。</dd>
       <dt>方言</dt>
       <dd><span class="origin">元の語: dialect〈方言〉</span><br>MAVLink のメッセージ定義の集まりの種類。<code>common</code> など。</dd>
       <dt>マイクロサービス</dt>
@@ -589,11 +589,11 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # シリアルなら -d でデ�
       <dt>QoS</dt>
       <dd><span class="origin">元の語: Quality of Service〈サービスの質〉</span><br>ROS 2 のトピックの、再送や保存などの通信の性質の設定。</dd>
       <dt>PPM、SBUS、CRSF</dt>
-      <dd><span class="origin">元の語: Pulse Position Modulation〈パルスの位置による変調〉、Serial Bus、Crossfire〈TBS Crossfire〉</span><br>RC の受信機からフライトコントローラへの、信号の規格。</dd>
+      <dd><span class="origin">元の語: PPM・SBUS・CRSF（略語。公式の資料に元の綴りは書かれていない）</span><br>RC の受信機からフライトコントローラへの、信号の規格。</dd>
       <dt>DroneCAN、Cyphal</dt>
       <dd><span class="origin">元の語: DroneCAN〈CAN の上のドローン向けの規格〉、Cyphal〈UAVCAN v1 の改名〉</span><br>CAN の上で使う言葉の規格。</dd>
       <dt>DShot、BDShot</dt>
-      <dd><span class="origin">元の語: Digital Shot〈デジタルの信号〉、Bidirectional DShot〈bidirectional=双方向の〉</span><br>ESC への、デジタルの指令の規格と、回転数を返す版。</dd>
+      <dd><span class="origin">元の語: DShot（名前。公式の資料に由来は書かれていない）、Bidirectional DShot〈bidirectional=双方向の〉</span><br>ESC への、デジタルの指令の規格と、回転数を返す版。</dd>
       <dt>ESC</dt>
       <dd><span class="origin">元の語: Electronic Speed Controller〈電子式の速度調整器〉</span><br>モーターの回転を制御する回路。</dd>
     </dl>

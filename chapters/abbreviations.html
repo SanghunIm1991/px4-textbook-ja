@@ -63,7 +63,7 @@
         <tr id="abbr-edt"><th scope="row">EDT</th><td>Extended DSHOT Telemetry</td><td>双方向 DShot の返信に、温度・電圧・電流を混ぜて返す仕組みです。DSHOT_BIDIR_EDT を 1 にして再起動すると有効になりますが、ESC のファームウェア側の対応が必要です（第4章）。</td><td><a href="ch04-communication.html#s8">第4章の8節</a></td></tr>
         <tr id="abbr-eeprom"><th scope="row">EEPROM</th><td>Electrically Erasable Programmable Read-Only Memory</td><td>電気で書き換えられ、電源を切っても残る小さなメモリです。工場での校正値や、基板の版の保存に使われます（第5章）。</td><td><a href="ch05-hardware.html">第5章の冒頭</a></td></tr>
         <tr id="abbr-ekf2"><th scope="row">EKF2</th><td>Extended Kalman Filter（EKF2 の「2」が何を指すかは、公式の文書に書かれていない）</td><td>姿勢・速度・位置を推定する、PX4 の推定器です。センサの値を組み合わせて推定し、制御器と航法がその推定値を使います（第7章・第8章で扱う予定）。</td><td><a href="ch00-introduction.html">第0章の冒頭</a></td></tr>
-        <tr id="abbr-elrs"><th scope="row">ELRS</th><td>公式に展開なし</td><td>ExpressLRS という名前の、RC の無線の規格の略称です。受信機は CRSF のプロトコルで PX4 につなぎます（第4章）。</td><td><a href="ch04-communication.html#s6-2">第4章の6-2節</a></td></tr>
+        <tr id="abbr-elrs"><th scope="row">ELRS</th><td>ExpressLRS</td><td>RC の無線の規格の名前です。受信機は CRSF のプロトコルで PX4 につなぎます（第4章）。</td><td><a href="ch04-communication.html#s6-2">第4章の6-2節</a></td></tr>
         <tr id="abbr-enu"><th scope="row">ENU</th><td>east north up（公式のページの綴りは小文字）</td><td>x を東、y を北、z を上に取る、世界の座標系です。ROS が慣習として使います。PX4 の NED との間では、軸の入れ替えと符号の反転が要ります（第0章）。</td><td><a href="ch00-introduction.html#s0">第0章の0節</a></td></tr>
         <tr id="abbr-erpm"><th scope="row">eRPM</th><td>公式に展開なし</td><td>双方向 DShot（BDShot）で、ESC から返ってくる回転数です（第4章）。</td><td><a href="ch04-communication.html#s8">第4章の8節</a></td></tr>
         <tr id="abbr-esc"><th scope="row">ESC</th><td>Electronic Speed Controller</td><td>モーターの回転を制御する回路です。フライトコントローラの指令信号（PWM や DShot など）を、モーターへ送る電力の大きさに変えます（第0章・第4章）。</td><td><a href="ch00-introduction.html#s0">第0章の0節</a></td></tr>
@@ -76,7 +76,7 @@
         <tr id="abbr-frd"><th scope="row">FRD</th><td>Front-Right-Down（公式の文書の一部は front, right, down と書く）</td><td>x を機体の前、y を右、z を下に取る、機体の座標系です。加速度や角速度など、機体に付いたセンサの値は FRD で表します（第0章・第7章）。</td><td><a href="ch00-introduction.html">第0章の冒頭</a></td></tr>
         <tr id="abbr-ftp"><th scope="row">FTP</th><td>File Transfer Protocol</td><td>ファイルを転送するための通信です。MAVLink には、機体の中のファイルを扱う FTP のマイクロサービスがあり、地上局は、機体の中のメタデータのファイルを取り出すのに使います（第4章・第6章）。</td><td><a href="ch04-communication.html#s3-1">第4章の3-1節</a></td></tr>
         <tr id="abbr-gcc"><th scope="row">GCC</th><td>GNU Compiler Collection</td><td>プログラムを機械語にするコンパイラの集まりです。第5章では、ビルドが「flash overflowed」で止まるとき、対応していない版の GCC が最も疑わしい原因として出てきます。</td><td><a href="ch05-hardware.html#s8-2">第5章の8-2節</a></td></tr>
-        <tr id="abbr-ghst"><th scope="row">GHST</th><td>公式の資料で未確認</td><td>ImmersionRC の無線システム Ghost 用の、RC のプロトコルの名前です。UART の 420000 ボーで、CRSF と同じく、PX4 から送信機への返信の道を持ちます（第4章）。</td><td><a href="ch04-communication.html#s6-2">第4章の6-2節</a></td></tr>
+        <tr id="abbr-ghst"><th scope="row">GHST</th><td>Ghost</td><td>ImmersionRC の無線システム Ghost 用の、RC のプロトコルの名前です。UART の 420000 ボーで、CRSF と同じく、PX4 から送信機への返信の道を持ちます（第4章）。</td><td><a href="ch04-communication.html#s6-2">第4章の6-2節</a></td></tr>
         <tr id="abbr-gnss"><th scope="row">GNSS</th><td>Global Navigation Satellite System</td><td>衛星を使って位置を測る仕組みの総称です。GPS はその1つです。PX4 では、GNSS の受信機が位置と速度を出し、推定器に入ります（第0章・第7章）。</td><td><a href="ch00-introduction.html#s0">第0章の0節</a></td></tr>
         <tr id="abbr-gpg"><th scope="row">GPG</th><td>GNU Privacy Guard（公式のページは GnuPG の別名として GPG と書く）</td><td>電子署名や暗号化に使うツールです。PX4 のリリースのタグは、GPG で署名する必要があります（第1章）。</td><td><a href="ch01-overview.html#s6-1">第1章の6-1節</a></td></tr>
         <tr id="abbr-gplv3"><th scope="row">GPLv3</th><td>GNU General Public License version 3</td><td>ソースの公開を条件に付ける、コピーレフトのライセンスです。ArduPilot のソフトウェアがこのライセンスで、PX4 の BSD 3-Clause とは違います（第1章）。</td><td><a href="ch01-overview.html#s7">第1章の7節</a></td></tr>
@@ -157,6 +157,8 @@
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/advanced_config/tuning_the_ecl_ekf">EKF2 Tuning（EKF の展開）</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/msg_docs/VehicleOdometry">VehicleOdometry（North-East-Down）</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/telemetry/crsf_telemetry">CRSF Telemetry（ExpressLRS (ELRS)）</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/modules/modules_driver_radio_control">Modules Reference: Radio Control（Ghost (GHST)）</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/flight_modes/offboard">Offboard Mode（front, right, down）</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/config/index">Basic Configuration（Radio Controller）</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/gps_compass/">GPS/Compass（GNSS）</a></li>
