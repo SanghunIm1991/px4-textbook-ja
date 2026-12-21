@@ -21,7 +21,7 @@
 <main><div class="wrap">
 
   <p class="lead">ここまでの章は、PX4 のソフトウェアが「何をするか」を見てきました。この章では、それが「何の上で動くか」を見ます。フライトコントローラの基板には、PX4 を動かすマイコンのほか、センサ、電源、記憶の部品が載っています。第0章の9節で、制御は決められた時間内に必ず終わらなければならないと見ました。第2章では、シミュレーションで動いたことは実機の保証にならないこと（5節）、使わないモジュールを外してフラッシュと RAM を空けられること（8節）を見ました。この章は、その実機の側の条件を、部品の役割、Pixhawk の標準、マイコンの余裕、基板ごとに入るモジュールの違いの順にたどります。読み終えると、基板を「どんな部品が、なぜ載っているか」で読み解き、用途に合う基板を選び、「この機能が自分の基板に無い」理由を自分で追えるようになります。</p>
-  <p class="name-hint">名前の手がかり: Pixhawk〈ETH Zurich の学生プロジェクトの名前から、いまはオープンなハードウェアの標準の名前になった。第1章の2節〉、FRAM〈Ferroelectric RAM。電源を切っても中身が残るメモリ〉、EEPROM〈Electrically Erasable Programmable Read-Only Memory。電気で書き換えられ、電源を切っても残るメモリ〉、DMA〈Direct Memory Access。CPU を使わずにデータを運ぶ仕組み〉、LDO〈Low-DropOut regulator。電圧を一定に保つ電源の部品〉。FMU は略語で、元の綴りは公式の文書に書かれていません</p>
+  <p class="name-hint">名前の手がかり: Pixhawk〈ETH Zurich の学生プロジェクトの名前から、いまはオープンなハードウェアの標準の名前になった。第1章の2節〉、FRAM〈Ferroelectric RAM。電源を切っても中身が残るメモリ〉、EEPROM〈Electrically Erasable Programmable Read-Only Memory。電気で書き換えられ、電源を切っても残るメモリ〉、DMA〈Direct Memory Access。CPU を使わずにデータを運ぶ仕組み〉、LDO〈low-dropout regulator。電圧を一定に保つ電源の部品〉。FMU は略語で、元の綴りは公式の文書に書かれていません</p>
   <p class="name-hint">コードとコマンドの出どころ: この章に載せる名前・数値・設定は、PX4 の公式の文書（v1.18）と、タグ v1.18.0 のソースコードに基づきます。文書とソースが食い違うところは、ソースに従います。マイコンの仕様は、メーカーの製品ページ（STMicroelectronics、NXP）で確かめました。</p>
 
   <nav class="toc" aria-labelledby="toc-h">
@@ -228,7 +228,7 @@
     <p>センサセットは、同じ fmu-v6x でも、基板の改訂ごとに違います。<code>spi.cpp</code> には、改訂（<code>V6X_0</code>、<code>V6X_1</code>、<code>V6X_3</code>、<code>V6X_4</code>、<code>V6X_6</code>、<code>V6X_8</code>、<code>V6X_16</code>）ごとの IMU の部品と配線が書かれ、起動スクリプト <code>rc.board_sensors</code> は、改訂を調べて（<code>ver hwtypecmp V6X006 V6X008</code> のような形）、起動するドライバを切り替えます。1つのファームウェアが、複数の改訂の基板で動く仕組みです。</p>
 
     <h3 id="s2-3">2-3. 電源と電池の監視</h3>
-    <p>電源の入力は、基板の命です。fmu-v6x は、電源の入力を2つ持ちます（<code>BOARD_NUMBER_BRICKS</code> が 2。brick は電池の電圧を降ろして基板に渡す電源モジュールのこと）。公式の文書は、2つの入力に SMBus（電池の情報をやりとりするための線）が付くと書いています。電圧と電流は、デジタルの素子（INA226、INA228、INA238 のいずれか）で I2C から読み、そのほかの電圧（センサ用の 3.3 V、5 V など）は ADC（アナログの電圧を数値にする回路）で測ります。センサ用の 3.3 V の電源は、FMU が入り切りできます（<code>GPIO_VDD_3V3_SENSORS_EN</code>）。</p>
+    <p>電源の入力は、基板の命です。fmu-v6x は、電源の入力を2つ持ちます（<code>BOARD_NUMBER_BRICKS</code> が 2。brick は電池の電圧を降ろして基板に渡す電源モジュールのこと）。公式の文書は、2つの入力に SMBus（電池の情報をやりとりするための線）が付くと書いています。電圧と電流は、デジタルの素子（INA226、INA228、INA238 のいずれか）で I2C から読み、そのほかの電圧（センサ用の 3.3 V、5 V など）は ADC（Analog-to-Digital Converter。アナログの電圧を数値にする回路）で測ります。センサ用の 3.3 V の電源は、FMU が入り切りできます（<code>GPIO_VDD_3V3_SENSORS_EN</code>）。</p>
     <p>電圧と電流の換算の値（<code>BAT1_V_DIV</code>、<code>BAT1_A_PER_V</code>）は、基板ごとに既定が違います。fmu-v6c の <code>init/rc.board_defaults</code> は、<code>BAT1_V_DIV</code> と <code>BAT2_V_DIV</code> を 18.1、<code>BAT1_A_PER_V</code> と <code>BAT2_A_PER_V</code> を 36.367515152 に設定します。基板と電源モジュールの組み合わせが違えば、換算の値も変わります。電池の監視は第7章（センサ系）の8-6節、残量の推定と、電池が減ったときの動きは第9章（司令塔と安全機能）で扱います。</p>
 
     <h3 id="s2-4">2-4. 記憶: フラッシュ、RAM、FRAM、EEPROM、SD カード</h3>
@@ -283,7 +283,7 @@
         <tr><td>FMUv6X-RT</td><td>NXP i.MX RT1176（Cortex-M7 ほか）</td><td>996 MHz</td><td>3968 KB（外付け。4 MB から 128 KB を除く）</td><td>2 MB</td><td>あり</td></tr>
       </tbody>
     </table></div>
-    <p>表の読み方です。クロックは、各基板の <code>board.h</code> の水晶の周波数と PLL（周波数を上げる回路）の倍率から計算した CPU の周波数です（v6X-RT は ARM PLL の設定の 996 MHz）。「アプリのフラッシュ」は、リンカスクリプトの <code>flash</code> の領域の長さで、フラッシュの先頭にあるブートローダの分（FMUv2 は 16 KB、FMUv6X は 128 KB）だけ、ずれて始まります。RAM は、マイコンが内蔵する量です。IO の列は、その版の設定が IO のドライバを持つかどうかです。</p>
+    <p>表の読み方です。クロックは、各基板の <code>board.h</code> の水晶の周波数と PLL（周波数を上げる回路）の倍率から計算した CPU の周波数です（v6X-RT は ARM PLL の設定の 996 MHz。ARM は、PX4 が動くマイコンの CPU の設計の名前で、ARM PLL はその CPU のクロックを作る PLL）。「アプリのフラッシュ」は、リンカスクリプトの <code>flash</code> の領域の長さで、フラッシュの先頭にあるブートローダの分（FMUv2 は 16 KB、FMUv6X は 128 KB）だけ、ずれて始まります。RAM は、マイコンが内蔵する量です。IO の列は、その版の設定が IO のドライバを持つかどうかです。</p>
     <p>FMUv2 は、シリコンの不具合（エラッタ）のため、古いリビジョンのチップでは2つ目のフラッシュバンクを使えず、1 MB までです。このため、FMUv2 のファームウェアは多くのモジュールを外してあります（6節）。FMUv3 は、同じ設計でフラッシュを 2 MB 使える版です。FMUv5 以降は Cortex-M7 に変わります。</p>
     <p>公式の文書とソースの間には、数値の食い違いがあります。<code>reference_design</code> は FMUv5X と FMUv6U を 400 MHz と書きますが、v1.18.0 の設定の PLL では、FMUv5X が 216 MHz、FMUv6U が 480 MHz です。Pixracer（FMUv4）の文書は 180 MHz と書きますが、fmu-v4 の設定は 168 MHz です。RAM を、文書は FMUv2 だけ 192 KB、FMUv3・FMUv4 は 256 KB と書きますが、3つは同じマイコンで、リンカスクリプトの領域は、どれも 192 KB と 64 KB（CPU に直結した CCM）の、合わせて 256 KB です。表のクロックはソースの設定の値、RAM はマイコンの内蔵の量にそろえました。</p>
 
@@ -352,9 +352,9 @@
     <p>ここからは、基板の中心にあるマイコンに、PX4 が何を求めるかを見ます。公式の文書に「CPU は何 MHz 以上」「RAM は何 KB 以上」といった数値の基準はありません。そこで、この章も基準を作りません。代わりに、ソースが示す「足りないと何が起きるか」と、余裕の見方を、順に整理します。</p>
 
     <h3 id="s5-1">5-1. 演算と浮動小数点</h3>
-    <p>PX4 の姿勢・位置の推定と制御は、小数の計算でできています。そのため、マイコンには浮動小数点の演算装置（FPU）が要ります。v1.18.0 のビルドの設定は、Cortex-M4 の基板に <code>-mfpu=fpv4-sp-d16 -mfloat-abi=hard</code>、Cortex-M7 の基板に <code>-mfpu=fpv5-sp-d16 -mfloat-abi=hard</code> を指定します（<code>sp</code> は単精度）。M7 の基板で <code>CONFIG_ARCH_DPFPU</code> が有効なときだけは、倍精度の命令（<code>fpv5-d16</code>）を使います。</p>
+    <p>PX4 の姿勢・位置の推定と制御は、小数の計算でできています。そのため、マイコンには浮動小数点の演算装置（FPU。Floating Point Unit）が要ります。v1.18.0 のビルドの設定は、Cortex-M4 の基板に <code>-mfpu=fpv4-sp-d16 -mfloat-abi=hard</code>、Cortex-M7 の基板に <code>-mfpu=fpv5-sp-d16 -mfloat-abi=hard</code> を指定します（<code>sp</code> は単精度）。M7 の基板で <code>CONFIG_ARCH_DPFPU</code> が有効なときだけは、倍精度の命令（<code>fpv5-d16</code>）を使います。</p>
     <p>単精度（float、有効数字は約7桁）と倍精度（double、約15桁）の違いは、速さと正確さの兼ね合いです。公式の文書は、ekf2 が、計算量を減らすために、すべての計算を単精度で行うと説明しています。一方、緯度と経度のように、桁数が要る値は倍精度で持ちます（<code>msg/SensorGps.msg</code> の <code>latitude_deg</code>、<code>msg/PositionSetpoint.msg</code> の <code>lat</code> は <code>float64</code>）。倍精度の演算装置を持つマイコンでは、これが速く済みます。STM32H753 は、メーカーのページが、単精度と倍精度の両方の FPU を持つと書いています。持たないマイコンでは、倍精度の計算はソフトウェアで行われ、時間がかかります。</p>
-    <p>演算の量は、クロックの速さだけで決まりません。ICM-42688-P のドライバ（<code>ICM42688P.hpp</code>）は、ジャイロと加速度を 8000 Hz で測るように IMU を設定し、IMU の内部のバッファ（FIFO）に溜まった値を、まとめて受け取ります。センサの値は、<code>IMU_GYRO_RATEMAX</code> の設定にかかわらず、常に元の周波数で読み込まれ、フィルタをかけられます。この設定が決めるのは、<code>vehicle_angular_velocity</code> を出す頻度の上限で、公式のパラメータの説明は、これが「角速度の制御器と出力のループの周波数」だと書いています。</p>
+    <p>演算の量は、クロックの速さだけで決まりません。ICM-42688-P のドライバ（<code>ICM42688P.hpp</code>）は、ジャイロと加速度を 8000 Hz で測るように IMU を設定し、IMU の内部のバッファ（FIFO。First In, First Out。入った順に取り出す仕組み）に溜まった値を、まとめて受け取ります。センサの値は、<code>IMU_GYRO_RATEMAX</code> の設定にかかわらず、常に元の周波数で読み込まれ、フィルタをかけられます。この設定が決めるのは、<code>vehicle_angular_velocity</code> を出す頻度の上限で、公式のパラメータの説明は、これが「角速度の制御器と出力のループの周波数」だと書いています。</p>
 
     <h3 id="s5-2">5-2. 実時間の余裕: 周期、優先度、割り込み</h3>
     <p>第0章の9節で、制御は決められた時間内に必ず終わらなければならないと見ました。第2章の4節で、制御のモジュールが、センサのデータの到着で動くワークキューの上にいることも見ました。つまり、制御の周期は、角速度の値が出る頻度に引っ張られます。<code>IMU_GYRO_RATEMAX</code> の選択肢は 100、250、400、800、1000、2000 Hz で、v1.18.0 の既定は 400 Hz です。ただし、マルチコプターの起動スクリプト（<code>rc.mc_defaults</code>）は、400 のままなら 800 に上げます。一部の基板（Kakute H7、AEDROX など）は、<code>rc.board_defaults</code> で 2000 を既定にします。第0章の9節の「およそ 250 Hz」は、IMU のドライバが値を公開する頻度として公式の文書が挙げる目安で、角速度の制御の周期とは別のものです。姿勢の推定は、さらに別の <code>IMU_INTEG_RATE</code>（既定は 200 Hz）でまとめた IMU の値で動きます。実際の頻度は、<code>work_queue status</code> や <code>listener</code> で確かめてください（第3章の6節）。</p>
@@ -433,7 +433,7 @@
       <caption class="sr-only">制約の設定と、v1.18.0 のソースでの効果</caption>
       <thead><tr><th>設定</th><th>マクロ</th><th>v1.18.0 のソースでの効果（例）</th></tr></thead>
       <tbody>
-        <tr><td><code>CONFIG_BOARD_CONSTRAINED_FLASH</code></td><td><code>CONSTRAINED_FLASH</code></td><td>GNSS ドライバ（<code>gps.cpp</code>）は、u-blox 以外のプロトコル（Ashtech、Emlid Reach、MTK、Femtomes、NMEA）を外す。<code>commander</code> は、外部のプログラムが飛行モードを登録する仕組みを外す。<code>ekf2</code> は、複数インスタンス（<code>EKF2_MULTI_INSTANCE</code>）、詳細な状態表示、測距ビーコンの機能が選べない。<code>vision_target_estimator</code> が選べない</td></tr>
+        <tr><td><code>CONFIG_BOARD_CONSTRAINED_FLASH</code></td><td><code>CONSTRAINED_FLASH</code></td><td>GNSS ドライバ（<code>gps.cpp</code>）は、u-blox 以外のプロトコル（Ashtech、Emlid Reach、MTK、Femtomes、NMEA。NMEA は、GNSS の受信機が位置などをテキストの文で送る形式の名前で、もとは National Marine Electronics Association という団体の名前）を外す。<code>commander</code> は、外部のプログラムが飛行モードを登録する仕組みを外す。<code>ekf2</code> は、複数インスタンス（<code>EKF2_MULTI_INSTANCE</code>）、詳細な状態表示、測距ビーコンの機能が選べない。<code>vision_target_estimator</code> が選べない</td></tr>
         <tr><td><code>CONFIG_BOARD_NO_HELP</code></td><td><code>CONSTRAINED_FLASH_NO_HELP</code></td><td>モジュールの使い方の表示を、公式の文書の URL の案内だけにする（<code>platforms/common/module.cpp</code>）</td></tr>
         <tr><td><code>CONFIG_BOARD_CONSTRAINED_MEMORY</code></td><td><code>CONSTRAINED_MEMORY</code></td><td>uORB の複数インスタンスの上限（<code>ORB_MULTI_MAX_INSTANCES</code>）が 10 から 4 になる。<code>ekf2</code> の複数インスタンス（<code>EKF2_MULTI_INSTANCE</code>）が選べない。MAVLink の通信チャンネルの数を 6 に増やす設定が入らない（<code>mavlink_bridge_header.h</code>）</td></tr>
         <tr><td><code>CONFIG_BOARD_EXTERNAL_METADATA</code></td><td>なし</td><td>パラメータ・イベント・アクチュエータの説明のファイル（<code>parameters.json.xz</code> など）を、ファームウェアに入れない。<code>CONFIG_BOARD_CONSTRAINED_FLASH</code> でも、同じファイルが外れる</td></tr>
@@ -465,7 +465,7 @@
         <tr><td>モジュールの形</td><td>タスクとワークキュー（第2章の4節）</td><td>PX4 全体が1つのプロセス。モジュールはそのスレッド（第2章の5節）</td></tr>
         <tr><td>周辺回路の使い方</td><td>マイコンの周辺回路を直接操作する</td><td>OS を通して使う。たとえば Navio2 では、PWM が <code>/sys/class/pwm</code> に現れる必要がある</td></tr>
         <tr><td>実時間の余裕</td><td>リアルタイム OS が、決められた時間内の実行を支える（第0章の9節）</td><td>リアルタイムのスケジューリングを使う（第0章の9節、第2章の5節）</td></tr>
-        <tr><td>得意なこと</td><td>制御を決まった周期で守る</td><td>計算の重い処理を、同じコンピュータに載せやすい（VOXL 2 のように、DSP と計算用のコンピュータが1枚にまとまる基板もある）</td></tr>
+        <tr><td>得意なこと</td><td>制御を決まった周期で守る</td><td>計算の重い処理を、同じコンピュータに載せやすい（VOXL 2 のように、DSP（Digital Signal Processor。信号の計算が得意なプロセッサ）と計算用のコンピュータが1枚にまとまる基板もある）</td></tr>
       </tbody>
     </table></div>
     <p>位置づけは基板ごとに違います。Raspberry Pi の Navio2 と PilotPi、BeagleBone Blue は「実験的」で、PX4 のチームもメーカーも支えません（4節）。基板の選択の文書は、Raspberry Pi の上で PX4 を直接動かす方法は、独立したコンパニオンや専用の DSP を使うより、一般には堅牢とは見なされないと書きます。ModalAI の VOXL 2 は「メーカー支援」で、センサ用の DSP（OS は Linux でなく QuRT）の上で PX4 が動き、計算用のコンピュータと1枚にまとまっています。Navio2 の文書は、カーネルを更新すると必要なハードウェアの対応が失われうるので、更新しないよう注意しています。</p>
@@ -494,7 +494,7 @@
     <h3 id="s8-2">8-2. つまずきやすい点</h3>
     <h4 id="s8-2-1">ビルドが「flash overflowed」で止まる</h4>
     <p><strong>症状</strong>: ビルドの最後に <code>region 'flash' overflowed by N bytes</code> と出て止まる。</p>
-    <p><strong>原因</strong>: ファームウェアが基板のフラッシュより大きい。公式の文書は、FMUv2（フラッシュ 1 MB）で多いと説明します。手を加えていない版で起きるなら、対応していない版の GCC が最も疑わしく、自分で機能を足したなら、サイズの超過です。</p>
+    <p><strong>原因</strong>: ファームウェアが基板のフラッシュより大きい。公式の文書は、FMUv2（フラッシュ 1 MB）で多いと説明します。手を加えていない版で起きるなら、対応していない版の GCC（GNU Compiler Collection。プログラムを機械語にするコンパイラの集まり）が最も疑わしく、自分で機能を足したなら、サイズの超過です。</p>
     <p><strong>確かめ方</strong>: 公式の文書が勧める版のツールチェーンでビルドし直す。それでも出るなら、使わないモジュールやドライバを <code>.px4board</code> から外す（6節）。何が容量を使っているかは、<code>make px4_fmu-v2_default bloaty_symbols</code> で見られる（解析の道具 bloaty の導入が要る）。</p>
 
     <h4 id="s8-2-2">コマンドが command not found、パラメータが無い</h4>
@@ -553,15 +553,15 @@
       <dt>EEPROM</dt>
       <dd><span class="origin">元の語: Electrically Erasable Programmable Read-Only Memory〈電気で消して書き込める読み出し専用メモリ〉</span><br>電気で書き換えられる、電源を切っても残る小さなメモリ。工場での校正値や基板の版の保存に使う。</dd>
       <dt>DRDY</dt>
-      <dd><span class="origin">元の語: data ready〈データの準備ができた〉</span><br>センサが、新しい値の準備ができたことを知らせる信号の線。</dd>
+      <dd><span class="origin">元の語: DRDY（略語。公式の資料に元の綴りは書かれていない。公式の文書は、この信号の線を data-ready lines と呼ぶ）</span><br>センサが、新しい値の準備ができたことを知らせる信号の線。</dd>
       <dt>DMA</dt>
       <dd><span class="origin">元の語: Direct Memory Access〈メモリへの直接の接続〉</span><br>CPU を使わずに、周辺回路とメモリの間でデータを運ぶ仕組み。</dd>
       <dt>ADC</dt>
       <dd><span class="origin">元の語: Analog-to-Digital Converter〈アナログからデジタルへの変換器〉</span><br>電圧を数値にする回路。</dd>
       <dt>LDO</dt>
-      <dd><span class="origin">元の語: Low-DropOut regulator〈低い電圧差で動く電圧の調整器〉</span><br>入力が変わっても、出力の電圧を一定に保つ電源の部品。</dd>
+      <dd><span class="origin">元の語: low-dropout regulator〈低い電圧差で動く電圧の調整器〉</span><br>入力が変わっても、出力の電圧を一定に保つ電源の部品。</dd>
       <dt>FPU</dt>
-      <dd><span class="origin">元の語: Floating-Point Unit〈浮動小数点演算装置〉</span><br>小数の計算を、ハードウェアで行う回路。</dd>
+      <dd><span class="origin">元の語: Floating Point Unit〈浮動小数点演算装置〉</span><br>小数の計算を、ハードウェアで行う回路。</dd>
       <dt>単精度、倍精度</dt>
       <dd><span class="origin">元の語: single precision、double precision〈precision=精度〉</span><br>小数を 32 ビット（float）、64 ビット（double）で表す形式。</dd>
       <dt>ワークキュー</dt>
