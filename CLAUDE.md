@@ -18,7 +18,7 @@ GitHub Pages で公開する、PX4 の日本語の教科書。演習は置かな
 - 字体はシステムの字体だけ（外部の字体・ライブラリ・CDN を読み込まない）。
 - 図はインラインの SVG。箱は格子に並べ、矢印は縦横の直線だけ。色は CSS のトークン（var(--...)）。mermaid は使わない。
 - 章の間の移動は、各章の末尾の「前へ・目次・次へ」のリンクと index.html の目次だけ（JavaScript を使わない）。
-- 置き場所: `index.html`、`chapters/chNN-<名前>.html`、`assets/style.css`。ひな形は `docs/chapter-template.html`。公開後はファイル名を変えない。
+- 置き場所: `index.html`、`chapters/chNN-<名前>.html`、付録の `chapters/abbreviations.html`（略語集）と `chapters/tips.html`（Tips集。置き場所は 2026-12-21 にユーザーが決めた）、`assets/style.css`。ひな形は `docs/chapter-template.html`。公開後はファイル名を変えない。
 
 ## 章立て
 
