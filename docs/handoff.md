@@ -7,13 +7,12 @@
 - 第7章（特集: センサ系）: 執筆・独立レビュー・反映が済み、目次からリンク済み。
 - 第8〜15章: 未着手（目次は「作成中」）。
 - 付録: 略語集 `chapters/abbreviations.html` は、5分類と索引に作り直した。Tips集 `chapters/tips.html` は、歴史と ArduPilot との比較だけがある。
-- 公開済み（2026-12-22）: 第0〜7章と付録の略語集（`9a2bf64` まで）を https://sanghunim1991.github.io/px4-textbook-ja/ で公開している。リポジトリは `SanghunIm1991/px4-textbook-ja`（Public、記録と履歴も含む）、Pages は `master` の直下から。以後の push は都度確認（経緯は `docs/qa_log.md`）。
+- 公開済み（2026-12-23）: 第0〜7章、略語集、Tips集（`4efdff0` まで）を https://sanghunim1991.github.io/px4-textbook-ja/ で公開している。リポジトリは `SanghunIm1991/px4-textbook-ja`（Public、記録と履歴も含む）、Pages は `master` の直下から。以後の push は都度確認（経緯は `docs/qa_log.md`）。
 
 ## 進行中: 第0〜7章と付録の見直し（2026-12-22〜）
 ユーザーの指摘による見直し。決定は QA表の 2026-12-22 の「見直し」の行、規則は `CLAUDE.md` と `docs/writing-rules.md`。下の「次にすること」より先に行う。
-- 済み（手元のコミットだけで、まだ公開していない）: 規則と依頼文、第0〜7章の書き直し、Tips集の歴史と比較、略語集、`check_chapter.py` の `--abbr`・`--expand`
+- 済み（公開した）: 規則と依頼文、第0〜7章の書き直し、Tips集の歴史と比較、略語集、`check_chapter.py` の `--abbr`・`--expand`
 - 済み: 新しい Opus の静的レビュー1回（28件）と、その反映
-- push は 2026-12-23 に承認を得た（17コミット）。公開の結果は QA表の「公開」の行を見る
 - 残り: 第7章のコードの見せ方、略語集の形、スマートフォンでの表示を、ユーザーに見てもらう。そのあと、`work/` の控えと指摘などの一時ファイルを、対象を示して承認を得てから消す
 
 ## 次にすること
