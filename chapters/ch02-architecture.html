@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2. 設計思想とアーキテクチャ — PX4の教科書</title>
-<meta name="description" content="PX4 を2層（フライトスタックとミドルウェア）と出版・購読の仕組みで捉え、タスクとワークキュー、OS の抽象化、起動スクリプト、基板ごとのビルド設定、ソースツリーの地図までを整理する章。">
+<meta name="description" content="PX4 の2つの層、モジュールをつなぐ publish / subscribe、タスクとワークキュー、制御周期とリアルタイム、起動スクリプト、ビルドの設定、ソースツリーの地図までを整理する章。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -20,9 +20,8 @@
 
 <main><div class="wrap">
 
-  <p class="lead">ログを読んでいて「この値はどのモジュールが出しているのか」と迷ったり、機能を足そうとして「どこに手を入れればよいのか」と立ち止まったりするのは、PX4 に触れ始めた人の誰もが通る道です。その答えは、PX4 の設計から決まります。この章では、PX4 を「フライトスタック」と「ミドルウェア」の2層で捉え、モジュールどうしをつなぐ出版・購読の仕組み、実行の単位（タスクとワークキュー）、OS の抽象化、起動スクリプト、基板ごとのビルド設定を順にたどり、最後にソースツリーの地図を作ります。第2部の特集（第7章〜第13章）で個々のモジュールに入る前の、共通の見取り図です。</p>
-  <p class="name-hint">名前の手がかり: アーキテクチャ〈architecture。もとは建築・建築様式〉</p>
-  <p class="name-hint">コードとコマンドの出どころ: この章に載せるコード・コマンド・スクリプトの断片は、PX4 の公式の文書（v1.18）と、タグ v1.18.0 のソースコードに基づく抜粋・要約です。実行結果の表示は載せていません。</p>
+  <p class="lead">ログに出てきた値を、どのモジュールが計算しているのか。機能を足したいとき、どこを書き換えればよいのか。PX4 の設計を知っていれば、どちらも見当をつけられます。この章では、まず PX4 がどんな部品に分かれているかを見て、部品どうしのデータの受け渡し方と、部品が動くタイミングを説明します。そのあと、電源を入れてからモジュールが起動するまでの流れと、ファームウェアに入れるモジュールの選び方をたどり、最後にソースツリーの地図を作ります。第2部（第7〜13章）でモジュールを1つずつ詳しく見るときは、この章の図と地図に戻ってきてください。</p>
+  <p class="name-hint">名前の手がかり: アーキテクチャ（architecture）は、もとは「建築」の意味。ここでは、ソフトウェアをどんな部品に分け、どうつなぐかという構造を指す</p>
 
   <nav class="toc" aria-labelledby="toc-h">
     <h2 id="toc-h">この章の目次</h2>
@@ -30,7 +29,7 @@
       <li><a href="#s0">この章で分かるようになること</a></li>
       <li><a href="#s1">全体像</a></li>
       <li><a href="#s2">設計の柱</a></li>
-      <li><a href="#s3">出版・購読（uORB）の入口</a></li>
+      <li><a href="#s3">uORB の publish と subscribe</a></li>
       <li><a href="#s4">実行の単位: タスクとワークキュー</a></li>
       <li><a href="#s5">OS とハードウェアの抽象化</a></li>
       <li><a href="#s6">フライトスタックの中の役割分担</a></li>
@@ -46,20 +45,21 @@
   <section class="chapter-section" aria-labelledby="s0">
     <h2 id="s0">0. この章で分かるようになること</h2>
     <ol>
-      <li>PX4 を「フライトスタック」と「ミドルウェア」の2層に分けて説明できる。</li>
-      <li>設計の柱（反応型、モジュール化、出版・購読、1つのコードベース、OS とハードウェアの抽象化）と、開発者がそこから得るものと気をつけることを言える。</li>
-      <li>uORB のトピックを出版・購読する、という考え方を説明し、シェルで中身を観察するコマンドを言える。</li>
-      <li>タスクとワークキューの違いと、ワークキューを使う理由を説明できる。</li>
-      <li>センサから出力までのマルチコプターの流れを、モジュール名とトピック名でたどれる。</li>
-      <li>起動スクリプトが、パラメータと機体の設定に応じてモジュールを立ち上げる順序を説明できる。</li>
-      <li>基板ごとの設定（<code>boards/</code> と Kconfig）で、入れるモジュールが決まることを説明できる。</li>
-      <li>「この機能はソースツリーのどこにあるか」を、ディレクトリの地図から見当をつけられる。</li>
+      <li>PX4 を「フライトスタック」と「ミドルウェア」の2つの層に分けて説明できる。</li>
+      <li>PX4 の設計の特徴と、それが開発のしかたにどう影響するかを説明できる。</li>
+      <li>トピックの publish と subscribe の仕組みを説明し、シェルで中身を見られる。</li>
+      <li>タスクとワークキューの違いと、使い分ける理由を説明できる。</li>
+      <li>制御周期とリアルタイムの意味を説明し、PC で動いただけでは足りない理由を言える。</li>
+      <li>センサから出力までの流れを、モジュールとトピックの名前でたどれる。</li>
+      <li>電源を入れてから、どのモジュールがどう選ばれて起動するかを説明できる。</li>
+      <li>ファームウェアに入るモジュールを決める設定が、どこにあるかを言える。</li>
+      <li>調べたい機能が、ソースツリーのどこにありそうか見当をつけられる。</li>
     </ol>
   </section>
 
   <section class="chapter-section" aria-labelledby="s1">
     <h2 id="s1">1. 全体像</h2>
-    <p>PX4 の公式の文書は、PX4 を大きく2つの層に分けて説明しています。1つ目の「フライトスタック」は、自律で飛ぶ機体のための誘導・航法・制御のアルゴリズムの集まりです。マルチコプター・固定翼・VTOL の制御器と、姿勢と位置の推定器がここに入ります。2つ目の「ミドルウェア」は、センサのドライバ、外部（コンパニオンコンピュータや地上局）との通信、モジュールどうしをつなぐ uORB、そして PC 上でフライトスタックを動かすシミュレーションの層です。次の図は、マルチコプターを例に、センサから出力までのデータの流れと、各モジュールがどちらの層にあたるかを1枚にまとめたものです。</p>
+    <p>PX4 は、大きく2つの層に分かれています。1つ目の「フライトスタック」は、機体を飛ばすためのアルゴリズムの集まりです。姿勢や位置を求める推定器と、マルチコプター、固定翼、VTOL の制御器が入ります。2つ目の「ミドルウェア」は、フライトスタックを支える部分です。センサのドライバ、地上局やコンパニオンコンピュータとの通信、モジュールの間でデータを受け渡す uORB、PC で動かすためのシミュレーションが入ります。図2-1 に、マルチコプターでのデータの流れを示します。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 520" role="img" aria-label="マルチコプターのデータの流れ。センサのドライバから sensors、ekf2 へ進み、下の段で mc_pos_control、mc_att_control、mc_rate_control の順に右から左へ進み、control_allocator と出力のドライバへつながる。右端の列では commander が flight_mode_manager へ、navigator も flight_mode_manager へ、flight_mode_manager が mc_pos_control へ目標値を渡す。下の帯は uORB で、mavlink と uxrce_dds_client が uORB につながる。">
@@ -114,7 +114,7 @@
           <line class="line" x1="180" y1="282" x2="220" y2="282" marker-end="url(#ah21)"/>
 
           <rect class="box-sub" x="20" y="350" width="760" height="50" rx="8"/>
-          <text class="t-b" x="400" y="381" text-anchor="middle">uORB（出版・購読のバス）</text>
+          <text class="t-b" x="400" y="381" text-anchor="middle">uORB（publish / subscribe のバス）</text>
 
           <rect class="box-sub" x="20" y="440" width="160" height="64" rx="8"/>
           <text class="t-b" x="100" y="466" text-anchor="middle">外部との通信</text>
@@ -131,54 +131,59 @@
           <text class="t-s" x="470" y="486">ミドルウェア（ドライバ・通信・uORB）</text>
         </svg>
       </div>
-      <figcaption>図2-1 マルチコプターのデータの流れと2つの層（簡略化。矢印は目標値や測定値を次の段へ渡す向き。実際には、すべての箱が uORB を通して値を出版・購読する。層の分け方は、アルゴリズムを持つ箱をフライトスタック、ドライバ・通信・uORB をミドルウェアとした整理。角速度の制御が sensors の <code>vehicle_angular_velocity</code> で動く線は省いた。）</figcaption>
+      <figcaption>図2-1 マルチコプターのデータの流れと2つの層（簡略化した図。矢印は、測定値や目標値を次の段へ渡す向き。実際には、どの箱も uORB を通してデータを受け渡す。<code>sensors</code> から角速度の制御へ <code>vehicle_angular_velocity</code> を渡す線は省いた）</figcaption>
     </figure>
-    <p>図の読み方です。上の段は、左から右へ「センサのドライバ → センサの処理 → 状態推定」と進みます。推定した位置は下の段の右端の「位置の制御」に渡り、そこから左へ「姿勢の制御 → 角速度の制御」と目標値が段階的に内側へ進みます（第0章の第5節で見た入れ子の制御です）。各段は、それぞれ自分の測定値（姿勢、角速度）も直接受け取ります（6節）。ただし角速度の制御は、推定を待たずに、sensors がジャイロから直接作る <code>vehicle_angular_velocity</code> で動きます（4-2節）。図では簡略化のため、この線を省いています。角速度の制御の結果は「出力の割り当て」と「出力のドライバ」を通って、モーターへの信号になります。右端の列は、司令塔の commander がモードと状態を決め、自律の航法を担う navigator が経路の目標を出し、flight_mode_manager がそれらを位置の制御への目標値にまとめる関係です。下の uORB の帯につながる mavlink と uxrce_dds_client は、機体の外へデータを出し入れします。この図に出てくる箱の詳しい中身は、6節でトピック名を添えて整理し、第2部の特集（第7章〜第13章）で個別に扱います。</p>
+    <p>上の段では、ドライバが読んだセンサの値を <code>sensors</code> が整え、<code>ekf2</code> が機体の位置と姿勢を推定します。推定した位置は、下の「位置の制御」に渡ります。そこからは、第0章の5節で見た入れ子の制御です。位置、姿勢、角速度の順に目標値を渡し、最後に「出力の割り当て」と「出力のドライバ」がモーターへの信号にします。</p>
+    <p>右端の列は、何を目標に飛ぶかを決める部分です。<code>commander</code> が飛行モードを決め、<code>navigator</code> がミッションや帰還の経路を作り、<code>flight_mode_manager</code> がそれを位置の制御への目標値に直します。下の <code>mavlink</code> と <code>uxrce_dds_client</code> は、機体の外とデータをやり取りします。</p>
+    <p>角速度の制御だけは、状態推定の結果を待ちません。<code>sensors</code> がジャイロの値から作る角速度を直接使い、最も速く動きます。それぞれの箱がどのトピックを受け渡すかは6節、箱の中身は第2部で扱います。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
     <h2 id="s2">2. 設計の柱</h2>
-    <p>公式の文書（Architectural Overview）は、PX4 の設計の特徴を、システム全体が「反応型」であることを軸に説明しています。ここでは、それを5つの柱に分けて見ます。各柱には、開発者が得るものと、気をつけることを添えます。</p>
+    <p>PX4 の設計には、大きな特徴が5つあります。それぞれについて、開発で助かる点と、気をつける点を見ていきます。</p>
 
-    <h3 id="s2-1">2-1. 反応型（リアクティブ）な設計</h3>
-    <p>PX4 の全体の設計は反応型です。公式の文書は、これを、機能が交換・再利用できる部品に分かれていること、部品どうしの通信が非同期であること、仕事の量が変わっても対応できることとして説明しています。「非同期」とは、送る側が受け取る側の準備を待たずにデータを出し、受け取る側は自分の都合のよい時にそれを読む、という関係です。</p>
-    <p>得るものは、部品を足すときに、他の部品の動かし方を変えなくてよいことです。たとえば、新しい推定のモジュールを足すには、センサのトピックを購読し、結果のトピックを出版すれば、既存の制御器は何も変えずにそれを使えます。気をつけることは、「A の次に必ず B が動く」という順序を当てにできないことです。ログを読むときも、2つのトピックの時刻が少しずれるのは、設計どおりの姿です。</p>
+    <h3 id="s2-1">2-1. データが届いたら動く（リアクティブ）</h3>
+    <p>PX4 のモジュールは、ほかのモジュールを直接呼び出しません。データを送る側は、相手の準備を待たずに送ります。受け取る側は、データが届いたら動くか、自分の都合のよいときに読みます。このような設計を、リアクティブ（reactive）と呼びます。</p>
+    <p>この設計のおかげで、ほかのモジュールを書き換えずに、新しいモジュールを足せます。たとえば独自の推定器を作るなら、センサのトピックを受け取り、推定した結果を既存の制御器が読むトピックに送れば済みます。その代わり、「A が終わったら必ず B が動く」という順序は期待できません。ログで2つのトピックの時刻が少しずれていても、それだけでは異常とは言えません。</p>
 
-    <h3 id="s2-2">2-2. モジュール化と入れ替えやすさ</h3>
-    <p>ソースコードは、自己完結したモジュールに整理されています。公式の文書によると、1つの構成要素は、通常は1つのモジュールに対応します。モジュールの入れ替えやすさは、起動スクリプトにも現れています。たとえば、起動スクリプトの <code>rcS</code>（7節）は、パラメータ <code>EKF2_EN</code>・<code>LPE_EN</code>・<code>ATT_EN</code> の値に応じて、推定のモジュール <code>ekf2</code>・<code>local_position_estimator</code>・<code>attitude_estimator_q</code> のどれを動かすかを決めます。マルチコプターの起動の中でも、<code>MC_NN_EN</code> や <code>MC_RAPTOR_ENABLE</code> というパラメータが有効なときだけ、追加の制御のモジュール <code>mc_nn_control</code>・<code>mc_raptor</code> が起動します。ただし、この2つのモジュールは標準（default）のビルドには入っておらず、neural や raptor という変種のビルドでだけ使えます（8節）。</p>
-    <p>得るものは、機体や用途に合わせて、必要な部品だけを選べることです。気をつけることは、モジュールどうしの「契約」が、トピックの定義（<code>msg/</code> の <code>.msg</code> ファイル）になることです。トピックの項目を変えると、読んでいる他のモジュール、Flight Review、ROS 2 のメッセージなど、離れた場所に影響が出ます。そのため公式の文書は、Flight Review に影響する破壊的な変更は、メインの開発ブランチに入れる前に Flight Review 側にも反映するよう求めています。</p>
+    <h3 id="s2-2">2-2. モジュールを入れ替えられる</h3>
+    <p>PX4 の機能は、モジュールという単位に分かれています。どのモジュールを動かすかは、起動スクリプトがパラメータを見て決めます。たとえば状態推定では、<code>EKF2_EN</code>、<code>LPE_EN</code>、<code>ATT_EN</code> の値によって、<code>ekf2</code>、<code>local_position_estimator</code>、<code>attitude_estimator_q</code> のどれを動かすかが決まります。ニューラルネットワークで制御する <code>mc_nn_control</code> や <code>mc_raptor</code> のように、標準（default）のビルドには入らず、専用のビルドでだけ使えるモジュールもあります（8節）。</p>
+    <p>気をつけるのは、トピックの定義を変えるときです。モジュールどうしは、トピックの項目の名前と意味だけを頼りにつながっています。項目を変えると、それを読むほかのモジュールだけでなく、Flight Review や ROS 2 のプログラムも動かなくなることがあります。Flight Review に影響する変更は、main に入れる前に、Flight Review の側も直すことになっています。</p>
 
-    <h3 id="s2-3">2-3. 出版・購読による疎結合</h3>
-    <p>モジュールどうしは、uORB というメッセージのバスを通してやりとりします。公式の文書は、システムのどの構成要素も、スレッドセーフなやり方で、システムのどこからでもデータを読めると説明しています。部品を、実行中でも入れ替えられる設計だとも書いています。疎結合とは、部品どうしが相手の中身を知らずに、データの名前（トピック）だけでつながっている状態のことです。得るものは、あるモジュールのテストや差し替えが、他のモジュールの修正を要しないことです。気をつけることは、データが失われうることです（3節）。</p>
+    <h3 id="s2-3">2-3. publish と subscribe でつながる</h3>
+    <p>モジュールは、データをトピックに publish（送り出すこと）し、必要なモジュールがそれを subscribe（受け取る登録をすること）します。この受け渡しをするのが uORB です。送る側と受け取る側は、お互いを知りません。知っているのはトピックの名前と中身だけです。そのため、片方だけを差し替えたり、試験用の値を流して1つのモジュールだけを試したりできます。</p>
+    <p>気をつけるのは、受け取る前にデータが上書きされて失われることがある点です。詳しくは3節で説明します。</p>
 
-    <h3 id="s2-4">2-4. 1つのコードベースで多くの機体</h3>
-    <p>公式の文書は、PX4 のすべての機体が1つのコードベースを共有すると明記しています。船・ローバー・潜水艇も含みます。機体ごとの違いは、使うモジュールの組み合わせとパラメータで吸収されます。マルチコプターの起動では <code>mc_rate_control</code>・<code>mc_att_control</code>・<code>mc_pos_control</code> が、固定翼では <code>fw_*</code> のモジュールが、ローバーでは <code>rover_*</code> のモジュールが使われます。得るものは、1つの機体で磨かれた共通の部分（推定、司令、ログ、通信）を他の機体の開発が再利用できることです。気をつけることは、共通のモジュールを直すと、すべての機体の種類に影響しうることです。</p>
+    <h3 id="s2-4">2-4. どの機体も同じソースコードを使う</h3>
+    <p>マルチコプターも固定翼もローバーも、同じソースコードから作られます。違うのは、動かすモジュールの組み合わせとパラメータです。マルチコプターでは <code>mc_rate_control</code>、<code>mc_att_control</code>、<code>mc_pos_control</code>、固定翼では <code>fw_*</code>、ローバーでは <code>rover_*</code> という名前のモジュールが動きます。推定、ログ、通信のような共通の部分は、どの機体でも同じものを使います。</p>
+    <p>共通のモジュールを改良すれば、すべての機体に効きます。逆に、不具合を入れてしまうと、すべての機体に影響します。共通の部分を直したら、自分の機体以外でも試験が要ります。</p>
 
-    <h3 id="s2-5">2-5. ハードウェアと OS の抽象化</h3>
-    <p>PX4 の実行環境の条件は、POSIX 風の API と、リアルタイムのスケジューリングを備えていることです。公式の文書は、Linux、macOS、NuttX、QuRT（Qualcomm のセンサ用のプロセッサの上で動く OS）を挙げています（第1章で挙げた3つに加え、QuRT も挙げています）。このおかげで、同じモジュールのコードが、フライトコントローラの上でも、開発用の PC のシミュレーションでも動きます。得るものは、実機を用意する前に、PC の上で飛行のコードの大半を試せることです。気をつけることは、5節で見るように、OS ごとに実行のされ方が違い、PC で動いても実機の性能の余裕は別問題だということです（第0章の第9節）。</p>
+    <h3 id="s2-5">2-5. 基板と OS の違いを隠す</h3>
+    <p>PX4 は、NuttX、Linux、macOS のほか、QuRT（Qualcomm のプロセッサで動く OS）でも動きます。モジュールのソースコードは、どの OS でも同じです。OS に求める条件は、POSIX（Portable Operating System Interface）に近い API があることと、リアルタイムのスケジューリングができることの2つです。POSIX は、OS の機能を呼び出す関数の標準です。リアルタイムの意味は4-3節で説明します。</p>
+    <p>そのおかげで、実機が無くても、PC の上で飛行のコードのほとんどを試せます。ただし、PC で動いたからといって、実機でも間に合うとは限りません。その理由も4-3節で説明します。</p>
 
-    <div class="callout point"><p class="callout-label">ポイント</p><p>5つの柱は、1つの設計判断の別の面です。「部品を、トピックという名前だけでつなぐ」と決めたので、部品が入れ替えやすく、非同期で、どの OS にも載せやすくなります。不具合を追うときも、「このトピックを誰が出し、誰が読むか」を見る癖をつけると、設計に沿った探し方になります。</p></div>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>不具合を調べるときは、「このトピックを、どのモジュールが publish し、どのモジュールが subscribe しているか」から始めてください。PX4 のモジュールはトピックでつながっているので、トピックをたどれば、原因のある場所に近づけます。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
-    <h2 id="s3">3. 出版・購読（uORB）の入口</h2>
-    <p>uORB は、スレッドやプロセスの間で使う、非同期の <code>publish()</code> と <code>subscribe()</code> のメッセージ機構です。データの種類ごとに「トピック」という名前の窓口があり、データを出す側（出版者）が窓口へ書き込み、受け取りたい側（購読者）が窓口から読みます。出版者は購読者が誰かを知らず、購読者も出版者が誰かを知りません。</p>
+    <h2 id="s3">3. uORB の publish と subscribe</h2>
+    <p>uORB では、データの種類ごとにトピックがあります。機体の位置は <code>vehicle_local_position</code>、角速度は <code>vehicle_angular_velocity</code> という具合です。図2-2 は、<code>ekf2</code> が publish した位置を、3つのモジュールが受け取る様子です。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 260" role="img" aria-label="状態推定のモジュール ekf2 がトピック vehicle_local_position に出版し、位置の制御 mc_pos_control、目標値の生成 flight_mode_manager、自律の航法 navigator の3つのモジュールがそれを購読する図。前の2つは更新のたびに起動し、navigator は待機して受け取る。">
+        <svg viewBox="0 0 800 260" role="img" aria-label="状態推定のモジュール ekf2 がトピック vehicle_local_position に publish し、位置の制御 mc_pos_control、目標値の生成 flight_mode_manager、自律の航法 navigator の3つのモジュールがそれを subscribe する図。前の2つは更新のたびに起動し、navigator は待機して受け取る。">
           <defs>
             <marker id="ah22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
           <rect class="box" x="20" y="95" width="160" height="70" rx="8"/>
           <text class="t-b" x="100" y="121" text-anchor="middle">状態推定</text>
           <text class="t-m" x="100" y="141" text-anchor="middle">ekf2</text>
-          <text class="t-s" x="100" y="157" text-anchor="middle">出版する側</text>
+          <text class="t-s" x="100" y="157" text-anchor="middle">publish する側</text>
           <rect class="box-sub" x="290" y="95" width="220" height="70" rx="8"/>
           <text class="t-b" x="400" y="121" text-anchor="middle">トピック</text>
           <text class="t-m" x="400" y="141" text-anchor="middle">vehicle_local_position</text>
           <text class="t-s" x="400" y="157" text-anchor="middle">最新の値を保持</text>
           <line class="line" x1="180" y1="130" x2="290" y2="130" marker-end="url(#ah22)"/>
-          <text class="t-s" x="235" y="122" text-anchor="middle">出版</text>
+          <text class="t-s" x="235" y="122" text-anchor="middle">publish</text>
           <rect class="box" x="600" y="15" width="180" height="70" rx="8"/>
           <text class="t-b" x="690" y="41" text-anchor="middle">位置の制御</text>
           <text class="t-m" x="690" y="61" text-anchor="middle">mc_pos_control</text>
@@ -194,54 +199,56 @@
           <path class="line" d="M510,130 H600" marker-end="url(#ah22)"/>
           <path class="line" d="M555,130 V50 H600" marker-end="url(#ah22)"/>
           <path class="line" d="M555,130 V210 H600" marker-end="url(#ah22)"/>
-          <text class="t-s" x="578" y="122" text-anchor="middle">購読</text>
+          <text class="t-s" x="548" y="40" text-anchor="middle">subscribe</text>
         </svg>
       </div>
-      <figcaption>図2-2 出版・購読の例。1つのトピックを、1つのモジュールが出版し、複数のモジュールが購読する</figcaption>
+      <figcaption>図2-2 publish と subscribe の例。1つのモジュールが publish したトピックを、複数のモジュールが subscribe する</figcaption>
     </figure>
-    <p>図の読み方です。左の ekf2 が <code>vehicle_local_position</code>（機体の位置と速度の推定値）を出版し、右の3つのモジュールがそれを購読します。購読者の増減は、出版者のコードに影響しません。右の3つの「起動のしかた」の違いは、4節で扱います。</p>
+    <p><code>vehicle_local_position</code> には、機体の位置と速度の推定値が入っています。受け取るモジュールが増えても減っても、<code>ekf2</code> のコードを直す必要はありません。右の3つは、更新されるたびに動くか、自分で待って受け取るかが違います。この違いは4節で説明します。</p>
 
     <h3 id="s3-1">3-1. トピックの定義と性質</h3>
-    <p>トピックの中身は、<code>msg/</code> ディレクトリの <code>.msg</code> ファイル（CamelCase の名前）で定義します。たとえば <code>TopicName.msg</code> は、snake_case の名前 <code>topic_name</code> のトピックを定義します。版を管理する必要のあるメッセージは <code>msg/versioned/</code> に置かれ、v1.18.0 では <code>VehicleAttitude.msg</code> や <code>VehicleLocalPosition.msg</code> などがそこにあります。すべてのメッセージには、<code>timestamp</code> の項目が必要です。ログの記録（logger）が必要とするからです。</p>
-    <p>トピックの性質で、最初に知っておきたいのは次の3点です。</p>
+    <p>トピックの中身は、<code>msg/</code> の <code>.msg</code> ファイルで定義します。ファイル名は大文字で単語を区切り、トピック名は小文字と下線で書きます。<code>VehicleLocalPosition.msg</code> が定義するのは、<code>vehicle_local_position</code> です。ROS 2 など外部のプログラムとの互換性を保つために、版を管理しているメッセージもあります。<code>VehicleAttitude.msg</code> や <code>VehicleLocalPosition.msg</code> がその例で、<code>msg/versioned/</code> に置かれています。どのメッセージにも、時刻を入れる <code>timestamp</code> の項目が必要です。ログに記録するときに使うためです。</p>
+    <p>トピックを使うときは、次の3点を知っておいてください。</p>
     <ul>
-      <li>既定では、トピックは最新の1つの値だけを保持します。購読者が読む前に次の値が来ると、古い値は上書きされます。</li>
-      <li>出版者の速さが購読者より上回ったり、キューが満杯になったりすると、メッセージは失われます。v1.18.0 の <code>uorb top</code> には失われた数の欄がないので、失われているかどうかは、出版の頻度と購読側の処理の頻度を見比べて判断します（第3章の7-3節）。</li>
-      <li>センサのように同じ種類のものが複数あるときは、同じトピックに複数のインスタンス（<code>INST</code>）が作られます。購読者はどのインスタンスを読むかを選べます。</li>    </ul>
-    <p>詳しい書き方（<code>.msg</code> の書式、<code>Publication</code> と <code>Subscription</code> のクラスの使い分け、複数インスタンスとキュー長、メッセージの版の管理）は、第3章（uORBとモジュールの実際）で扱います。</p>
+      <li>既定では、最新の値を1つだけ持ちます。読む前に次の値が来ると、前の値は上書きされます。</li>
+      <li>publish する速さに読む側が追いつかないと、読めなかった値は失われます。値を取りこぼしていないかは、publish の頻度と、読む側が処理する頻度を比べて判断します（第3章の7-3節）。</li>
+      <li>IMU が3つある機体のように、同じ種類のデータが複数あるときは、同じ名前のトピックが複数作られます。1つひとつをインスタンスと呼び、0 から始まる番号で区別します。</li>
+    </ul>
+    <p>メッセージの書き方と、C++ のコードから publish / subscribe する方法は、第3章（uORBとモジュールの実際）で扱います。</p>
 
     <h3 id="s3-2">3-2. シェルで観察する</h3>
-    <p>動作中の機体で、トピックを観察するコマンドが用意されています。NuttX の基板では、QGroundControl の MAVLink コンソールから、テレメトリの無線や Wi-Fi 越しにも使えます。</p>
+    <p>動いている機体のトピックは、PX4 のシェルで見られます。QGroundControl の MAVLink コンソールを使えば、テレメトリ無線や Wi-Fi でつないだ機体のシェルも操作できます。</p>
     <p class="code-label">NuttX シェルでのトピックの観察</p>
     <pre><code>ls /obj
 
 uorb top
 
 listener sensor_accel -n 5</code></pre>
-    <p><code>ls /obj</code> は、存在するトピックの一覧を出します。<code>uorb top</code> は、トピックごとのインスタンスの番号（<code>INST</code>）、購読者の数（<code>#SUB</code>）、1秒あたりの出版の数（<code>RATE</code>、Hz）、キュー長（<code>#Q</code>）、構造体の大きさ（<code>SIZE</code>、バイト）を、繰り返し更新して表示します（v1.18.0 のソースでの表示。公式の文書の例とは欄が違います）。<code>listener トピック名 -n 個数</code> は、そのトピックのメッセージを指定した個数だけ出力します。「周期は何 Hz か」という第0章の第9節の疑問は、<code>uorb top</code> の <code>RATE</code> で確かめられます。表示の読み方は、第3章の6節で詳しく見ます。</p>
-    <div class="callout point"><p class="callout-label">ポイント</p><p>「誰がこのトピックを出して、誰が読んでいるか」を、ソースを読まずに調べる地図があります。公式の文書の「uORB の出版・購読のグラフ」のページは、ソースコードから抽出した、モジュールとトピックのつながりの図です。リポジトリの <code>Tools/uorb_graph</code> にも、関連のファイルがあります。</p></div>
+    <p><code>ls /obj</code> は、いまあるトピックの一覧を出します。<code>listener sensor_accel -n 5</code> は、<code>sensor_accel</code> の中身を5回分表示します。<code>uorb top</code> は、トピックごとの状況を更新しながら表示します。列は、インスタンスの番号（<code>INST</code>）、subscribe している数（<code>#SUB</code>）、1秒あたりの publish の回数（<code>RATE</code>）、キューの長さ（<code>#Q</code>）、データの大きさ（<code>SIZE</code>、バイト）です。公式の文書の表示例とは列が違いますが、v1.18.0 のソースコードではこの列になっています。詳しい読み方は、第3章の6節で説明します。</p>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>どのモジュールがどのトピックを publish / subscribe しているかは、公式の文書の「uORB Publication/Subscription Graph」のページで調べられます。ソースコードから自動で作られた図で、モジュールやトピックの名前で絞り込めます。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
     <h2 id="s4">4. 実行の単位: タスクとワークキュー</h2>
-    <p>第0章の第9節で、制御が決まった時間内に終わることが大切だと見ました。PX4 では、モジュールを動かす単位が2種類あります。</p>
+    <p>モジュールの動かし方には、専用のタスクを持つものと、ワークキューで動くものの2種類があります。どちらを選ぶかで、使うメモリの量と、コードの書き方が変わります。</p>
     <h3 id="s4-1">4-1. タスクとワークキュータスク</h3>
     <div class="table-wrap"><table>
       <caption class="sr-only">タスクとワークキュータスクの違い</caption>
       <thead><tr><th>観点</th><th>タスク（スレッド）</th><th>ワークキュータスク</th></tr></thead>
       <tbody>
-        <tr><td>スタックと優先度</td><td>モジュールごとに専用のスタックと優先度を持つ</td><td>同じキューの中のモジュールが、そのキューのスタックとスレッドの優先度を共有する</td></tr>
-        <tr><td>メモリ</td><td>モジュールの数だけスタックが要る</td><td>RAM（Random Access Memory。実行中のデータやスタックを置く、読み書きできるメモリ）の消費が少なくて済む</td></tr>
-        <tr><td>コンテキストスイッチ</td><td>タスクの数だけ切り替えが起きうる</td><td>切り替えが少なくなりうる</td></tr>
-        <tr><td>待つこと（ブロック）</td><td>自分で待つことができる（navigator は <code>px4_poll</code> で更新を待つ）</td><td>スリープ、メッセージのポーリング、ブロックする入出力をしてはいけない</td></tr>
-        <tr><td>起こし方</td><td>自分で待つ（周期的な待機やポーリング）</td><td>決まった未来の時刻、または uORB トピックの更新のコールバックで実行される</td></tr>
+        <tr><td>スタックと優先度</td><td>モジュールごとに持つ</td><td>同じキューのモジュールが共有する</td></tr>
+        <tr><td>RAM の使用量</td><td>モジュールの数だけスタックが要る</td><td>少なくて済む</td></tr>
+        <tr><td>実行の切り替え</td><td>タスクの数だけ起こりうる</td><td>少なくなりうる</td></tr>
+        <tr><td>処理の途中で待つこと</td><td>できる</td><td>できない。スリープ、データ待ち、時間のかかる読み書きをしてはいけない</td></tr>
+        <tr><td>動き出すきっかけ</td><td>自分で待つ（一定の時間、またはデータの到着）</td><td>指定した時刻、または uORB トピックの更新</td></tr>
       </tbody>
     </table></div>
-    <p>ワークキューを使う理由は、メモリとコンテキストスイッチです。「コンテキストスイッチ」とは、CPU（Central Processing Unit。命令を実行する中枢の回路）が実行するタスクを切り替えるときに、実行状態の保存と復元を行うことで、それ自体が時間を消費します。多数の小さなモジュールを、タスクごとに専用のスタックを持たせて動かすと、マイコンの限られた RAM を食います。そこで、同じ優先度でよいモジュールは、1つのキューの上で順番に実行します。代わりに、キューの中の1つがブロックすると、同じキューの他のモジュールの実行も止まります。これが、ワークキューの中でスリープやポーリングをしてはいけない理由です。長い計算が必要なモジュールは、別のタスクか、別のキューに置きます。</p>
-    <p>ワークキューは複数あります。たとえば角速度の制御のための <code>wq:rate_ctrl</code>、位置・姿勢の制御器のための <code>wq:nav_and_controllers</code>、バスごとの <code>wq:SPI0</code>・<code>wq:I2C1</code>（SPI は Serial Peripheral Interface、I2C は Inter-Integrated Circuit。どちらも、基板の上でセンサなどの部品をマイコンにつなぐ通信）など、用途ごとのキューがあります。実機では <code>work_queue status</code> で一覧できます（第3章）。どのモジュールをどのキューに載せるかは、各モジュールのコードで決まっています。一方、キューごとのスタックの大きさと優先度は <code>CONFIG_WQ_*</code> の Kconfig の設定値で、既定値は <code>platforms/common/px4_work_queue/Kconfig</code> にあり、基板の設定で変えられます。</p>
+    <p>タスクは、OS が切り替えながら動かす実行の単位です。それぞれが自分のスタック（関数の呼び出しや局所変数に使うメモリ）を持つので、数が増えるほど RAM を使います。タスクを切り替えるときは、CPU が実行中の状態を保存し、次のタスクの状態を読み戻します。これをコンテキストスイッチと呼び、回数が増えると、その分だけ計算に使える時間が減ります。</p>
+    <p>ワークキューは、この2つを節約する仕組みです。小さな処理を1つの列に並べ、同じスタックを使って順番に実行します。その代わり、1つの処理が途中で待つと、後ろに並んだ処理もすべて止まります。待つ必要がある処理は、専用のタスクで動かします。計算に時間がかかる処理は、専用のタスクか、別のキューに分けます。</p>
+    <p>キューは用途ごとに分かれています。角速度の制御には <code>wq:rate_ctrl</code>、位置や姿勢の制御には <code>wq:nav_and_controllers</code>、センサとの通信には、通信路（バス）ごとに <code>wq:SPI0</code> や <code>wq:I2C1</code> などがあります。どのキューを使うかはモジュールのコードで決まり、キューのスタックの大きさと優先度は、ビルドの設定の <code>CONFIG_WQ_*</code> で変えられます。実機のキューの一覧は、<code>work_queue status</code> で見られます（第3章）。</p>
 
     <h3 id="s4-2">4-2. 実際のモジュールはどう動いているか</h3>
-    <p>代表的なモジュールが、どちらの方式で、何をきっかけに実行されるかを、ソース（v1.18.0）で確かめた結果が次の表です。</p>
+    <p>主なモジュールの動かし方と、動き出すきっかけを表にまとめます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">代表的なモジュールの実行の方式と起動のきっかけ</caption>
       <thead><tr><th>モジュール</th><th>方式</th><th>実行のきっかけ</th></tr></thead>
@@ -251,40 +258,46 @@ listener sensor_accel -n 5</code></pre>
         <tr><td><code>mc_pos_control</code></td><td>ワークキュー（<code>wq:nav_and_controllers</code>）</td><td><code>vehicle_local_position</code> の更新のコールバック</td></tr>
         <tr><td><code>flight_mode_manager</code></td><td>ワークキュー（<code>wq:nav_and_controllers</code>）</td><td><code>vehicle_local_position</code> の更新のコールバック</td></tr>
         <tr><td><code>control_allocator</code></td><td>ワークキュー（<code>wq:rate_ctrl</code>）</td><td><code>vehicle_torque_setpoint</code> の更新のコールバック</td></tr>
-        <tr><td><code>sensors</code></td><td>ワークキュー（内部は複数）</td><td><code>sensors</code> モジュールの中には、役割の違う複数のワークアイテムがある。ジャイロの値から <code>vehicle_angular_velocity</code> を作る部分は <code>wq:rate_ctrl</code> で、IMU ごとに <code>vehicle_imu</code> を作る部分は <code>wq:INS0</code>〜<code>3</code> で、どちらも <code>sensor_gyro</code> の更新をきっかけに動く。<code>sensor_combined</code> をまとめる本体は <code>wq:nav_and_controllers</code> で <code>vehicle_imu</code> の更新をきっかけに動き、10 ms のバックアップの予約がある</td></tr>
-        <tr><td><code>ekf2</code></td><td>ワークキュー（<code>wq:INS0</code>。複数のインスタンスでは <code>wq:INS0</code>〜<code>3</code>）</td><td><code>vehicle_imu</code>（複数のセンサを扱う設定）または <code>sensor_combined</code> の更新のコールバック。コールバックが来なくても、100 ms のバックアップの予約がある</td></tr>
-        <tr><td><code>commander</code></td><td>専用のタスク</td><td>約 10 ms ごとに眠っては起きて、状態を見張る（コマンドが届いていれば眠らずに続けて処理する）。優先度は <code>SCHED_PRIORITY_DEFAULT + 40</code></td></tr>
-        <tr><td><code>navigator</code></td><td>専用のタスク</td><td><code>px4_poll</code> で位置などの更新を待つ（待ちの上限は 1000 ms）</td></tr>
-        <tr><td><code>logger</code></td><td>専用のタスク</td><td>記録を捕まえる側のタスクと、ファイルに書く側のスレッドの2つで動く</td></tr>
-        <tr><td><code>mavlink</code></td><td>インスタンスごとの専用のスレッド</td><td>接続（インスタンス）ごとに <code>mavlink_if0</code>、<code>mavlink_if1</code> のような名前のスレッドが作られる</td></tr>
+        <tr><td><code>sensors</code></td><td>ワークキュー（処理ごとに違うキュー）</td><td>角速度を作る処理（<code>wq:rate_ctrl</code>）と、IMU ごとの処理（<code>wq:INS0</code>〜<code>3</code>）は、<code>sensor_gyro</code> の更新。全体をまとめる処理（<code>wq:nav_and_controllers</code>）は、<code>vehicle_imu</code> の更新。更新が来なくても 10 ms で動く</td></tr>
+        <tr><td><code>ekf2</code></td><td>ワークキュー（<code>wq:INS0</code>。複数動かすときは <code>wq:INS0</code>〜<code>3</code>）</td><td><code>vehicle_imu</code>（複数の IMU を使う設定のとき）か <code>sensor_combined</code> の更新。更新が来なくても 100 ms で動く</td></tr>
+        <tr><td><code>commander</code></td><td>専用のタスク</td><td>約 10 ms ごと。処理するコマンドが残っていれば、待たずに続ける</td></tr>
+        <tr><td><code>navigator</code></td><td>専用のタスク</td><td>位置などの更新を <code>px4_poll</code> で待つ。来なくても 1000 ms で動く</td></tr>
+        <tr><td><code>logger</code></td><td>専用のタスク</td><td>トピックを集めるタスクと、ファイルに書くスレッドに分かれて動く</td></tr>
+        <tr><td><code>mavlink</code></td><td>専用のスレッド</td><td>接続ごとに、<code>mavlink_if0</code>、<code>mavlink_if1</code> のような名前のスレッドが動く</td></tr>
       </tbody>
     </table></div>
-    <p>この表から、設計の意図が読み取れます。制御に関わるモジュールは、時計ではなく、データの到着で動きます。センサのデータが届けば推定が動き、推定の結果が出れば姿勢の制御が動き、角速度の制御が出す結果が届けば出力の割り当てが動きます。つまり制御の周期は、センサのデータが届く周期に引っ張られて決まります。一方、自分で待つ必要があるもの（ファイルへの書き込みをする <code>logger</code>、通信路を読み書きする <code>mavlink</code>、<code>px4_poll</code> で更新を待つ <code>navigator</code>、一定の間隔で眠って状態を見張る <code>commander</code>）は、専用のタスクとして、ワークキューの外に置かれています。</p>
-    <p>モジュールの実行の状況は、シェルで確かめられます。公式の文書が紹介するコマンドは、タスクの CPU 使用率とスタックを見る <code>top</code>（NuttX のシェルのみ）、ワークキューの状況を見る <code>work_queue status</code>、各モジュールの起動と停止を行う <code>&lt;モジュール名&gt; start</code> / <code>&lt;モジュール名&gt; stop</code> です。</p>
+    <p>制御に関わるモジュールは、時計ではなく、データの到着をきっかけに動いています。ジャイロの値が届けば角速度の制御が動き、その結果が届けば出力の割り当てが動きます。新しいデータをすぐに使えるので、測ってからモーターを動かすまでの遅れが小さくなります。</p>
+    <p>一方、ファイルに書き込む <code>logger</code> や、通信を待つ <code>mavlink</code> は、処理の途中で待つことがあるので、専用のタスクやスレッドで動きます。ワークキューに入れると、同じキューの処理まで止めてしまうからです。</p>
+    <p>実機での様子は、シェルで確かめられます。<code>top</code>（NuttX のシェルのみ）でタスクごとの CPU 使用率とスタックの使用量を、<code>work_queue status</code> でキューの状況を見ます。</p>
+
+    <h3 id="s4-3">4-3. 制御周期とリアルタイム</h3>
+    <p>飛行中の PX4 は、「センサを読む、状態を推定する、指令を計算する、出力する」を繰り返しています。1回ごとの間隔が制御周期です。周期が長すぎると、機体の傾きを直すのが遅れて揺れが大きくなります。短くすると揺れをすばやく抑えられますが、1回の計算に使える時間は減ります。</p>
+    <p>必要な周期は、処理によって違います。たとえば IMU のドライバは、約1kHz（1秒に約1000回）でセンサを読み、まとめた値を約250Hz で publish します。位置の制御や経路の計算は、もっとゆっくり動かしても間に合います。内側の制御ほど速いという第0章の図0-2 の関係は、ここから来ています。</p>
+    <p>大切なのは、平均の速さだけではありません。1000回のうち1回でも計算が大きく遅れると、その間、モーターは古い指令のまま回り続けます。決められた時間内に処理が終わることを保証する性質を、リアルタイムと呼びます。「速い」という意味ではなく、「遅れない」という意味です。NuttX のように、この性質を重視して作られた OS を RTOS（Real-Time Operating System）と呼びます。優先度の高いタスクが動けるようになると、優先度の低いタスクを止めて、先に実行します。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>新しい処理を加えたときは、PC のシミュレーションで動いただけで安心しないでください。SITL では、シミュレータと PX4 が時刻を合わせて交互に進みます。計算が遅れてもシミュレーションの時間が待ってくれるので、間に合わない問題は表に出ません。実機で CPU 使用率と処理にかかる時間を測ります。測り方は第3章、マイコンの性能の見方は第5章で説明します。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
     <h2 id="s5">5. OS とハードウェアの抽象化</h2>
     <h3 id="s5-1">5-1. 実行環境の違い</h3>
-    <p>PX4 が動く条件は、POSIX 風の API とリアルタイムのスケジューリングです。公式の文書が挙げる実行環境は、Linux、macOS、NuttX、QuRT です。実行のされ方は、OS で違います。どの OS でも、PX4 のモジュールは1つのアドレス空間を共有し、uORB は共有メモリでやりとりします。</p>
+    <p>どの OS でも、PX4 のモジュールは1つのメモリ空間を共有していて、uORB は共有したメモリを使ってデータを渡します。違うのは、モジュールが何として動くかです。</p>
     <ul>
-      <li><strong>NuttX</strong>: フライトコントローラの基板の主な RTOS です。専用のタスクを持つモジュール（<code>commander</code> など）は NuttX のタスクになり、ワークキューで動くモジュールは、キューごとに1つあるタスクの上で順に実行されます。NuttX では、スタックの余りを周期的に点検する仕組みがあります（スタックに目印の値を埋めておき、使われた範囲を調べる「スタックのカラーリング」）。</li>
-      <li><strong>Linux と macOS</strong>: PX4 全体が1つのプロセスとして動き、モジュールはそのスレッドになります。シェルのコマンドは、各モジュール名の <code>px4-&lt;モジュール名&gt;</code> というシンボリックリンクを通して、別のクライアントのプロセスとして起動し、メインの PX4 のプロセスと UNIX ソケットで話します。複数機体のシミュレーションでは、<code>--instance</code> で複数の PX4 のプロセスを動かせます。</li>
-      <li><strong>QuRT</strong>: 公式の文書の移植ガイドは、QuRT 向けの起動スクリプトが <code>posix-configs/</code> にあると説明しています。</li>
+      <li><strong>NuttX</strong>: フライトコントローラで使います。<code>commander</code> のように専用のタスクを持つモジュールは、NuttX のタスクになります。ワークキューは、キューごとに1つのタスクが動かします。スタックが足りなくなりそうなタスクが無いかを、定期的に調べる仕組みもあります。</li>
+      <li><strong>Linux と macOS</strong>: PX4 全体が1つのプロセスになり、モジュールはその中のスレッドになります。端末から <code>px4-&lt;モジュール名&gt;</code> というコマンドを実行すると、動いている PX4 に指示を送れます。1台の PC で複数の機体をシミュレーションするときは、<code>--instance</code> で番号を分けて、PX4 を複数起動します。</li>
+      <li><strong>QuRT</strong>: Qualcomm のプロセッサを載せた一部の基板で使います。起動スクリプトは <code>posix-configs/</code> にあります。</li>
     </ul>
-    <p>公式の文書は、モジュールを別々のアドレス空間に分ける構成も、設計の上では可能と書いています。その場合は、uORB、パラメータのインターフェース、dataman、perf に変更が要ります。いまの標準は、1つのアドレス空間での共有です。</p>
+    <p>メモリ空間が1つなので、モジュールの1つがメモリを壊すと、PX4 全体が影響を受けます。自作のモジュールで配列の範囲を越えて書き込むと、関係のないモジュールが異常な動きをすることもあります。</p>
 
     <h3 id="s5-2">5-2. プラットフォーム層の役割</h3>
-    <p>OS の違いを吸収する層が、ソースツリーの <code>platforms/</code> です（9節）。v1.18.0 では、<code>common</code>、<code>nuttx</code>、<code>posix</code>、<code>qurt</code>、<code>ros2</code> の5つのディレクトリがあります。<code>platforms/common</code> には、OS によらない共通の土台が置かれています。たとえば uORB、ワークキュー、モジュールの共通の土台、ログの出力、I2C・SPI・シリアルの扱いなどです。</p>
-    <p>これらがあるので、センサのドライバやモジュールは、OS に固有の呼び出しを直接書かずに済みます。uORB の <code>Publication</code> や <code>Subscription</code>（<code>platforms/common/uORB</code> にあるクラス）、<code>WorkItem</code> などの共通のクラスだけを使えば、同じコードが NuttX でも Linux でも動きます。ハードウェア（基板）の違いは、もう1段下の、<code>boards/</code> のディレクトリ（8節）と、<code>src/drivers</code> のドライバが受け持ちます。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>POSIX の環境（SITL）で動いたことは、NuttX の実機で動くことを保証しません。実行の方式（スレッドかタスクか）、スタックの余裕、実時間での余裕（第0章の第9節）が違うからです。実機のマイコンに求められる条件は、第5章（ハードウェアとマイコンへの要求）で扱います。</p></div>
+    <p>OS の違いは、<code>platforms/</code> の中で吸収しています。OS ごとの部分は <code>nuttx</code>、<code>posix</code>、<code>qurt</code>、<code>ros2</code> に、どの OS でも使う部分は <code>common</code> に分かれています。uORB、ワークキュー、ログの出力、I2C や SPI の読み書きは、<code>common</code> にあります。</p>
+    <p>モジュールを書くときは、OS の関数を直接呼ばず、ここにあるクラスを使います。トピックの受け渡しには <code>uORB::Publication</code> と <code>uORB::Subscription</code>、ワークキューで動かすには <code>WorkItem</code> です。そうすれば、同じコードが NuttX でも Linux でも動きます。基板の違いは、<code>boards/</code> の設定（8節）と <code>src/drivers</code> のドライバが受け持ちます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
     <h2 id="s6">6. フライトスタックの中の役割分担</h2>
-    <p>1節の図の箱を、役割ごとに整理します。公式の文書は、フライトスタックの部品を、推定器（estimator）、制御器（controller）、出力の割り当て、に分けて説明しています。推定器は、センサの入力を組み合わせて機体の状態（位置、速度、姿勢）を求めます。制御器は、目標値と実際の値を比べ、補正の指令を出します。たとえば位置の制御器は、姿勢と推力の目標値を出します。出力の割り当ては、機体に求める力とトルクを、個々のモーターやサーボの指令に変えます。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>「出力の割り当て」は、古い版ではミキサ（mixer）と呼ばれていました。公式の制御割り当て（control allocation）の文書は、v1.13 以前のミキサの方式に代わるものだと明記しています。Architectural Overview のページには、いまも「ミキサ」の説明が残っています。ソースの <code>src/lib/mixer_module</code> にも <code>MixingOutput</code> という名前が残っていますが、v1.18 の起動スクリプトでマルチコプターが起動するのは <code>control_allocator</code> です。古い手順書でミキサの話を見かけたら、版を確かめてください。</p></div>
-    <p>次の表は、マルチコプターの流れに沿って、各モジュールの主な入力と出力のトピックを、ソース（v1.18.0）から整理したものです。ここに載せたトピックは、主要なものに絞っています。</p>
+    <p>フライトスタックの部品は、推定器、制御器、出力の割り当ての3つに大きく分かれます。推定器は、センサの値を組み合わせて、機体の位置、速度、姿勢を求めます。制御器は、目標と実際の値を比べて、ずれを直す指令を出します。出力の割り当ては、機体に加えたい力とトルクを、1つひとつのモーターやサーボへの指令に振り分けます。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>出力の割り当ては、v1.13 までの版では、ミキサ（mixer）という別の仕組みでした。ミキサの設定ファイルを使う古い手順は、v1.18 では使えません。公式の文書の一部やソースコードの名前（<code>src/lib/mixer_module</code>）には、いまもミキサという言葉が残っていますが、v1.18 で割り当てを計算するのは <code>control_allocator</code> です。</p></div>
+    <p>マルチコプターの流れに沿って、モジュールごとの主な入力と出力のトピックを表にまとめます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">マルチコプターの流れに沿ったモジュールの役割と主な入出力のトピック</caption>
       <thead><tr><th>役割</th><th>モジュール</th><th>主な入力のトピック</th><th>主な出力のトピック</th></tr></thead>
@@ -300,23 +313,24 @@ listener sensor_accel -n 5</code></pre>
         <tr><td>自律の航法</td><td><code>navigator</code></td><td><code>vehicle_global_position</code>、<code>vehicle_command</code>、<code>home_position</code></td><td><code>position_setpoint_triplet</code>、<code>mission_result</code>、<code>vehicle_command</code></td></tr>
       </tbody>
     </table></div>
-    <p>この表を縦に読むと、1節の図のとおり、あるモジュールの出力のトピックが、次のモジュールの入力のトピックになっています。たとえば <code>mc_pos_control</code> の出す <code>vehicle_attitude_setpoint</code> は、<code>mc_att_control</code> が購読します。この「トピックの連なり」が、モジュールの間の唯一の契約です。操縦の入力も同じ形で入ります。<code>rc_update</code> が受信機の入力を <code>rc_channels</code> などに整え、<code>manual_control</code> が <code>manual_control_setpoint</code> にまとめ、それを <code>commander</code> と <code>mc_att_control</code> が購読します。</p>
+    <p>あるモジュールが出力したトピックを、次のモジュールが入力として読んでいます。たとえば <code>mc_pos_control</code> が publish した <code>vehicle_attitude_setpoint</code> を、<code>mc_att_control</code> が subscribe します。制御の追従が悪いときは、この表の順にトピックを見て、どのモジュールから値がおかしくなっているかを探します。</p>
+    <p>操縦者の入力も、同じようにトピックで渡されます。<code>rc_update</code> が受信機の値を <code>rc_channels</code> などに整え、<code>manual_control</code> が <code>manual_control_setpoint</code> にまとめます。それを <code>commander</code> と <code>mc_att_control</code> が読みます。</p>
 
-    <h3 id="s6-1">6-1. 各モジュールの位置づけ</h3>
+    <h3 id="s6-1">6-1. どの章で詳しく扱うか</h3>
     <ul>
-      <li><strong>推定（estimator）</strong>: 標準は <code>ekf2</code>（拡張カルマンフィルタ）です。<code>local_position_estimator</code> と <code>attitude_estimator_q</code> という代替も <code>src/modules</code> にあります。中身は第8章（状態推定）で扱います。</li>
-      <li><strong>制御（controller）</strong>: マルチコプターは位置・姿勢・角速度の3段に分かれ、固定翼は <code>fw_att_control</code>・<code>fw_rate_control</code>・<code>fw_lateral_longitudinal_control</code>・<code>fw_mode_manager</code> などです。VTOL は <code>vtol_att_control</code> がまとめます。各段の中身とパラメータは第11章（制御器）で扱います。</li>
-      <li><strong>出力の割り当て</strong>: <code>control_allocator</code> が、機体の形（ロータの数と位置など。パラメータ <code>CA_ROTOR_COUNT</code> や <code>CA_ROTOR0_PX</code> で定義する）に合わせて、力とトルクを各アクチュエータに配ります。出力のドライバが、それを物理の信号に変えます。中身は第12章（出力）で扱います。</li>
-      <li><strong>モードと状態の管理</strong>: <code>commander</code> は、モード切り替えと、フェイルセーフ（安全のための自動の対処）の状態機械を持つ司令塔です。アーム（始動の許可）、飛行モード、各種の事前点検を統括します。第9章（司令塔と安全機能）で扱います。</li>
-      <li><strong>自律の航法</strong>: <code>navigator</code> は、ミッション、帰還、離着陸など、自動で飛ぶための目標を作ります。<code>flight_mode_manager</code> は、位置や速度を制御するモードで、位置の制御への目標値（<code>trajectory_setpoint</code>）を作ります（詳細は第10章）。第10章（ミッションと飛行モード）で扱います。</li>
-      <li><strong>通信とログ</strong>: <code>mavlink</code>、<code>uxrce_dds_client</code>、<code>logger</code> は、uORB のトピックを外に出す、または記録する側です。<code>logger</code> は、設定したトピックを ULog ファイルに記録するか、MAVLink で配信します。第13章（通信とログ）で扱います。</li>
-      <li><strong>センサ</strong>: <code>src/drivers</code> のドライバが測定値を出し、<code>sensors</code> が、複数のセンサの中から使うものの選択（投票と切り替え）、回転や温度の補正を行って公開します。第7章（センサ系）で扱います。</li>
+      <li><strong>センサ</strong>（第7章）: ドライバが測った値を <code>sensors</code> が受け取り、使うセンサを選び、向きや温度による誤差を補正して publish する。</li>
+      <li><strong>推定</strong>（第8章）: 標準は <code>ekf2</code>。拡張カルマンフィルタ（Extended Kalman Filter）という方法で、複数のセンサの値を組み合わせる。</li>
+      <li><strong>モードと安全</strong>（第9章）: <code>commander</code> が、アームの可否、飛行モード、フェイルセーフ（異常が起きたときに自動で行う、安全のための動作）を決める。</li>
+      <li><strong>ミッションと目標値</strong>（第10章）: <code>navigator</code> がミッションや帰還の経路を作り、<code>flight_mode_manager</code> が位置の制御への目標値を作る。</li>
+      <li><strong>制御</strong>（第11章）: マルチコプターでは、位置、姿勢、角速度の3つのモジュールに分かれる。固定翼は <code>fw_att_control</code> や <code>fw_rate_control</code> など、VTOL は <code>vtol_att_control</code> が受け持つ。</li>
+      <li><strong>出力</strong>（第12章）: <code>control_allocator</code> が、モーターの数と位置（<code>CA_ROTOR_COUNT</code>、<code>CA_ROTOR0_PX</code> など）に合わせて指令を割り当て、出力のドライバが信号に変える。</li>
+      <li><strong>通信とログ</strong>（第13章）: <code>mavlink</code> と <code>uxrce_dds_client</code> がトピックの中身を機体の外とやり取りし、<code>logger</code> が ULog に記録する。</li>
     </ul>
   </section>
 
   <section class="chapter-section" aria-labelledby="s7">
     <h2 id="s7">7. 起動の流れ</h2>
-    <p>電源を入れたとき、どのモジュールが動くかは、起動スクリプトが決めます。スクリプトは、ROMFS（読み出し専用のファイルシステム。名前の ROM は Read-Only Memory で、書き換えない前提で内容が残るメモリのこと）という形でファームウェアに組み込まれます。v1.18.0 では <code>ROMFS/px4fmu_common/init.d</code>（NuttX 用。<code>rc.vehicle_setup</code> や <code>rc.mc_apps</code> など一部は POSIX でも使う）と <code>ROMFS/px4fmu_common/init.d-posix</code>（POSIX だけで使うもの）に置かれ、最初に実行されるのは <code>rcS</code> です。</p>
+    <p>電源を入れると、起動スクリプトが必要なモジュールを順に起動します。スクリプトは、ROMFS という読み出し専用のファイルシステムに入れて、ファームウェアに組み込まれています。NuttX 用は <code>ROMFS/px4fmu_common/init.d</code>、SITL などの POSIX 用は <code>ROMFS/px4fmu_common/init.d-posix</code> にあります。<code>rc.vehicle_setup</code> や <code>rc.mc_apps</code> など、NuttX 用のフォルダにあって両方で使うものもあります。どちらも、最初に実行されるのは <code>rcS</code> です。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 250" role="img" aria-label="起動の流れ。上の段は左から右へ、rcS、パラメータの読み込み、機体の設定の読み込み（rc.autostart、SYS_AUTOSTART）。下の段は右から左へ、共通のモジュール（sensors、ekf2、commander）、機体の種類別のモジュール（rc.vehicle_setup、rc.mc_apps、rc.fw_apps）、航法・拡張・ログ（navigator、extras.txt、rc.logging）。">
@@ -352,28 +366,29 @@ listener sensor_accel -n 5</code></pre>
           <line class="line" x1="285" y1="178" x2="230" y2="178" marker-end="url(#ah23)"/>
         </svg>
       </div>
-      <figcaption>図2-3 NuttX の起動の大まかな順序（簡略化。通信やドライバなど、途中で起動する多数のものは省いた）</figcaption>
+      <figcaption>図2-3 NuttX での起動の順序（簡略化した図。途中で起動するドライバや通信のモジュールは省いた）</figcaption>
     </figure>
-    <p>図の読み方です。上の段を左から右へ、続いて下の段を右から左へ読みます。<code>rcS</code> が最初に動き、保存されたパラメータを読み込み、<code>SYS_AUTOSTART</code> の値に対応する機体の設定を読み込みます。そのあとで、機体の種類に関係なく動かすモジュールを起動し、機体の種類別のモジュールを起動し、最後に航法やログなどを起動します。</p>
+    <p><code>rcS</code> は、まず保存してあるパラメータを読み、<code>SYS_AUTOSTART</code> の番号に合う機体の設定を読み込みます。続いて、どの機体でも使うモジュール、機体の種類ごとのモジュール、<code>navigator</code> やログの順に起動します。</p>
 
     <h3 id="s7-1">7-1. rcS がすること</h3>
-    <p>NuttX 向けの <code>rcS</code>（v1.18.0）の主な流れは次のとおりです。細かい分岐は省いています。</p>
+    <p>NuttX 用の <code>rcS</code> は、次の順に進みます。細かい分岐は省いています。</p>
     <ol>
-      <li>SD カードのマウントなどの記憶の準備をする。</li>
-      <li>SD カードに <code>rc.txt</code> があれば、それを読み込み、下の手順は行わない（7-3節）。</li>
-      <li>パラメータを読み込む（<code>param select</code>、<code>param load-or-init</code>）。<code>SYS_AUTOCONFIG</code> が 0 より大きいと、パラメータを（一部を除いて）初期値に戻す。</li>
-      <li><code>rc.autostart</code> を読み込む。ここで <code>SYS_AUTOSTART</code> に対応する機体の設定が選ばれ、機体の種類を表す <code>VEHICLE_TYPE</code> が設定される（<code>rc.autostart</code> は、ビルドのときに airframes の一覧から生成されるファイルです）。</li>
-      <li>共通のサービスを起動する（<code>dataman</code>、<code>load_mon</code> など）。</li>
-      <li>センサと推定器を起動する（<code>sensors</code>、<code>EKF2_EN</code> などに応じて <code>ekf2</code>）。</li>
-      <li>入力と司令を起動する（<code>rc_update</code>、<code>manual_control</code>、<code>commander</code>）。出力のドライバ（<code>dshot</code>、<code>pwm_out</code>）もここで起動する。</li>
-      <li><code>rc.vehicle_setup</code> を読み込み、<code>VEHICLE_TYPE</code> に対応する <code>rc.mc_apps</code>、<code>rc.fw_apps</code>、<code>rc.vtol_apps</code> などを実行する。</li>
-      <li>通信の設定（<code>rc.serial</code>（ビルドのときに生成されるファイル）、USB の接続など）を行い、<code>navigator</code> を起動する。</li>
-      <li>SD カードの <code>extras.txt</code>、<code>rc.logging</code>（<code>logger</code> の起動）などを実行し、最後に <code>param lock</code> で、基板が読み取り専用と決めたパラメータを固定する。</li>
+      <li>SD カードを使えるようにする。</li>
+      <li>SD カードに <code>rc.txt</code> があれば、それだけを実行し、以下の手順は行わない（7-3節）。</li>
+      <li>パラメータを読み込む（<code>param load-or-init</code>）。<code>SYS_AUTOCONFIG</code> が 0 より大きければ、一部を除いて初期値に戻す。</li>
+      <li><code>rc.autostart</code> で、<code>SYS_AUTOSTART</code> の番号に合う機体の設定を読み込む。ここで、機体の種類を表す変数 <code>VEHICLE_TYPE</code> が決まる。</li>
+      <li>共通のモジュールを起動する（<code>dataman</code>、<code>load_mon</code> など）。</li>
+      <li>センサの処理と推定を起動する（<code>sensors</code>、<code>ekf2</code> など）。</li>
+      <li>操縦の入力と <code>commander</code>、出力のドライバを起動する（<code>rc_update</code>、<code>manual_control</code>、<code>dshot</code>、<code>pwm_out</code> など）。</li>
+      <li><code>rc.vehicle_setup</code> が、<code>VEHICLE_TYPE</code> に合わせて <code>rc.mc_apps</code>、<code>rc.fw_apps</code>、<code>rc.vtol_apps</code> などを実行し、制御のモジュールを起動する。</li>
+      <li>シリアルや USB の通信を設定し、<code>navigator</code> を起動する。</li>
+      <li>SD カードの <code>extras.txt</code> と、<code>logger</code> を起動する <code>rc.logging</code> を実行する。最後に <code>param lock</code> で、基板が読み取り専用と決めたパラメータを変えられないようにする。</li>
     </ol>
-    <p>シミュレーションなど、<code>SYS_HITL</code> が 0 より大きいときは、センサの起動の部分が変わります（実機のセンサの代わりにシミュレータを使います）。POSIX（SITL）では、<code>init.d-posix/rcS</code> が同じ役割を担います。シミュレータの起動（<code>px4-rc.simulator</code>）を挟みながら、<code>sensors</code>・<code>commander</code>・<code>ekf2</code> などを自分で起動し、機体の種類別の部分は NuttX と共通の <code>rc.vehicle_setup</code> を読み込みます。このスクリプトは、メインの PX4 のプロセスの中で実行されます。</p>
+    <p><code>rc.autostart</code> と、シリアルの設定をする <code>rc.serial</code> は、ビルドのときに自動で作られるファイルです。リポジトリを検索しても見つからないのは、そのためです。</p>
+    <p>SITL では、<code>init.d-posix/rcS</code> が同じ役割をします。途中でシミュレータを起動する点が違いますが、機体の種類ごとの部分は、NuttX と同じ <code>rc.vehicle_setup</code> を使います。</p>
 
     <h3 id="s7-2">7-2. 機体の設定（airframe）</h3>
-    <p>機体の設定は、<code>ROMFS/px4fmu_common/init.d/airframes/</code> の、番号で始まる名前のファイルです。QGroundControl の機体の選択の画面の元になります。番号は種類ごとに範囲が決まっていて、たとえば 1000 番台が HITL・SIH（シミュレーション）用、2100 番台が固定翼、4000 番台が X 型のクアッドロータです。標準の X 型クアッドロータの <code>4001_quad_x</code> は、次の形です（抜粋）。</p>
+    <p>機体の設定は、<code>ROMFS/px4fmu_common/init.d/airframes/</code> にある、番号で始まる名前のファイルです。QGroundControl で機体を選ぶと、この番号が <code>SYS_AUTOSTART</code> に入ります。番号は機体の種類ごとに分かれていて、たとえば 1000 番台は HITL と SIH、2100 番台は固定翼、4000 番台は X 型のクアッドコプターです。標準的な X 型のクアッドコプターの <code>4001_quad_x</code> は、次のように書かれています。</p>
     <p class="code-label">ROMFS/px4fmu_common/init.d/airframes/4001_quad_x（抜粋）</p>
     <pre><code>. ${R}etc/init.d/rc.mc_defaults
 
@@ -383,8 +398,8 @@ param set-default CA_ROTOR0_PX 1
 param set-default CA_ROTOR0_PY 1
 param set-default CA_ROTOR1_PX -1
 param set-default CA_ROTOR1_PY -1</code></pre>
-    <p>機体の設定は、共通の初期設定（<code>rc.mc_defaults</code>）を読み込み、そのうえで機体固有のパラメータの初期値を <code>param set-default</code> で与えます。<code>rc.mc_defaults</code> は、<code>VEHICLE_TYPE</code> を <code>mc</code>（マルチコプター）にして、RTL（Return to Launch。機体が元の場所へ戻る、帰還の飛行モード）の高度などの既定値を設定します。ロータの位置（<code>CA_ROTOR0_PX</code> など）が、6節の <code>control_allocator</code> の入力の形を決めます。</p>
-    <p><code>rc.vehicle_setup</code> が <code>mc</code> を見て <code>rc.mc_apps</code> を実行すると、マルチコプターの主なモジュールが次の順に起動します（抜粋。括弧は条件）。</p>
+    <p>1行目で、マルチコプターに共通の設定 <code>rc.mc_defaults</code> を読み込みます。<code>VEHICLE_TYPE</code> を <code>mc</code> にするのも、このファイルです。続く行では、この機体だけの初期値を <code>param set-default</code> で決めています。<code>CA_ROTOR0_PX</code> と <code>CA_ROTOR0_PY</code> は、1つ目のモーターの位置です。6節の <code>control_allocator</code> は、この位置をもとに指令を割り当てます。</p>
+    <p><code>VEHICLE_TYPE</code> が <code>mc</code> なら、<code>rc.vehicle_setup</code> は <code>rc.mc_apps</code> を実行します。起動する主なモジュールは、次の順です（要点だけを並べたもの）。</p>
     <pre><code>control_allocator start
 mc_rate_control start
 mc_att_control start
@@ -393,27 +408,27 @@ mc_hover_thrust_estimator start
 flight_mode_manager start
 mc_pos_control start
 land_detector start multicopter</code></pre>
-    <p>1節の図のモジュールが、ここで立ち上がります。機体の種類が違えば、<code>VEHICLE_TYPE</code> の値で別の <code>rc.*_apps</code> が選ばれ、別のモジュールの組み合わせになります。これが、2-4節の「1つのコードベースで多くの機体」の実体です。</p>
+    <p>図2-1 の制御のモジュールは、ここで動き始めます。機体の種類が変われば別の <code>rc.*_apps</code> が選ばれ、別のモジュールが動きます。2-4節で見た「どの機体も同じソースコードを使う」仕組みは、この選び分けでできています。</p>
 
     <h3 id="s7-3">7-3. SD カードで起動を変える</h3>
-    <p>NuttX の基板では、ファームウェアを作り直さずに、SD カードのファイルで起動を調整できます。公式の文書が挙げるのは、次の3つです。</p>
+    <p>NuttX の基板では、SD カードにファイルを置くだけで、起動のしかたを変えられます。ファームウェアを作り直す必要はありません。使えるファイルは次の3つです。</p>
     <ul>
-      <li><code>/etc/config.txt</code>: 起動の前に、パラメータなどを設定する（<code>param set-default</code> など）。</li>
-      <li><code>/etc/extras.txt</code>: 起動のあとに、追加のアプリを起動する。無くても困らないコマンドは、<code>set +e</code> と <code>set -e</code> で挟むと、そのコマンドが失敗しても起動が止まりません（挟まないコマンドが失敗すると、起動が止まることがあります）。</li>
-      <li><code>/etc/rc.txt</code>: あれば、起動の設定全体を置き換える。何も自動で起動しなくなる。</li>
+      <li><code>/etc/config.txt</code>: センサや制御のモジュールが起動する前に実行する。パラメータの初期値を変えるときなどに使う。</li>
+      <li><code>/etc/extras.txt</code>: 起動の終わりに実行する。自作のモジュールを起動するときなどに使う。失敗しても構わないコマンドは、<code>set +e</code> と <code>set -e</code> で挟む。挟まずに失敗すると、起動が途中で止まることがある。</li>
+      <li><code>/etc/rc.txt</code>: 通常の起動の代わりに実行する。書いていないモジュールは、何も起動しない。</li>
     </ul>
-    <p>ファイルの改行は UNIX の形式にします。ファームウェアのコードの中では、これらは <code>/fs/microsd/etc/config.txt</code> のように、SD カードのマウント先を含んだパスで現れます。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p><code>rc.txt</code> は、起動の設定を丸ごと置き換えます。空のファイルが置かれると、何も起動しません。起動の様子が想定と違うときは、SD カードの <code>etc/</code> の内容も確かめてください。</p></div>
+    <p>パスは SD カードの中の場所です。改行は UNIX の形式（LF）で保存します。起動スクリプトの中では、<code>/fs/microsd/etc/config.txt</code> のように、SD カードのマウント先を付けたパスで書かれています。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>空の <code>rc.txt</code> があるだけで、PX4 のモジュールは何も起動しなくなります。基板の電源は入るのに何も動かないときは、SD カードの <code>etc/</code> に前の作業のファイルが残っていないかを確かめてください。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
     <h2 id="s8">8. ビルドの構成</h2>
-    <p>起動スクリプトが「どのモジュールを動かすか」を決めるのに対して、ビルドの設定は「どのモジュールをファームウェアに入れるか」を決めます。入っていないモジュールは、起動スクリプトが <code>start</code> を呼んでも動きません。</p>
+    <p>起動スクリプトが動かせるのは、ファームウェアに入っているモジュールだけです。どのモジュールを入れるかは、ビルドの設定で決まります。モジュールが起動しないときは、起動スクリプトだけでなく、ビルドの設定も確かめます。</p>
     <h3 id="s8-1">8-1. 基板ごとの設定ファイル</h3>
-    <p>PX4 のビルドの対象は、<code>make</code> の対象の名前（<code>VENDOR_MODEL_VARIANT</code>）で選びます。たとえば <code>px4_fmu-v5_default</code> は、ベンダー <code>px4</code>、基板 <code>fmu-v5</code>、変種 <code>default</code> を意味し、<code>boards/px4/fmu-v5/default.px4board</code> という設定ファイルに対応します。変種を省略すると default になり、<code>px4_fmu-v5</code> と書いても同じです。シミュレーションは <code>make px4_sitl gz_x500</code> のように、<code>px4_sitl</code> を対象にします。</p>
-    <p>基板のディレクトリ（<code>boards/&lt;ベンダー&gt;/&lt;基板&gt;/</code>）には、設定ファイルとともに、基板固有の起動スクリプト（<code>init/</code>。<code>rc.board_defaults</code> など）、NuttX の設定（<code>nuttx-config/</code>）、基板のソース（<code>src/</code>）が置かれます。たとえば v1.18.0 の <code>boards/px4/fmu-v6x/</code> には、<code>default.px4board</code> のほか、<code>multicopter.px4board</code>、<code>rover.px4board</code>、<code>uuv.px4board</code> などの変種のファイルがあります。変種のファイルは、<code>default.px4board</code> から差分だけを書きます。</p>
+    <p>ビルドするときは、<code>make px4_fmu-v5_default</code> のように、対象の名前を指定します。名前は <code>px4</code>（メーカー）、<code>fmu-v5</code>（基板）、<code>default</code>（種類）の3つをつないだもので、<code>boards/px4/fmu-v5/default.px4board</code> という設定ファイルに対応します。<code>default</code> は省略できます。シミュレーションのときは、<code>make px4_sitl gz_x500</code> のように指定します。</p>
+    <p>基板のフォルダには、設定ファイルのほかに、基板だけの起動スクリプト（<code>init/</code>）、NuttX の設定（<code>nuttx-config/</code>）、基板のソースコード（<code>src/</code>）があります。設定ファイルは複数あることもあり、<code>boards/px4/fmu-v6x/</code> には、<code>multicopter.px4board</code>、<code>rover.px4board</code>、<code>uuv.px4board</code> などがあります。これらには、<code>default.px4board</code> との違いだけが書かれています。</p>
     <h3 id="s8-2">8-2. Kconfig でモジュールとドライバを選ぶ</h3>
-    <p>PX4 のビルドの設定には、Kconfig が使われます。Kconfig は、NuttX も使っている設定の仕組みで、設定項目（シンボル）が <code>src/</code> の下の <code>Kconfig</code> ファイルに定義されています。シンボルの名前は、モジュールやドライバのフォルダの位置に対応します。<code>.px4board</code> のファイルには、有効なものを <code>CONFIG_シンボル=y</code> の形で並べます。次の抜粋は、<code>boards/px4/fmu-v6x/default.px4board</code>（v1.18.0）の一部です。</p>
+    <p>設定ファイルは、Kconfig という仕組みで書かれています。NuttX や Linux カーネルも使っている、ビルドの項目を選ぶための仕組みです。入れたいモジュールやドライバを <code>CONFIG_…=y</code> の形で並べます。名前はフォルダの場所に対応していて、<code>src/modules/ekf2</code> なら <code>CONFIG_MODULES_EKF2</code> です。次は、FMUv6X の設定の一部です。</p>
     <p class="code-label">boards/px4/fmu-v6x/default.px4board（抜粋）</p>
     <pre><code>CONFIG_BOARD_TOOLCHAIN="arm-none-eabi"
 CONFIG_BOARD_ARCHITECTURE="cortex-m7"
@@ -422,26 +437,26 @@ CONFIG_DRIVERS_PWM_OUT=y
 CONFIG_MODULES_COMMANDER=y
 CONFIG_MODULES_EKF2=y
 CONFIG_MODULES_MC_RATE_CONTROL=y</code></pre>
-    <p>1行目と2行目は、基板が使うツールチェーンと CPU のアーキテクチャです。3行目以降は、搭載するセンサのドライバ（<code>CONFIG_DRIVERS_*</code>）と、フライトスタックのモジュール（<code>CONFIG_MODULES_*</code>）の選択です。メニュー形式で設定するコマンドも用意されています。</p>
-    <p class="code-label">端末での設定（kconfiglib が必要）</p>
+    <p>はじめの2行は、ビルドに使うコンパイラと CPU の種類です。その下で、IMU の ICM-42688-P のドライバ、PWM の出力、<code>commander</code> などを選んでいます。メニューの画面で選ぶこともできます。</p>
+    <p class="code-label">メニューで設定する（Python の kconfiglib が必要）</p>
     <pre><code>make px4_fmu-v5_default boardconfig</code></pre>
-    <p>この選択の使い道は2つあります。1つは、機体の用途に合わせて、使わないモジュールを外し、フラッシュと RAM を節約することです（マイコンの余裕は第5章で扱います）。もう1つは、新しいモジュールを自作して、ビルドに組み込むことです（第15章（開発の最前線へ））。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>公式の文書は、<code>.px4board</code> の中のモジュール名の綴りを間違えても、ビルドは何も言わずに無視すると説明しています。「モジュールを足したのに動かない」ときは、<code>CONFIG_</code> の綴りと、シンボルの名前が、フォルダの位置に対応しているかを確かめてください。</p></div>
+    <p>設定を変えるのは、主に2つの場面です。使わないモジュールを外して、フラッシュと RAM の空きを増やすとき（第5章）と、自作のモジュールを加えるとき（第15章）です。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p><code>.px4board</code> に書いた名前の綴りが間違っていても、エラーは出ず、その行は無視されます。モジュールを足したはずなのに動かないときは、<code>CONFIG_</code> の後ろの名前が、フォルダの場所と合っているかを確かめてください。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">
     <h2 id="s9">9. ソースツリーの地図</h2>
-    <p>ここまでの内容を、リポジトリ（タグ v1.18.0）のディレクトリに対応づけます。これは、「この機能はどこにあるか」を探すときの見取り図です。まず、リポジトリの直下の主なディレクトリです。</p>
+    <p>ここまでに出てきた部品が、リポジトリのどこにあるかをまとめます。調べたいことに近い行を探して使ってください。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">リポジトリ直下の主なディレクトリ</caption>
       <thead><tr><th>場所</th><th>置かれているもの</th><th>探す場面</th></tr></thead>
       <tbody>
-        <tr><td><code>src/modules</code></td><td>推定、制御、司令、航法、通信、ログなど、飛行の機能を担うモジュール</td><td>挙動を変えたい、トピックの出版者を探したい</td></tr>
-        <tr><td><code>src/drivers</code></td><td>センサ、出力、RC、CAN など、ハードウェアに触れるドライバ</td><td>センサを足したい、通信路を調べたい</td></tr>
-        <tr><td><code>src/lib</code></td><td>モジュールが共有するライブラリ（制御割り当て、PID、数学、地理計算など）</td><td>アルゴリズムの部品を探したい</td></tr>
-        <tr><td><code>src/systemcmds</code></td><td>シェルのコマンド（<code>param</code>、<code>top</code>、<code>uorb</code>、<code>work_queue</code>、<code>topic_listener</code>、<code>ver</code>、<code>reboot</code> など）</td><td>シェルのコマンドの実装を読みたい</td></tr>
+        <tr><td><code>src/modules</code></td><td>推定、制御、通信、ログなどのモジュール</td><td>動きを変えたい、トピックを publish している場所を探したい</td></tr>
+        <tr><td><code>src/drivers</code></td><td>センサ、出力、RC、CAN など、ハードウェアを扱うドライバ</td><td>センサを足したい、部品との通信を調べたい</td></tr>
+        <tr><td><code>src/lib</code></td><td>複数のモジュールが使うライブラリ（出力の割り当て、PID、数学、地理の計算など）</td><td>計算の中身を調べたい</td></tr>
+        <tr><td><code>src/systemcmds</code></td><td>シェルのコマンド（<code>param</code>、<code>top</code>、<code>uorb</code>、<code>work_queue</code>、<code>topic_listener</code>、<code>ver</code>、<code>reboot</code> など）</td><td>コマンドの動作を調べたい</td></tr>
         <tr><td><code>src/examples</code>、<code>src/templates</code></td><td>サンプル（<code>hello</code>、<code>px4_simple_app</code>、<code>work_item</code> など）とひな形</td><td>新しいモジュールを書き始めたい</td></tr>
-        <tr><td><code>msg</code>、<code>srv</code></td><td>uORB のメッセージの定義（<code>.msg</code>。<code>msg/versioned</code> に版の管理が要るもの）と、サービスの定義（<code>VehicleCommand.srv</code>）</td><td>トピックの項目を知りたい</td></tr>
+        <tr><td><code>msg</code>、<code>srv</code></td><td>トピックの定義（<code>.msg</code>）と、ROS 2 のサービスの定義（<code>VehicleCommand.srv</code>）</td><td>トピックの項目を知りたい</td></tr>
         <tr><td><code>platforms</code></td><td>OS ごとの層（<code>common</code>、<code>nuttx</code>、<code>posix</code>、<code>qurt</code>、<code>ros2</code>）。uORB とワークキューの実装は <code>platforms/common</code></td><td>OS の違いや、実行の仕組みを調べたい</td></tr>
         <tr><td><code>boards</code></td><td>基板ごとの設定（<code>.px4board</code>、起動スクリプト、NuttX の設定、基板のソース）</td><td>基板に入るモジュールを調べたい、基板を足したい</td></tr>
         <tr><td><code>ROMFS</code></td><td>ファームウェアに組み込む起動スクリプトと機体の設定（<code>px4fmu_common</code>、<code>cannode</code>、<code>px4fmu_test</code> など）</td><td>起動の順序や機体の初期値を調べたい</td></tr>
@@ -452,7 +467,7 @@ CONFIG_MODULES_MC_RATE_CONTROL=y</code></pre>
       </tbody>
     </table></div>
     <h3 id="s9-1">9-1. src/modules の見方</h3>
-    <p><code>src/modules</code> は、1つのモジュールが1つのディレクトリです。ディレクトリの名前が、<code>start</code> のコマンドの名前と、1節の図の箱の名前に対応します。役割ごとの目安は次のとおりです。</p>
+    <p><code>src/modules</code> の中は、モジュールごとにフォルダが分かれています。フォルダの名前は、シェルで <code>ekf2 start</code> のように打つ名前と同じです。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">src/modules の役割ごとのディレクトリ</caption>
       <thead><tr><th>役割</th><th>ディレクトリ（v1.18.0）</th></tr></thead>
@@ -469,70 +484,69 @@ CONFIG_MODULES_MC_RATE_CONTROL=y</code></pre>
         <tr><td>シミュレーション</td><td><code>simulation</code></td></tr>
       </tbody>
     </table></div>
-    <p>uORB 本体の実装は <code>src/modules</code> には無く、<code>platforms/common/uORB</code> にあります。迷ったときは、トピック名で <code>msg/</code> の定義を探し、そのトピックを <code>ORB_ID(トピック名)</code> で検索すると、出版者と購読者のコードに行き着きます。トピック名の <code>vehicle_local_position</code> は、定義ファイル <code>VehicleLocalPosition.msg</code> に対応します。</p>
+    <p>トピックを扱っているコードを探すには、<code>ORB_ID(vehicle_local_position)</code> のように、トピック名を入れて検索します。publish する側と subscribe する側の両方が見つかります。uORB そのものの実装は <code>src/modules</code> には無く、<code>platforms/common/uORB</code> にあります。</p>
     <h3 id="s9-2">9-2. src/drivers と src/lib の見方</h3>
-    <p><code>src/drivers</code> は、種類ごとにディレクトリが分かれています。センサは <code>imu</code>、<code>magnetometer</code>、<code>barometer</code>、<code>distance_sensor</code>、<code>gps</code>（u-blox などの一般の受信機。Septentrio の受信機は <code>gnss</code>）、<code>optical_flow</code>、<code>differential_pressure</code> など、出力は <code>pwm_out</code>、<code>dshot</code>、<code>px4io</code>、<code>actuators</code>、操縦の入力は <code>rc_input</code>、<code>rc</code>、通信路は <code>uavcan</code>、<code>cyphal</code>、<code>telemetry</code> です。<code>drv_*.h</code> という名前のヘッダ（<code>drv_hrt.h</code>、<code>drv_pwm_output.h</code> など）は、ドライバが使う共通のインターフェースです。</p>
-    <p><code>src/lib</code> には、制御割り当て（<code>control_allocation</code>）、出力の混合（<code>mixer_module</code>）、角速度制御の部品（<code>rate_control</code>）、<code>pid</code>、数学（<code>mathlib</code>、<code>matrix</code>）、地理計算（<code>geo</code>）、パラメータ（<code>parameters</code>）、センサの校正（<code>sensor_calibration</code>）、固定翼の制御（<code>tecs</code>、<code>npfg</code>）、帰還（<code>rtl</code>）、障害物回避（<code>collision_prevention</code>）などが並びます。複数のモジュールが同じ計算を使うときに、ここへ置かれます。</p>
+    <p><code>src/drivers</code> は、部品の種類ごとに分かれています。センサは <code>imu</code>、<code>magnetometer</code>、<code>barometer</code>、<code>distance_sensor</code>、<code>gps</code>、<code>optical_flow</code>、<code>differential_pressure</code> など、出力は <code>pwm_out</code>、<code>dshot</code>、<code>px4io</code> など、操縦の入力は <code>rc_input</code> と <code>rc</code>、機体の中の通信は <code>uavcan</code> と <code>cyphal</code> です。GNSS の受信機は、多くが <code>gps</code> にありますが、Septentrio の製品だけは <code>gnss</code> にあります。</p>
+    <p><code>src/lib</code> には、複数のモジュールが使う計算が入っています。出力の割り当て（<code>control_allocation</code>）、角速度の制御（<code>rate_control</code>）、PID（<code>pid</code>）、行列や数学（<code>matrix</code>、<code>mathlib</code>）、地理の計算（<code>geo</code>）、センサの校正（<code>sensor_calibration</code>）、固定翼の制御（<code>tecs</code>、<code>npfg</code>）などです。モジュールの中に計算が見当たらないときは、ここを探します。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="summary">
     <h2 id="summary">まとめ</h2>
     <ul>
-      <li>PX4 は、アルゴリズムの層（フライトスタック）と、ドライバ・通信・uORB・シミュレーションの層（ミドルウェア）に分かれる。</li>
-      <li>設計の柱は、反応型、モジュール化、出版・購読による疎結合、1つのコードベースで多くの機体、OS とハードウェアの抽象化である。得るものは部品の足しやすさと差し替えやすさで、気をつけることは、順序を当てにできないことと、トピックの定義が契約になることである。</li>
-      <li>uORB は、トピックという名前の窓口を介した非同期のメッセージ機構で、既定では最新の1つの値だけを保持し、値が失われうる。<code>uorb top</code> と <code>listener</code> で観察できる。</li>
-      <li>モジュールは、ワークキュー（スタックと優先度を共有し、RAM とコンテキストスイッチを節約する。ブロックは禁止）か、専用のタスクで動く。制御のモジュールは、データの到着をきっかけに実行され、自分で待つ必要のあるもの（通信・ログ・航法・司令）は専用のタスクに置かれる。</li>
-      <li>OS の違いは <code>platforms/</code> が吸収し、基板の違いは <code>boards/</code> と <code>src/drivers</code> が受け持つ。</li>
-      <li>マルチコプターの流れは、<code>sensors</code> → <code>ekf2</code> → <code>mc_pos_control</code> → <code>mc_att_control</code> → <code>mc_rate_control</code> → <code>control_allocator</code> → 出力のドライバで、<code>commander</code>、<code>navigator</code>、<code>flight_mode_manager</code> がモードと目標値を与える。出力の割り当ては、古い版のミキサに代わるものである。</li>
-      <li>起動は <code>rcS</code> から始まり、<code>SYS_AUTOSTART</code> が機体の設定を選び、<code>VEHICLE_TYPE</code> が <code>rc.*_apps</code> を選ぶ。SD カードの <code>config.txt</code>・<code>extras.txt</code>・<code>rc.txt</code> で起動を変えられる。</li>
-      <li>ファームウェアに入るモジュールは、<code>boards/&lt;ベンダー&gt;/&lt;基板&gt;/default.px4board</code> の Kconfig の設定で決まる。</li>
+      <li>PX4 は、アルゴリズムを担うフライトスタックと、それを支えるミドルウェアの2つの層に分かれる。</li>
+      <li>モジュールは、トピックを publish / subscribe してつながる。お互いを直接呼び出さないので、入れ替えたり足したりしやすい。その代わり、動く順序は決まっておらず、トピックの定義を変えると広い範囲に影響する。</li>
+      <li>トピックは、既定では最新の値を1つだけ持つ。読むのが遅れると、値は失われる。中身は <code>listener</code>、頻度は <code>uorb top</code> で確かめる。</li>
+      <li>制御のモジュールはワークキューで、データの到着をきっかけに動く。途中で待つ処理は、専用のタスクで動かす。</li>
+      <li>飛行制御では、決められた時間内に必ず処理を終える必要がある。PC で動いても、実機で間に合うとは限らない。</li>
+      <li>マルチコプターの流れは、<code>sensors</code> → <code>ekf2</code> → <code>mc_pos_control</code> → <code>mc_att_control</code> → <code>mc_rate_control</code> → <code>control_allocator</code> → 出力のドライバ。何を目標に飛ぶかは、<code>commander</code>、<code>navigator</code>、<code>flight_mode_manager</code> が決める。</li>
+      <li>起動は <code>rcS</code> から始まる。<code>SYS_AUTOSTART</code> が機体の設定を、<code>VEHICLE_TYPE</code> が機体の種類ごとのモジュールを選ぶ。</li>
+      <li>ファームウェアに入れるモジュールは、<code>boards/</code> の <code>.px4board</code> で決まる。</li>
     </ul>
   </section>
 
   <section class="chapter-section" aria-labelledby="glossary">
     <h2 id="glossary">用語集</h2>
-    <p>各語の「元の語」は、覚えるための手がかりとして、元の英単語とその短い意味、略語なら元の綴りを示しています。</p>
     <dl class="glossary">
       <dt>アーキテクチャ</dt>
       <dd><span class="origin">元の語: architecture〈建築・建築様式〉</span><br>システムを、どんな部品に分け、どうつなぐかという全体の構造。</dd>
       <dt>フライトスタック</dt>
-      <dd><span class="origin">元の語: flight stack〈flight=飛行、stack=積み重ね〉</span><br>誘導・航法・制御のアルゴリズムと、推定器をまとめた層。</dd>
+      <dd><span class="origin">元の語: flight stack〈flight=飛行、stack=積み重ね〉</span><br>機体を飛ばすための、推定と制御のアルゴリズムをまとめた層。</dd>
       <dt>ミドルウェア</dt>
-      <dd><span class="origin">元の語: middleware〈middle=中間、ware=製品・品物（software の ware）〉</span><br>PX4 では、センサのドライバ、外部との通信、uORB、シミュレーションの層。</dd>
-      <dt>反応型（リアクティブ）</dt>
-      <dd><span class="origin">元の語: reactive〈反応する〉</span><br>部品が交換でき、通信が非同期で、仕事の量の変化に対応できる設計の性質。</dd>
-      <dt>疎結合</dt>
-      <dd><span class="origin">元の語: loose coupling〈loose=ゆるい、coupling=結合〉</span><br>部品どうしが、相手の中身を知らず、データの名前だけでつながっていること。</dd>
+      <dd><span class="origin">元の語: middleware〈middle=中間、ware=製品（software の ware）〉</span><br>センサのドライバ、外部との通信、uORB、シミュレーションをまとめた層。</dd>
+      <dt>リアクティブ</dt>
+      <dd><span class="origin">元の語: reactive〈反応する〉</span><br>順番に呼び出すのではなく、データが届いたら動く設計。</dd>
       <dt>uORB</dt>
-      <dd><span class="origin">元の語: uORB〈ソースのコメントでは lightweight object broker（軽量のオブジェクトの仲介役）と説明されている〉</span><br>スレッドやプロセスの間で、トピックを出版・購読して値を渡す機構。</dd>
-      <dt>出版・購読</dt>
-      <dd><span class="origin">元の語: publish / subscribe〈publish=公表する、subscribe=定期的に受け取る〉</span><br>出す側がトピックへ書き、受け取る側がトピックから読む、非同期のやりとりの形。</dd>
+      <dd><span class="origin">元の語: uORB〈ソースコードのコメントでは lightweight object broker（軽量のオブジェクトの仲介役）〉</span><br>モジュールの間で、トピックを受け渡す仕組み。</dd>
+      <dt>publish / subscribe</dt>
+      <dd><span class="origin">元の語: publish〈公表する〉、subscribe〈定期的に受け取る〉</span><br>データをトピックに送り出すことと、トピックを受け取る登録をすること。</dd>
       <dt>トピック</dt>
-      <dd><span class="origin">元の語: topic〈話題〉</span><br>uORB で、データの種類ごとに付けた名前の窓口。</dd>
+      <dd><span class="origin">元の語: topic〈話題〉</span><br>uORB で受け渡すデータの種類ごとに付けた名前。</dd>
       <dt>タスク</dt>
-      <dd><span class="origin">元の語: task〈仕事〉</span><br>専用のスタックと優先度を持って動く、実行の単位。POSIX の環境ではスレッドになる。</dd>
+      <dd><span class="origin">元の語: task〈仕事〉</span><br>OS が切り替えながら動かす実行の単位。専用のスタックと優先度を持つ。</dd>
       <dt>ワークキュー</dt>
-      <dd><span class="origin">元の語: work queue〈work=仕事、queue=順番待ちの列〉</span><br>複数のモジュールが、1つのスタックとスレッドの優先度を共有して順に実行される仕組み。</dd>
+      <dd><span class="origin">元の語: work queue〈work=仕事、queue=順番待ちの列〉</span><br>小さな処理を列に並べ、同じスタックを使って順番に実行する仕組み。</dd>
       <dt>コンテキストスイッチ</dt>
-      <dd><span class="origin">元の語: context switch〈context=文脈、switch=切り替え〉</span><br>CPU が実行するタスクを切り替えるとき、実行状態の保存と復元を行うこと。</dd>
-      <dt>NuttX</dt>
-      <dd><span class="origin">元の語: NuttX〈OS の固有名〉</span><br>フライトコントローラの基板で PX4 が使う、主な RTOS。</dd>
+      <dd><span class="origin">元の語: context switch〈context=文脈、switch=切り替え〉</span><br>CPU が実行するタスクを切り替えるときに、実行中の状態を保存し、次の状態を読み戻すこと。</dd>
+      <dt>制御周期</dt>
+      <dd><span class="origin">元の語: control period〈period=周期〉</span><br>センサを読んでから出力するまでの処理を繰り返す間隔。</dd>
+      <dt>RTOS</dt>
+      <dd><span class="origin">元の語: Real-Time Operating System〈リアルタイム OS〉</span><br>決められた時間内に処理を終えることを重視した OS。PX4 では NuttX を使う。</dd>
       <dt>POSIX</dt>
-      <dd><span class="origin">元の語: Portable Operating System Interface〈移植可能な OS のインターフェース〉</span><br>OS の呼び出しの標準。PX4 の実行環境の条件の1つ。</dd>
+      <dd><span class="origin">元の語: Portable Operating System Interface〈移植できる OS のインターフェース〉</span><br>OS の機能を呼び出す関数の標準。</dd>
       <dt>推定器</dt>
       <dd><span class="origin">元の語: estimator〈estimate=見積もる〉</span><br>センサの入力を組み合わせて、機体の状態（位置・速度・姿勢）を求めるもの。</dd>
       <dt>制御器</dt>
       <dd><span class="origin">元の語: controller〈control=制御する〉</span><br>目標値と実際の値を比べ、補正の指令を出すもの。</dd>
       <dt>出力の割り当て（制御割り当て）</dt>
-      <dd><span class="origin">元の語: control allocation〈allocation=割り当て〉</span><br>機体に求める力とトルクを、個々のモーターやサーボの指令に配ること。古い版ではミキサ（mixer）と呼ばれた方式に代わる。</dd>
+      <dd><span class="origin">元の語: control allocation〈allocation=割り当て〉</span><br>機体に加えたい力とトルクを、1つひとつのモーターやサーボへの指令に振り分けること。</dd>
       <dt>commander</dt>
-      <dd><span class="origin">元の語: commander〈指揮官〉</span><br>モード切り替えとフェイルセーフの状態機械を持つ、司令塔のモジュール。</dd>
+      <dd><span class="origin">元の語: commander〈指揮官〉</span><br>アームの可否、飛行モード、フェイルセーフを決めるモジュール。</dd>
       <dt>navigator</dt>
       <dd><span class="origin">元の語: navigator〈航海士、案内人〉</span><br>ミッションや帰還など、自動で飛ぶための目標を作るモジュール。</dd>
       <dt>機体の設定（airframe）</dt>
       <dd><span class="origin">元の語: airframe〈機体、機体の骨組み〉</span><br>機体の種類ごとの初期設定ファイル。<code>SYS_AUTOSTART</code> の番号で選ばれる。</dd>
       <dt>ROMFS</dt>
-      <dd><span class="origin">元の語: ROMFS（略語。公式の資料に元の綴りは書かれていない）</span><br>起動スクリプトなどをファームウェアに組み込んだ、読み出し専用のファイルシステム。</dd>
+      <dd><span class="origin">元の語: ROMFS〈公式に展開なし〉</span><br>起動スクリプトなどを入れて、ファームウェアに組み込む、読み出し専用のファイルシステム。</dd>
       <dt>Kconfig</dt>
       <dd><span class="origin">元の語: Kconfig〈configuration=設定〉</span><br>ビルドの設定項目を定義し、選ぶための仕組み。PX4 では、基板に入れるモジュールとドライバの選択に使う。</dd>
     </dl>
@@ -540,7 +554,7 @@ CONFIG_MODULES_MC_RATE_CONTROL=y</code></pre>
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>この章は次の公式の文書とソースコードを参照し、自分の言葉でまとめ直したものです（文章は逐語の転載ではありません。「抜粋」と示したコードは PX4 のソースからの引用です）。図は、この教科書のために描き直したものです。PX4 の文書は CC BY 4.0、ソースコードは BSD-3-Clause で公開されています。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/concept/architecture">PX4 Guide (v1.18): Architectural Overview</a>（反応型、2層、ワークキュー、実行環境）</li>
       <li><a href="https://docs.px4.io/v1.18/en/concept/px4_systems_architecture">PX4 Guide (v1.18): PX4 System Architecture</a>（システム構成、モジュールの分類）</li>
