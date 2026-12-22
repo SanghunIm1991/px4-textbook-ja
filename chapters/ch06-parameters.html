@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>6. パラメータの使い方 — PX4の教科書</title>
-<meta name="description" content="パラメータの値が、ファームウェアの既定値、基板の既定、機体の既定、利用者の値の4つの層の重ねで決まることを軸に、名前の読み方、探し方、変え方、保存と持ち出し、内部の流れ、定義の書き方、版上げの移行までを v1.18 のソースに沿って整理し、安全に変える手順を身に付ける章。">
+<meta name="description" content="パラメータの値がどこで決まるか、名前の読み方、探し方と変え方、保存とほかの機体への写し方、自分で定義する方法、PX4 の版を上げるときの注意を、v1.18 の文書とソースコードに沿って説明する章。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 第1部 基礎</p>
   <h1><span class="chapter-no">第6章</span>パラメータの使い方</h1>
   <dl class="meta">
-    <div><dt>読む時間の目安</dt><dd>約55分</dd></div>
+    <div><dt>読む時間の目安</dt><dd>約30分</dd></div>
     <div><dt>前提</dt><dd>第2章、第3章</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
@@ -20,9 +20,7 @@
 
 <main><div class="wrap">
 
-  <p class="lead">ここまでの章では、「パラメータで変わる」「既定値は基板や機体で違う」という言い方が何度も出てきました。この章は、そのパラメータそのものを扱う、第1部の最後の章です。ある機体のふるまいを決めている値が、どこから来たのかを説明できるようになり、探す、読む、変える、保存する、持ち出す、までを安全に判断できるようになります。第2部の特集の「主なパラメータ」の欄を、意味・単位・既定値の出どころまで読むための道具になります。</p>
-  <p class="name-hint">名前の手がかり: パラメータ〈parameter。プログラムの外から与えて、動きを変える値〉、BSON〈Binary JSON。JSON（JavaScript Object Notation。名前と値の対をテキストで書くデータ形式）を2進数の形にしたデータ形式〉、CBRK〈circuit breaker。電気の回路の遮断器〉、FRAM〈Ferroelectric RAM。電源を切っても中身が残るメモリ。第5章の2-4節〉</p>
-  <p class="name-hint">コードとコマンドの出どころ: この章に載せる名前・数値・動きは、PX4 の公式の文書（v1.18）と、タグ v1.18.0 のソースコードに基づきます。文書とソースが食い違うところは、ソースに従います。シェルの表示の例は、公式の文書とソースの出力の書式に基づく想定の表示で、実機で確かめたものではありません。数字や番号はビルドや機体で変わります。MAVLink の規格については、mavlink.io の文書を読んで確かめました。</p>
+  <p class="lead">PX4 の動きは、ソースコードを変えなくても、パラメータで大きく変えられます。ただし、1つ間違えると、思わぬ動きや墜落につながります。文書に書かれた既定値と、手元の機体の値が違っていて戸惑うこともあります。この章では、値がどこで決まるのか、どう探してどう変えれば安全なのかを説明します。自分のモジュールにパラメータを足す方法も扱います。</p>
 
   <nav class="toc" aria-labelledby="toc-h">
     <h2 id="toc-h">この章の目次</h2>
@@ -47,267 +45,257 @@
   <section class="chapter-section" aria-labelledby="s0">
     <h2 id="s0">0. この章で分かるようになること</h2>
     <ol>
-      <li>ある機体のパラメータの値が、ファームウェアの既定値、基板の既定、機体の既定、利用者の値のどの層から来ているかを説明し、どの層が優先されるかを言える。</li>
-      <li>パラメータが <code>float</code> と <code>int32</code> の平らな表であること、真偽・列挙・ビットマスクが整数の読み方であること、「使用中（used）」の印の意味を説明できる。</li>
-      <li>名前の前半（接頭辞）から、そのパラメータがどの群に属し、第2部のどの章で詳しく扱うかを推し量れる。<code>BAT1_</code> や <code>MAV_0_</code> のような番号の付き方を読める。</li>
-      <li>起動スクリプトが既定値を積む順番と、<code>param set-default</code> と <code>param set</code> の違い、<code>SYS_AUTOSTART</code>・<code>SYS_AUTOCONFIG</code> の働きを説明できる。</li>
-      <li>QGroundControl と <code>param</code> コマンドで、パラメータを探し、現在値と既定値との違いを読み、変え、いつ効くかを判断できる。</li>
-      <li>パラメータの保存先、自動保存、<code>param load</code> と <code>param import</code> の違いを説明し、機体の間で写してよい値とよくない値を分けられる。</li>
-      <li>内部の流れと定義の書き方の要点、版上げの移行の限界を知り、書き出す・1つずつ変えるなどの安全な手順で作業できる。</li>
+      <li>ある機体のパラメータの値が、ファームウェア、基板、機体の設定、自分の変更のどこで決まったかを調べられる。</li>
+      <li>パラメータの名前、単位、範囲を読み、詳しい説明を探せる。</li>
+      <li>QGroundControl と <code>param</code> コマンドで、値を調べて変えられる。</li>
+      <li>変えた値がすぐ効くのか、再起動してから効くのかを判断できる。</li>
+      <li>設定をファイルに保存でき、ほかの機体に写してよい値とよくない値を分けられる。</li>
+      <li>自分のモジュールにパラメータを定義できる。</li>
+      <li>PX4 の版を上げるときに、古い設定を安全に引き継げる。</li>
     </ol>
   </section>
 
   <section class="chapter-section" aria-labelledby="s1">
     <h2 id="s1">1. 全体像: 値が決まる4つの層</h2>
-    <p>第5章の2-2節で、fmu-v6x では <code>EKF2_MULTI_IMU</code> が 3 になっていると見ました。ところが、パラメータの定義に書かれた既定値は 0 です。この 0 から 3 への変化は、どこで起きたのでしょうか。答えは、パラメータの値が、層を重ねて決まることにあります。図6-1は、値を決める4つの層と、値を探す向きを1枚にしたものです。</p>
+    <p>パラメータの既定値は、ファームウェアの中に1つだけ書かれているわけではありません。同じファームウェアでも、基板や機体の種類に合わせて、起動のときに既定値が上書きされます。その上に、自分で変えた値が重なります。この重なりを4つの層に分けて、図6-1 に示します。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 430" role="img" aria-label="パラメータの値が決まる4つの層。第1層はファームウェアの既定値で、定義の default がビルドで表に入ったもの。第2層は基板の既定で、マイコンの系列と基板ごとの起動スクリプトが param set-default で積む。第3層は機体の既定で、機体のスクリプトと SD カードの config.txt が param set-default で積む。第4層は利用者の値で、param set や QGroundControl で変えた値で、FRAM や SD カードに保存される。②と③は後から積んだほうが勝ち、④は積んだ順によらず②③より優先される。別の矢印は、param_get が第4層から順に探し、最初に見つかった値を返すことを表す。">
+        <svg viewBox="0 0 800 430" role="img" aria-label="パラメータの値が決まる4つの層。下から、①ファームウェアの既定値、②基板の既定値、③機体の既定値、④自分で変えた値。②と③は起動のたびにスクリプトが param set-default で設定し、後から設定したほうが使われる。④は param set や QGroundControl で変えた値で、保存され、ほかの層より優先される。右側の矢印は、④から順に探し、最初に見つかった値を使うことを表す。">
           <defs>
             <marker id="ah61" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
           <rect class="box" x="20" y="30" width="560" height="64" rx="8"/>
-          <text class="t-b" x="300" y="58" text-anchor="middle">④ 利用者の値（param set・QGC・保存ファイル）</text>
-          <text class="t-s" x="300" y="80" text-anchor="middle">FRAM や SD カードに保存され、param show -c に出る</text>
+          <text class="t-b" x="300" y="58" text-anchor="middle">④ 自分で変えた値（param set・QGroundControl）</text>
+          <text class="t-s" x="300" y="80" text-anchor="middle">FRAM などに保存され、電源を切っても残る</text>
           <rect class="box-sub" x="20" y="124" width="560" height="64" rx="8"/>
-          <text class="t-b" x="300" y="152" text-anchor="middle">③ 機体の既定（機体のスクリプト・config.txt）</text>
-          <text class="t-s" x="300" y="174" text-anchor="middle">起動のたびに param set-default で積む。保存されない</text>
+          <text class="t-b" x="300" y="152" text-anchor="middle">③ 機体の既定値（機体のスクリプト・config.txt）</text>
+          <text class="t-s" x="300" y="174" text-anchor="middle">起動のたびに param set-default で設定する</text>
           <rect class="box-sub" x="20" y="218" width="560" height="64" rx="8"/>
-          <text class="t-b" x="300" y="246" text-anchor="middle">② 基板の既定（rc.board_arch_defaults・rc.board_defaults）</text>
-          <text class="t-s" x="300" y="268" text-anchor="middle">マイコンの系列と基板ごとの param set-default。起動のたびに積む</text>
+          <text class="t-b" x="300" y="246" text-anchor="middle">② 基板の既定値（rc.board_defaults など）</text>
+          <text class="t-s" x="300" y="268" text-anchor="middle">起動のたびに param set-default で設定する</text>
           <rect class="box" x="20" y="312" width="560" height="64" rx="8"/>
-          <text class="t-b" x="300" y="340" text-anchor="middle">① ファームウェアの既定値（定義の default）</text>
-          <text class="t-s" x="300" y="362" text-anchor="middle">ビルドが作る表に入った値。実行中は変わらない</text>
+          <text class="t-b" x="300" y="340" text-anchor="middle">① ファームウェアの既定値</text>
+          <text class="t-s" x="300" y="362" text-anchor="middle">パラメータの定義に書かれた値。実行中は変わらない</text>
           <line class="line" x1="300" y1="312" x2="300" y2="282" marker-end="url(#ah61)"/>
           <line class="line" x1="300" y1="218" x2="300" y2="188" marker-end="url(#ah61)"/>
           <line class="line" x1="300" y1="124" x2="300" y2="94" marker-end="url(#ah61)"/>
-          <text class="t-s" x="312" y="301">あとから積んだ層が上書きする</text>
-          <text class="t-s" x="312" y="207">あとから積んだ層が上書きする</text>
-          <text class="t-s" x="312" y="113">積んだ順によらず、④が優先される</text>
+          <text class="t-s" x="312" y="301">上書きする</text>
+          <text class="t-s" x="312" y="207">上書きする</text>
+          <text class="t-s" x="312" y="113">上書きする</text>
           <line class="line" x1="610" y1="30" x2="610" y2="376" marker-end="url(#ah61)"/>
-          <text class="t-b" x="624" y="60">探す向き</text>
-          <text class="t-s" x="624" y="86">param_get は</text>
-          <text class="t-s" x="624" y="104">④から順に探し、</text>
-          <text class="t-s" x="624" y="122">最初に見つかった</text>
-          <text class="t-s" x="624" y="140">値を返す</text>
+          <text class="t-b" x="624" y="60">値を読むとき</text>
+          <text class="t-s" x="624" y="86">④から順に探し、</text>
+          <text class="t-s" x="624" y="104">最初に見つかった</text>
+          <text class="t-s" x="624" y="122">値を使う</text>
           <rect class="box" x="20" y="396" width="20" height="14" rx="3"/>
-          <text class="t-s" x="50" y="408">記憶に残る層（①はファームウェア、④は FRAM・SD カード）</text>
+          <text class="t-s" x="50" y="408">電源を切っても残る</text>
           <rect class="box-sub" x="420" y="396" width="20" height="14" rx="3"/>
-          <text class="t-s" x="450" y="408">起動のたびに積み直す層（内部では1枚）</text>
+          <text class="t-s" x="450" y="408">起動のたびに設定し直す</text>
         </svg>
       </div>
-      <figcaption>図6-1 パラメータの値を決める4つの層。濃い枠は記憶に残る層、淡い枠は起動のたびにスクリプトが積み直す層。番号が大きい層ほど優先される。</figcaption>
+      <figcaption>図6-1 パラメータの値を決める4つの層。上の層ほど優先される</figcaption>
     </figure>
-    <p>図6-1の読み方です。番号が大きい層ほど、優先されます。①は、パラメータの定義に書かれた既定値で、ビルドのときに表へ入り、実行中は変わりません。②と③は、起動のたびにスクリプトが <code>param set-default</code> で積む層です。②が基板の既定、③が機体の既定で、③のほうが後に積まれるので、②を上書きします。ソースの中では、②と③は1枚の層（<code>runtime_defaults</code>）で、あとから <code>set-default</code> した値がそのまま勝つ、という作りです。④は、利用者が変えた値で、これだけが保存されます。値を読むときは、「探す向き」の矢印のとおり、④から順に探します。④に無ければ②③の層、そこにも無ければ①の値が返ります。冒頭の問いの答えは、①が 0、②の（STM32H7 の基板向けの）スクリプトが 3 と積んだので、fmu-v6x の既定値が 3 になる、です。仕組みは4節で順に見ます。</p>
-    <div class="callout point"><p class="callout-label">ポイント</p><p>「既定値」には、①のファームウェアの値と、②③を重ねた「この機体の既定値」の2つの意味があります。この章で単に「既定値」と書くときは、②③を重ねた、その基板・その機体での既定値を指します。ファームウェアの値を指すときは「ファームウェアの既定値」と書きます。保存されるのは④だけで、しかも「いまの既定値と違う値」だけです（6-3節）。</p></div>
+    <p>たとえば <code>EKF2_MULTI_IMU</code>（推定を同時にいくつ動かすか）は、①では 0 です。FMUv6X のような STM32H7 の基板では、②で 3 に変わります。自分で値を変えていなければ、実際に使われるのは 3 です。公式のパラメータの一覧に載っているのは①なので、手元の値と違っていても、異常とは限りません。</p>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>この章で「既定値」と書くときは、②と③まで反映した、その機体での既定値を指します。①だけを指すときは「ファームウェアの既定値」と書きます。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
     <h2 id="s2">2. パラメータとは</h2>
 
-    <h3 id="s2-1">2-1. float と int32 の平らな表</h3>
-    <p>公式の文書は、PX4 のパラメータを、<code>float</code> と <code>int32_t</code> の値の「平らな表」と説明します。階層も入れ子もなく、名前を鍵にして、4バイトの値が1つ入っているだけです。名前は16文字（ASCII。American Standard Code for Information Interchange。英数字と記号を1バイトで表す文字の符号）までで、慣習として、大文字と数字と下線で書きます。MAVLink のパラメータの名前の欄も16文字で、短ければ終わりの印を付けます。名前が定義と、それを使うコードで食い違うと、値と定義が結び付かなくなります。16文字を超える名前は、ビルドで定義を読むスクリプト（<code>srcparser.py</code>）が警告を出します。</p>
-    <p>表の中身は、ビルドが作ります。定義（8節）から、名前順の配列が生成され、実行中に名前から値を探す <code>param_find</code> は、これを二分探索します。1つのパラメータは、配列の番号（ハンドル）で表されます。</p>
+    <h3 id="s2-1">2-1. 名前と、2種類の型</h3>
+    <p>パラメータは、名前と値の組です。フォルダのような階層はなく、すべてが1つの表に並びます。名前は16文字までで、大文字、数字、下線で書きます。値の型は2つだけです。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">パラメータの2つの型</caption>
       <thead><tr><th>型</th><th>中身</th><th>使われ方の例</th></tr></thead>
       <tbody>
-        <tr><td><code>float</code></td><td>4バイトの浮動小数点（単精度）。保存のファイルでは倍精度の数として書かれ、読み込むときに float へ戻す</td><td>制御の利得（<code>MC_ROLLRATE_P</code>。既定 0.15）、距離、時間、割合</td></tr>
-        <tr><td><code>int32</code></td><td>32ビットの符号付き整数</td><td>個数、番号、周波数、そして真偽・列挙・ビットマスク（次の節）</td></tr>
+        <tr><td><code>float</code></td><td>32 ビットの小数</td><td>制御のゲイン（<code>MC_ROLLRATE_P</code>、既定は 0.15）、距離、時間</td></tr>
+        <tr><td><code>int32</code></td><td>32 ビットの整数</td><td>個数、番号、オンとオフ、選択肢</td></tr>
       </tbody>
     </table></div>
-    <p>型は、あとから変えられません。<code>param set</code> に渡した文字列は、パラメータの型に合わせて読み取られます。整数のパラメータに <code>1.5</code> を渡すと、先頭の整数の部分だけが読まれて 1 になります。</p>
+    <p>整数のパラメータに <code>param set</code> で <code>1.5</code> を渡すと、エラーにならず、1 が設定されます。</p>
 
-    <h3 id="s2-2">2-2. 真偽・列挙・ビットマスクは整数の読み方</h3>
-    <p>型が2つしかないので、「オンかオフか」「どれを選ぶか」「どれを組み合わせるか」は、整数の読み方で表されます。定義の側には、その読み方を示す印があり、地上局の画面はそれを使って選択肢や項目を作ります（8節）。</p>
+    <h3 id="s2-2">2-2. オンとオフ、選択肢、組み合わせ</h3>
+    <p>オンとオフや、選択肢から選ぶ設定も、整数で表します。QGroundControl では選択肢として表示されますが、シェルでは数字を入れます。</p>
     <div class="table-wrap"><table>
-      <caption class="sr-only">真偽・列挙・ビットマスクの読み方</caption>
-      <thead><tr><th>読み方</th><th>実体</th><th>読み方の決まり</th><th>例</th></tr></thead>
+      <caption class="sr-only">整数で表す設定の種類</caption>
+      <thead><tr><th>種類</th><th>値の決め方</th><th>例</th></tr></thead>
       <tbody>
-        <tr><td>真偽（boolean）</td><td><code>int32</code>（0 か 1）</td><td>0 が無効、1 が有効</td><td><code>SYS_HAS_GPS</code>（既定 1）、<code>MAV_HASH_CHK_EN</code>（既定 1）</td></tr>
-        <tr><td>列挙（enum）</td><td><code>int32</code></td><td>整数の1つ1つに意味が付く。定義に整数と説明の対が並ぶ</td><td><code>SYS_AUTOCONFIG</code>（0: パラメータを保つ、1: 機体の既定に戻す）、<code>UAVCAN_ENABLE</code>（0〜3。第4章の7節）</td></tr>
-        <tr><td>ビットマスク（bitmask）</td><td><code>int32</code></td><td>下位のビットから、0番目、1番目と数え、ビットごとに別々の項目を表す。ビット n が 1 のとき、整数に 2 の n 乗が加わる</td><td><code>MPC_AUTO_NUDGING</code>（ビット0: ヨー方向の微調整、ビット1: 着陸時の微調整。両方なら 1 + 2 = 3）</td></tr>
+        <tr><td>オンとオフ（boolean）</td><td>0 がオフ、1 がオン</td><td><code>SYS_HAS_GPS</code></td></tr>
+        <tr><td>選択肢（enum）</td><td>数字ごとに意味が決まっている</td><td><code>UAVCAN_ENABLE</code>（0〜3。第4章の7節）</td></tr>
+        <tr><td>組み合わせ（bitmask）</td><td>項目ごとに 1、2、4、8 … の数字があり、選んだものを足す</td><td><code>MPC_AUTO_NUDGING</code>（ヨーの微調整が 1、着陸時の微調整が 2。両方なら 3）</td></tr>
       </tbody>
     </table></div>
-    <p>ビットマスクを <code>param set</code> で変えるときは、立てたいビットの値を足した整数を渡します。たとえば <code>MPC_AUTO_NUDGING</code> で着陸時の微調整（ビット1）だけを有効にするなら 2 です。QGroundControl の画面は、ビットごとのチェックの形で表示します。</p>
 
-    <h3 id="s2-3">2-3. 単位・範囲・刻み、そのほかの印</h3>
-    <p>パラメータの定義には、値の意味を読むための項目が付きます。v1.18.0 の定義の書式（<code>validation/module_schema.yaml</code>）にある主なものは次のとおりです。</p>
+    <h3 id="s2-3">2-3. 単位と範囲</h3>
+    <p>パラメータの説明には、単位や範囲が書かれています。変える前に必ず読んでください。</p>
     <div class="table-wrap"><table>
-      <caption class="sr-only">パラメータの定義の主な項目</caption>
-      <thead><tr><th>項目</th><th>意味</th><th>読むときの注意</th></tr></thead>
+      <caption class="sr-only">パラメータの説明にある項目</caption>
+      <thead><tr><th>項目</th><th>意味</th><th>気をつけること</th></tr></thead>
       <tbody>
-        <tr><td><code>unit</code></td><td>単位（<code>m</code>、<code>m/s</code>、<code>rad/s</code>、<code>deg</code>、<code>Hz</code>、<code>%</code>、<code>us</code> など、決まった一覧から選ぶ）</td><td>角度は度（<code>deg</code>）とラジアン（<code>rad</code>）が混ざる。単位を必ず読む</td></tr>
-        <tr><td><code>min</code>・<code>max</code></td><td>妥当な値の範囲の目安</td><td>公式の文書は「利用者が超えられる」と書く。ファームウェアの保存の処理（<code>param_set</code>）に範囲の検査は無く、範囲の外の値をどう扱うかは、使うモジュール次第</td></tr>
-        <tr><td><code>reboot_required</code></td><td>変えたあとに再起動が要る</td><td>5-4節で扱う</td></tr>
-        <tr><td><code>volatile</code></td><td>システムが自動で書き換えうる値</td><td>この印の付いたパラメータは、地上局との値の食い違いを調べるハッシュ（7-2節）の計算から外され、<code>show-for-airframe</code> にも出ない</td></tr>
+        <tr><td><code>unit</code></td><td>単位</td><td>角度の単位は、度（<code>deg</code>）のものとラジアン（<code>rad</code>）のものがある</td></tr>
+        <tr><td><code>min</code>、<code>max</code></td><td>範囲の目安</td><td>範囲の外の値も設定できてしまう。PX4 は止めない</td></tr>
+        <tr><td><code>reboot_required</code></td><td>再起動してから効く</td><td>5-4節</td></tr>
+        <tr><td><code>volatile</code></td><td>PX4 が自分で書き換えることがある</td><td>変えた値が、知らないうちに変わることがある</td></tr>
       </tbody>
     </table></div>
 
-    <h3 id="s2-4">2-4. 使用中（used）の印</h3>
-    <p>パラメータの表には、ビルドに入った定義のすべてが載りますが、いま動いているシステムが使うのは、その一部です。そこで、パラメータごとに「使用中（used）」の印が持たれます。印は、実行中に、モジュールが、パラメータを宣言した部品を作ったとき（<code>DEFINE_PARAMETERS</code>）、名前で探したとき（<code>param_find</code>）、起動スクリプトが <code>param compare</code> などで名前を引いたときに付きます。起動のたびに白紙から付け直される実行中の情報で、保存はされません。</p>
-    <p>この印は、2か所で効きます。1つは <code>param show</code> で、既定では、使用中のパラメータだけを表示します（<code>param show -a</code> は全部。1つの名前が表にあるかは <code>param find 名前</code>）。もう1つは MAVLink で、地上局へ送る一覧は使用中のものだけです（7-2節）。そのため、モジュールを起動していない機能のパラメータは、地上局に現れません。機能を有効にするパラメータを変えて再起動すると、その機能のパラメータが現れる、という現象は、この印で説明できます。第5章の6節で見た「ビルドに入っていないモジュールのパラメータ」は表自体に無く、ここで見る「入っているが動いていないモジュールのパラメータ」は表にあるが使用中でない、という違いがあります。</p>
+    <h3 id="s2-4">2-4. 使われていないパラメータは表示されない</h3>
+    <p>QGroundControl と <code>param show</code> に出るのは、いま動いているモジュールが使っているパラメータだけです。機能を有効にして再起動すると、その機能のパラメータが新しく現れることがあります。</p>
+    <p>探しているパラメータが出てこないときは、シェルで <code>param find 名前</code> を実行します。見つかれば、パラメータはあるものの、使うモジュールが動いていません。見つからなければ、その機能がファームウェアに入っていないか、版が違って名前が変わっています（第5章の6-3節、この章の9節）。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
-    <h2 id="s3">3. 名前の読み方と主な群</h2>
-    <p>第0章で、パラメータ名の前半は、その設定がどの群に属するかを示す接頭辞になっていて、規則と主な群は第6章でまとめると予告しました。数の多い表から目当ての名前を探すには、この接頭辞が地図になります。公式の文書は、同じ群のパラメータは意味のある接頭辞と下線を共有する、という慣習を挙げていますが、「この慣習は強制されない」とも書きます。以下の表は、v1.18.0 の定義から、主な接頭辞と、詳しく扱う章を拾ったものです。</p>
+    <h2 id="s3">3. 名前の読み方</h2>
 
-    <h3 id="s3-1">3-1. 主な接頭辞の表</h3>
+    <h3 id="s3-1">3-1. 先頭の文字で分かるグループ</h3>
+    <p>パラメータの名前は、グループを表す文字で始まります。探すときも、名前の意味を推測するときも手がかりになります。</p>
     <div class="table-wrap"><table>
-      <caption class="sr-only">パラメータの主な接頭辞と群</caption>
-      <thead><tr><th>接頭辞</th><th>群</th><th>名前の例（v1.18.0 に実在）</th><th>詳しく扱う章</th></tr></thead>
+      <caption class="sr-only">パラメータの主なグループ</caption>
+      <thead><tr><th>先頭</th><th>グループ</th><th>例</th><th>扱う章</th></tr></thead>
       <tbody>
-        <tr><td><code>SYS_</code></td><td>システム全体。機体の選択、搭載の有無、起動の挙動</td><td><code>SYS_AUTOSTART</code>、<code>SYS_AUTOCONFIG</code>、<code>SYS_HAS_MAG</code></td><td>この章の4節、第2章</td></tr>
-        <tr><td><code>COM_</code></td><td>司令塔（commander）と安全機能</td><td><code>COM_CPU_MAX</code>、<code>COM_ARM_WO_GPS</code></td><td>第9章</td></tr>
-        <tr><td><code>NAV_</code>、<code>RTL_</code>、<code>MIS_</code>、<code>GF_</code></td><td>航法、帰還、ミッション、ジオフェンス。データリンク喪失の動作 <code>NAV_DLL_ACT</code> は、commander の定義ファイルにある</td><td><code>NAV_ACC_RAD</code>、<code>RTL_RETURN_ALT</code>、<code>GF_ACTION</code></td><td>第10章（<code>NAV_DLL_ACT</code> は第9章）</td></tr>
-        <tr><td><code>MPC_</code></td><td>マルチコプターの位置制御（<code>mc_pos_control</code>）</td><td><code>MPC_XY_VEL_MAX</code>、<code>MPC_AUTO_NUDGING</code></td><td>第11章</td></tr>
-        <tr><td><code>MC_</code></td><td>マルチコプターの姿勢・角速度の制御</td><td><code>MC_ROLLRATE_P</code></td><td>第11章</td></tr>
-        <tr><td><code>FW_</code>、<code>VT_</code></td><td>固定翼の制御、VTOL の制御</td><td><code>FW_AIRSPD_TRIM</code>、<code>VT_TYPE</code></td><td>第11章</td></tr>
-        <tr><td><code>EKF2_</code></td><td>状態推定（ekf2）</td><td><code>EKF2_HGT_REF</code>、<code>EKF2_MULTI_IMU</code></td><td>第8章</td></tr>
-        <tr><td><code>SENS_</code>、<code>IMU_</code>、<code>CAL_</code>、<code>TC_</code></td><td>センサの設定、IMU の処理、センサの校正の結果、温度補償</td><td><code>SENS_BOARD_ROT</code>、<code>IMU_GYRO_RATEMAX</code>、<code>CAL_GYRO0_ID</code>、<code>TC_A0_ID</code></td><td>第7章</td></tr>
-        <tr><td><code>BAT_</code>、<code>BAT1_</code></td><td>電池の監視。<code>BAT_</code> は共通、<code>BAT1_</code> は1つ目の電池に固有</td><td><code>BAT_LOW_THR</code>、<code>BAT1_N_CELLS</code></td><td>第9章</td></tr>
-        <tr><td><code>RC_</code>、<code>MAN_</code></td><td>RC の入力、手動操縦の入力</td><td><code>RC_MAP_ROLL</code>、<code>MAN_DEADZONE</code></td><td>第9章</td></tr>
-        <tr><td><code>CA_</code>、<code>PWM_MAIN_</code>、<code>PWM_AUX_</code></td><td>制御割り当て（機体の形）と、出力のチャネルの関数・範囲</td><td><code>CA_ROTOR_COUNT</code>、<code>PWM_MAIN_FUNC1</code></td><td>第12章</td></tr>
-        <tr><td><code>MAV_</code>、<code>UXRCE_DDS_</code>、<code>SDLOG_</code></td><td>MAVLink、uXRCE-DDS、ログ</td><td><code>MAV_SYS_ID</code>、<code>UXRCE_DDS_CFG</code>、<code>SDLOG_MODE</code></td><td>第13章</td></tr>
+        <tr><td><code>SYS_</code></td><td>システム全体。機体の種類、載せている部品</td><td><code>SYS_AUTOSTART</code>、<code>SYS_HAS_MAG</code></td><td>この章、第2章</td></tr>
+        <tr><td><code>COM_</code></td><td>アーム、飛行モードの切り替え、安全機能</td><td><code>COM_ARM_WO_GPS</code>、<code>COM_CPU_MAX</code></td><td>第9章</td></tr>
+        <tr><td><code>NAV_</code>、<code>RTL_</code>、<code>MIS_</code>、<code>GF_</code></td><td>自律飛行、帰還、ミッション、ジオフェンス</td><td><code>NAV_ACC_RAD</code>、<code>RTL_RETURN_ALT</code></td><td>第10章</td></tr>
+        <tr><td><code>MPC_</code></td><td>マルチコプターの位置の制御</td><td><code>MPC_XY_VEL_MAX</code></td><td>第11章</td></tr>
+        <tr><td><code>MC_</code></td><td>マルチコプターの姿勢と角速度の制御</td><td><code>MC_ROLLRATE_P</code></td><td>第11章</td></tr>
+        <tr><td><code>FW_</code>、<code>VT_</code></td><td>固定翼、VTOL の制御</td><td><code>FW_AIRSPD_TRIM</code>、<code>VT_TYPE</code></td><td>第11章</td></tr>
+        <tr><td><code>EKF2_</code></td><td>状態推定</td><td><code>EKF2_HGT_REF</code></td><td>第8章</td></tr>
+        <tr><td><code>SENS_</code>、<code>IMU_</code>、<code>CAL_</code>、<code>TC_</code></td><td>センサの設定、IMU の処理、校正の結果、温度の補正</td><td><code>SENS_BOARD_ROT</code>、<code>CAL_GYRO0_ID</code></td><td>第7章</td></tr>
+        <tr><td><code>BAT_</code>、<code>BAT1_</code></td><td>電池。<code>BAT1_</code> は1つ目の電池だけの設定</td><td><code>BAT_LOW_THR</code>、<code>BAT1_N_CELLS</code></td><td>第9章</td></tr>
+        <tr><td><code>RC_</code>、<code>MAN_</code></td><td>送信機の入力、手動の操縦</td><td><code>RC_MAP_ROLL</code></td><td>第9章</td></tr>
+        <tr><td><code>CA_</code>、<code>PWM_MAIN_</code>、<code>PWM_AUX_</code></td><td>モーターの配置、出力の端子</td><td><code>CA_ROTOR_COUNT</code>、<code>PWM_MAIN_FUNC1</code></td><td>第12章</td></tr>
+        <tr><td><code>MAV_</code>、<code>UXRCE_DDS_</code>、<code>SDLOG_</code></td><td>通信、ログ</td><td><code>MAV_SYS_ID</code>、<code>SDLOG_MODE</code></td><td>第13章</td></tr>
         <tr><td><code>UAVCAN_</code></td><td>DroneCAN</td><td><code>UAVCAN_ENABLE</code></td><td>第4章、第12章</td></tr>
-        <tr><td><code>CBRK_</code></td><td>回路遮断器（circuit breaker）。確認の機能を、合言葉の整数で切る</td><td><code>CBRK_USB_CHK</code>、<code>CBRK_BUZZER</code></td><td>この章の10節</td></tr>
+        <tr><td><code>CBRK_</code></td><td>安全の確認を無効にする</td><td><code>CBRK_USB_CHK</code></td><td>この章の10節</td></tr>
       </tbody>
     </table></div>
-    <p>「詳しく扱う章」の欄は、この教科書の章立てに基づく割り当てです。接頭辞は、読むモジュールを必ず示すとは限らず、<code>NAV_DLL_ACT</code> のように名前と定義の置き場所がずれた例もあるので、迷ったら <code>grep -rw 名前 src</code> のように、ソースで確かめます。</p>
+    <p>名前のグループと、実際に使っているモジュールが違うこともあります。たとえば <code>NAV_DLL_ACT</code>（地上局との通信が切れたときの動き）は <code>NAV_</code> で始まりますが、使っているのは <code>commander</code> です。ソースコードを <code>grep -rw NAV_DLL_ACT src</code> のように検索すれば、どこで使われているかが分かります。</p>
 
-    <h3 id="s3-2">3-2. 番号付きの名前と、ポートの割り当て</h3>
-    <p>同じ種類の部品が複数ある場合、名前の途中に番号が入ります。定義の側では、<code>${i}</code> という印で書かれ、ビルドが番号ごとの名前に展開します（8節）。番号は、0 から数えるものと 1 から数えるものがあるので、定義を確かめます。</p>
+    <h3 id="s3-2">3-2. 番号の付いた名前</h3>
+    <p>同じ種類の部品が複数あるときは、名前に番号が入ります。番号が 0 から始まるものと、1 から始まるものがあるので注意してください。</p>
     <div class="table-wrap"><table>
-      <caption class="sr-only">番号付きの名前の例</caption>
-      <thead><tr><th>形</th><th>番号の始まり</th><th>例と意味</th></tr></thead>
+      <caption class="sr-only">番号の付いた名前の例</caption>
+      <thead><tr><th>例</th><th>始まり</th><th>意味</th></tr></thead>
       <tbody>
-        <tr><td><code>BAT${i}_…</code></td><td>1</td><td><code>BAT1_N_CELLS</code>（1つ目の電池の直列のセル数）</td></tr>
-        <tr><td><code>MAV_${i}_…</code></td><td>0（最大3つ）</td><td><code>MAV_0_CONFIG</code>、<code>MAV_0_MODE</code>、<code>MAV_0_RATE</code>。MAVLink の0〜2番目の接続</td></tr>
-        <tr><td><code>CAL_GYRO${i}_…</code></td><td>0</td><td><code>CAL_GYRO0_ID</code>（0番目のジャイロのセンサの ID）、<code>CAL_GYRO0_XOFF</code>（その個体のずれ）</td></tr>
-        <tr><td><code>PWM_MAIN_FUNC${i}</code>、<code>PWM_AUX_FUNC${i}</code></td><td>1</td><td>出力のチャネルごとの関数（第12章）。IO のある基板では、IO の出力が <code>MAIN</code>、FMU の出力が <code>AUX</code>（第5章の2-1節）</td></tr>
+        <tr><td><code>BAT1_N_CELLS</code></td><td>1</td><td>1つ目の電池のセルの数</td></tr>
+        <tr><td><code>PWM_MAIN_FUNC1</code></td><td>1</td><td><code>MAIN</code> の1番の端子の役割</td></tr>
+        <tr><td><code>MAV_0_CONFIG</code></td><td>0</td><td>1つ目の MAVLink で使うポート</td></tr>
+        <tr><td><code>CAL_GYRO0_ID</code></td><td>0</td><td>1つ目のジャイロの ID</td></tr>
       </tbody>
     </table></div>
-    <p>名前の最後が <code>_CONFIG</code> か <code>_CFG</code> のパラメータは、サービスをどのシリアルポートに割り当てるかを選びます（<code>MAV_0_CONFIG</code>、<code>GPS_1_CONFIG</code>、<code>UXRCE_DDS_CFG</code> など）。割り当てに応じて、ボーレート（<code>SER_GPS1_BAUD</code> など）やサービス固有のパラメータが現れます。公式の文書は、割り当てを変えたら再起動して、追加のパラメータを見えるようにする手順を示しています。2-4節の「使用中」の印が、ここで効いています。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
-    <h2 id="s4">4. 既定値の層: 起動スクリプトが積むもの</h2>
-    <p>1節の図6-1の②と③は、起動スクリプトが積む層です。この節では、その積む順番と、使うコマンドの違いを、v1.18.0 のスクリプト（<code>rcS</code>）で見ます。実際のコードを読むと、既定値が「パラメータの定義」だけでなく、「基板の設定」と「機体の設定」でも決まることが、仕組みとして見えます。</p>
+    <h2 id="s4">4. 既定値が決まる仕組み</h2>
+    <p>図6-1 の②と③は、起動スクリプト（第2章の7節）が設定します。どこで何が設定されるかを知っていると、「この値はどこから来たのか」をスクリプトまでたどって調べられます。</p>
 
-    <h3 id="s4-1">4-1. 起動スクリプトの順番</h3>
-    <p>NuttX 向けの <code>rcS</code> で、パラメータに関わる部分を順に並べると次のとおりです（第2章の7-1節の流れを、パラメータの側から見直したものです）。</p>
+    <h3 id="s4-1">4-1. 起動のときの順番</h3>
+    <p>実機の起動スクリプト <code>rcS</code> では、パラメータを次の順に扱います。</p>
     <ol>
-      <li>工場で書かれた校正値を持つ基板では、その区画（<code>/fs/mtd_caldata</code>）を <code>param load</code> で読む（第5章の2-4節）。</li>
-      <li><code>param select</code> で保存先を決め、<code>param load-or-init</code> で保存された値を読み込む。これが④の層になる。保存先が空（初めての起動、ファームウェアを入れ替えた直後）のときは、バックアップのファイルか、ファームウェアの既定値で初期化して、その結果を保存する。</li>
-      <li><code>SYS_AUTOCONFIG</code> が 0 より大きければ、④を空にする <code>param reset_all</code> を行う。ただし <code>SYS_AUTOSTART</code>、<code>SYS_PARAM_VER</code>、<code>CAL_*</code>、<code>LND_FLIGHT*</code>、<code>TC_*</code>、<code>COM_FLIGHT*</code> は残す（4-3節）。</li>
-      <li><code>rc.board_arch_defaults</code> を読む。マイコンの系列（STM32F4、STM32F7、STM32H7、i.MX RT など）ごとのスクリプトで、②の前半を積む。</li>
-      <li><code>rc.board_defaults</code> を読む。基板ごとのスクリプトで、②の後半を積む。基板の変種が追加のスクリプト（<code>rc.additional_init</code>）を持つときは、ここで読む。</li>
-      <li><code>rc.autostart</code> を読み、<code>SYS_AUTOSTART</code> に対応する機体のスクリプトを実行する。③の前半で、機体の種類の共通の初期設定（<code>rc.mc_defaults</code> など）と、機体固有の値を積む。</li>
-      <li><code>SYS_PARAM_VER</code> と、機体のスクリプトが決める版の値（<code>PARAM_DEFAULTS_VER</code>）を比べ、違えば、<code>SYS_AUTOCONFIG</code> を 1 にして保存し、再起動する（4-3節）。</li>
-      <li>SD カードに <code>etc/config.txt</code> があれば読む。③の後半で、第2章の7-3節で見た、起動前の微調整に使う。</li>
-      <li>そのあとで、<code>sensors</code> や <code>ekf2</code> などのモジュールが起動し、このときの値を読む。起動の最後に <code>param lock</code> で、基板が決めた読み取り専用の値が固定される（8-4節）。</li>
+      <li>保存されている値を読み込む（④）。</li>
+      <li><code>SYS_AUTOCONFIG</code> が 1 なら、④のほとんどを消す（4-3節）。</li>
+      <li><code>rc.board_arch_defaults</code> を実行する。マイコンの種類ごとの既定値を設定する（②）。</li>
+      <li><code>rc.board_defaults</code> を実行する。基板ごとの既定値を設定する（②）。</li>
+      <li><code>rc.autostart</code> が、<code>SYS_AUTOSTART</code> の番号の機体のスクリプトを実行する。機体の種類に共通の既定値と、その機体の既定値を設定する（③）。</li>
+      <li>SD カードに <code>etc/config.txt</code> があれば実行する（③）。</li>
+      <li><code>sensors</code> や <code>ekf2</code> などのモジュールを起動する。</li>
     </ol>
-    <p>④は②③より先に読み込まれますが、別の層なので、あとから積む②③に上書きされません。モジュールの多くが起動する時点で、4つの層がそろっています。SITL の <code>rcS</code>（<code>init.d-posix</code>）も、同じ考え方で、<code>parameters.bson</code> を <code>param import</code> で読み込んでから、<code>SYS_AUTOCONFIG</code> による初期化、機体のスクリプトの順に進みます。</p>
+    <p>②と③は、後から設定したものが使われます。④は最初に読み込まれますが、②と③で上書きされることはありません。</p>
 
     <h3 id="s4-2">4-2. param set-default と param set の違い</h3>
-    <p>2つのコマンドは、名前は似ていますが、書く層が違います。</p>
+    <p>起動スクリプトでは <code>param set-default</code> を使い、自分で値を変えるときは <code>param set</code> を使います。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">param set-default と param set の違い</caption>
-      <thead><tr><th>観点</th><th><code>param set-default 名前 値</code></th><th><code>param set 名前 値</code></th></tr></thead>
+      <thead><tr><th>比べる点</th><th><code>param set-default</code></th><th><code>param set</code></th></tr></thead>
       <tbody>
-        <tr><td>書く層</td><td>②③（<code>runtime_defaults</code>）</td><td>④（<code>user_config</code>）</td></tr>
-        <tr><td>保存</td><td>されない。起動のたびにスクリプトが積み直す</td><td>される（自動保存、6-2節）</td></tr>
-        <tr><td>④にすでに値があるとき</td><td>④が優先され、見える値は変わらない</td><td>④の値を書き換える</td></tr>
-        <tr><td>使う場面</td><td>基板・機体のスクリプト、<code>config.txt</code></td><td>利用者の変更、シェルでの作業</td></tr>
-        <tr><td>名前が見つからないとき</td><td>失敗（エラー）を返す。<code>-s</code> を付けると黙る</td><td>メッセージは出すが、<code>fail</code> を付けない限り成功（0）を返す</td></tr>
+        <tr><td>変える層</td><td>②と③</td><td>④</td></tr>
+        <tr><td>保存</td><td>されない。起動のたびに設定し直す</td><td>される</td></tr>
+        <tr><td>④に値があるとき</td><td>④の値が使われる</td><td>④の値を書き換える</td></tr>
+        <tr><td>使う場所</td><td>基板や機体のスクリプト、<code>config.txt</code></td><td>シェル</td></tr>
       </tbody>
     </table></div>
-    <p>最後の行には理由があります。基板ごとに入っているモジュールが違うので（第5章の6節）、共通のスクリプトが「その基板に無いモジュールのパラメータ」を書こうとして、起動が止まっては困るからです。マイコンの系列ごとのスクリプトが <code>param set-default -s EKF2_MULTI_IMU 0</code> のように <code>-s</code> を付けて書くのは、無い基板で、余計なエラーを出さないためです。一方、シェルで名前を打ち間違えても、<code>param set</code> は成功を返すので、メッセージの有無を見る必要があります（10節）。</p>
-    <p>機体の共通の初期設定は、現在の値を見て条件を付けて書かれることもあります。<code>rc.mc_defaults</code> は、<code>IMU_GYRO_RATEMAX</code> が 400 のままのときだけ、既定値を 800 にします。基板が先に <code>IMU_GYRO_RATEMAX</code> を 2000 と積んでいれば（AEDROX の基板など）、条件に当たらず、2000 のままです。第5章の5-2節で見た「既定は 400、マルチコプターでは 800、一部の基板は 2000」は、層の順番の結果でした。</p>
+    <p>自分の機体のスクリプトや <code>config.txt</code> に設定を書くときも、<code>param set-default</code> を使います。<code>param set</code> で書くと、QGroundControl で値を変えても、起動のたびに元へ戻されてしまいます。</p>
 
-    <h3 id="s4-3">4-3. SYS_AUTOSTART と SYS_AUTOCONFIG</h3>
-    <p><code>SYS_AUTOSTART</code> は、どの機体のスクリプトを選ぶかを表す番号です（第2章の7-2節）。<code>reboot_required</code> の印が付いています。この値を変えるだけで切り替わるのは、③の層です。起動のたびに、新しい番号の機体のスクリプトが <code>set-default</code> を積み直します。しかし、④に利用者が保存した値は、そのまま残り、新しい機体の既定より優先されます。前の機体の調整値が、新しい機体に残って困ることがあるのは、このためです。</p>
-    <p>④を空にするのが <code>SYS_AUTOCONFIG</code> です。1 にして再起動すると、起動のとき、④のほとんどが取り除かれ、②③の既定値が見える状態になります（4-1節の手順3）。公式の <code>param</code> コマンドの説明にも、機体を変えたあと、既定値を読み込ませる例として <code>param set SYS_AUTOSTART 4001</code>、<code>param set SYS_AUTOCONFIG 1</code>、<code>reboot</code> が載っています。<code>SYS_AUTOCONFIG</code> 自身は、④を空にする処理の対象なので、実行後に 0 へ戻ります。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>④を空にするとき、残るのは、<code>SYS_AUTOSTART</code>、<code>SYS_PARAM_VER</code>、<code>CAL_*</code>（センサの校正）、<code>LND_FLIGHT*</code>（総飛行時間）、<code>TC_*</code>（温度補償）、<code>COM_FLIGHT*</code>（飛行の通し番号）だけです。公式のパラメータの説明（<code>SYS_AUTOCONFIG</code> の項）は「RC* のパラメータは残る」と書きますが、v1.18.0 の <code>rcS</code> の除外の指定に <code>RC*</code> はありません。ソースに従うと、RC の校正（<code>RC1_MIN</code> など）も、④と一緒に戻ります。<code>SYS_AUTOCONFIG</code> を使ったあとは、RC の校正をやり直す前提で作業します。</p></div>
-    <p>もう1つの仕組みが <code>SYS_PARAM_VER</code> です。機体のスクリプトに <code>set PARAM_DEFAULTS_VER 2</code> と書くと、更新後の最初の起動で、保存された版との不一致から、自動の初期化（<code>SYS_AUTOCONFIG</code> を 1 にして保存し、再起動）が行われます。機体の既定値を大きく変えたい配布者のための道具です。</p>
+    <h3 id="s4-3">4-3. 機体の種類を変えるとき</h3>
+    <p>機体の種類は <code>SYS_AUTOSTART</code> で選びます。ただし、これを変えて切り替わるのは③だけで、前の機体で調整した④の値は残ります。前の機体のゲインで新しい機体を飛ばすのは危険です。<code>SYS_AUTOCONFIG</code> も 1 にして再起動し、④を消してください。シェルでは次のようにします。</p>
+    <pre><code>param set SYS_AUTOSTART 4001
+param set SYS_AUTOCONFIG 1
+reboot</code></pre>
+    <p><code>SYS_AUTOCONFIG</code> は、消し終わると自動で 0 に戻ります。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p><code>SYS_AUTOCONFIG</code> で④を消しても、センサの校正（<code>CAL_*</code>）と温度の補正（<code>TC_*</code>）、飛行の記録は残ります。送信機の校正（<code>RC*</code>）は消えるので、やり直してください。公式の説明には残ると書かれていますが、v1.18.0 の起動スクリプトでは消えます。</p></div>
 
-    <h3 id="s4-4">4-4. 「既定値に戻す」の2つの意味</h3>
-    <p>「既定値に戻す」と言うとき、層の考え方では、2つの意味があります。</p>
+    <h3 id="s4-4">4-4. 既定値に戻す</h3>
+    <p>既定値に戻す方法は、戻したい範囲によって変わります。</p>
     <div class="table-wrap"><table>
-      <caption class="sr-only">既定値に戻すの2つの意味</caption>
-      <thead><tr><th>意味</th><th>戻る先</th><th>操作</th></tr></thead>
+      <caption class="sr-only">既定値に戻す方法</caption>
+      <thead><tr><th>したいこと</th><th>方法</th></tr></thead>
       <tbody>
-        <tr><td>この機体の既定値に戻す</td><td>②③を重ねた値（④を空にする）</td><td>シェルの <code>param reset 名前</code>（1つ、末尾に <code>*</code> を付けた名前の指定もできる）、<code>param reset_all</code>（全部。除外する名前を後ろに並べられる）。<code>SYS_AUTOCONFIG</code> を 1 にして再起動（4-3節）。QGC では、Tools の「Reset to vehicle's configuration defaults」（公式の文書）</td></tr>
-        <tr><td>ファームウェアの既定値に戻す</td><td>公式の説明では①の値。ただし、PX4 が全部の初期化の指令（MAVLink）で行うのは、④を空にして保存することで、②は残る</td><td>QGC では、Tools の「Reset all to firmware defaults」（公式の文書）。この初期化は <code>SYS_AUTOSTART</code> も 0 に戻すので、機体を選び直し、校正もやり直す</td></tr>
+        <tr><td>1つだけ戻す</td><td><code>param reset 名前</code></td></tr>
+        <tr><td>この機体の既定値に、まとめて戻す</td><td>QGroundControl の Tools にある「Reset to vehicle's configuration defaults」、または <code>SYS_AUTOCONFIG</code> を 1 にして再起動</td></tr>
+        <tr><td>機体の選択も含めて、最初からやり直す</td><td>QGroundControl の Tools にある「Reset all to firmware defaults」。機体の選択と、センサなどの校正をやり直す</td></tr>
       </tbody>
     </table></div>
-    <p><code>param reset_all</code> が取り除くのは④で、②③のスクリプトの積み直しは再起動のたびに行われます。どちらも自動の保存が要求されるので、④が空になった状態は、再起動しなくても保存されます。同じ「全部を戻す」でも、<code>param load</code> は保存を要求しない点が違います（6-4節）。</p>
 
-    <h3 id="s4-5">4-5. 種明かし: EKF2_MULTI_IMU と UAVCAN_ENABLE</h3>
-    <p>第5章の2-2節と第4章の7節で、同じ名前の既定値が基板で違う例を見ました。その仕組みを、層で説明します。</p>
+    <h3 id="s4-5">4-5. 例: 同じマイコンでも既定値が違う基板</h3>
+    <p>IMU の使い方を決める2つのパラメータで、層の重なりを確かめてみます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">既定値が層ごとに変わる例</caption>
-      <thead><tr><th>パラメータ</th><th>①ファームウェア</th><th>②のマイコン系列のスクリプト</th><th>②の基板のスクリプト</th><th>見える既定値</th></tr></thead>
+      <thead><tr><th>層</th><th><code>EKF2_MULTI_IMU</code></th><th><code>SENS_IMU_MODE</code></th></tr></thead>
       <tbody>
-        <tr><td><code>EKF2_MULTI_IMU</code></td><td>0</td><td>STM32F4: 0。STM32F7・STM32H7・i.MX RT: 3</td><td>fmu-v6x（<code>boards/px4/</code>）: 指定なし。ARK FMU-v6X・v6s: 0。fmu-v4pro（STM32F4）: 2</td><td>fmu-v6x: 3。ARK FMU-v6X: 0</td></tr>
-        <tr><td><code>SENS_IMU_MODE</code></td><td>1</td><td>STM32F4: 1。STM32F7・STM32H7・i.MX RT: 0</td><td>fmu-v6x: 指定なし。ARK FMU-v6X・v6s: 1。fmu-v4pro: 0</td><td>fmu-v6x: 0。ARK FMU-v6X: 1</td></tr>
-        <tr><td><code>UAVCAN_ENABLE</code></td><td>0</td><td>STM32F7・STM32H7・i.MX RT: 2（STM32F4 のスクリプトは書かない）</td><td>—</td><td>F7・H7・RT の基板: 2。STM32F4: 0</td></tr>
+        <tr><td>①ファームウェアの既定値</td><td>0</td><td>1</td></tr>
+        <tr><td>②STM32H7 の <code>rc.board_arch_defaults</code></td><td>3</td><td>0</td></tr>
+        <tr><td>②FMUv6X の <code>rc.board_defaults</code></td><td>設定しない → <strong>3</strong></td><td>設定しない → <strong>0</strong></td></tr>
+        <tr><td>②ARK FMU-v6X の <code>rc.board_defaults</code></td><td>0 に設定 → <strong>0</strong></td><td>1 に設定 → <strong>1</strong></td></tr>
       </tbody>
     </table></div>
-    <p>表の読み方です。<code>EKF2_MULTI_IMU</code> は、①が 0 です。STM32H7 の fmu-v6x では、②のマイコン系列のスクリプト（<code>stm32h7/rc.board_arch_defaults</code>）が 3 を積み、基板のスクリプト（<code>rc.board_defaults</code>）は触れないので、見える既定値は 3 です。同じ STM32H7 の ARK FMU-v6X は、基板のスクリプトが 0 を積み直すので、後から積んだ 0 が勝ち、見える既定値は 0 になります（<code>SENS_IMU_MODE</code> も、組で 1 に戻します）。同じマイコンでも、基板が違えば既定値が違う理由は、これです。<code>SENS_IMU_MODE</code> が 0 になるのは、複数の推定器を IMU ごとに動かすには、<code>sensors</code> が IMU を1つに絞らないことが必要だからです（<code>EKF2_MULTI_IMU</code> の定義の説明）。<code>UAVCAN_ENABLE</code> は、①が 0（無効）で、F7・H7・i.MX RT の系列だけが 2（センサと動的なノード ID の割り当て）を積みます。STM32F4 の基板（fmu-v2 など）は、積まないので 0 のままです。</p>
-    <p>見える値が文書の既定値と食い違うときは、まずこの層の重なりを疑い、<code>param show 名前</code> の記号（5-2節）で、④で書かれた値か既定値のままかを区別します。</p>
+    <p>FMUv6X と ARK FMU-v6X は、どちらも STM32H7 の基板です。FMUv6X では推定を3つ動かしますが、ARK FMU-v6X では基板のスクリプトが設定を戻しているので、1つだけ動かします。スクリプトは、<code>ROMFS/px4fmu_common/</code> と <code>boards/</code> を、パラメータの名前で検索すると見つかります。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
-    <h2 id="s5">5. 変える・確かめる</h2>
-    <p>パラメータを探して、読んで、変えるには、地上局の画面と、シェルの <code>param</code> コマンドの2つの入口があります。どちらも同じ表を相手にしているので、画面で変えた値をシェルで確かめることも、その逆もできます。</p>
+    <h2 id="s5">5. 値を調べて変える</h2>
+    <p>値は、QGroundControl の画面とシェルのどちらからでも変えられます。</p>
 
-    <h3 id="s5-1">5-1. QGroundControl の Parameters 画面</h3>
-    <p>公式の文書によると、QGroundControl では、Vehicle Setup の Parameters で、すべてのパラメータを探して変えられます。検索欄に語を入れると、名前と説明に含むものが並び、Show modified only のチェックで、変更したものだけに絞れます。画面の「Component X」の群は、接続された DroneCAN の周辺機器のパラメータです（第4章）。行を選んで値を入れ、Save を押すと、値が黙って機体へ送られます。パラメータによっては、そのあと再起動が要ります。Tools メニューには、Refresh、Reset all to firmware defaults、Reset to vehicle's configuration defaults（4-4節の2つの「戻す」）、Load from file・Save to file（6-5節）、Reboot Vehicle があります。</p>
-    <p>見つからないときは、条件付きで隠れているか、ファームウェアに無いか（版の違い、またはモジュールの有無。第5章の6節）のどちらかです。10節で見ます。</p>
+    <h3 id="s5-1">5-1. QGroundControl で変える</h3>
+    <p>Vehicle Setup の Parameters を開きます。検索の欄に語を入れると、名前と説明の両方から探せます。英語の説明が対象なので、<code>climb</code> のような英単語で探します。Show modified only をチェックすると、既定値から変えたものだけが表示されます。機体を引き継いだときや、調子の悪い機体を調べるときに、最初に見るとよい画面です。</p>
 
-    <h3 id="s5-2">5-2. param コマンド</h3>
-    <p>シェルのコマンドは、第3章の6-1節で見た3つの入口（MAVLink コンソール、System Console、SITL の <code>pxh</code>）のどれからでも使えます。主なものを、働きと注意で整理します。</p>
+    <h3 id="s5-2">5-2. param コマンドで変える</h3>
+    <p>シェルで <code>param</code> コマンドを使うと、スクリプトにも書けて、変えた記録も残せます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">param コマンドの主な使い方</caption>
-      <thead><tr><th>コマンド</th><th>働き</th><th>注意</th></tr></thead>
+      <thead><tr><th>コマンド</th><th>すること</th></tr></thead>
       <tbody>
-        <tr><td><code>param show [名前]</code></td><td>使用中のパラメータの値を一覧する。名前は大文字小文字を区別せず、末尾にだけ <code>*</code> を付けられる（<code>param show MC_ROLL*</code>）</td><td>行頭の記号の意味は、この表の下で説明する</td></tr>
-        <tr><td><code>param show -c [名前]</code></td><td>④に入っている（変えた）ものだけを、使用中でなくても出す</td><td>④に入っていても、いまの既定値と同じ値なら、変更の記号は付かない</td></tr>
-        <tr><td><code>param show -a</code>、<code>-l</code>、<code>-q 名前</code></td><td><code>-a</code> は使用中でないものも含めた全部、<code>-l</code> は読み取り専用（8-4節）だけ、<code>-q</code> は値だけを出す</td><td><code>-a</code> と <code>-l</code> は、名前で絞れない。<code>-q</code> はスクリプト用で、名前は正確に書く</td></tr>
-        <tr><td><code>param set 名前 値 [fail]</code></td><td>値を変え、自動の保存を要求する。変わらない値は何も出さない</td><td>名前が無いと、メッセージを出すが成功を返す。<code>fail</code> を付けると失敗を返す</td></tr>
-        <tr><td><code>param set-default [-s] 名前 値</code></td><td>②③の層へ既定値を積む（4-2節）</td><td>保存されない。起動スクリプトと <code>config.txt</code> 用</td></tr>
-        <tr><td><code>param reset 名前…</code>、<code>param reset_all [除外…]</code></td><td>④から外し、既定値に戻す（4-4節）</td><td>名前の指定は末尾にだけ <code>*</code> を付けられる。読み取り専用の値は黙って飛ばされる</td></tr>
-        <tr><td><code>param compare [-s] 名前 値…</code>、<code>param greater</code></td><td>値が一致する（または大きい）と成功を返す。値は複数並べられ、どれかに当たれば成功</td><td>画面には何も出さない。スクリプトの <code>if</code> で使う。<code>-s</code> は、名前が無くても黙る</td></tr>
-        <tr><td><code>param show-for-airframe</code></td><td>④の値を、<code>param set-default</code> の行の形で出す。機体のスクリプトの種になる</td><td><code>SYS_AUTOSTART</code>、<code>SYS_AUTOCONFIG</code>、<code>RC*</code>、<code>TC_*</code>、<code>CAL_*</code> など、機体の既定にそぐわない名前は出さない</td></tr>
-        <tr><td><code>param status</code></td><td>使用数、保存先、自動保存の状態（<code>auto save: on</code> など）を出す</td><td>保存先の確認に使う（6-1節）</td></tr>
-        <tr><td><code>param save</code>、<code>param load</code>、<code>param import</code></td><td>ファイルへの書き出しと読み込み</td><td>6-4節で違いを説明する</td></tr>
+        <tr><td><code>param show 名前</code></td><td>値を表示する。<code>param show MC_ROLL*</code> のように、終わりに <code>*</code> を付けて絞り込める</td></tr>
+        <tr><td><code>param show -c</code></td><td>自分で変えたもの（④）だけを表示する</td></tr>
+        <tr><td><code>param set 名前 値</code></td><td>値を変える。自動で保存される</td></tr>
+        <tr><td><code>param reset 名前</code></td><td>既定値に戻す</td></tr>
+        <tr><td><code>param compare 名前 値</code>、<code>param greater 名前 値</code></td><td>値を比べる。スクリプトの <code>if</code> で使う</td></tr>
+        <tr><td><code>param show-for-airframe</code></td><td>自分で変えたものを、<code>param set-default</code> の行の形で表示する。機体のスクリプトを作るときに使う</td></tr>
+        <tr><td><code>param status</code></td><td>保存先と、自動の保存が有効かを表示する</td></tr>
+        <tr><td><code>param save</code>、<code>param load</code>、<code>param import</code></td><td>ファイルに保存する、読み込む（6-4節）</td></tr>
       </tbody>
     </table></div>
-    <p>表の「行頭の記号」の説明です。<code>param show</code> の各行は、「使用中か、保存の状態、読み取り専用か、名前、[使用中の中の番号, 全体の番号] : 値」の順です。ソースの書式では、先頭から3つの欄に、次の記号が入ります。</p>
+    <p><code>param show</code> の行の先頭には、状態を表す記号が付きます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">param show の行頭の記号</caption>
-      <thead><tr><th>欄</th><th>記号</th><th>意味</th></tr></thead>
+      <thead><tr><th>記号</th><th>意味</th></tr></thead>
       <tbody>
-        <tr><td>1つ目</td><td><code>x</code></td><td>使用中（2-4節）</td></tr>
-        <tr><td rowspan="2">2つ目</td><td><code>+</code></td><td>保存済みで、いまの既定値と違う（④で変えた値）</td></tr>
-        <tr><td><code>*</code></td><td>変えたが、まだ保存されていない</td></tr>
-        <tr><td>3つ目</td><td><code>l</code></td><td>読み取り専用（locked）</td></tr>
+        <tr><td><code>x</code></td><td>動いているモジュールが使っている</td></tr>
+        <tr><td><code>+</code></td><td>既定値から変えてあり、保存済み</td></tr>
+        <tr><td><code>*</code></td><td>変えたが、まだ保存していない</td></tr>
+        <tr><td><code>l</code></td><td>変えられないように固定されている（8-4節）</td></tr>
       </tbody>
     </table></div>
-    <p>2つ目の欄が空白なら、「いまの既定値と同じ（④で変えていない）」を表します。大切なのは、この比べる相手が、ファームウェアの既定値（①）でなく、②③を重ねた、いまの既定値であることです。fmu-v6x で <code>EKF2_MULTI_IMU</code> が 3 でも、④で変えていなければ、印は付きません。公式の文書の表示の例は、3つ目の欄が無い古い書式で、v1.18.0 のソースの書式（<code>l = locked</code> の欄がある）とは少し違います。</p>
-
+    <p><code>+</code> も <code>*</code> も付いていなければ、既定値のままです。ここでの既定値は、②と③まで反映した値です。</p>
     <h3 id="s5-3">5-3. 表示の例</h3>
-    <p><strong>期待する結果</strong>（出どころは、章の冒頭の注記のとおり、ソースの書式に基づく想定の表示です。括弧内の番号や、<code>N</code>、<code>M</code> などの文字は、ビルドや機体で変わります）:</p>
-    <p class="code-label">fmu-v6x（STM32H7）で、4-5節の種明かしを確かめる（④で変えていない）</p>
+    <p>ソースコードの書式をもとに作った、想定の表示です。<code>[ ]</code> の中の番号などは、実機では変わります。</p>
+    <p class="code-label">FMUv6X で、自分では変えていないパラメータを見る</p>
     <pre><code>nsh&gt; param show EKF2_MULTI_IMU
 Symbols: x = used, + = saved, * = unsaved, l = locked
 x     EKF2_MULTI_IMU [117,512] : 3
 
  N/M parameters used.</code></pre>
-    <p>2つ目の欄が空白で、値は 3 です。パラメータの定義の既定値（0）でなく、②が積んだ 3 が、いまの既定値として見えています。</p>
-    <p class="code-label">値を変える（COM_CPU_MAX は float で、既定 95）</p>
+    <p><code>+</code> が無いので、3 は自分で変えた値ではなく、②で設定された既定値です。</p>
+    <p class="code-label">値を変えて確かめる</p>
     <pre><code>nsh&gt; param set COM_CPU_MAX 90
   COM_CPU_MAX: curr: 95.0000 -&gt; new: 90.0000
 nsh&gt; param show COM_CPU_MAX
@@ -315,102 +303,85 @@ Symbols: x = used, + = saved, * = unsaved, l = locked
 x *   COM_CPU_MAX [91,483] : 90.0000
 
  N/M parameters used.</code></pre>
-    <p>変えた直後は、2つ目の欄が <code>*</code>（未保存）です。自動の保存（6-2節）が終わったあとに同じコマンドを打つと、<code>+</code> に変わります。</p>
-    <h3 id="s5-4">5-4. いつ効くか</h3>
-    <p>値は、<code>param set</code> を打った時点で表に入り、<code>parameter_update</code> が出版されます（7-1節）。それが機体の動きに表れる時期は、使うモジュールの作りで、大きく2種類に分かれます。</p>
+    <p>変えた直後は <code>*</code> が付きます。少し待ってもう一度表示すると、保存が終わって <code>+</code> に変わります。</p>
+    <h3 id="s5-4">5-4. 変えた値が効くとき</h3>
+    <p>変えた値がすぐ効くものと、再起動してから効くものがあります。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">変えた値が効く時期</caption>
-      <thead><tr><th>種類</th><th>読み方</th><th>見分け方</th></tr></thead>
+      <thead><tr><th>効くとき</th><th>理由</th><th>見分け方</th></tr></thead>
       <tbody>
-        <tr><td>すぐ効く</td><td>モジュールが <code>parameter_update</code> を見て、読み直す（第3章の5-3節）</td><td>定義に <code>reboot_required</code> が無い</td></tr>
-        <tr><td>再起動で効く</td><td>モジュールが起動のときにしか読まない。または、起動スクリプトが、モジュールを起動するかどうかをこの値で決める</td><td>定義に <code>reboot_required</code> がある（<code>SYS_AUTOSTART</code>、<code>UAVCAN_ENABLE</code>、<code>EKF2_MULTI_IMU</code>、<code>SYS_HAS_MAG</code> など）</td></tr>
+        <tr><td>すぐ</td><td>モジュールが変更に気づいて、読み直す（第3章の5-3節）</td><td><code>reboot_required</code> が無い</td></tr>
+        <tr><td>再起動したあと</td><td>モジュールが、起動のときにしか読まない</td><td><code>reboot_required</code> がある。<code>SYS_AUTOSTART</code>、<code>UAVCAN_ENABLE</code>、<code>EKF2_MULTI_IMU</code> など</td></tr>
       </tbody>
     </table></div>
-    <p>印が無くても、センサの一部の設定のように、アーム中は保留され、ディスアームしてから効くものもあります（第7章の3-3節）。</p>
-    <p>公式の C++ の API の説明は、パラメータはいつでも別の値に変えられるので、コードは常に現在の値を使うべきで、それが難しいときに限り、変更後の再起動が要る、と書きます。その印が <code>@reboot_required</code> です。パラメータの定義を書く YAML（YAML Ain't Markup Language。設定を、人が読み書きしやすい形で書くテキスト形式）のファイルでは、<code>reboot_required</code> と書きます。v1.18 のリリースノートには、ジャイロのフィルタや、古いログを消す設定など、すぐ効くパラメータでは、QGroundControl が再起動を求めなくなった、という変更があります。画面が再起動を求めるかどうかは、この印で決まります。</p>
+    <p>QGroundControl は、再起動が必要なパラメータを変えると知らせてくれます。シェルで変えたときは知らせがないので、公式の一覧で確かめてください。センサの一部の設定のように、アームしている間は効かず、アームを解除してから効くものもあります（第7章の3-3節）。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
-    <h2 id="s6">6. 保存と持ち出し</h2>
-    <p>パラメータは、電源を切っても残らなければなりません。この節は、④がどこへ、いつ、どんな形で保存されるかと、保存したものを別の場所へ持ち出すときの扱いを見ます。</p>
+    <h2 id="s6">6. 保存と、ほかの機体への写し方</h2>
 
-    <h3 id="s6-1">6-1. 保存先</h3>
-    <div class="table-wrap"><table>
-      <caption class="sr-only">パラメータの保存先</caption>
-      <thead><tr><th>環境</th><th>主な保存先</th><th>予備のコピー</th></tr></thead>
-      <tbody>
-        <tr><td>fmu-v6x、fmu-v6c（NuttX）</td><td><code>/fs/mtd_params</code>（FRAM の1つの区画。第5章の2-4節）。ビルドの設定 <code>BOARD_PARAM_FILE</code> の既定値で、<code>param select</code> で決まる</td><td>SD カードが使えるとき、<code>/fs/microsd/parameters_backup.bson</code>。<code>param select-backup</code> で決まる</td></tr>
-        <tr><td>SITL（POSIX）</td><td>作業のフォルダの <code>parameters.bson</code></td><td>同じフォルダの <code>parameters_backup.bson</code></td></tr>
-      </tbody>
-    </table></div>
-    <p>保存先は、起動スクリプトの <code>param select</code> で決まります。予備のコピーは、保存先が壊れたときのためで、起動の <code>param load-or-init</code> が失敗すると、スクリプトが予備から <code>param import</code> して、<code>param save</code> で保存先を直します（4-1節）。</p>
+    <h3 id="s6-1">6-1. 保存される場所</h3>
+    <p>FMUv6X や FMUv6C では、基板の FRAM に保存されます（第5章の2-4節）。SD カードが入っていれば、予備の <code>parameters_backup.bson</code> も SD カードに作られます。FRAM の内容が壊れて読めないときは、起動のときに予備から戻されます。SITL では、作業フォルダの <code>parameters.bson</code> に保存されます。BSON（Binary JSON）は、名前と値の組を並べたデータの形式です。</p>
 
-    <h3 id="s6-2">6-2. 自動の保存</h3>
-    <p>パラメータを変えるたびに、自動の保存が要求されます（<code>param save</code> は通常は不要です）。仕組みは次のとおりです。</p>
-    <ol>
-      <li>値が変わると、保存が要求される。要求から 300 ms 以上待つ（続けて変えた値をまとめるため）。</li>
-      <li>前回の保存から 2 秒以上空ける。</li>
-      <li>保存先へ書いたあと、読み戻して確かめる。失敗したら 10 ms 待って、最大3回試す。成功したら、予備のコピーにも書き、未保存の印（<code>*</code>）を外す。</li>
-    </ol>
-    <p>フラッシュにパラメータを置く基板（フラッシュ型の保存先）では、書き込みが CPU を一時的に止めるので、アーム中は保存を待たせる作りになっています。fmu-v6x のように FRAM や SD カードへ書く基板は、この待ちを使わず、飛行中も保存されます。電源を切る直前の変更は、数秒の間、保存されていないことがあります。<code>param show</code> の <code>*</code> が消えてから切るのが確実です。</p>
+    <h3 id="s6-2">6-2. 保存されるとき</h3>
+    <p>値を変えると、自動で保存されます。ただし、続けて変えた値をまとめるために、少し待ってから保存します。変えた直後に電源を切ると、失われることがあります。<code>param show</code> で <code>*</code> が消えたのを確かめてから電源を切ってください。</p>
 
-    <h3 id="s6-3">6-3. 保存される中身: BSON と、既定値との差</h3>
-    <p>保存されるのは、BSON という形式の1つの文書で、名前と値の対が並びます。整数は <code>int32</code>、小数は倍精度の数として書かれ、読み込むときに <code>float</code> へ戻されます。<code>bsondump</code> コマンドで中身を見られ、起動スクリプトも、失敗の調査に使っています。</p>
-    <p>書き出されるのは、④に入っていて、いまの既定値と違うものだけです。ファイルが小さく済み、変えていない値は、次の版が既定値を変えればそれに追従します。</p>
+    <h3 id="s6-3">6-3. 保存される中身</h3>
+    <p>保存されるのは、既定値から変えた値だけです。変えていないパラメータは、PX4 の版が上がって既定値が変わると、新しい既定値になります。</p>
 
-    <h3 id="s6-4">6-4. save、load、import の違い</h3>
+    <h3 id="s6-4">6-4. ファイルに保存する、読み込む</h3>
+    <p>シェルでは、次の3つを使い分けます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">param save、load、import の違い</caption>
-      <thead><tr><th>コマンド</th><th>④の前処理</th><th>ファイルの値の扱い</th><th>保存の要求</th></tr></thead>
+      <thead><tr><th>コマンド</th><th>すること</th></tr></thead>
       <tbody>
-        <tr><td><code>param save [ファイル]</code></td><td>—</td><td>④の値（既定値と違うもの）を、ファイルへ書く。ファイルを省くと、既定の保存先へ書き、予備のコピーも更新する</td><td>—（いま保存する）</td></tr>
-        <tr><td><code>param load [ファイル]</code></td><td>④を全部空にする（<code>SYS_AUTOSTART</code> なども外れる）</td><td>ファイルの値を、④へ重ねる</td><td>しない</td></tr>
-        <tr><td><code>param import [ファイル]</code></td><td>空にしない</td><td>ファイルの値だけを④へ重ねる（いまの値との統合）</td><td>しない</td></tr>
+        <tr><td><code>param save ファイル</code></td><td>既定値から変えた値を、ファイルに保存する</td></tr>
+        <tr><td><code>param load ファイル</code></td><td>いまの④をすべて消してから、ファイルの値を入れる</td></tr>
+        <tr><td><code>param import ファイル</code></td><td>いまの④を残したまま、ファイルの値を重ねる</td></tr>
       </tbody>
     </table></div>
-    <p>公式の文書は、<code>load</code> は「機体の既定値に戻してから、ファイルの値を重ねる」、<code>import</code> は「重ねるだけで、そのあと保存もする」と説明します。<code>load</code> の説明は、ソースと合っています（戻る先は、ファームウェアの既定値でなく、②③を重ねた既定値です）。<code>import</code> の「保存もする」は、v1.18.0 のソースと合いません。<code>import</code> が値を表へ入れるとき、「保存済み」の印を付けて、自動の保存を要求しないからです。起動スクリプトが、予備のファイルを <code>param import</code> したあとに、続けて <code>param save</code> を書いているのも、このためです。この教科書は、ソースに従います。<code>load</code> も <code>import</code> も、読み込んだあとは、保存したいなら <code>param save</code> を続けます。印のため、<code>param show</code> では、まだ保存していなくても <code>+</code> と出るので、記号では見分けられません。</p>
-    <p>読み込みのときは、名前の移行（9節）が働きます。表に無い名前は、「<code>ignoring unrecognised parameter</code>」と警告して無視し、型が表と違う値も、警告して取り込みません。</p>
+    <p><code>load</code> と <code>import</code> は、値を読み込むだけで、保存はしません。続けて <code>param save</code>（ファイル名は付けない）を実行しないと、再起動したときに元へ戻ります。<code>param show</code> では保存前でも <code>+</code> と表示されるので、見分けられません。公式の文書には <code>import</code> は保存もすると書かれていますが、v1.18.0 では保存されません。</p>
 
-    <h3 id="s6-5">6-5. 機体の間で写してよいもの、よくないもの</h3>
-    <p>QGroundControl の Load from file・Save to file や、<code>param save</code> のファイルは、同じ型の別の機体に調整を写すのに使えます。写してよい値と、写してはいけない値があります。手がかりは、ソースの2つの除外の一覧と、各パラメータの意味です。一覧は、<code>SYS_AUTOCONFIG</code> が④を空にするとき残すもの（4-3節の注意）と、<code>param show-for-airframe</code> が出さないもの（5-2節）の2つです。</p>
+    <h3 id="s6-5">6-5. ほかの機体に写してよい値</h3>
+    <p>QGroundControl では、Tools の Save to file と Load from file で、すべてのパラメータをファイルに保存し、読み込めます。同じ作りの機体に設定を写すときは便利ですが、全部を写してはいけません。センサの校正のように、その機体だけの値も入っているからです。</p>
     <div class="table-wrap"><table>
-      <caption class="sr-only">機体の間で写してよいものとよくないもの</caption>
-      <thead><tr><th>分け方</th><th>主な名前</th><th>理由</th></tr></thead>
+      <caption class="sr-only">ほかの機体に写してよい値とよくない値</caption>
+      <thead><tr><th>写してよいか</th><th>例</th><th>理由</th></tr></thead>
       <tbody>
-        <tr><td>写してよい（調整値）</td><td>制御の利得（<code>MC_*RATE*</code> など）、速度や加速度の制限（<code>MPC_*</code>）、動作の選択（<code>COM_*</code> の一部）</td><td>機体の形と重さが同じなら、そのまま通用する。機体が違えば、第11章の考え方で調整し直す</td></tr>
-        <tr><td>写さない（個体に固有）</td><td><code>CAL_*</code>（センサの ID とそのずれ）、<code>TC_*</code>（温度補償）</td><td>センサの個体ごとの値で、ID とずれが対になっている。別の個体に写すと、合わない補正がかかる</td></tr>
-        <tr><td>写さない（部品や設置に固有）</td><td><code>RC*</code>（RC の校正と割り当て）、<code>SENS_BOARD_*</code>（基板の向きとずれ）、<code>BAT1_V_DIV</code> など（電源モジュールの換算）</td><td>送信機、設置、電源モジュールごとに決まる</td></tr>
-        <tr><td>写さない（機体の識別と記録）</td><td><code>MAV_SYS_ID</code>、<code>COM_FLIGHT*</code>、<code>LND_FLIGHT*</code></td><td>識別の番号と、飛行の通し番号、総飛行時間</td></tr>
+        <tr><td>写してよい</td><td>制御のゲイン（<code>MC_*</code>）、速度の上限（<code>MPC_*</code>）</td><td>形と重さが同じ機体なら、同じ値で飛べる</td></tr>
+        <tr><td>写さない</td><td>センサの校正（<code>CAL_*</code>）、温度の補正（<code>TC_*</code>）</td><td>センサ1つひとつで値が違う</td></tr>
+        <tr><td>写さない</td><td>送信機の校正（<code>RC*</code>）、基板の向き（<code>SENS_BOARD_*</code>）、電源モジュールの値（<code>BAT1_V_DIV</code> など）</td><td>使う部品や取り付け方で変わる</td></tr>
+        <tr><td>写さない</td><td>機体の番号（<code>MAV_SYS_ID</code>）、飛行の記録（<code>COM_FLIGHT*</code>、<code>LND_FLIGHT*</code>）</td><td>機体ごとに違う必要がある</td></tr>
       </tbody>
     </table></div>
-    <p>QGroundControl のファイルは全部のパラメータを含むので、使うときは、写すものを選んでから読み込みます（9節の落とし穴にもつながります）。</p>
+    <p>保存したファイルから、写したい行だけを残した別のファイルを作り、それを読み込むと安全です。何台も同じ機体を作るなら、共通の値を機体のスクリプトに書いて③にしておくほうが確実です。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s7">
-    <h2 id="s7">7. 内部の流れ</h2>
-    <p>パラメータを変えたときに、機体の中で何が起きるかを、入口から出口まで追います。モジュール側の作法は第3章の5-3節で見たので、ここでは、パラメータの仕組みの側から見ます。</p>
+    <h2 id="s7">7. 変えた値がモジュールに届くまで</h2>
+    <p>「変えたのに効かない」「画面の値が違う」といった問題を調べるために、内部の流れを見ておきます。</p>
 
-    <h3 id="s7-1">7-1. param_set から parameter_update まで</h3>
+    <h3 id="s7-1">7-1. 値を変えたとき</h3>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 380" role="img" aria-label="パラメータを変えたときの流れ。入口は3つで、シェルの param set、MAVLink の PARAM_SET、モジュール自身。どれも param_set に入る。param_set は、読み取り専用でないかを確かめ、値が変わったかを比べ、利用者の層に格納し、未保存の印を付ける。出口は3つで、自動保存が 300 ms 以上待って FRAM や SD カードへ書く、parameter_update を出版してモジュールが updateParams で読み直す、MAVLink が未保存の値を PARAM_VALUE で地上局へ送る。">
+        <svg viewBox="0 0 800 380" role="img" aria-label="パラメータを変えたときの流れ。入口は3つで、シェルの param set、MAVLink の PARAM_SET、モジュール自身。どれも param_set を通る。param_set は、固定されていないかを確かめ、値が変わったかを比べ、④に入れて、未保存の印を付ける。そのあとの動きも3つで、自動で保存する、parameter_update を publish してモジュールが updateParams で読み直す、MAVLink が PARAM_VALUE で地上局へ送る。">
           <defs>
             <marker id="ah62" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
           <rect class="box" x="20" y="30" width="190" height="80" rx="8"/>
           <text class="t-b" x="115" y="64" text-anchor="middle">param set（シェル）</text>
-          <text class="t-s" x="115" y="88" text-anchor="middle">利用者が打つ</text>
+          <text class="t-s" x="115" y="88" text-anchor="middle">人が打つ</text>
           <rect class="box" x="20" y="140" width="190" height="80" rx="8"/>
           <text class="t-b" x="115" y="174" text-anchor="middle">MAVLink の PARAM_SET</text>
           <text class="t-s" x="115" y="198" text-anchor="middle">QGC などの地上局</text>
           <rect class="box" x="20" y="250" width="190" height="80" rx="8"/>
           <text class="t-b" x="115" y="284" text-anchor="middle">モジュール自身</text>
-          <text class="t-s" x="115" y="308" text-anchor="middle">機体の処理が自分で書く</text>
+          <text class="t-s" x="115" y="308" text-anchor="middle">校正の結果などを書く</text>
           <rect class="box-sub" x="310" y="30" width="180" height="300" rx="8"/>
           <text class="t-m" x="400" y="64" text-anchor="middle">param_set</text>
-          <text class="t-s" x="400" y="100" text-anchor="middle">読み取り専用でないか</text>
+          <text class="t-s" x="400" y="100" text-anchor="middle">固定されていないか</text>
           <text class="t-s" x="400" y="120" text-anchor="middle">値が変わったか比べる</text>
-          <text class="t-s" x="400" y="140" text-anchor="middle">④の層に格納する</text>
+          <text class="t-s" x="400" y="140" text-anchor="middle">④に入れる</text>
           <text class="t-s" x="400" y="160" text-anchor="middle">未保存の印を付ける</text>
           <rect class="box" x="590" y="30" width="190" height="80" rx="8"/>
           <text class="t-b" x="685" y="64" text-anchor="middle">自動の保存</text>
@@ -418,7 +389,7 @@ x *   COM_CPU_MAX [91,483] : 90.0000
           <text class="t-s" x="685" y="102" text-anchor="middle">FRAM・SD へ書く</text>
           <rect class="box" x="590" y="140" width="190" height="80" rx="8"/>
           <text class="t-b" x="685" y="170" text-anchor="middle">parameter_update</text>
-          <text class="t-s" x="685" y="192" text-anchor="middle">を出版し、モジュールが</text>
+          <text class="t-s" x="685" y="192" text-anchor="middle">を publish し、モジュールが</text>
           <text class="t-s" x="685" y="208" text-anchor="middle">updateParams() で読み直す</text>
           <rect class="box" x="590" y="250" width="190" height="80" rx="8"/>
           <text class="t-b" x="685" y="280" text-anchor="middle">MAVLink</text>
@@ -431,35 +402,39 @@ x *   COM_CPU_MAX [91,483] : 90.0000
           <line class="line" x1="490" y1="180" x2="590" y2="180" marker-end="url(#ah62)"/>
           <line class="line" x1="490" y1="290" x2="590" y2="290" marker-end="url(#ah62)"/>
           <rect class="box" x="20" y="352" width="20" height="14" rx="3"/>
-          <text class="t-s" x="50" y="364">入口と出口（箱の外とのやり取り）</text>
+          <text class="t-s" x="50" y="364">変更のきっかけと、変更のあとの動き</text>
           <rect class="box-sub" x="330" y="352" width="20" height="14" rx="3"/>
           <text class="t-s" x="360" y="364">パラメータの処理</text>
         </svg>
       </div>
-      <figcaption>図6-2 パラメータを変えたときの流れ（簡略化）。3つの入口は、どれも同じ <code>param_set</code> に入り、3つの出口へ分かれる。濃い枠は箱の外とのやり取り、淡い枠はパラメータの処理。</figcaption>
+      <figcaption>図6-2 パラメータを変えたときの流れ（簡略化した図）</figcaption>
     </figure>
-    <p>図6-2の読み方です。入口は3つです。シェルの <code>param set</code>、地上局が送る <code>PARAM_SET</code>、そして、校正の結果の保存のように、モジュールが自分で値を書く場合です。どれも同じ <code>param_set</code> を通ります。その中では、読み取り専用の値は拒否され、新しい値が現在の値と比べられます。整数は不一致で、小数は差が <code>FLT_EPSILON</code>（約 1.2 × 10<sup>-7</sup>）より大きいときに、「変わった」と見られます。値は、変わらなくても、④へ格納されます。変わったときだけ、未保存の印が付き、3つの出口が動きます。</p>
-    <p>1つ目の出口が自動の保存（6-2節）です。2つ目は <code>parameter_update</code> の出版で、このメッセージには、どのパラメータが変わったかは入りません（通し番号と、読み書きの回数、使用中・④・②③の数が入ります）。受け取ったモジュールは、宣言した全パラメータを読み直します（<code>updateParams()</code>）。3つ目は MAVLink で、使用中で未保存の値を、通知の約 5 ms 後に地上局へ送ります。システムが書き換えた値が、画面に追従する仕組みです。</p>
+    <p>どこから変えても、同じ <code>param_set()</code> という関数を通ります。値が変わっていれば、次の3つが起こります。</p>
+    <ul>
+      <li>自動の保存が予約される（6-2節）。</li>
+      <li><code>parameter_update</code> というトピックが publish される。このトピックには、どのパラメータが変わったかは入っていない。モジュールは、自分が使うパラメータをすべて読み直す（第3章の5-3節）。</li>
+      <li>MAVLink でつながった地上局に、新しい値が送られる。シェルで変えた値が QGroundControl にも表示されるのは、このため。</li>
+    </ul>
+    <p>シェルで値が変わっていて、機体の動きだけが変わらないなら、モジュールが読み直していません。再起動が必要なパラメータでないかを確かめます。</p>
 
-    <h3 id="s7-2">7-2. MAVLink でのやり取り</h3>
-    <p>MAVLink のパラメータのやり取りは、mavlink.io の「Parameter Protocol」が決めています。PX4 は、その決まりに沿って、次のように動きます（<code>mavlink_parameters.cpp</code>）。</p>
+    <h3 id="s7-2">7-2. 地上局との通信</h3>
+    <p>地上局は、つながると、機体のパラメータの一覧を MAVLink で受け取ります。自分で地上局や設定のツールを作るときは、次の3つのメッセージを使います。</p>
     <div class="table-wrap"><table>
-      <caption class="sr-only">MAVLink のパラメータのメッセージと PX4 の動き</caption>
-      <thead><tr><th>メッセージ</th><th>PX4 の動き</th></tr></thead>
+      <caption class="sr-only">パラメータに使う MAVLink のメッセージ</caption>
+      <thead><tr><th>メッセージ</th><th>役割</th></tr></thead>
       <tbody>
-        <tr><td><code>PARAM_REQUEST_LIST</code></td><td>全部のパラメータを要求する。PX4 は、まず、名前と値から計算したハッシュを入れた <code>PARAM_VALUE</code>（名前は <code>_HASH_CHECK</code>、型は UINT32）を1つ送り、そのあと、使用中のパラメータを1つずつ <code>PARAM_VALUE</code> で送る。</td></tr>
-        <tr><td><code>PARAM_VALUE</code></td><td>パラメータの値を報せる。<code>param_count</code> は使用中の数、<code>param_index</code> は使用中のものの中での番号。整数は4バイトのまま、浮動小数点の欄へ詰める（バイト単位の符号化）。</td></tr>
-        <tr><td><code>PARAM_SET</code></td><td>値を書く。名前が無い、型が <code>int32</code>・<code>float</code> でない、型が表と違う、読み取り専用、のときは、エラーを返し（それぞれ <code>DOES_NOT_EXIST</code>、<code>TYPE_UNSUPPORTED</code>、<code>TYPE_MISMATCH</code>、<code>READ_ONLY</code>）、そうでなければ値を書いて、必ず現在の値を <code>PARAM_VALUE</code> で返す。</td></tr>
+        <tr><td><code>PARAM_REQUEST_LIST</code></td><td>地上局が、一覧を送るように頼む</td></tr>
+        <tr><td><code>PARAM_VALUE</code></td><td>PX4 が、パラメータの名前と値を1つずつ送る</td></tr>
+        <tr><td><code>PARAM_SET</code></td><td>地上局が、値を変えるように頼む。PX4 は、変えたあとの値を <code>PARAM_VALUE</code> で返す。名前が無いときや型が違うときは、エラーを返す</td></tr>
       </tbody>
     </table></div>
-    <p>地上局は、ハッシュを見て、前回の接続で取り込んだパラメータの控えが、いまの機体と同じかを判断します。同じなら、数百個の <code>PARAM_VALUE</code> を取り直さずに済みます。このハッシュは、使用中で、<code>volatile</code> でないパラメータの名前と値から、CRC32（32 ビットの検査の値を作る計算方式）で作られます（<code>param_hash_check</code>）。これは MAVLink の標準ではなく、PX4 の拡張で、地上局が <code>_HASH_CHECK</code> に <code>PARAM_SET</code> を送ると、読み取り専用のエラーを返し、<code>MAV_HASH_CHK_EN</code>（既定 1）が有効なら、送信を止めます。<code>MAV_HASH_CHK_EN</code> を 0 にすると、その MAVLink の接続は、パラメータを送り続けます。</p>
-    <p>一覧を送る速さは、接続の種類で違います。USB 以外のシリアルでは、1回の送信の機会に最大3個、USB と UDP では最大20個です。テレメトリ無線で取得に時間がかかるのは、このためです。</p>
+    <p>PX4 は、一覧の最初に、全体から計算した1つの数字（ハッシュ）を送ります。前につないだときと同じなら、地上局は残りを受け取らずに済みます。初めてつなぐ機体では、すべての値を受け取るので、テレメトリ無線では時間がかかります。</p>
 
-    <h3 id="s7-3">7-3. メタデータが地上局へ届くまで</h3>
-    <p>パラメータの値を送るだけでは、地上局は、名前だけを知るにとどまります。単位、範囲、説明、選択肢のような、読み方の情報（メタデータ）は、定義にあります。公式の文書は、このメタデータを、ビルドのたびに JSON のファイルにまとめ、ファームウェアのバイナリに xz で圧縮して入れる、と説明します（多くの基板）。地上局は、MAVLink の「Component Metadata Protocol」を使って、それを取り出します。</p>
+    <h3 id="s7-3">7-3. 説明や選択肢が画面に出る仕組み</h3>
+    <p>QGroundControl に出る説明、単位、選択肢は、パラメータの定義から作られたデータ（メタデータ）で、ファームウェアに入っています。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 330" role="img" aria-label="メタデータが地上局へ届く流れ。開発の環境で、パラメータの定義ファイルから、ビルドが既定値の表と JSON のメタデータを作る。機体のファームウェアは、表を実行ファイルに持ち、JSON を圧縮してバイナリの中に持つ。地上局は、MAVLink の COMPONENT_METADATA で場所を知り、MAVLink FTP で取り出す。容量の小さい基板では、JSON をバイナリに入れず、同じ内容を外部のサーバーに置き、地上局がそこから取る。">
+        <svg viewBox="0 0 800 330" role="img" aria-label="説明や選択肢が地上局へ届く流れ。パラメータの定義ファイルから、ビルドが既定値の表と JSON のメタデータを作る。ファームウェアは、表と、圧縮した JSON を持つ。地上局は、MAVLink の COMPONENT_METADATA で場所を知り、取り出して表示する。フラッシュの少ない基板では、JSON をファームウェアに入れず、地上局が外部のサーバーから取り出す。">
           <defs>
             <marker id="ah63" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
@@ -475,9 +450,9 @@ x *   COM_CPU_MAX [91,483] : 90.0000
           <text class="t-s" x="300" y="132" text-anchor="middle">を作る</text>
           <rect class="box-sub" x="420" y="40" width="160" height="110" rx="8"/>
           <text class="t-b" x="500" y="72" text-anchor="middle">ファームウェア</text>
-          <text class="t-s" x="500" y="96" text-anchor="middle">表は実行ファイルに</text>
-          <text class="t-s" x="500" y="114" text-anchor="middle">json を xz で圧縮し</text>
-          <text class="t-s" x="500" y="132" text-anchor="middle">バイナリの中に置く</text>
+          <text class="t-s" x="500" y="96" text-anchor="middle">既定値の表と</text>
+          <text class="t-s" x="500" y="114" text-anchor="middle">圧縮した json が</text>
+          <text class="t-s" x="500" y="132" text-anchor="middle">入っている</text>
           <rect class="box" x="620" y="40" width="160" height="110" rx="8"/>
           <text class="t-b" x="700" y="72" text-anchor="middle">地上局（QGC）</text>
           <text class="t-s" x="700" y="96" text-anchor="middle">COMPONENT_METADATA</text>
@@ -487,28 +462,28 @@ x *   COM_CPU_MAX [91,483] : 90.0000
           <line class="line" x1="380" y1="95" x2="420" y2="95" marker-end="url(#ah63)"/>
           <line class="line" x1="580" y1="95" x2="620" y2="95" marker-end="url(#ah63)"/>
           <rect class="box" x="420" y="220" width="360" height="70" rx="8"/>
-          <text class="t-b" x="600" y="248" text-anchor="middle">外部のサーバー（容量の小さい基板の場合）</text>
-          <text class="t-s" x="600" y="270" text-anchor="middle">機体は json を持たず、置き場所（URI）だけを知らせる</text>
+          <text class="t-b" x="600" y="248" text-anchor="middle">外部のサーバー（フラッシュの少ない基板）</text>
+          <text class="t-s" x="600" y="270" text-anchor="middle">機体は json を持たず、置き場所だけを知らせる</text>
           <line class="line" x1="500" y1="150" x2="500" y2="220" marker-end="url(#ah63)"/>
           <line class="line" x1="700" y1="220" x2="700" y2="150" marker-end="url(#ah63)"/>
           <rect class="box" x="20" y="302" width="20" height="14" rx="3"/>
-          <text class="t-s" x="50" y="314">開発の環境・地上局・外部のサーバー</text>
+          <text class="t-s" x="50" y="314">開発の環境・地上局・サーバー</text>
           <rect class="box-sub" x="300" y="302" width="20" height="14" rx="3"/>
-          <text class="t-s" x="330" y="314">機体の上のファームウェア</text>
+          <text class="t-s" x="330" y="314">機体のファームウェア</text>
         </svg>
       </div>
-      <figcaption>図6-3 メタデータが地上局へ届く流れ（簡略化）。濃い枠は開発の環境・地上局・外部のサーバー、淡い枠は機体の上のファームウェア。容量の小さい基板では、ファームウェアは JSON を持たず、外部のサーバーの同じ内容を地上局が使う。</figcaption>
+      <figcaption>図6-3 説明や選択肢が地上局に届くまで（簡略化した図）</figcaption>
     </figure>
-    <p>図6-3の読み方です。流れは、定義、ビルド、ファームウェア、地上局の順です。地上局は、<code>MAV_CMD_REQUEST_MESSAGE</code> で <code>COMPONENT_METADATA</code> を要求し、そこに入った置き場所（URI。Uniform Resource Identifier。資源の置き場所を表す文字列）と CRC32 で、前と同じならキャッシュを使います。機体の中のファイルは MAVLink FTP（<code>mftp://</code>）、外部のサーバーのファイルは HTTP（Hypertext Transfer Protocol。Web のページやファイルを取り出すための通信）で取り出します。容量が小さい基板（第5章の6節）は、JSON を持たず、サーバー上の、ビルドごとの内容に頼ります。自分でパラメータを足してビルドすると、その名前の説明が出ないことがあります。</p>
+    <p>自分で足したパラメータも、定義に説明を書いておけば、QGroundControl に表示されます。フラッシュの少ない基板では、このデータがファームウェアに入らず、地上局が公開されたサーバーから取り出します。自分で足したパラメータの説明はサーバーに無いので、名前と値だけが表示されます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
     <h2 id="s8">8. 自分でパラメータを定義する</h2>
-    <p>第2部の特集を読んだあと、自分のモジュールや機体に設定を足したくなったときのために、定義の書き方の要点を押さえます。読む側（モジュールのコード）は、第3章の5-3節の <code>ModuleParams</code> と <code>DEFINE_PARAMETERS</code> で書いたとおりで、ここでは繰り返しません。</p>
+    <p>自分のモジュールの動きを、ビルドし直さずに調整できるようにするには、パラメータを足します。</p>
 
-    <h3 id="s8-1">8-1. YAML で書く</h3>
-    <p>新しい定義は、モジュールのフォルダの YAML のファイルに書きます。次は、書式の要点を示す、架空の例です（<code>my_module</code> と、その名前のパラメータは、この説明のために作った名前で、PX4 には存在しません）。</p>
-    <p class="code-label">module.yaml の例（架空の名前）</p>
+    <h3 id="s8-1">8-1. YAML ファイルに書く</h3>
+    <p>定義は、モジュールのフォルダに置く YAML ファイルに書きます。YAML は、設定を字下げで表すテキスト形式です。次は、説明のために作った架空のモジュールの例です。</p>
+    <p class="code-label">module.yaml（説明のための例）</p>
     <pre><code>module_name: my_module
 parameters:
 - group: My Module
@@ -534,129 +509,116 @@ parameters:
       default: 1
       reboot_required: true
 </code></pre>
-    <p>読み方です。<code>module_name</code> は、定義を持つモジュールの名前です。<code>group</code> は、画面で束ねる見出しで、その中の <code>definitions</code> に、パラメータの名前と中身を並べます。各パラメータの <code>description.short</code> は1行の説明、<code>long</code> は詳しい説明、<code>type</code> は <code>int32</code>、<code>float</code>、<code>boolean</code>、<code>enum</code>、<code>bitmask</code> のどれかで、<code>default</code> は必須です（2-2節、2-3節の項目はここで使います）。<code>enum</code> は <code>values</code>、<code>bitmask</code> は <code>bit</code> で、整数と説明の対を並べます（<code>bitmask</code> の例は、2-2節の <code>MPC_AUTO_NUDGING</code>）。</p>
-    <p>モジュールにつなぐ手順は、次のとおりです。</p>
-    <ol>
-      <li>モジュールの <code>CMakeLists.txt</code> の <code>px4_add_module</code> に、<code>MODULE_CONFIG module.yaml</code> の行を足す。</li>
-      <li>パラメータの定義のファイルを新しく足したときは、<code>make clean</code> をしてから、ビルドし直す（公式の文書の注意）。</li>
-    </ol>
-    <p>複数の部品に同じ定義を使うときは、名前に <code>${i}</code> を入れ、<code>num_instances</code> と <code>instance_start</code> を書きます（3-2節）。公式の文書は、ライブラリでは YAML を使えないと書きますが、v1.18.0 では <code>src/lib</code> の定義も YAML で、<code>CMakeLists.txt</code> の <code>PX4_MODULE_CONFIG_FILES</code> に足して登録しています。</p>
-
-    <h3 id="s8-2">8-2. 旧来の .c の書き方</h3>
-    <p>以前の版では、C のファイル（<code>*_params.c</code>）に <code>PARAM_DEFINE_FLOAT</code>・<code>PARAM_DEFINE_INT32</code> の形で定義を書き、メタデータを、その前のコメント（<code>@unit</code>、<code>@reboot_required</code> など）に書きました。公式の文書には、この書き方がよく使われるとありますが、v1.18.0 のソースの定義は YAML に移っています。古い版や、外部のコードを読むときのために、知っていれば足ります。</p>
-
-    <h3 id="s8-3">8-3. 読む側の書き方</h3>
-    <p>C++ のモジュールの標準の書き方は、第3章の5-3節のとおりです。C の API を直接使う場合は、<code>param_find("名前")</code> で番号（ハンドル）を得て、<code>param_get(ハンドル, &amp;値)</code> で値を読みます。名前から番号を探す <code>param_find</code> は処理が重いので、起動のときに1回だけ呼んで、ハンドルを保持します。<code>param_find</code> を呼ぶと、そのパラメータに「使用中」の印が付きます（2-4節）。</p>
-
-    <h3 id="s8-4">8-4. 読み取り専用に固定する</h3>
-    <p>特定の基板で、利用者に変えさせたくないパラメータを固定する仕組みが、v1.18.0 にあります。基板のフォルダ（<code>boards/&lt;メーカー&gt;/&lt;基板&gt;/</code>）に <code>readonly_params.yaml</code> を置き、<code>mode</code>（<code>block</code> か <code>allow</code>）と <code>parameters</code> の一覧を書きます。ビルドで名前が検証され、一覧は定数の配列としてファームウェアに入ります。</p>
-    <p>固定は、起動の最後の <code>param lock</code>（4-1節の手順9）で始まります。それまでは、起動スクリプトは、どのパラメータも設定できます。固定後は、次のとおりです。</p>
     <ul>
-      <li><code>param set</code>、<code>param set-default</code> はエラーを返す。</li>
-      <li>MAVLink の <code>PARAM_SET</code> は <code>READ_ONLY</code> のエラーを返す（7-2節）。</li>
-      <li><code>param reset</code> は、その値を黙って飛ばす。<code>param import</code>・<code>param load</code> は、警告を出して飛ばす。</li>
-      <li><code>param show -l</code> で、一覧を見られる。</li>
+      <li><code>group</code>: QGroundControl の画面での分類。</li>
+      <li><code>definitions</code>: パラメータの名前を並べる。先頭の文字は、自分のモジュールで決めてそろえる。</li>
+      <li><code>description</code>: <code>short</code> に1行の説明、<code>long</code> に詳しい説明を書く。</li>
+      <li><code>type</code>: <code>float</code>、<code>int32</code>、<code>boolean</code>、<code>enum</code>、<code>bitmask</code> から選ぶ。<code>enum</code> では <code>values</code>、<code>bitmask</code> では <code>bit</code> に、数字とその意味を並べる。</li>
+      <li><code>default</code>: 既定値。必ず書く。</li>
     </ul>
-    <p>このファイルが無い基板では、<code>param lock</code> は何もしません。v1.18.0 のソースでは、このファイルを持つ基板は見当たらず、仕組みだけが用意されています。</p>
+    <p>次に、モジュールの <code>CMakeLists.txt</code> の <code>px4_add_module</code> に、<code>MODULE_CONFIG module.yaml</code> の行を足します。ファイルを新しく足したときは、<code>make clean</code> をしてからビルドします。</p>
+
+    <h3 id="s8-2">8-2. 古い書き方</h3>
+    <p>以前の PX4 では、<code>*_params.c</code> という C のファイルに、<code>PARAM_DEFINE_FLOAT</code> や <code>PARAM_DEFINE_INT32</code> で定義を書いていました。v1.18.0 の PX4 本体は、すべて YAML に変わっています。古い記事や社内のコードで見かけたら、同じ内容を YAML に書き直します。</p>
+
+    <h3 id="s8-3">8-3. コードから読む</h3>
+    <p>モジュールでは、<code>ModuleParams</code> と <code>DEFINE_PARAMETERS</code> を使います（第3章の5-3節）。C の関数の <code>param_find("名前")</code> と <code>param_get()</code> でも読めますが、<code>param_find()</code> は名前を探す処理に時間がかかります。起動のときに1回だけ呼び、返ってきた番号を使い回してください。</p>
+
+    <h3 id="s8-4">8-4. 変えられないように固定する</h3>
+    <p>製品に組み込むときなど、利用者に変えさせたくないパラメータは固定できます。基板のフォルダに <code>readonly_params.yaml</code> を置き、名前を並べてビルドします。起動スクリプトが終わった時点で固定され、シェルからも地上局からも変えられなくなります。どれが固定されているかは、<code>param show -l</code> で分かります。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">
-    <h2 id="s9">9. 版上げと移行</h2>
-    <p>PX4 は、版が上がるたびに、パラメータの名前や意味を変えます。利用者が保存した値（④）は、そのまま次の版へ持ち越されるので、変わった名前を読み替える仕組みが要ります。</p>
+    <h2 id="s9">9. PX4 の版を上げるとき</h2>
+    <p>PX4 の版が上がると、パラメータの名前が変わったり、無くなったりします。自分で変えた値は新しい版にも引き継がれるので、名前の変わったものに注意が必要です。</p>
 
-    <h3 id="s9-1">9-1. 名前の移行の仕組み</h3>
-    <p>ファームウェアの中に、移行の表（<code>param_translation.cpp</code>）があります。保存された値を読み込む（起動のとき、<code>param import</code>・<code>param load</code>）際に、古い名前を見つけると、新しい名前と値に直します。主なものは次のとおりです。</p>
+    <h3 id="s9-1">9-1. 自動で引き継がれるもの</h3>
+    <p>名前が変わったパラメータの一部は、新しいファームウェアが保存された値を読み込むときに、自動で新しい名前に直されます。v1.18.0 では次のようなものがあります。</p>
     <div class="table-wrap"><table>
-      <caption class="sr-only">v1.18.0 の移行の表の主な項目</caption>
-      <thead><tr><th>古い名前</th><th>新しい名前</th><th>変換の内容</th></tr></thead>
+      <caption class="sr-only">自動で引き継がれるパラメータの例</caption>
+      <thead><tr><th>古い名前</th><th>新しい名前</th><th>値の変わり方</th></tr></thead>
       <tbody>
-        <tr><td><code>FW_ARSP_MODE</code></td><td><code>FW_USE_AIRSPD</code></td><td>意味が反対なので、値を反転する</td></tr>
-        <tr><td><code>CBRK_AIRSPD_CHK</code></td><td><code>SYS_HAS_NUM_ASPD</code></td><td>値が合言葉（162128）のときだけ、搭載数 0 に直す</td></tr>
-        <tr><td><code>EKF2_GPS_POS_X</code>・<code>Y</code>・<code>Z</code></td><td><code>SENS_GPS0_OFFX</code>・<code>Y</code>・<code>Z</code></td><td>GPS の位置のずれ。名前と置き場所の変更</td></tr>
-        <tr><td><code>COM_RC_OVERRIDE</code></td><td><code>MAN_OVERRIDE_SPD</code></td><td>0（無効）だけを -1 へ。ほかの値は移さない</td></tr>
-        <tr><td><code>RC*_REV</code></td><td>同じ名前</td><td>型を <code>float</code> から <code>int32</code> へ</td></tr>
+        <tr><td><code>EKF2_GPS_POS_X</code>、<code>Y</code>、<code>Z</code></td><td><code>SENS_GPS0_OFFX</code>、<code>Y</code>、<code>Z</code></td><td>同じ値</td></tr>
+        <tr><td><code>FW_ARSP_MODE</code></td><td><code>FW_USE_AIRSPD</code></td><td>意味が逆になったので、0 と 1 が入れ替わる</td></tr>
+        <tr><td><code>COM_RC_OVERRIDE</code></td><td><code>MAN_OVERRIDE_SPD</code></td><td>無効にしていたときだけ、無効のまま引き継ぐ。それ以外は既定値になる</td></tr>
       </tbody>
     </table></div>
-    <p>この表の限界を知っておくことが大切です。移行が働くのは、ファームウェアが保存先から読み込むときと、<code>param import</code>・<code>param load</code> のときです。QGroundControl が <code>PARAM_SET</code> で1つずつ送る値には、働きません。また、表に載っていない名前の値は、警告のうえで捨てられます。たとえば、廃止された <code>COM_FLTT_LOW_ACT</code> の働きは、<code>COM_LOW_BAT_ACT</code> の選択肢に入りましたが、値は移りません。</p>
+    <p>引き継ぐ仕組みの無い名前は、値が捨てられます。たとえば、v1.18 で無くなった <code>COM_FLTT_LOW_ACT</code> の設定は、自分で <code>COM_LOW_BAT_ACT</code> に入れ直す必要があります。</p>
 
-    <h3 id="s9-2">9-2. 古い版の保存ファイルを使うとき</h3>
-    <p>v1.18 のリリースノートによると、v1.17 で QGroundControl が書き出したファイルは、そのまま読み込まない方がよいものです。QGroundControl は名前で値を設定するので、v1.18 に無い古い名前は反映されません。さらに、ファイルは全部のパラメータを含むので、版上げで直した既定値（<code>FD_ACT_EN</code> と <code>SENS_MAG_AUTOCAL</code> は 1 から 0 へ）が、④に書き戻されます。<code>RC1_REV</code> などの反転の -1 が、QGroundControl v5.1.5 以前では 0 と読まれ、反転が外れる問題もあります。<code>Tools/migrate_param_file.py &lt;入力&gt; &lt;出力&gt;</code> は、名前と型を v1.18 向けに変換しますが、古い既定値の多くは残して一覧に出すだけなので、自分で見直します。読み込んだあとは、RC の全チャネルの向きも確かめます。</p>
-    <p>版上げの手順としては、次の順が安全です。</p>
+    <h3 id="s9-2">9-2. 古い設定のファイルを読み込まない</h3>
+    <p>前の版で QGroundControl から保存したファイルを、新しい版の機体にそのまま読み込んではいけません。QGroundControl は値を1つずつ送るので、9-1節の仕組みが働かず、名前の変わった値は反映されません。ファイルには変えていないパラメータも入っているので、新しい版で改められた既定値も、古い値に戻ってしまいます。</p>
+    <p>v1.17 から v1.18 へは、特に注意してください。QGroundControl の v5.1.5 以前で読み込むと、送信機のチャンネルの反転（<code>RC1_REV</code> など）が外れることがあります。スティックの向きが逆になるので、とても危険です。</p>
+    <p>どうしてもファイルから戻したいときは、ソースコードにある <code>Tools/migrate_param_file.py</code> で v1.18 用に変換してから読み込みます。古い既定値の多くは変換後も残るので、中身を見直してください。</p>
+    <p>版を上げるときは、次の順に進めます。</p>
     <ol>
-      <li>版を上げる前に、QGroundControl でパラメータをファイルに書き出す（6-5節の分け方で、写してよいものを確かめる）。</li>
-      <li>ファームウェアを入れ替え、リリースノートの「パラメータの変更」の一覧で、使っている名前が変わっていないかを確かめる。</li>
-      <li>機体に残った値は自動で移行されるので、保存ファイルは読み込まず、移行されなかったものだけを、画面で1つずつ設定する。</li>
+      <li>QGroundControl で、いまの値をファイルに保存する。あとで見比べるためで、読み込むためではない。</li>
+      <li>リリースノートで、自分が変えたパラメータの名前や既定値が変わっていないかを調べる。</li>
+      <li>ファームウェアを書き込む。自分で変えた値は、機体に残っている。</li>
+      <li>引き継がれなかったものだけを、1つずつ設定する。</li>
+      <li>飛ばす前に、送信機のすべてのチャンネルの向きを確かめる。</li>
     </ol>
   </section>
 
   <section class="chapter-section" aria-labelledby="s10">
     <h2 id="s10">10. 安全な変え方とつまずきやすい点</h2>
-    <p>パラメータは、機体の動きを直接変えます。実機では、数値を1つ誤ると、墜落につながりえます。次の手順は、シミュレーションでも、実機でも、同じ形で守ります。</p>
 
-    <h3 id="s10-1">10-1. 変える前の手順</h3>
+    <h3 id="s10-1">10-1. 変えるときの手順</h3>
     <ol>
-      <li><strong>変える前に書き出す</strong>。QGroundControl の Save to file か <code>param save ファイル名</code> で、別のファイルへ（6-4節）。戻る先があれば、試せる。</li>
-      <li><strong>1つずつ変える</strong>。変えたら <code>param show 名前</code> で、値と記号を確かめる（5-2節）。</li>
-      <li><strong>飛行中は変えない</strong>。公式の文書も、勧めないと書く。まず地上で、プロペラを外して試す。</li>
-      <li><strong>意味を読む</strong>。名前（3節）、単位と範囲（2-3節）、再起動の要否（5-4節）。</li>
+      <li><strong>説明を読む</strong>。単位、範囲、再起動が必要かを確かめる。</li>
+      <li><strong>いまの値を保存する</strong>。おかしくなったときに、元へ戻せるようにしておく。</li>
+      <li><strong>1つずつ変える</strong>。いくつも同時に変えると、どれが効いたのか分からなくなる。</li>
+      <li><strong>シミュレーションか、プロペラを外した機体で確かめる</strong>。飛行中には変えない。</li>
     </ol>
 
     <h3 id="s10-2">10-2. つまずきやすい点</h3>
     <div class="table-wrap"><table>
-      <caption class="sr-only">パラメータで起きやすい困りごとと原因</caption>
-      <thead><tr><th>症状</th><th>主な原因</th><th>確かめ方・対処</th></tr></thead>
+      <caption class="sr-only">パラメータで起きやすい問題と原因</caption>
+      <thead><tr><th>症状</th><th>原因</th><th>確かめ方</th></tr></thead>
       <tbody>
-        <tr><td>QGC で、名前が見つからない</td><td>条件付きで隠れている（別のパラメータが有効でないと出ない）。ファームウェアの版が違う。そのモジュールがビルドに入っていない</td><td><code>param find 名前</code> で、使用中でなくても表に有るかを見る（2-4節）。<code>_CONFIG</code> を割り当てて再起動する（3-2節）。版の名前の変更を、リリースノートで確かめる（9節）</td></tr>
-        <tr><td>値が、ごくわずかしか変わらず、反応しない</td><td>小数の変更は、差が <code>FLT_EPSILON</code> 以下だと、「変わらない」扱いで、保存も通知もされない</td><td>桁を見直す（7-1節）</td></tr>
-        <tr><td>スクリプトの <code>param set</code> が、名前を打ち間違えても、止まらない</td><td>名前が無くても成功（0）を返す</td><td><code>fail</code> を付けるか、<code>param compare</code> で確かめる（4-2節）</td></tr>
-        <tr><td>変えたのに、再起動後に戻る</td><td><code>SYS_AUTOCONFIG</code> が 1 になっている、<code>SYS_PARAM_VER</code> が不一致、<code>volatile</code>（システムが書き換える）、保存の前に電源が切れた、<code>param load</code>・<code>import</code> のあとに保存していない（6-4節）、<code>config.txt</code> や起動スクリプトが <code>param set</code> で書き直している</td><td><code>param show</code> の記号（5-2節）と <code>param status</code> の自動保存（6-2節）を見る。機体のスクリプトの値と比べる</td></tr>
-        <tr><td>変えたのに、機体が変わらない</td><td>再起動が要る（<code>reboot_required</code>）。モジュールが読み直さない</td><td>5-4節と、第3章の7-5節</td></tr>
-        <tr><td><code>CBRK_</code> の確認が、勝手に切れている</td><td>一部の <code>CBRK_</code> は、既定値が、すでに「合言葉が入った（確認を切った）」状態。<code>CBRK_IO_SAFETY</code>（22027）、<code>CBRK_FLIGHTTERM</code>（121212）、<code>CBRK_USB_CHK</code>（197848）がその例</td><td><code>CBRK_SUPPLY_CHK</code>（894281）、<code>CBRK_BUZZER</code>（782097。音を切る）、<code>CBRK_VTOLARMING</code>（159753）は、ファームウェアの既定値が 0（切らない）。ただし、基板のスクリプトが合言葉を積むことがある。<code>Developer</code> の分類で、通常は触らない</td></tr>
+        <tr><td>名前が見つからない</td><td>使うモジュールが動いていない。ファームウェアに入っていない。版が違う</td><td><code>param find 名前</code>（2-4節）</td></tr>
+        <tr><td>変えたのに、動きが変わらない</td><td>再起動が必要。モジュールが読み直していない</td><td>5-4節、第3章の7-5節</td></tr>
+        <tr><td>再起動すると元に戻る</td><td>保存の前に電源を切った。<code>param load</code> などのあとに保存していない。<code>config.txt</code> や機体のスクリプトが <code>param set</code> で書き換えている</td><td><code>param show</code> の記号（5-2節）と、起動スクリプトの内容</td></tr>
+        <tr><td>スクリプトで設定したはずの値が入っていない</td><td>名前の綴りが違う。<code>param set</code> は、名前が無くても成功として扱われるので、スクリプトは止まらない</td><td><code>param set 名前 値 fail</code> と書くと、失敗として扱われる</td></tr>
+        <tr><td>文書の既定値と違う</td><td>基板か機体のスクリプトが、既定値を変えている</td><td>4-5節の方法で、スクリプトを検索する</td></tr>
       </tbody>
     </table></div>
-    <p>回路遮断器は、確認や警告を切る道具で、値が合言葉と一致したときだけ、切ります。テストのために自分で入れた合言葉は、飛ばす前に戻します。既定で入っているものは、意味を調べずに 0 にしません。<code>CBRK_FLIGHTTERM</code> を 0 にすると、故障の検出などで、飛行の強制終了が働くようになります。<code>CBRK_USB_CHK</code> は、公式の説明が、製品の機体では 0 にするよう勧めています。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p><code>CBRK_</code> で始まるパラメータは、安全の確認や警告を無効にするためのものです（CBRK は circuit breaker、電気の遮断器）。うっかり無効にしないように、決まった数字を入れたときだけ効きます。たとえば <code>CBRK_BUZZER</code> に 782097 を入れると、ブザーが鳴らなくなります。試験のために入れたものは、飛ばす前に 0 に戻してください。ただし、<code>CBRK_USB_CHK</code> や <code>CBRK_FLIGHTTERM</code> のように、初めから数字が入っていて、確認が無効になっているものもあります。これらは、説明を読んでから変えてください。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="summary">
     <h2 id="summary">まとめ</h2>
     <ul>
-      <li>パラメータは、<code>float</code> と <code>int32</code> の4バイトの値を、名前で引く平らな表です。真偽・列挙・ビットマスクは、整数の読み方です（2節）。</li>
-      <li>値は、①ファームウェアの既定値、②基板の既定、③機体の既定、④利用者の値の4層の重ねで決まり、読むときは④から探します。保存されるのは、④のうち、いまの既定値と違うものだけです（1節、6-3節）。</li>
-      <li>②と③は、起動のたびに <code>param set-default</code> が積み直す層で、④は <code>param set</code> と QGroundControl が書く層です。同じ名前の既定値が基板や機体で違うのは、この層の重なりのためです（4節）。</li>
-      <li>名前の接頭辞は、群を示す地図です。第2部の各章が、その群を扱います（3節）。</li>
-      <li>変更は、<code>param_set</code> から、自動の保存、<code>parameter_update</code>、MAVLink の3つの出口へ分かれます。メタデータは、ビルドから地上局へ届きます（7節）。</li>
-      <li>安全に変える手順は、書き出す、1つずつ変える、飛行中は変えない、戻し方を持つ、の4つです。版上げでは、名前の移行の限界を知り、古い保存ファイルをそのまま戻しません（9節、10節）。</li>
+      <li>値は、ファームウェアの既定値、基板の既定値、機体の既定値、自分で変えた値の順に重なり、後のものほど優先される。文書の既定値と手元の値は、違うことがある。</li>
+      <li>名前の先頭でグループが分かる。変える前に、単位と、再起動が必要かを確かめる。</li>
+      <li>QGroundControl に出ないパラメータは、使うモジュールが動いていないか、ファームウェアに入っていない。</li>
+      <li>自分の機体のスクリプトには <code>param set-default</code> で書く。機体の種類を変えるときは、<code>SYS_AUTOCONFIG</code> で前の機体の値を消す。</li>
+      <li>センサや送信機の校正は、ほかの機体に写さない。</li>
+      <li>PX4 の版を上げたあとは、古い設定のファイルをそのまま読み込まない。</li>
     </ul>
-    <p>第1部は、この章で終わりです。第1章から第6章で、PX4 の全体像、設計、uORB とモジュール、通信、ハードウェア、パラメータという基礎がそろいました。第7章からの第2部は、コンポーネントごとの特集で、各章は、役割、入力と出力のトピック、主なパラメータ、つまずきやすい点の順にそろえます。その名前は、この章の読み方で読めるはずです。次は、状態推定と制御の入口である、センサ系です。</p>
+    <p>第1部は、この章で終わりです。第2部では、機能ごとに、PX4 のモジュールの中を見ていきます。最初は、すべての制御の材料になるセンサです。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="glossary">
     <h2 id="glossary">用語集</h2>
     <dl class="glossary">
       <dt>パラメータ</dt>
-      <dd><span class="origin">元の語: parameter〈para=そばに、meter=測る〉</span><br>プログラムの外から与えて、動きを変える値。PX4 では、名前で引く <code>float</code> か <code>int32</code> の値。</dd>
+      <dd><span class="origin">元の語: parameter</span><br>ソースコードを変えずに、PX4 の動きを変えるための値。名前と、<code>float</code> か <code>int32</code> の値の組。</dd>
       <dt>既定値</dt>
-      <dd><span class="origin">元の語: default value〈default=何も指定しないときの設定〉</span><br>利用者が変えていないときの値。この章では、基板と機体の層を重ねたものを指す。</dd>
+      <dd><span class="origin">元の語: default value〈default=何も指定しないとき〉</span><br>自分で変えていないときの値。基板や機体の種類によって違う。</dd>
       <dt>BSON</dt>
-      <dd><span class="origin">元の語: Binary JSON〈binary=2進数の、JSON=JavaScript Object Notation〉</span><br>名前と値の対を、2進数の形で並べるデータ形式。パラメータの保存に使う。</dd>
+      <dd><span class="origin">元の語: Binary JSON〈binary=2進数の。JSON は JavaScript Object Notation〉</span><br>名前と値の組を並べたデータの形式。パラメータの保存に使う。</dd>
       <dt>ビットマスク</dt>
-      <dd><span class="origin">元の語: bitmask〈bit=2進数の1桁、mask=覆い〉</span><br>整数の各ビットに、別々の項目を割り当てる読み方。</dd>
-      <dt>列挙</dt>
-      <dd><span class="origin">元の語: enumeration〈enumerate=1つずつ数え上げる〉</span><br>整数の1つ1つに、意味を付けた選択肢。</dd>
-      <dt>回路遮断器</dt>
-      <dd><span class="origin">元の語: circuit breaker〈circuit=回路、breaker=遮断するもの〉</span><br>PX4 では、確認や警告を切るためのパラメータ（<code>CBRK_</code>）。合言葉の整数と一致したときだけ働く。</dd>
+      <dd><span class="origin">元の語: bitmask〈bit=2進数の1桁、mask=覆い〉</span><br>1つの整数で、複数の項目のオンとオフを表す方法。</dd>
       <dt>メタデータ</dt>
-      <dd><span class="origin">元の語: metadata〈meta=高次の、data=データ〉</span><br>データを説明するデータ。パラメータでは、単位、範囲、説明、選択肢。</dd>
-      <dt>ロック</dt>
-      <dd><span class="origin">元の語: lock〈錠をかける〉</span><br>起動の最後に、基板が指定したパラメータを、読み取り専用にすること。</dd>
-      <dt>移行</dt>
-      <dd><span class="origin">元の語: migration〈migrate=移り住む〉</span><br>古い名前や型の保存値を、新しい版の名前や型へ直すこと。</dd>
+      <dd><span class="origin">元の語: metadata〈meta=〜についての、data=データ〉</span><br>データを説明するためのデータ。パラメータでは、単位、範囲、説明、選択肢。</dd>
+      <dt>CBRK</dt>
+      <dd><span class="origin">元の語: circuit breaker〈電気の遮断器〉</span><br>安全の確認や警告を無効にするパラメータのグループ。</dd>
     </dl>
   </section>
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>この章は次の公式の文書とソースコードを参照し、自分の言葉でまとめ直したものです（逐語の転載ではありません）。図と表は、この教科書のために描き直したものです。PX4 の文書は CC BY 4.0、ソースコードは BSD-3-Clause で公開されています。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。</p>
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/advanced_config/parameters">PX4 Guide (v1.18): Parameters</a>、<a href="https://docs.px4.io/v1.18/en/advanced/parameters_and_configurations">Parameters &amp; Configurations</a>、<a href="https://docs.px4.io/v1.18/en/advanced/px4_metadata">PX4 Metadata</a>、<a href="https://docs.px4.io/v1.18/en/concept/system_startup">System Startup</a>、<a href="https://docs.px4.io/v1.18/en/peripherals/serial_configuration">Serial Port Configuration</a>、<a href="https://docs.px4.io/v1.18/en/dev_airframes/adding_a_new_frame">Adding a New Airframe Configuration</a>、<a href="https://docs.px4.io/v1.18/en/releases/1.18">Release Notes (v1.18)</a></li>
       <li>MAVLink の文書: <a href="https://mavlink.io/en/services/parameter.html">Parameter Protocol</a>、<a href="https://mavlink.io/en/services/component_metadata.html">Component Metadata Protocol</a></li>
