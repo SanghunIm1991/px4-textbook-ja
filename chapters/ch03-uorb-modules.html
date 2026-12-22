@@ -173,7 +173,7 @@ uint8 ORB_QUEUE_LENGTH = 4</code></pre>
 
   <section class="chapter-section" aria-labelledby="s3">
     <h2 id="s3">3. publish と subscribe のクラス</h2>
-    <p>publish と subscribe には、<code>platforms/common/uORB</code> にある次のクラスを使います。</p>
+    <p>publish と subscribe には、<code>platforms/common/uORB</code> にある次のクラスを使います。使うときは、<code>&lt;uORB/Publication.hpp&gt;</code> や <code>&lt;uORB/Subscription.hpp&gt;</code> のようなクラスのヘッダと、<code>&lt;uORB/topics/vehicle_status.h&gt;</code> のようなトピックのヘッダを読み込みます。<code>SubscriptionInterval</code> は <code>&lt;uORB/SubscriptionInterval.hpp&gt;</code>、<code>SubscriptionCallbackWorkItem</code> は <code>&lt;uORB/SubscriptionCallback.hpp&gt;</code> にあります。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">主な uORB のクラス</caption>
       <thead><tr><th>クラス</th><th>することと、使う場面</th></tr></thead>
@@ -237,7 +237,7 @@ while (_cmd_sub.update(&amp;cmd)) {
     <h3 id="s3-4">3-4. 読む頻度に上限を付ける</h3>
     <p>毎回読む必要が無いトピックには、<code>SubscriptionInterval</code> を使います。指定した間隔が過ぎるまでは、新しい値が来ても <code>updated()</code> が <code>true</code> になりません。よく使うのは、パラメータの変更を知らせる <code>parameter_update</code> です（5-3節）。</p>
     <pre><code>uORB::SubscriptionInterval _param_sub{ORB_ID(parameter_update), 1_s};</code></pre>
-    <p><code>1_s</code> は1秒を表します。間隔が過ぎると、<code>updated()</code> が <code>true</code> になり、その時点で最新の値を読めます。上の例では、パラメータを変えると、遅くとも1秒ほどで気づけます。</p>
+    <p><code>1_s</code> は1秒を表します。この書き方を使うには、ファイルの先頭のほうに <code>using namespace time_literals;</code> と書いておきます。間隔が過ぎると、<code>updated()</code> が <code>true</code> になり、その時点で最新の値を読めます。上の例では、パラメータを変えると、遅くとも1秒ほどで気づけます。</p>
 
     <h3 id="s3-5">3-5. 更新されたら動かす</h3>
     <p>第2章の4-2節で、制御のモジュールはデータの到着をきっかけに動くと説明しました。そのためのクラスが <code>SubscriptionCallbackWorkItem</code> です。ワークアイテム（ワークキューに並べる処理。ここではモジュール自身）を渡して作り、<code>registerCallback()</code> で登録します。以後は、トピックが publish されるたびにワークキューの列に並び、順番が来ると <code>Run()</code> が動きます。</p>
@@ -281,7 +281,7 @@ if (!_accel_sub.registerCallback()) { return false; }</code></pre>
     <p>ROS 2 から見たトピック名には、<code>_v4</code> のように版が付きます。ただし、版が 0 のものには付きません。v1.18.0 では、<code>vehicle_status</code> は版が 4 なので <code>/fmu/out/vehicle_status_v4</code>、<code>vehicle_attitude</code> は版が 0 なので <code>/fmu/out/vehicle_attitude</code> になります。PX4 を新しくしたら ROS 2 のアプリにトピックが届かなくなった、というときは、この版の違いを疑ってください。</p>
     <h3 id="s4-2">4-2. 版のある定義を変えるとき</h3>
     <p>版のあるメッセージを変えるには、古い定義を <code>px4_msgs_old</code> に写し、<code>MESSAGE_VERSION</code> を1つ上げ、変換のコードを書いて <code>all_translations.h</code> から読み込みます。ほかのメッセージの項目として使われている定義なら、それを含むメッセージの版も上げます。手間がかかるので、版を管理するのは、ROS 2 のアプリとの互換性を保ちたいメッセージだけです。<code>sensor_combined</code> や <code>failsafe_flags</code> のように、ROS 2 に送っていても版の無いものもあります。</p>
-    <p>ROS 2 のアプリでは、トピック名を直接書かず、メッセージの型の <code>MESSAGE_VERSION</code> から組み立てると、版が上がっても書き直さずに済みます。translation node には、できないこともあります。別々の版を使う2つのアプリが、同じトピックを互いに publish / subscribe する構成は扱えません。サービスの変換は、ROS 2 Humble では動きません。ROS 2 とのつなぎ方は、第4章で説明します。</p>
+    <p>ROS 2 のアプリでは、トピック名を直接書かず、メッセージの型の <code>MESSAGE_VERSION</code> から組み立てると、版が上がっても書き直さずに済みます。translation node には、できないこともあります。別々の版を使う2つのアプリが、同じトピックを互いに publish / subscribe する構成は扱えません。サービス（要求を送って返事を受け取る、ROS 2 の通信の形）の変換は、ROS 2 Humble では動きません。ROS 2 とのつなぎ方は、第4章で説明します。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
@@ -322,7 +322,7 @@ private:
       <li><code>ModuleParams</code>: パラメータを読む（5-3節）。</li>
       <li><code>px4::ScheduledWorkItem</code>: ワークキューで動く。<code>Run()</code> が仮想関数になっていて、モジュールが上書きして処理を書く。すぐに列に並ぶ <code>ScheduleNow()</code>、時間を指定して動かす <code>ScheduleDelayed()</code>、<code>ScheduleOnInterval()</code>、<code>ScheduleAt()</code>、予約を取り消す <code>ScheduleClear()</code> を使える。</li>
     </ul>
-    <p>どのワークキューで動かすかは、コンストラクタで <code>ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::test1)</code> のように指定します。起動から停止までの流れを、図3-2 に示します。</p>
+    <p>どのワークキューで動かすかは、コンストラクタで <code>ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::test1)</code> のように指定します。同じ場所で <code>ModuleParams(nullptr)</code> も書きます。<code>nullptr</code> は、親になるモジュールが無いという意味です（5-3節）。起動から停止までの流れを、図3-2 に示します。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 340" role="img" aria-label="ワークキューで動くモジュールの一生。上の段で、起動コマンド、task_spawn、init の順に進む。下の段は右から左へ、更新が届いて Run が予約される段、Run が実行される段、停止の段。更新が届く段と Run の段は、更新のたびに繰り返す。">
@@ -459,7 +459,7 @@ perf_end(_loop_perf);     // Run() の最後で</code></pre>
       <figcaption>図3-3 シェルを開く3つの方法（濃い枠は人が操作する側、淡い枠は PX4 の側）</figcaption>
     </figure>
     <p>ふだんは <strong>MAVLink コンソール</strong> を使います。QGroundControl の Analyze 画面にあり、無線でつないだ機体でも使えます。PC の端末から <code>Tools/mavlink_shell.py</code> でつなぐこともできます。</p>
-    <p>基板が起動しないときは、<strong>System Console</strong> を使います。基板のデバッグ用の UART に、USB と UART の変換ケーブルなどで PC をつなぐ方法です。UART（Universal Asynchronous Receiver/Transmitter）は、2本の信号線でデータを1ビットずつ送り合うシリアル通信の回路です。QGroundControl とつながる前の、起動中のログも見られるのは、この方法だけです。</p>
+    <p>基板が起動しないときは、<strong>System Console</strong> を使います。基板のデバッグ用の UART に、USB と UART の変換ケーブルなどで PC をつなぐ方法です。UART（Universal Asynchronous Receiver/Transmitter）は、2本の信号線でデータを1ビットずつ送り合うシリアル通信の回路です。QGroundControl とつながる前の、起動の途中のログをその場で見られるのは、この方法だけです。起動が終わった基板なら、あとから <code>dmesg</code> でも見られます（6-2節）。</p>
     <p>SITL では、起動した端末に出る <strong>pxh&gt;</strong> というプロンプトが、そのままシェルになります。</p>
     <p>MAVLink コンソールや <code>pxh&gt;</code> に表示されるのは、そこで打ったコマンドの出力だけです。ワークキューで動くモジュールが <code>PX4_INFO</code> で出したメッセージは、打ったシェルには出ません。NuttX の一部の基板では、<code>dmesg -f &amp;</code> と打つと、ほかのタスクの出力も見られます。</p>
 

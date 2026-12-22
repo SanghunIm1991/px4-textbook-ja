@@ -338,12 +338,12 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
       <li><strong>鍵の変更と無効化</strong>: いまの鍵で署名したメッセージでしかできません。</li>
       <li><strong>署名が無くても受け付けるもの</strong>: <code>HEARTBEAT</code> と <code>RADIO_STATUS</code> です。<code>MAV_n_MODE</code> が 12（ADS-B/Traffic）の接続では、<code>ADSB_VEHICLE</code> と <code>COLLISION</code> も受け付けます。</li>
     </ul>
-    <p>鍵を忘れると、通信では元に戻せません。SD カードを抜いて鍵のファイルを消すか、デバッグ用の端子からファームウェアを書き直します。</p>
+    <p>鍵を忘れると、通信では元に戻せません。SD カードから鍵のファイルを消して、再起動します。SD カードを抜いたまま再起動しても、署名は無効になります。SD カードに触れられないときは、デバッグ用の端子からファームウェアを書き直します。</p>
 
     <h3 id="s4-4">4-4. 運用の前に確かめること</h3>
     <ol>
       <li>署名を有効にする。</li>
-      <li>SD カード、USB、デバッグ用の端子に、他人が触れられないようにする。SD カードを取られると、鍵を読み出される。</li>
+      <li>SD カード、USB、デバッグ用の端子に、他人が触れられないようにする。SD カードを取られると、鍵を読み出されるうえに、署名も無効になる。</li>
       <li>MAVLink の UDP や TCP のポートを、インターネットや、信頼できないネットワークに公開しない。</li>
       <li>署名では防げないことを知っておく。中身は読まれる。<code>HEARTBEAT</code> のように署名なしで受け付けるメッセージは、偽ることができる。鍵は自動では変わらない。</li>
     </ol>
@@ -515,7 +515,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
       </tbody>
     </table></div>
     <p>つまずきやすいのは <code>UAVCAN_SUB_*</code> です。測距センサなどは、つないだだけでは値が来ません。対応するパラメータを 1 にしてください。ノード ID を自動で決めるには、SD カードも必要です。</p>
-    <p>ESC もつなぐときは、センサとは別の CAN の端子に分けると、通信が混み合うのを避けられます。ESC に使う端子は <code>UAVCAN_ESC_IFACE</code> で選びます。PX4 が ESC に指令を送る頻度は、v1.18.0 のソースコードでは最大 400 Hz です（公式の文書には 200 Hz と書かれています）。</p>
+    <p>ESC もつなぐときは、センサとは別の CAN の端子に分けると、通信が混み合うのを避けられます。ESC に使う端子は <code>UAVCAN_ESC_IFACE</code> で選びます。ただし、PX4 は CAN2 の端子ではノード ID を自動で決めません。CAN2 だけにつなぐ機器には、機器の側でノード ID を設定しておきます。PX4 が ESC に指令を送る頻度は、v1.18.0 のソースコードでは最大 400 Hz です（公式の文書には 200 Hz と書かれています）。</p>
     <p>つながっている機器は、シェルの <code>uavcan status</code> で一覧できます。</p>
   </section>
 
@@ -532,7 +532,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
         <tr><td>DroneCAN</td><td>CAN のメッセージ</td><td>長いケーブルに強い。<code>UAVCAN_ENABLE</code> を 3 にする</td></tr>
       </tbody>
     </table></div>
-    <p>DShot の信号は、IO につながった端子からは出せません。FMU（基板のメインのマイコン）につながった端子を使います。MAIN と AUX の両方がある基板なら AUX、MAIN しか無い基板なら MAIN です。</p>
+    <p>DShot の信号は、IO につながった端子からは出せません。FMU（基板のメインのマイコン）につながった端子を使います。MAIN と AUX の両方がある基板なら AUX、MAIN しか無い基板なら MAIN です。その中でも、使えない番号があります。FMUv6X と FMUv6C では、AUX の 1〜6 番で使え、7 番と 8 番では使えません（理由は第5章の5-5節）。</p>
     <p>DShot なら、ESC からモーターの回転数などを受け取れます。方法は2つあります。</p>
     <ul>
       <li><strong>専用の信号線を使う</strong>: ESC の返信用の線を、<code>DSHOT_TEL_CFG</code> で選んだ UART につなぎます。回転数、温度、電圧、電流が分かります。</li>
@@ -636,6 +636,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
       <li>mavlink のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/module.yaml">module.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/mavlink_main.cpp">mavlink_main.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/mavlink_sign_control.cpp">mavlink_sign_control.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/cdcacm_autostart/cdcacm_autostart_params.yaml">cdcacm_autostart_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/Tools/serial/serial_params.c.jinja">serial_params.c.jinja</a></li>
       <li>uXRCE-DDS・Zenoh のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/uxrce_dds_client/module.yaml">module.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/uxrce_dds_client/dds_topics.yaml">dds_topics.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/uxrce_dds_client/uxrce_dds_client.cpp">uxrce_dds_client.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/zenoh/Kconfig">zenoh/Kconfig</a></li>
       <li>RC・CAN・ESC のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/rc_input/RCInput.cpp">RCInput.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/px4io/px4io.cpp">px4io.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/uavcan/actuators/esc.hpp">uavcan/actuators/esc.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/InputRc.msg">InputRc.msg</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rc/sbus.cpp">sbus.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rc/dsm.cpp">dsm.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rc/crsf.h">crsf.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/commander_params.yaml">commander_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/uavcan/uavcan_params.yaml">uavcan_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/dshot/module.yaml">dshot/module.yaml</a></li>
+      <li>DShot を使える端子のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/nuttx/src/px4/stm/stm32_common/dshot/dshot.c">dshot.c</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/src/timer_config.cpp">fmu-v6x/src/timer_config.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6c/src/timer_config.cpp">fmu-v6c/src/timer_config.cpp</a></li>
       <li>基板ごとの設定（v1.18.0）: <a href="https://docs.px4.io/v1.18/en/advanced_config/ethernet_setup">PX4 Guide (v1.18): PX4 Ethernet Setup</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/default.px4board">fmu-v6x/default.px4board</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/init/rc.board_defaults">fmu-v6x/init/rc.board_defaults</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6c/default.px4board">fmu-v6c/default.px4board</a></li>
     </ul>
   </section>

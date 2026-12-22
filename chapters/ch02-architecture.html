@@ -255,9 +255,9 @@ listener sensor_accel -n 5</code></pre>
       <tbody>
         <tr><td><code>mc_rate_control</code></td><td>ワークキュー（<code>wq:rate_ctrl</code>）</td><td><code>vehicle_angular_velocity</code> の更新のコールバック</td></tr>
         <tr><td><code>mc_att_control</code></td><td>ワークキュー（<code>wq:nav_and_controllers</code>）</td><td><code>vehicle_attitude</code> の更新のコールバック</td></tr>
-        <tr><td><code>mc_pos_control</code></td><td>ワークキュー（<code>wq:nav_and_controllers</code>）</td><td><code>vehicle_local_position</code> の更新のコールバック</td></tr>
+        <tr><td><code>mc_pos_control</code></td><td>ワークキュー（<code>wq:nav_and_controllers</code>）</td><td><code>vehicle_local_position</code> の更新のコールバック。更新が来なくても 100 ms で動く</td></tr>
         <tr><td><code>flight_mode_manager</code></td><td>ワークキュー（<code>wq:nav_and_controllers</code>）</td><td><code>vehicle_local_position</code> の更新のコールバック</td></tr>
-        <tr><td><code>control_allocator</code></td><td>ワークキュー（<code>wq:rate_ctrl</code>）</td><td><code>vehicle_torque_setpoint</code> の更新のコールバック</td></tr>
+        <tr><td><code>control_allocator</code></td><td>ワークキュー（<code>wq:rate_ctrl</code>）</td><td><code>vehicle_torque_setpoint</code> の更新のコールバック。更新が来なくても 50 ms で動く（SITL を除く）</td></tr>
         <tr><td><code>sensors</code></td><td>ワークキュー（処理ごとに違うキュー）</td><td>角速度を作る処理（<code>wq:rate_ctrl</code>）と、IMU ごとの処理（<code>wq:INS0</code>〜<code>3</code>）は、<code>sensor_gyro</code> の更新。全体をまとめる処理（<code>wq:nav_and_controllers</code>）は、<code>vehicle_imu</code> の更新。更新が来なくても 10 ms で動く</td></tr>
         <tr><td><code>ekf2</code></td><td>ワークキュー（<code>wq:INS0</code>。複数動かすときは <code>wq:INS0</code>〜<code>3</code>）</td><td><code>vehicle_imu</code>（複数の IMU を使う設定のとき）か <code>sensor_combined</code> の更新。更新が来なくても 100 ms で動く</td></tr>
         <tr><td><code>commander</code></td><td>専用のタスク</td><td>約 10 ms ごと。処理するコマンドが残っていれば、待たずに続ける</td></tr>
@@ -284,7 +284,7 @@ listener sensor_accel -n 5</code></pre>
     <ul>
       <li><strong>NuttX</strong>: フライトコントローラで使います。<code>commander</code> のように専用のタスクを持つモジュールは、NuttX のタスクになります。ワークキューは、キューごとに1つのタスクが動かします。スタックが足りなくなりそうなタスクが無いかを、定期的に調べる仕組みもあります。</li>
       <li><strong>Linux と macOS</strong>: PX4 全体が1つのプロセスになり、モジュールはその中のスレッドになります。端末から <code>px4-&lt;モジュール名&gt;</code> というコマンドを実行すると、動いている PX4 に指示を送れます。1台の PC で複数の機体をシミュレーションするときは、<code>--instance</code> で番号を分けて、PX4 を複数起動します。</li>
-      <li><strong>QuRT</strong>: Qualcomm のプロセッサを載せた一部の基板で使います。起動スクリプトは <code>posix-configs/</code> にあります。</li>
+      <li><strong>QuRT</strong>: Qualcomm のプロセッサを載せた一部の基板で使います。たとえば VOXL 2 の起動スクリプトは、<code>boards/modalai/voxl2/target/</code> にあります。</li>
     </ul>
     <p>メモリ空間が1つなので、モジュールの1つがメモリを壊すと、PX4 全体が影響を受けます。自作のモジュールで配列の範囲を越えて書き込むと、関係のないモジュールが異常な動きをすることもあります。</p>
 
@@ -460,7 +460,7 @@ CONFIG_MODULES_MC_RATE_CONTROL=y</code></pre>
         <tr><td><code>platforms</code></td><td>OS ごとの層（<code>common</code>、<code>nuttx</code>、<code>posix</code>、<code>qurt</code>、<code>ros2</code>）。uORB とワークキューの実装は <code>platforms/common</code></td><td>OS の違いや、実行の仕組みを調べたい</td></tr>
         <tr><td><code>boards</code></td><td>基板ごとの設定（<code>.px4board</code>、起動スクリプト、NuttX の設定、基板のソース）</td><td>基板に入るモジュールを調べたい、基板を足したい</td></tr>
         <tr><td><code>ROMFS</code></td><td>ファームウェアに組み込む起動スクリプトと機体の設定（<code>px4fmu_common</code>、<code>cannode</code>、<code>px4fmu_test</code> など）</td><td>起動の順序や機体の初期値を調べたい</td></tr>
-        <tr><td><code>posix-configs</code></td><td>POSIX 系の起動の設定（QuRT 向けの起動スクリプトもここ）</td><td>Linux 系の基板の起動を調べたい</td></tr>
+        <tr><td><code>posix-configs</code></td><td>Linux が動く一部の基板（<code>rpi</code>、<code>bbblue</code>）の起動の設定</td><td>Linux 系の基板の起動を調べたい</td></tr>
         <tr><td><code>Tools</code></td><td>補助のスクリプト（書き込み、MAVLink のシェル、ログの補助、<code>bench_test</code>、<code>uorb_graph</code> など）</td><td>開発の補助の道具を探したい</td></tr>
         <tr><td><code>test</code></td><td>試験用のもの（<code>mavsdk_tests</code>、<code>ros_tests</code>、<code>fuzztest</code> など）</td><td>自動試験の中身を知りたい（第14章（テストと検証））</td></tr>
         <tr><td><code>Makefile</code>、<code>Kconfig</code>、<code>cmake</code></td><td>ビルドの入口と設定</td><td>ビルドの仕組みを調べたい</td></tr>
@@ -562,7 +562,8 @@ CONFIG_MODULES_MC_RATE_CONTROL=y</code></pre>
       <li><a href="https://docs.px4.io/v1.18/en/middleware/uorb_graph">PX4 Guide (v1.18): uORB Publication/Subscription Graph</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/concept/system_startup">PX4 Guide (v1.18): System Startup</a>（<code>rcS</code>、SD カードのファイル、POSIX のクライアントとサーバ）</li>
       <li><a href="https://docs.px4.io/v1.18/en/concept/control_allocation">PX4 Guide (v1.18): Control Allocation</a>（ミキサからの置き換え）</li>
-      <li><a href="https://docs.px4.io/v1.18/en/hardware/porting_guide">PX4 Guide (v1.18): Board Porting Guide</a>（<code>boards/</code>、<code>posix-configs/</code>）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/hardware/porting_guide">PX4 Guide (v1.18): Board Porting Guide</a>（<code>boards/</code>）</li>
+      <li>起動の設定（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/posix-configs">posix-configs/</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/modalai/voxl2/target/voxl-px4-start">voxl2/target/voxl-px4-start</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/hardware/porting_guide_config">PX4 Guide (v1.18): PX4 Board Configuration (Kconfig)</a>（<code>.px4board</code>、<code>boardconfig</code>）</li>
       <li><a href="https://docs.px4.io/v1.18/en/dev_setup/building_px4">PX4 Guide (v1.18): Building PX4 Software</a>（<code>make</code> の対象の名前）</li>
       <li><a href="https://docs.px4.io/v1.18/en/modules/modules_controller">PX4 Guide (v1.18): Modules Reference: Controller</a></li>

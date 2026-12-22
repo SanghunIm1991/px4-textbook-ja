@@ -191,9 +191,10 @@ public:
     <p>対応していないセンサを使いたいときは、同じ種類で、同じつなぎ方のドライバを手本にして作ります。IMU を足す場合は、次の順に進めます。</p>
     <ol>
       <li><code>src/drivers/imu/</code> の中から近いドライバを選び、フォルダごと写して名前を変える。</li>
-      <li><code>src/drivers/drv_sensor.h</code> に、型番を表す <code>DRV_IMU_DEVTYPE_</code> の番号を足す。<code>device_id</code> の一部になる。</li>
+      <li><code>src/drivers/drv_sensor.h</code> に、型番を表す <code>DRV_IMU_DEVTYPE_</code> の番号を足す。<code>device_id</code> の一部になる。写したドライバの <code>_main.cpp</code> で終わるファイルでも、<code>BusInstanceIterator</code> に渡す番号を、この番号に替える。</li>
       <li>データシートに合わせて、レジスタの設定と、<code>RunImpl()</code> から呼ばれる読み出しの処理を書き換える。測定の範囲と単位の換算は、<code>PX4Gyroscope</code> の <code>set_range()</code> と <code>set_scale()</code> で設定する。</li>
       <li>ドライバのフォルダの <code>Kconfig</code> で決めた名前を、基板の <code>.px4board</code> ファイルに <code>=y</code> で書き、ビルドに入れる（第5章の6節）。</li>
+      <li>基板の中の SPI につなぐ場合は、基板の <code>src/spi.cpp</code> に <code>initSPIDevice()</code> の行を足し、2 で決めた番号と、CS（チップを選ぶ信号）と DRDY の端子を登録する。登録が無いと、ドライバはセンサを見つけられない。</li>
       <li>基板の <code>rc.board_sensors</code> に、起動する行を足す。</li>
       <li><code>listener sensor_gyro</code> で、機体を傾けたときの値の向きと大きさを確かめる。</li>
     </ol>
@@ -366,7 +367,7 @@ public:
 		angular_velocity.timestamp = hrt_absolute_time();
 		_vehicle_angular_velocity_pub.publish(angular_velocity);</code></pre>
     <p>最初の <code>if</code> が <code>IMU_GYRO_RATEMAX</code> の周期の制限、<code>_calibration.Correct()</code> が校正、<code>_bias</code> が EKF2 の推定したずれです。</p>
-    <p>独自のフィルタを試すときは、<code>FilterAngularVelocity()</code> に足します。軸ごとに、値の配列を受け取って書き換える関数なので、ほかのフィルタと同じ形で書けます。フィルタそのもののクラスは、<code>src/lib/mathlib/math/filter</code> にあります。足したフィルタを無効にできるパラメータも用意しておくと、効果を比べやすく、問題が起きたときにすぐ戻せます。</p>
+    <p>独自のフィルタを試すときは、<code>FilterAngularVelocity()</code> に足します。軸ごとに、値の配列を受け取って書き換える関数なので、ほかのフィルタと同じ形で書けます。フィルタの本体は、<code>_lp_filter_velocity</code> と同じように、軸ごとのメンバー変数として持ちます。周波数は <code>ResetFilters()</code> で、サンプリング周波数の <code>_filter_sample_rate_hz</code> と一緒に設定します。設定用のパラメータを足したら、<code>ParametersUpdate()</code> で値の変化を調べ、変わっていれば <code>_reset_filters</code> を <code>true</code> にします。フィルタそのもののクラスは、<code>src/lib/mathlib/math/filter</code> にあります。足したフィルタを無効にできるパラメータも用意しておくと、効果を比べやすく、問題が起きたときにすぐ戻せます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
@@ -488,7 +489,7 @@ public:
         <tr><td><code>ECNT</code>、<code>EDNST</code></td><td>ドライバのエラーが多い</td></tr>
       </tbody>
     </table></div>
-    <p>ふだんは、優先度の高いセンサを使います。優先度は <code>CAL_GYRO0_PRIO</code> などで決まり、100 が最も高く、0 にすると使われません。使っているセンサに異常が起きると、ほかのセンサに切り替わり、「Gyro #1 fail」のような警告が出ます。飛行中に出たら、すぐに着陸してください。</p>
+    <p>ふだんは、優先度の高いセンサを使います。優先度は <code>CAL_GYRO0_PRIO</code> などで決まり、100 が最も高く、0 にすると使われません。使っているセンサに異常が起きると、ほかのセンサに切り替わり、「Gyro #1 fail」のような警告が出ます。飛行中に出たら、すぐに着陸してください。<code>SENS_IMU_MODE</code> が 0 の基板では EKF2 が切り替えるので、ふつう、この警告は出ません。代わりに、シェルに「primary EKF changed」と出ます。</p>
     <p><code>sensors</code> は、IMU どうしの値の違いも計算し、<code>sensors_status_imu</code> に出します。違いが大きいと、離陸前の点検（第9章）でアームできなくなります。</p>
 
     <h3 id="s7-3">7-3. 磁気センサと気圧計</h3>
@@ -505,7 +506,7 @@ public:
 
     <h3 id="s8-2">8-2. 気圧計</h3>
     <p><code>VehicleAirData</code> は、気圧を高度に換算して <code>vehicle_air_data</code> に出します。海面の気圧を 1013.25 hPa（<code>SENS_BARO_QNH</code>）として計算するので、天気によって、地図の標高とは数十 m ずれることがあります。<code>SENS_BAR_AUTOCAL</code> が有効（既定）なら、GNSS の精度がよいときに、地上で自動的に GNSS の高度に合わせます。</p>
-    <p>気圧計は、風やプロペラの気流でも値が変わります。離陸や前進のときに高度が揺れるなら、気圧計に風が直接当たっていないかを確かめ、スポンジで覆うなどの対策をします。</p>
+    <p>気圧計は、風やプロペラの気流でも値が変わります。離陸や前進のときに高度が揺れるなら、気圧計に風が直接当たっていないかを確かめます。動いたときに機体のカバーの中の圧力が変わることも原因になるので、カバーに通気の穴を開け、発泡材を詰めて変化を小さくします。残ったずれは、<code>EKF2_PCOEF_XP</code> などのパラメータで補正できます。</p>
 
     <h3 id="s8-3">8-3. 磁気センサ</h3>
     <p>磁気センサは、近くの鉄や、大きな電流の影響を受けます。機体の中で最もトラブルの多いセンサです。設定より先に、取り付ける場所を見直してください。</p>
@@ -523,7 +524,7 @@ public:
     <p>オプティカルフローは、下向きのカメラで地面の模様の動きを測り、GNSS の無い場所で速度を求めるために使います。機体が傾いても模様は動くので、<code>VehicleOpticalFlow</code> がジャイロの値を添えて、EKF2 が回転の分を差し引けるようにします。取り付けの向きは <code>SENS_FLOW_ROT</code> で設定します。速度を求めるには地面までの距離も要るので、距離センサと一緒に使います。</p>
 
     <h3 id="s8-6">8-6. 電池の監視</h3>
-    <p>電池の電圧と電流は、<code>sensors</code> とは別の <code>battery_status</code> モジュールが、ADC の値から計算します。計算に使う <code>BAT1_V_DIV</code>（電圧）と <code>BAT1_A_PER_V</code>（電流）は、電源モジュールに合わせて設定します。どこから電池の情報を受け取るかは <code>BAT1_SOURCE</code> で選びます。電源モジュールのほか、CAN や MAVLink で届く情報、ESC が測った値も使えます。残量が減ったときの動きは、第9章で説明します。</p>
+    <p>電池の電圧と電流は、<code>sensors</code> を通りません。FMUv6X のように I2C の電源モジュールを使う基板では、<code>ina226</code> などのドライバが値を出します。電圧を ADC で読む基板では、<code>battery_status</code> モジュールが計算します。この計算に使う <code>BAT1_V_DIV</code>（電圧）と <code>BAT1_A_PER_V</code>（電流）は、電源モジュールに合わせて設定します（第5章の2-3節）。どこから電池の情報を受け取るかは <code>BAT1_SOURCE</code> で選びます。電源モジュールのほか、CAN や MAVLink で届く情報、ESC が測った値も使えます。残量が減ったときの動きは、第9章で説明します。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">
@@ -559,7 +560,7 @@ sensor #1, prio: 50, state: OK
         <tr><td>姿勢の表示が、機体の動きと違う向きに動く</td><td>基板の向きの設定が違う</td><td><code>SENS_BOARD_ROT</code> を直し、校正をやり直す（6-2節）</td></tr>
         <tr><td>方位がずれる、円を描くように流れる</td><td>磁気センサが、電流や鉄の影響を受けている</td><td>取り付ける場所を変え、校正をやり直す（6-5節、8-3節）</td></tr>
         <tr><td>「clipping, not safe to fly!」と出る</td><td>振動が大きすぎる</td><td>すぐに着陸する。プロペラ、モーター、取り付けを調べる（4-2節）</td></tr>
-        <tr><td>「Gyro #1 fail」のような警告が出る</td><td>IMU の故障か、通信のエラー</td><td>すぐに着陸する。<code>sensors status</code> で状態を見る（7-2節）</td></tr>
+        <tr><td>「Gyro #1 fail」のような警告が出る</td><td>IMU の故障か、通信のエラー（<code>SENS_IMU_MODE</code> が 1 のときに出る）</td><td>すぐに着陸する。<code>sensors status</code> で状態を見る（7-2節）</td></tr>
         <tr><td>センサを交換したら、値がずれる</td><td>前の部品の校正が使われているか、校正されていない</td><td>校正をやり直す（2-3節）</td></tr>
         <tr><td>パラメータを変えたのに、効かない</td><td>再起動が必要か、アームを解除するまで待っている</td><td>3-3節、第6章の5-4節</td></tr>
         <tr><td>フィルタを変えても、<code>vehicle_imu</code> の値が変わらない</td><td>フィルタは制御用の値だけにかかる</td><td>正常。<code>vehicle_angular_velocity</code> で確かめる（5-2節）</td></tr>
@@ -616,6 +617,7 @@ sensor #1, prio: 50, state: OK
       <li><a href="https://docs.px4.io/v1.18/en/config/level_horizon_calibration">Level Horizon Calibration</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/config/gyroscope">Gyroscope Calibration</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/config/accelerometer">Accelerometer Calibration</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/advanced_config/static_pressure_buildup">Static Pressure Buildup</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4 v1.18 リリースノート</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/sensors/sensors.cpp">src/modules/sensors/sensors.cpp</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/sensors/voted_sensors_update.cpp">src/modules/sensors/voted_sensors_update.cpp</a></li>
@@ -629,6 +631,9 @@ sensor #1, prio: 50, state: OK
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/airspeed_selector/airspeed_selector_main.cpp">src/modules/airspeed_selector/airspeed_selector_main.cpp</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rcS">ROMFS/px4fmu_common/init.d/rcS</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/init/rc.board_sensors">boards/px4/fmu-v6x/init/rc.board_sensors</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/src/spi.cpp">boards/px4/fmu-v6x/src/spi.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/imu/invensense/icm42688p/icm42688p_main.cpp">src/drivers/imu/invensense/icm42688p/icm42688p_main.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/ekf2/EKF2Selector.cpp">src/modules/ekf2/EKF2Selector.cpp</a></li>
     </ul>
   </section>
 

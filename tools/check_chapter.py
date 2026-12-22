@@ -249,7 +249,7 @@ def shared(number, words):
 # 略語集に載せない大文字の語（製品・型番・単位・図の欄の名前など）。本文を読んで決めた
 NOT_ABBR = re.compile(r"FMUv\d\w*|STM32\w*|INA\d+|[A-Z]\d+[A-Z]?|RT\d*|DShot\d+|BDShot\w*|SPI\d|GPS\d|TEL\d|(?:DIY|jMAV|Ext|Express|Immersion|Modal|QGround|mac|i)\w+|"
                       r"PX4|[KM]B|MHz|ICM\w*|TELEM|MAIN|AUX|STX|LEN|INC|CMP|SEQ|SYS|COMP|MSGID|PAYLOAD|SIG|DEP|WIP|SUPERSEDED|RELIABLE|V6X|VMU|VOXL|NXP|CUAV|ARK|TBS|ETH|GNU|UNIX|URL|"
-                      r"PC|IC|LF|MR|PRO|DS|degE7|HoTT|ULog|GPLv3|HEARTBEAT|AI|0xF[DE]|Vehicle\w+|EKF2Selector")
+                      r"PC|IC|LF|MR|PRO|DS|degE7|HoTT|ULog|GPLv3|HEARTBEAT|AI|EKF|CS|CAN2|0xF[DE]|Vehicle\w+|EKF2Selector")
 
 
 def body_sections(raw, code=True):
