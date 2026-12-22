@@ -8,6 +8,8 @@
 --shared <章の番号> [語 ...]  ほかの章との食い違いを探す材料を出す（判断は人が読んで行う）。その章への予告、
              その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
              名前も語も出ない食い違い（言い換えた説明など）は出ない
+--compare <前の章> <後の章>  書き直しの前後で、名前・数値・リンク・節の番号・図の違いを出す（違いが誤りとは限らない。消えた条件や意味の変化は出ない）
+「文体」の指摘は候補で、正しい文も出る。0 件でも自然な日本語とは言えないので、通読の代わりにしない。
 --self-test  わざと誤りを入れた章で、誤りを見つけること、正しいものを指摘しないことを確かめる
 """
 import glob
@@ -25,6 +27,54 @@ SRC = os.path.join(ROOT, "px4-src")
 KNOWN = os.path.join(ROOT, "tools", "known_names.txt")
 BODY_MAX = 24000
 AVOID = ["飛行コントローラ", "ユーザー", "Claude", "貼ってほしい", "教えてほしい", "確かめられなかった", "確認できなかった"]
+
+# docs/writing-rules.md の「日本語と用語」「本文に書くこと・書かないこと」のうち、決まった形で拾えるもの
+STYLE = [
+    ("直訳調・飾り", r"意味することは|という事実があ|で語られ|の命です|戸籍"),
+    ("無理な和訳", r"出版|購読|健全性の旗|時刻の印"),
+    ("取り決め・作業の報告", r"演習は|初出|前方参照|実在を確かめ|描き直し|自分の言葉で"),
+]
+SOURCE_PHRASE, SOURCE_MAX = "公式の文書は", 2  # 1章でこの数を超えたら、繰り返しとして知らせる
+
+
+def style_notes(raw):
+    """文体の候補を返す。図・コードの抜粋・目次・footer は見ない。"""
+    raw = re.sub(r"<head>.*?</head>|<svg.*?</svg>|<pre.*?</pre>|<nav.*?</nav>|<footer.*?</footer>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
+    notes, phrase = [], []
+    for i, line in enumerate(raw.split("\n"), 1):
+        plain = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</(?:td|th|dt|dd|li|h\d)>", "。", line)))
+        for label, pattern in STYLE:
+            notes += [f"文体: {i}行 {label}「{plain[max(0, m.start() - 10):m.end() + 10].strip()}」" for m in re.finditer(pattern, plain)]
+        phrase += [str(i)] * plain.count(SOURCE_PHRASE)
+        for sentence in re.sub(r"（[^（）]*）", "", plain).split("。"):
+            commas = len(re.findall(r"[ぁ-ん]、", sentence))  # 名詞を並べる読点は数えない
+            if commas >= 3 and len(sentence.strip()) <= 15 * (commas + 1):
+                notes.append(f"文体: {i}行 読点で細切れ「{sentence.strip()[:40]}」")
+    if len(phrase) > SOURCE_MAX:
+        notes.append(f"文体: 「{SOURCE_PHRASE}」が {len(phrase)} 回（{'、'.join(phrase)}行）")
+    return notes
+
+
+def compare(old, new):
+    """書き直しの前後の違いを表示し、{種類: (消えたもの, 増えたもの)} を返す。"""
+    def parts(raw):
+        raw = re.sub(r"<head>.*?</head>|<footer.*?</footer>", "", raw.replace("\r\n", "\n"), flags=re.S)
+        text = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<svg.*?</svg>", "", raw, flags=re.S)))
+        return {"名前": {html.unescape(re.sub(r"<[^>]+>", "", c)) for c in re.findall(r"<code>(.*?)</code>", raw, flags=re.S)},
+                "数値": set(re.findall(r"\d+(?:[.,]\d+)*", text)),
+                "リンク": set(re.findall(r'href="([^"]+)"', raw)),
+                "節の番号": set(re.findall(r'id="(s[\d-]+)"', raw)),
+                "図": set(re.findall(r"<svg.*?</svg>", raw, flags=re.S))}
+    before, after = parts(old), parts(new)
+    result = {}
+    for kind in before:
+        gone, added = sorted(before[kind] - after[kind]), sorted(after[kind] - before[kind])
+        result[kind] = (gone, added)
+        if kind == "図":
+            print(f"図: 前 {len(before[kind])}、後 {len(after[kind])}、変わっていない {len(before[kind] & after[kind])}")
+        else:
+            print(f"{kind}: 消えた {len(gone)} {gone}、増えた {len(added)} {added}")
+    return result
 
 
 def read(path):
@@ -118,6 +168,7 @@ def check(path, src_files, own_files, known, absent, show_list=False, body_max=B
     for i, line in enumerate(no_footer.split("\n"), 1):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
 
+    notes += style_notes(raw)
     names, skipped = names_in(raw)
     missing, confirmed = sorted(names & absent), known.get(num, set())
     notes += [f"要確認: px4-src に無い名前 {n}" for n in missing if n not in confirmed]
@@ -201,6 +252,8 @@ def self_test(src_files, own_files):
     page = """<html><head></head><body><h2 id="s1">1. 例</h2>
 <p>ユーザー <code>ZZZ_NO_SUCH</code> <code>ZZZ_KNOWN</code> <code>SYS_AUTOSTART</code> <code>zzz_no_topic</code> <code>sensor_gyro</code>
 <code>ZZZ_NO*_STAR</code> <code>CAL_GYRO*_PRIO</code> <code>EKF2_EN_BOOT</code> <svg><text>ZZZ_IN_SVG</text></svg> 1節 9-9節 第98章の1節</p>
+<p>これが意味することは明快。値を出版する。演習は置かない。公式の文書は甲。公式の文書は乙。公式の文書は丙。</p>
+<p>速さが、仕様どおりか、振動とずれが、大きくないか。機体、電池、法規制、手順は扱わない。</p><pre>戸籍</pre>
 <a href="#none"></a><a href="#s1"></a><a href="no-such.html"></a><a href="../index.html"></a>
 <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/no/such.c"></a><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/LICENSE"></a>
 <a href="https://docs.px4.io/v1.18/en/no/such"></a><a href="https://docs.px4.io/v1.18/en/msg_docs/NoSuchMsg"></a>
@@ -208,6 +261,7 @@ def self_test(src_files, own_files):
     expect = ["本文が目安 10 字", "避ける語「ユーザー」", "無い名前 ZZZ_NO_SUCH", "ZZZ_STALE は要らない", "無い名前 zzz_no_topic", "無い名前 ZZZ_NO*_STAR",
               "無い名前 EKF2_EN_BOOT", "無い名前 ZZZ_IN_SVG", "出典のパスが無い: no/such.c",
               "出典の文書が無い: no/such", "出典のメッセージが無い: msg_docs/NoSuchMsg", "章の中のリンク切れ: #none",
+              "直訳調・飾り「これが意味することは", "無理な和訳「", "取り決め・作業の報告「", "「公式の文書は」が 3 回", "読点で細切れ「速さが",
               "相対リンクの先が無い: no-such.html", "節が無い 9-9節", "まだ無い章の節への参照: 第98章の1節"]
     known = known_names(["# 注釈", "", "ch99 ZZZ_KNOWN 例", "ch99 ZZZ_STALE 例", "ch98 ZZZ_NO_SUCH ほかの章の登録は効かない"])
     with tempfile.TemporaryDirectory() as folder:
@@ -217,6 +271,9 @@ def self_test(src_files, own_files):
         notes = check(path, src_files, own_files, known, set(missing_names(names_in(page)[0])), body_max=10)
     missed = [e for e in expect if not any(e in n for n in notes)]
     extra = [n for n in notes if not any(e in n for e in expect)]
+    diff = compare('<p id="s1"><code>A_B</code> 10 と 20</p><svg>1</svg>', '<p id="s1"><code>A_C</code> 10 と 30</p><svg>2</svg>')
+    if diff != {"名前": (["A_B"], ["A_C"]), "数値": (["20"], ["30"]), "リンク": ([], []), "節の番号": ([], []), "図": (["<svg>1</svg>"], ["<svg>2</svg>"])}:
+        missed.append("前後の比較")
     try:
         known_names(["ch99 ZZZ_NO_REASON"])
         missed.append("理由の無い行で止まる")
@@ -232,6 +289,9 @@ if __name__ == "__main__":
     targets = [a for a in sys.argv[1:] if a not in options]
     if options == {"--shared"} and targets and targets[0].isdigit():
         shared(int(targets[0]), targets[1:])
+        sys.exit()
+    if options == {"--compare"} and len(targets) == 2:
+        compare(read(targets[0]), read(targets[1]))
         sys.exit()
     if options - {"--list", "--self-test"} or bool(targets) == ("--self-test" in options):
         sys.exit(__doc__)
