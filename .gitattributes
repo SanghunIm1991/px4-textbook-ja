@@ -1,0 +1,2 @@
+# bash は CRLF のスクリプトを実行できないので、改行を LF に固定する
+*.sh text eol=lf

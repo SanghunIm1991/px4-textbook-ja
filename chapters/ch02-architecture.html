@@ -319,7 +319,7 @@ listener sensor_accel -n 5</code></pre>
     <h3 id="s6-1">6-1. どの章で詳しく扱うか</h3>
     <ul>
       <li><strong>センサ</strong>（第7章）: ドライバが測った値を <code>sensors</code> が受け取り、使うセンサを選び、向きや温度による誤差を補正して publish する。</li>
-      <li><strong>推定</strong>（第8章）: 標準は <code>ekf2</code>。拡張カルマンフィルタ（Extended Kalman Filter）という方法で、複数のセンサの値を組み合わせる。</li>
+      <li><strong>推定</strong>（第8章）: 標準は <code>ekf2</code>（EKF2）。拡張カルマンフィルタ（Extended Kalman Filter）という方法で、複数のセンサの値を組み合わせる。</li>
       <li><strong>モードと安全</strong>（第9章）: <code>commander</code> が、アームの可否、飛行モード、フェイルセーフ（異常が起きたときに自動で行う、安全のための動作）を決める。</li>
       <li><strong>ミッションと目標値</strong>（第10章）: <code>navigator</code> がミッションや帰還の経路を作り、<code>flight_mode_manager</code> が位置の制御への目標値を作る。</li>
       <li><strong>制御</strong>（第11章）: マルチコプターでは、位置、姿勢、角速度の3つのモジュールに分かれる。固定翼は <code>fw_att_control</code> や <code>fw_rate_control</code> など、VTOL は <code>vtol_att_control</code> が受け持つ。</li>
@@ -429,14 +429,20 @@ land_detector start multicopter</code></pre>
     <p>基板のフォルダには、設定ファイルのほかに、基板だけの起動スクリプト（<code>init/</code>）、NuttX の設定（<code>nuttx-config/</code>）、基板のソースコード（<code>src/</code>）があります。設定ファイルは複数あることもあり、<code>boards/px4/fmu-v6x/</code> には、<code>multicopter.px4board</code>、<code>rover.px4board</code>、<code>uuv.px4board</code> などがあります。これらには、<code>default.px4board</code> との違いだけが書かれています。</p>
     <h3 id="s8-2">8-2. Kconfig でモジュールとドライバを選ぶ</h3>
     <p>設定ファイルは、Kconfig という仕組みで書かれています。NuttX や Linux カーネルも使っている、ビルドの項目を選ぶための仕組みです。入れたいモジュールやドライバを <code>CONFIG_…=y</code> の形で並べます。名前はフォルダの場所に対応していて、<code>src/modules/ekf2</code> なら <code>CONFIG_MODULES_EKF2</code> です。次は、FMUv6X の設定の一部です。</p>
-    <p class="code-label">boards/px4/fmu-v6x/default.px4board（抜粋）</p>
+    <p class="code-label">boards/px4/fmu-v6x/default.px4board（抜粋。「…」は省略した部分）</p>
     <pre><code>CONFIG_BOARD_TOOLCHAIN="arm-none-eabi"
 CONFIG_BOARD_ARCHITECTURE="cortex-m7"
+…
 CONFIG_DRIVERS_IMU_INVENSENSE_ICM42688P=y
+…
 CONFIG_DRIVERS_PWM_OUT=y
+…
 CONFIG_MODULES_COMMANDER=y
+…
 CONFIG_MODULES_EKF2=y
-CONFIG_MODULES_MC_RATE_CONTROL=y</code></pre>
+…
+CONFIG_MODULES_MC_RATE_CONTROL=y
+…</code></pre>
     <p>はじめの2行は、ビルドに使うコンパイラと CPU の種類です。その下で、IMU の ICM-42688-P のドライバ、PWM の出力、<code>commander</code> などを選んでいます。メニューの画面で選ぶこともできます。</p>
     <p class="code-label">メニューで設定する（Python の kconfiglib が必要）</p>
     <pre><code>make px4_fmu-v5_default boardconfig</code></pre>

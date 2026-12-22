@@ -1,0 +1,16 @@
+# 略語集に載せないと決めた大文字の語。check_chapter.py の --abbr が、書いた章でだけ候補から外す。
+# 1行は「chNN 語 語 ...  # 理由」。章の主題の略語は書かない（略語集に載せる）。
+ch01 PC URL iOS  # 一般の語、製品の名前
+ch02 PC LF ICM  # 一般の語、改行の形式の名前、型番の一部（ICM-42688-P）
+ch03 PC  # 一般の語
+ch04 PC  # 一般の語
+ch04 STX LEN INC CMP SEQ SYS COMP MSGID PAYLOAD SIG 0xFD 0xFE  # MAVLink のパケットの欄の名前と値。図と表の中で説明している
+ch04 DEP WIP SUPERSEDED degE7 RELIABLE  # メッセージの定義と QoS の、値や印の名前
+ch04 MAIN AUX TELEM TEL1 TEL2 TEL3 TEL4 GPS1 GPS3 CAN2  # 基板の端子の名前
+ch04 RT  # 型番の一部（i.MX RT）
+ch05 PC IC URL  # 一般の語
+ch05 F7 M4 M7 RT MR VMU PRO DS  # 型番、製品の名前、規格の番号（DS-011）の一部
+ch05 MAIN ETH SPI1 SPI2 SPI3  # 端子とバスの名前
+ch07 CS EKF  # 本文のその場で説明した信号の名前、画面に出る文の引用（primary EKF changed）
+ch07 EKF2Selector VehicleGPSPosition VehicleIMU ICM RT  # クラスの名前、型番の一部
+tips DIYDrones ETH GPLv3  # 団体と大学の名前、版を付けた名前（略語集は GPL）
