@@ -459,7 +459,7 @@ perf_end(_loop_perf);     // Run() の最後で</code></pre>
       <figcaption>図3-3 シェルを開く3つの方法（濃い枠は人が操作する側、淡い枠は PX4 の側）</figcaption>
     </figure>
     <p>ふだんは <strong>MAVLink コンソール</strong> を使います。QGroundControl の Analyze 画面にあり、無線でつないだ機体でも使えます。PC の端末から <code>Tools/mavlink_shell.py</code> でつなぐこともできます。</p>
-    <p>基板が起動しないときは、<strong>System Console</strong> を使います。基板のデバッグ用の UART に、USB と UART の変換ケーブルなどで PC をつなぐ方法です。UART（Universal Asynchronous Receiver-Transmitter）は、2本の信号線でデータを1ビットずつ送り合うシリアル通信の回路です。QGroundControl とつながる前の、起動中のログも見られるのは、この方法だけです。</p>
+    <p>基板が起動しないときは、<strong>System Console</strong> を使います。基板のデバッグ用の UART に、USB と UART の変換ケーブルなどで PC をつなぐ方法です。UART（Universal Asynchronous Receiver/Transmitter）は、2本の信号線でデータを1ビットずつ送り合うシリアル通信の回路です。QGroundControl とつながる前の、起動中のログも見られるのは、この方法だけです。</p>
     <p>SITL では、起動した端末に出る <strong>pxh&gt;</strong> というプロンプトが、そのままシェルになります。</p>
     <p>MAVLink コンソールや <code>pxh&gt;</code> に表示されるのは、そこで打ったコマンドの出力だけです。ワークキューで動くモジュールが <code>PX4_INFO</code> で出したメッセージは、打ったシェルには出ません。NuttX の一部の基板では、<code>dmesg -f &amp;</code> と打つと、ほかのタスクの出力も見られます。</p>
 
@@ -598,7 +598,7 @@ work_item_example: interval: 12040 events, 1250.00us avg, min 800us max 4200us 3
       <dt>シェル（nsh、pxh&gt;）</dt>
       <dd><span class="origin">元の語: shell〈殻〉、nsh は NuttShell〈NuttX のシェル〉</span><br>コマンドを打って PX4 を操作する画面。NuttX の基板では nsh、SITL では <code>pxh&gt;</code> が出る。</dd>
       <dt>UART</dt>
-      <dd><span class="origin">元の語: Universal Asynchronous Receiver-Transmitter〈汎用の非同期の送受信回路〉</span><br>2本の信号線でデータを1ビットずつ送り合う、シリアル通信の回路。</dd>
+      <dd><span class="origin">元の語: Universal Asynchronous Receiver/Transmitter〈汎用の非同期の送受信回路〉</span><br>2本の信号線でデータを1ビットずつ送り合う、シリアル通信の回路。</dd>
       <dt>System Console</dt>
       <dd><span class="origin">元の語: System Console〈console=操作卓〉</span><br>基板のデバッグ用の UART につないで使うシェル。起動中のログも見られる。</dd>
       <dt>MAVLink コンソール</dt>

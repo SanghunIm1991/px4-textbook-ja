@@ -25,17 +25,17 @@
       <li><a class="ch-title" href="chapters/ch00-introduction.html">0. はじめに</a><span class="ch-desc">読む順番と、ドローンの基礎（部品、飛ぶ仕組み、座標系、姿勢の表し方）</span></li>
       <li><a class="ch-title" href="chapters/ch01-overview.html">1. PX4の概要とエコシステム</a><span class="ch-desc">PX4 と一緒に使う道具と規格、ライセンス、対応する機体、版の選び方</span></li>
       <li><a class="ch-title" href="chapters/ch02-architecture.html">2. 設計思想とアーキテクチャ</a><span class="ch-desc">モジュールのつなぎ方と動かし方、制御周期とリアルタイム、起動とビルド、ソースツリーの地図</span></li>
-      <li><a class="ch-title" href="chapters/ch03-uorb-modules.html">3. uORBとモジュールの実際</a><span class="ch-desc">メッセージ定義、トピックの流れ、スケジューリング、シェル</span></li>
-      <li><a class="ch-title" href="chapters/ch04-communication.html">4. 通信規格</a><span class="ch-desc">MAVLink、uXRCE-DDS と ROS 2、RC、機体の中のバス、ESC のプロトコル</span></li>
-      <li><a class="ch-title" href="chapters/ch05-hardware.html">5. ハードウェアとマイコンへの要求</a><span class="ch-desc">フライトコントローラの構成、Pixhawk の標準、マイコンに求められる性能</span></li>
-      <li><a class="ch-title" href="chapters/ch06-parameters.html">6. パラメータの使い方</a><span class="ch-desc">パラメータの仕組み、命名、主な群、調整と配布</span></li>
+      <li><a class="ch-title" href="chapters/ch03-uorb-modules.html">3. uORBとモジュールの実際</a><span class="ch-desc">トピックの publish / subscribe、メッセージの定義、モジュールの作り方、動いている機体の調べ方</span></li>
+      <li><a class="ch-title" href="chapters/ch04-communication.html">4. 通信規格</a><span class="ch-desc">MAVLink、ROS 2 との接続、RC、DroneCAN、ESC の設定と、つながらないときの調べ方</span></li>
+      <li><a class="ch-title" href="chapters/ch05-hardware.html">5. ハードウェアとマイコンへの要求</a><span class="ch-desc">フライトコントローラの部品、Pixhawk の標準、基板の選び方、余裕の確かめ方</span></li>
+      <li><a class="ch-title" href="chapters/ch06-parameters.html">6. パラメータの使い方</a><span class="ch-desc">値の調べ方と安全な変え方、既定値の決まり方、保存、自分での定義、版を上げるときの注意</span></li>
     </ol>
   </section>
 
   <section class="part" aria-labelledby="p2">
     <h2 id="p2">第2部 コンポーネントの特集 — 一つひとつの部品を知る</h2>
     <ol class="chapter-list">
-      <li><a class="ch-title" href="chapters/ch07-sensors.html">7. 特集: センサ系</a><span class="ch-desc">センサのドライバ、sensors モジュール、電池の監視</span></li>
+      <li><a class="ch-title" href="chapters/ch07-sensors.html">7. 特集: センサ系</a><span class="ch-desc">ドライバと sensors のクラス、校正、フィルタ、複数のセンサの切り替え、センサの足し方</span></li>
       <li><span class="ch-title">8. 特集: 状態推定<span class="status-draft">作成中</span></span><span class="ch-desc">EKF2、着陸の検出</span></li>
       <li><span class="ch-title">9. 特集: 司令塔と安全機能<span class="status-draft">作成中</span></span><span class="ch-desc">commander、アーミング、フェイルセーフ、手動の操縦の入力</span></li>
       <li><span class="ch-title">10. 特集: ミッションと飛行モード<span class="status-draft">作成中</span></span><span class="ch-desc">navigator、flight_mode_manager、dataman</span></li>
@@ -56,7 +56,7 @@
   <section class="part" aria-labelledby="p4">
     <h2 id="p4">付録 — 引いて使う</h2>
     <ol class="chapter-list">
-      <li><a class="ch-title" href="chapters/abbreviations.html">略語集</a><span class="ch-desc">本文に出る略語の正式名称（英語）と、PX4 の中での意味</span></li>
+      <li><a class="ch-title" href="chapters/abbreviations.html">略語集</a><span class="ch-desc">本文に出る略語を5つの分類に分け、正式名称と意味を示す。アルファベット順の索引つき</span></li>
       <li><a class="ch-title" href="chapters/tips.html">Tips集</a><span class="ch-desc">PX4 が生まれた経緯、ArduPilot との違い（ジンバルロックとクォータニオンは作成中）</span></li>
     </ol>
   </section>

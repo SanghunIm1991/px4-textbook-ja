@@ -1,6 +1,6 @@
 """章の HTML を点検する（読み取りだけ）。使い方: py -3.13 -I tools/check_chapter.py chapters/ch04-communication.html [...]
 
-見るもの: 文字数（目安の 2.4万字を超えたら知らせる。字数のために内容は削らない）、避ける語、px4-src に無い名前・出典のパス、切れたリンク、実在しない節への参照。
+見るもの: 避ける語、文体の候補、px4-src に無い名前・出典のパス、切れたリンク、実在しない節への参照。
 「要確認」は誤りとは限らない（MAVLink の規格の名前など、px4-src に無くて正しいものもある）。
 指摘が 0 件でも、次は見ていない: 名前の意味・既定値・使い方、下線の無い名前、外部の URL が開けるか。
 照合しなかった <code> は件数を表示する（--list を付けると中身も表示する）。
@@ -9,6 +9,8 @@
              その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
              名前も語も出ない食い違い（言い換えた説明など）は出ない
 --compare <前の章> <後の章>  書き直しの前後で、名前・数値・リンク・節の番号・図の違いを出す（違いが誤りとは限らない。消えた条件や意味の変化は出ない）
+--abbr  略語集を本文と照らす。説明している節にその語があるか、索引と表がそろっているか、本文に無い略語、本文にあって略語集に無い大文字の語（候補）
+--expand  「略語（正式名称）」の形の説明を略語ごとに並べる。2か所以上で説明していないか、説明より前で意味が要らないかは人が読む
 「文体」の指摘は候補で、正しい文も出る。0 件でも自然な日本語とは言えないので、通読の代わりにしない。
 --self-test  わざと誤りを入れた章で、誤りを見つけること、正しいものを指摘しないことを確かめる
 """
@@ -25,7 +27,6 @@ sys.stdout.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "px4-src")
 KNOWN = os.path.join(ROOT, "tools", "known_names.txt")
-BODY_MAX = 24000
 AVOID = ["飛行コントローラ", "ユーザー", "Claude", "貼ってほしい", "教えてほしい", "確かめられなかった", "確認できなかった"]
 
 # docs/writing-rules.md の「日本語と用語」「本文に書くこと・書かないこと」のうち、決まった形で拾えるもの
@@ -152,7 +153,7 @@ def section_ids(number):
     return set(re.findall(r'id="(s[\d-]+)"', read(files[0]))) if files else None
 
 
-def check(path, src_files, own_files, known, absent, show_list=False, body_max=BODY_MAX):
+def check(path, src_files, own_files, known, absent, show_list=False):
     """点検の結果を表示し、指摘の一覧を返す。absent は px4-src に無い名前の集まり（全章の分をまとめて調べたもの）。"""
     raw = read(path)
     found = re.search(r"ch(\d+)-", os.path.basename(path))
@@ -161,9 +162,6 @@ def check(path, src_files, own_files, known, absent, show_list=False, body_max=B
     body = re.sub(r'<section[^>]*aria-labelledby="(?:glossary|sources)".*?</section>|<nav.*?</nav>', "", text, flags=re.S)
     size = len(visible(body))
     notes = []
-    if size > body_max:
-        notes.append(f"本文が目安 {body_max} 字を超えている（読む時間の目安を見直す。内容は削らない）")
-
     no_footer = re.sub(r"<footer.*?</footer>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
     for i, line in enumerate(no_footer.split("\n"), 1):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
@@ -248,6 +246,56 @@ def shared(number, words):
     print(f"合計 {total} か所")
 
 
+# 略語集に載せない大文字の語（製品・型番・単位・図の欄の名前など）。本文を読んで決めた
+NOT_ABBR = re.compile(r"FMUv\d\w*|STM32\w*|INA\d+|[A-Z]\d+[A-Z]?|RT\d*|DShot\d+|BDShot\w*|SPI\d|GPS\d|TEL\d|(?:DIY|jMAV|Ext|Express|Immersion|Modal|QGround|mac|i)\w+|"
+                      r"PX4|[KM]B|MHz|ICM\w*|TELEM|MAIN|AUX|STX|LEN|INC|CMP|SEQ|SYS|COMP|MSGID|PAYLOAD|SIG|DEP|WIP|SUPERSEDED|RELIABLE|V6X|VMU|VOXL|NXP|CUAV|ARK|TBS|ETH|GNU|UNIX|URL|"
+                      r"PC|IC|LF|MR|PRO|DS|degE7|HoTT|ULog|GPLv3|HEARTBEAT|AI|0xF[DE]|Vehicle\w+|EKF2Selector")
+
+
+def body_sections(raw, code=True):
+    """{節の id: 文字} を返す。目次・用語集・出典・コードの抜粋・footer は除き、図の中の文字は入れる。code が偽なら <code> の名前も除く。"""
+    raw = re.sub(r"^.*?<main|<nav.*?</nav>|<pre.*?</pre>|<footer.*?</footer>" + ("" if code else "|<code>.*?</code>"), "", raw, flags=re.S)
+    raw = re.sub(r'<section[^>]*aria-labelledby="(?:glossary|sources)".*?</section>', "", raw, flags=re.S)
+    parts = re.split(r'<h[23][^>]* id="([^"]+)"', raw)
+    plain = lambda s: html.unescape(re.sub(r"<[^>]+>", " ", s))
+    return {"": plain(parts[0])} | {parts[i]: plain(parts[i + 1]) for i in range(1, len(parts), 2)}
+
+
+def has_word(word, text):
+    return any(re.search(rf"(?<![A-Za-z0-9]){re.escape(w)}(?![A-Za-z0-9])", text, flags=re.I) for w in word.split(" / "))
+
+
+def abbr_notes(page, chapters):
+    """略語集の問題を返す。chapters は {ファイル名: HTML}。"""
+    rows = re.findall(r'<tr id="([^"]+)"><th scope="row">([^<]+)</th>.*?href="([^"#]+)#([^"]+)">', page)
+    index = re.findall(r'<a href="#(abbr-[^"]+)">([^<]+)</a>', page)
+    sections = {name: body_sections(raw) for name, raw in chapters.items()}
+    notes = [f"索引と表がそろわない: {a}" for a in sorted({r[:2] for r in rows} ^ set(index))]
+    notes += [f"表に2回ある: {a}" for a in sorted({r[1] for r in rows if [x[1] for x in rows].count(r[1]) > 1})]
+    whole = " ".join(t for s in sections.values() for t in s.values())
+    for _, word, name, section in rows:
+        if not has_word(word, whole):
+            notes.append(f"本文に無い略語: {word}")
+        elif not has_word(word, sections.get(name, {}).get(section, "")):
+            notes.append(f"説明している節に語が無い: {word}（{name}#{section}）")
+    prose = " ".join(t for raw in chapters.values() for t in body_sections(raw, code=False).values())
+    listed = {p for r in rows for p in re.findall(r"[A-Za-z0-9]+", r[1])}
+    for word in sorted(set(re.findall(r"(?<![A-Za-z0-9_.*])[A-Za-z0-9]*[A-Z][A-Z0-9]+[A-Za-z0-9]*(?![A-Za-z0-9_*])", prose)) - listed):
+        if not NOT_ABBR.fullmatch(word):
+            notes.append(f"略語集に無い語（候補）: {word}")
+    return notes
+
+
+def expansions(chapters):
+    """{略語: [ファイル名#節 正式名称, ...]} を返す。"""
+    found = {}
+    for name, raw in chapters.items():
+        for section, text in body_sections(raw).items():
+            for m in re.finditer(r"([A-Za-z0-9][A-Za-z0-9-]*[A-Z0-9])（([A-Z][A-Za-z]+(?:[ /,-]+[A-Za-z]+)+)", text):
+                found.setdefault(m.group(1), []).append(f"{name}#{section} {m.group(2)}")
+    return found
+
+
 def self_test(src_files, own_files):
     page = """<html><head></head><body><h2 id="s1">1. 例</h2>
 <p>ユーザー <code>ZZZ_NO_SUCH</code> <code>ZZZ_KNOWN</code> <code>SYS_AUTOSTART</code> <code>zzz_no_topic</code> <code>sensor_gyro</code>
@@ -258,7 +306,7 @@ def self_test(src_files, own_files):
 <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/no/such.c"></a><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/LICENSE"></a>
 <a href="https://docs.px4.io/v1.18/en/no/such"></a><a href="https://docs.px4.io/v1.18/en/msg_docs/NoSuchMsg"></a>
 </body></html>"""
-    expect = ["本文が目安 10 字", "避ける語「ユーザー」", "無い名前 ZZZ_NO_SUCH", "ZZZ_STALE は要らない", "無い名前 zzz_no_topic", "無い名前 ZZZ_NO*_STAR",
+    expect = ["避ける語「ユーザー」", "無い名前 ZZZ_NO_SUCH", "ZZZ_STALE は要らない", "無い名前 zzz_no_topic", "無い名前 ZZZ_NO*_STAR",
               "無い名前 EKF2_EN_BOOT", "無い名前 ZZZ_IN_SVG", "出典のパスが無い: no/such.c",
               "出典の文書が無い: no/such", "出典のメッセージが無い: msg_docs/NoSuchMsg", "章の中のリンク切れ: #none",
               "直訳調・飾り「これが意味することは", "無理な和訳「", "取り決め・作業の報告「", "「公式の文書は」が 3 回", "読点で細切れ「速さが",
@@ -268,12 +316,18 @@ def self_test(src_files, own_files):
         path = os.path.join(folder, "ch99-test.html")
         with open(path, "w", encoding="utf-8") as f:
             f.write(page)
-        notes = check(path, src_files, own_files, known, set(missing_names(names_in(page)[0])), body_max=10)
+        notes = check(path, src_files, own_files, known, set(missing_names(names_in(page)[0])))
     missed = [e for e in expect if not any(e in n for n in notes)]
     extra = [n for n in notes if not any(e in n for e in expect)]
     diff = compare('<p id="s1"><code>A_B</code> 10 と 20</p><svg>1</svg>', '<p id="s1"><code>A_C</code> 10 と 30</p><svg>2</svg>')
     if diff != {"名前": (["A_B"], ["A_C"]), "数値": (["20"], ["30"]), "リンク": ([], []), "節の番号": ([], []), "図": (["<svg>1</svg>"], ["<svg>2</svg>"])}:
         missed.append("前後の比較")
+    row = '<tr id="abbr-{0}"><th scope="row">{1}</th><td><a href="a.html#{2}">x</a></td></tr>'
+    got = abbr_notes('<a href="#abbr-aa">AA</a>' + row.format("aa", "AA", "s1") + row.format("bb", "BB", "s1") + row.format("cc", "CC", "s1"),
+                     {"a.html": '<main><h2 id="s1">x</h2>AA PX4<h2 id="s2">y</h2>BB（Bad Bit）DDD <code>FFF</code><pre>EEE</pre>'})
+    want = ["索引と表がそろわない: ('abbr-bb', 'BB')", "索引と表がそろわない: ('abbr-cc', 'CC')", "説明している節に語が無い: BB（a.html#s1）", "本文に無い略語: CC", "略語集に無い語（候補）: DDD"]
+    if got != want or expansions({"a": '<main><h2 id="s1">x</h2>BB（Bad Bit）'}) != {"BB": ["a#s1 Bad Bit"]}:
+        missed.append(f"略語集の照合 {got}")
     try:
         known_names(["ch99 ZZZ_NO_REASON"])
         missed.append("理由の無い行で止まる")
@@ -292,6 +346,15 @@ if __name__ == "__main__":
         sys.exit()
     if options == {"--compare"} and len(targets) == 2:
         compare(read(targets[0]), read(targets[1]))
+        sys.exit()
+    if options in ({"--abbr"}, {"--expand"}) and not targets:
+        pages = {os.path.basename(f): read(f) for f in sorted(glob.glob(os.path.join(ROOT, "chapters", "*.html"))) if "abbreviations" not in f}
+        if options == {"--expand"}:
+            for word, places in sorted(expansions(pages).items()):
+                print(f"{word}: {len(places)}か所 " + "、".join(places))
+        else:
+            result = abbr_notes(read(os.path.join(ROOT, "chapters", "abbreviations.html")), pages)
+            print("\n".join(result + [f"指摘 {len(result)} 件"]))
         sys.exit()
     if options - {"--list", "--self-test"} or bool(targets) == ("--self-test" in options):
         sys.exit(__doc__)

@@ -181,7 +181,7 @@ public:
       <thead><tr><th>クラス</th><th>関係</th><th>役割</th></tr></thead>
       <tbody>
         <tr><td><code>device::SPI</code></td><td>継承</td><td>SPI でチップのレジスタを読み書きする。I2C のセンサでは <code>device::I2C</code> を使う</td></tr>
-        <tr><td><code>I2CSPIDriver&lt;T&gt;</code></td><td>継承</td><td><code>start</code>、<code>stop</code>、<code>status</code> の処理と、ワークキューでの実行（第3章の4節）を受け持つ。実行のたびに、派生クラスの <code>RunImpl()</code> を呼ぶ</td></tr>
+        <tr><td><code>I2CSPIDriver&lt;T&gt;</code></td><td>継承</td><td><code>start</code>、<code>stop</code>、<code>status</code> の処理と、ワークキューでの実行（第2章の4節）を受け持つ。実行のたびに、派生クラスの <code>RunImpl()</code> を呼ぶ</td></tr>
         <tr><td><code>PX4Gyroscope</code>、<code>PX4Accelerometer</code></td><td>メンバー変数</td><td>値に単位の換算と基板の向きの補正をして、<code>sensor_gyro</code> と <code>sensor_accel</code> を publish する</td></tr>
       </tbody>
     </table></div>
@@ -346,7 +346,7 @@ public:
 	uORB::SubscriptionCallbackWorkItem _sensor_gyro_fifo_sub{this, ORB_ID(sensor_gyro_fifo)};
 
 	calibration::Gyroscope _calibration{};</code></pre>
-    <p><code>SubscriptionCallbackWorkItem</code> で subscribe しているトピックが更新されると、<code>Run()</code> が動きます（第3章の4節）。読み始めるのは、この <code>Run()</code> です。次の順に処理します。</p>
+    <p><code>SubscriptionCallbackWorkItem</code> で subscribe しているトピックが更新されると、<code>Run()</code> が動きます（第3章の3-5節）。読み始めるのは、この <code>Run()</code> です。次の順に処理します。</p>
     <ol>
       <li><code>ParametersUpdate()</code>: パラメータが変わっていれば読み直す。</li>
       <li><code>SensorSelectionUpdate()</code>: 使うジャイロが変わっていれば切り替える（7節）。</li>
