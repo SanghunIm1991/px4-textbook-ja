@@ -13,7 +13,7 @@
   <h1><span class="chapter-no">第【N】章</span>【章の題】</h1>
   <dl class="meta">
     <div><dt>読む時間の目安</dt><dd>約【40】分</dd></div>
-    <div><dt>前提</dt><dd>【第0章・第1章】</dd></div>
+    <div><dt>前提</dt><dd>【第0章・第1章。第3章と第2部では「C++ のクラスと継承」も書く】</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
 </div></header>
@@ -84,8 +84,15 @@
         <dt class="out">出力</dt><dd><code>【uORBトピック】</code>（【中身】）</dd>
         <dt>主なパラメータ</dt><dd><code>【PARAM】</code>（【意味】）</dd>
         <dt>ソース</dt><dd><code>src/modules/【名前】</code></dd>
+        <dt>主なクラス</dt><dd><code>【クラス】</code>（<code>【基底クラス】</code> を継承。【受け持ち】）</dd>
+        <dt>インターフェース</dt><dd><code>【派生クラスが実装する関数】</code>（【いつ、誰が呼ぶか】。uORB の入出力は入力・出力の欄）</dd>
+        <dt>読み始める関数</dt><dd><code>【クラス::関数】</code>（【いつ呼ばれるか】）</dd>
+        <dt>拡張する場所</dt><dd>【継承するクラスと実装する関数、登録する場所】</dd>
       </dl>
-      <p>【解説・つまずきやすい点】</p>
+      <p>【処理の流れ: 入口の関数から、読む順に】</p>
+      <p class="code-label">抜粋: <code>【ファイルのパス】</code>（v1.18.0）</p>
+      <pre><code>【要点の数行〜20行】</code></pre>
+      <p>【抜粋の読み方と、つまずきやすい点】</p>
     </div>
   </section>
 
@@ -96,7 +103,6 @@
 
   <section class="chapter-section" aria-labelledby="glossary">
     <h2 id="glossary">用語集</h2>
-    <p>各語の「元の語」は、覚えるための手がかりとして、元の英単語とその短い意味、略語なら元の綴りを示しています。</p>
     <dl class="glossary">
       <dt>【用語】</dt>
       <dd><span class="origin">元の語: 【英語〈意味〉】</span><br>【1〜2文の説明】</dd>
@@ -105,7 +111,7 @@
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>この章は次の公式の文書とソースコードを参照し、自分の言葉でまとめ直したものです（【抜粋が無い章: 逐語の転載ではありません／PX4 のソースを抜粋した章: 文章は逐語の転載ではありません。「抜粋」と示したコードは PX4 のソースからの引用です】）。PX4 の文書は CC BY 4.0、ソースコードは BSD-3-Clause で公開されています。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。【PX4 のソースを抜粋した章: 「抜粋」と示したコードは原文のままです。】</p>
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/">【文書の題】</a></li>
     </ul>
