@@ -247,10 +247,10 @@ def shared(number, words):
     print(f"合計 {total} か所")
 
 
-# 略語集の候補から、どの章でも外す語（製品・会社の名前、型番、単位だけ）。ほかの語は tools/not_abbr.txt に章ごとに書く
+# 略語集の候補から、どの章でも外す語（製品・会社・OS の名前、型番、単位だけ。章の主題になりうる語は入れない）。ほかの語は tools/not_abbr.txt に章ごとに書く
 NOT_ABBR_FILE = os.path.join(ROOT, "tools", "not_abbr.txt")
 NOT_ABBR = re.compile(r"FMUv\d\w*|V6X|STM32\w*|INA\d+|ICM\d\w*|RT\d+|DShot\d+|BDShot\d*|PX4|[KM]B|MHz|"
-                      r"VOXL|NXP|CUAV|ARK|TBS|GNU|UNIX|ULog|HoTT|(?:QGround|Express|Immersion|Modal)\w+|macOS|jMAVSim")
+                      r"VOXL|NXP|CUAV|ARK|TBS|GNU|UNIX|HoTT|(?:QGround|Express|Immersion|Modal)\w+|macOS|jMAVSim")
 
 
 def not_abbr(lines):
@@ -259,7 +259,7 @@ def not_abbr(lines):
     for line in lines:
         words = line.split("#")[0].split()
         if words:
-            if not re.fullmatch(r"ch\d\d|tips", words[0]) or "#" not in line:
+            if not re.fullmatch(r"ch\d\d|tips", words[0]) or not line.partition("#")[2].strip():
                 sys.exit(f"not_abbr.txt の書式が違う: {line.strip()}")
             found.setdefault(words[0], set()).update(words[1:])
     return found
@@ -292,6 +292,8 @@ def abbr_notes(page, chapters, skip):
         elif not has_word(word, sections.get(name, {}).get(section, "")):
             notes.append(f"説明している節に語が無い: {word}（{name}#{section}）")
     listed = {p for r in rows for p in re.findall(r"[A-Za-z0-9]+", r[1])}
+    names = {re.match(r"ch\d\d|[^.]+", name)[0] for name in chapters}
+    notes += [f"not_abbr.txt に、章のファイルが無い登録がある: {c}" for c in sorted(skip.keys() - names)]
     for name, raw in chapters.items():
         prose, chapter = " ".join(body_sections(raw, code=False).values()), re.match(r"ch\d\d|[^.]+", name)[0]
         words = set(re.findall(r"(?<![A-Za-z0-9_.*])[A-Za-z0-9]*[A-Z][A-Z0-9]+[A-Za-z0-9]*(?![A-Za-z0-9_*])", prose)) - listed
@@ -339,14 +341,20 @@ def self_test(src_files, own_files):
         missed.append("前後の比較")
     row = '<tr id="abbr-{0}"><th scope="row">{1}</th><td><a href="a.html#{2}">x</a></td></tr>'
     got = abbr_notes('<a href="#abbr-aa">AA</a>' + row.format("aa", "AA", "s1") + row.format("bb", "BB", "s1") + row.format("cc", "CC", "s1"),
-                     {"a.html": '<main><h2 id="s1">x</h2>AA PX4<h2 id="s2">y</h2>BB（Bad Bit）DDD GGG aa AA_X <code>FFF</code><pre>EEE</pre>'}, {"a": {"GGG", "HHH"}})
-    want = ["索引と表がそろわない: ('abbr-bb', 'BB')", "索引と表がそろわない: ('abbr-cc', 'CC')", "説明している節に語が無い: BB（a.html#s1）", "本文に無い略語: CC", "略語集に無い語（候補）: DDD（a.html）", "not_abbr.txt の語が候補に無い（消す）: a HHH"]
+                     {"a.html": '<main><h2 id="s1">x</h2>AA PX4<h2 id="s2">y</h2>BB（Bad Bit）DDD GGG aa AA_X <code>FFF</code><pre>EEE</pre>'}, {"a": {"GGG", "HHH"}, "ch98": {"III"}})
+    want = ["索引と表がそろわない: ('abbr-bb', 'BB')", "索引と表がそろわない: ('abbr-cc', 'CC')", "説明している節に語が無い: BB（a.html#s1）", "本文に無い略語: CC", "not_abbr.txt に、章のファイルが無い登録がある: ch98", "略語集に無い語（候補）: DDD（a.html）", "not_abbr.txt の語が候補に無い（消す）: a HHH"]
     if got != want or expansions({"a": '<main><h2 id="s1">x</h2>BB（Bad Bit）'}) != {"BB": ["a#s1 Bad Bit"]}:
         missed.append(f"略語集の照合 {got}")
     if has_word("ESC", "UAVCAN_ESC_IFACE esc") or not has_word("TX / RX", "RX を"):
         missed.append("略語の語の境目")
     if not_abbr(["# x", "ch04 AB CD  # y"]) != {"ch04": {"AB", "CD"}}:
         missed.append("not_abbr の読み取り")
+    for broken in ("ch08 ABC", "ch08 ABC #", "8章 ABC  # x"):
+        try:
+            not_abbr([broken])
+            missed.append(f"not_abbr の壊れた行: {broken}")
+        except SystemExit:
+            pass
     try:
         known_names(["ch99 ZZZ_NO_REASON"])
         missed.append("理由の無い行で止まる")

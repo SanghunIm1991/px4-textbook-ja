@@ -3,6 +3,9 @@
 ch01 PC URL iOS  # 一般の語、製品の名前
 ch02 PC LF ICM  # 一般の語、改行の形式の名前、型番の一部（ICM-42688-P）
 ch03 PC  # 一般の語
+ch01 ULog  # ログの形式の名前。その場で説明している
+ch02 ULog  # ログの形式の名前。主題として扱うのは第13章
+ch03 ULog  # ログの形式の名前。主題として扱うのは第13章
 ch04 PC  # 一般の語
 ch04 STX LEN INC CMP SEQ SYS COMP MSGID PAYLOAD SIG 0xFD 0xFE  # MAVLink のパケットの欄の名前と値。図と表の中で説明している
 ch04 DEP WIP SUPERSEDED degE7 RELIABLE  # メッセージの定義と QoS の、値や印の名前
