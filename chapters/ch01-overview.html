@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>1. PX4の概要とエコシステム — PX4の教科書</title>
-<meta name="description" content="PX4 とは何か、誰がどう運営しているか、どんなライセンスで、周りにどんな道具と規格があるか。リリースの仕組み、ArduPilot との事実の比較、コミュニティとの関わり方までを整理する章。">
+<meta name="description" content="PX4 と一緒に使う道具と規格を、開発の場面ごとに整理する章。PX4 と Pixhawk の違い、ライセンス、対応する機体と OS、版の選び方も扱う。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 第1部 基礎</p>
   <h1><span class="chapter-no">第1章</span>PX4の概要とエコシステム</h1>
   <dl class="meta">
-    <div><dt>読む時間の目安</dt><dd>約45分</dd></div>
+    <div><dt>読む時間の目安</dt><dd>約15分</dd></div>
     <div><dt>前提</dt><dd>第0章</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
@@ -20,21 +20,19 @@
 
 <main><div class="wrap">
 
-  <p class="lead">PX4 は、1つの会社の製品ではなく、大学の学生プロジェクトから育ち、いまは中立の財団がホストするオープンソースのオートパイロットです。この章では、PX4 の生い立ちと運営、ライセンス、対応する機体、そして周りを取り巻く地上局・通信規格・SDK（Software Development Kit。ある機器向けのプログラムを作るための、道具とライブラリの一式）・シミュレータ・ログ解析の道具を、「開発者がその道具にたどり着く場面」の順に見ていきます。後の章で出てくる名前（MAVLink、uXRCE-DDS、SITL、ULog など）が、教科書全体の地図のどこに当たるかを、ここで先に押さえます。</p>
-  <p class="name-hint">名前の手がかり: エコシステム〈ecosystem。もとは「生態系」。ここでは、PX4 を中心に互いに依存し合う道具・規格・コミュニティのまとまりを指す〉</p>
+  <p class="lead">PX4 で開発を始めると、QGroundControl、MAVLink、uXRCE-DDS、SITL、ULog といった名前が次々に出てきます。どれも PX4 と組み合わせて使う道具や規格ですが、名前だけを並べて覚えようとしても、いつ使うのかは分かりません。この章では、「機体を設定したい」「自分のプログラムから動かしたい」「飛んだ結果を調べたい」といった場面ごとに、どの道具を使うのかを見ていきます。あわせて、製品に組み込むときに知っておくライセンスと、どの版の PX4 を使えばよいかも押さえます。</p>
+  <p class="name-hint">名前の手がかり: エコシステム（ecosystem）は、もとは「生態系」の意味。ここでは、PX4 と一緒に使われる道具や規格、それを作る人たちの全体を指す</p>
 
   <nav class="toc" aria-labelledby="toc-h">
     <h2 id="toc-h">この章の目次</h2>
     <ol start="0">
       <li><a href="#s0">この章で分かるようになること</a></li>
       <li><a href="#s1">全体像</a></li>
-      <li><a href="#s2">生い立ちといまの運営</a></li>
-      <li><a href="#s3">ライセンスと産業利用</a></li>
+      <li><a href="#s2">PX4 と Pixhawk、運営する団体</a></li>
+      <li><a href="#s3">ライセンスと製品への組み込み</a></li>
       <li><a href="#s4">対応する機体と OS</a></li>
-      <li><a href="#s5">エコシステムの地図</a></li>
-      <li><a href="#s6">リリースの周期と版の付け方</a></li>
-      <li><a href="#s7">ArduPilot との違い</a></li>
-      <li><a href="#s8">コミュニティとの関わり方</a></li>
+      <li><a href="#s5">場面ごとに使う道具</a></li>
+      <li><a href="#s6">リリースと版の選び方</a></li>
       <li><a href="#summary">まとめ</a></li>
       <li><a href="#glossary">用語集</a></li>
       <li><a href="#sources">出典</a></li>
@@ -44,19 +42,17 @@
   <section class="chapter-section" aria-labelledby="s0">
     <h2 id="s0">0. この章で分かるようになること</h2>
     <ol>
-      <li>PX4 がどんな出自を持ち、いまは誰がホストしているかを説明できる。</li>
-      <li>PX4 のソースコードのライセンスである BSD-3-Clause（BSD は、再利用・改変・再配布を許すライセンスの系統の名前）が、製品に組み込む会社にとって何を意味するかを説明できる。</li>
+      <li>やりたいことに合わせて、QGroundControl、MAVLink、MAVSDK、ROS 2、シミュレータ、Flight Review のどれを使うかを選べる。</li>
+      <li>PX4 と Pixhawk の違いを説明できる。</li>
+      <li>PX4 を製品に組み込むとき、ライセンスについて何を守ればよいかを説明できる。</li>
       <li>PX4 が対応する機体の種類と、動作する OS を言える。</li>
-      <li>QGroundControl・MAVLink・MAVSDK・ROS 2・Pixhawk の標準・シミュレータ・Flight Review の役割を、使う場面と結びつけて説明できる。</li>
-      <li>安定版・beta・rc・main の違いと、v1.18 で何が変わったかを説明できる。</li>
-      <li>ArduPilot との違いを、ライセンス・対応機体・運営の3点で事実に基づいて比べられる。</li>
-      <li>困ったとき、改善したいときに、どこで誰に何を尋ねればよいかが分かる。</li>
+      <li>安定版と main の違いが分かり、開発に使う版を選べる。</li>
     </ol>
   </section>
 
   <section class="chapter-section" aria-labelledby="s1">
     <h2 id="s1">1. 全体像</h2>
-    <p>PX4 は機体の上で動くファームウェアですが、単独では使えません。操縦して設定を行うための地上局、画像処理などを担うコンパニオンコンピュータ、試験用のシミュレータ、そして機体を載せる基板があって、はじめて開発の現場で使えます。次の図は、PX4 を中心に、これらとの関係を1枚にまとめたものです。矢印のラベルは、その間を流れる通信の種類を表します。</p>
+    <p>PX4 は、機体の上で動くファームウェアです。開発では PX4 だけでなく、機体を設定する地上局、重い計算を受け持つコンパニオンコンピュータ、実機の前に試すシミュレータ、PX4 を載せる基板を組み合わせて使います。その関係を図1-1 に示します。矢印に添えた名前は、そこで使う通信やデータの種類です。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 400" role="img" aria-label="PX4を中央に置き、左に地上局のQGroundControl、右にコンパニオンコンピュータ、上にシミュレータ、下にハードウェアを配置し、PX4と地上局の間はMAVLink、PX4とコンパニオンコンピュータの間はMAVLinkとuXRCE-DDS、PX4とシミュレータの間はGazebo APIまたはSimulator MAVLink APIが流れることを示した図。地上局から左下のFlight Reviewへログが渡る">
@@ -101,218 +97,173 @@
           <text class="t-s" x="120" y="350" text-anchor="middle">ログの解析（Web）</text>
         </svg>
       </div>
-      <figcaption>図1-1 PX4 を中心とした関係者の地図（簡略化。シミュレータとの接続は、Gazebo は専用の API、他の外部シミュレータは Simulator MAVLink API を使う。SIH は PX4 の内部で物理を計算するので、この図の外の箱としては現れない（5-6節）。ULog の矢印は、QGroundControl でダウンロードしたログを、人が Flight Review にアップロードする流れを表す）</figcaption>
+      <figcaption>図1-1 PX4 と一緒に使う道具（簡略化した図。ULog の矢印は、QGroundControl でダウンロードしたログを、人が Flight Review にアップロードする流れを表す。PX4 の内部で物理を計算するシミュレータの SIH は、外の箱としては描いていない）</figcaption>
     </figure>
-    <p>図の読み方です。中央の箱が、この教科書の主役の PX4 です。左右の箱とは MAVLink という通信規格で結ばれます。地上局とはほぼ MAVLink だけですが、コンパニオンコンピュータとは、ROS 2 を使う場合に uXRCE-DDS という別の通信が加わります。上のシミュレータは本物の機体の代わりをするもので、センサの値を PX4 に送り、PX4 の出力を受け取ります。下のハードウェアは PX4 が動く基板です。左下の Flight Review は、飛行後に ULog というログを解析する Web のサービスです。以降の節で、これらを順に見ていきます。</p>
+    <p>中央の PX4 は、左の地上局とも右のコンパニオンコンピュータとも、MAVLink で通信できます。コンパニオンコンピュータで ROS 2 を使うときは、uXRCE-DDS という別の通信も使います。シミュレータは本物の機体の代わりです。計算したセンサの値を PX4 に送り、PX4 からモーターなどへの出力を受け取ります。飛行を終えたら、ULog という形式のログを Flight Review で調べます。それぞれの道具は、5節で使う場面と一緒に説明します。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
-    <h2 id="s2">2. 生い立ちといまの運営</h2>
-    <h3 id="s2-1">2-1. 大学の学生プロジェクトから</h3>
-    <p>PX4 の出自は、大学の研究にさかのぼります。Pixhawk のプロジェクトの公式サイトによると、Pixhawk は ETH Zurich（スイスの大学）の学生プロジェクトとして始まりました。そのチームは、MAVLink、PX4、QGroundControl、Pixhawk の4つを作ったとされています。Pixhawk と PX4 の創設者として名前が挙げられているのが、Lorenz Meier です。MAVLink の公式の文書も、MAVLink が最初に公開されたのは2009年で、公開したのは Lorenz Meier だと書いています。</p>
-    <p>ここで混同しやすい点を整理します。Pixhawk は ETH Zurich の学生プロジェクトの名前として始まり、いまでは「オープンなハードウェアの標準」を指す名前になっています。公式サイトは、Pixhawk を、機体の制御装置（オートパイロット）・搭載機器（カメラ、ジンバル、アクチュエータ）・スマートバッテリーの3つの領域にわたる、公開された仕様とガイドラインだと説明しています。これに対して PX4 は、基板の上で動くソフトウェアです。PX4 は Pixhawk の規格に沿った基板で動きますが、それ以外の基板（Linux の動くコンピュータなど）でも動作します。基板側の標準は第5章（ハードウェアとマイコンへの要求）で詳しく扱います。</p>
-
-    <h3 id="s2-2">2-2. Dronecode Foundation と Linux Foundation</h3>
-    <p>いまの PX4 は、Dronecode Foundation がホストするプロジェクトです。公式の文書と GitHub の README によると、Dronecode Foundation は Linux Foundation のコラボレーティブ・プロジェクト（共同の取り組み）の1つです。Dronecode は PX4 の商標をすべて保有し、プロジェクトの法的な管理者を務めています。公式の文書は、これによって単一の企業が名称を所有したりロードマップを支配したりしない、ベンダー中立の運営になっていると説明しています。</p>
-    <p>この「中立」が現場にとって意味することは明快です。ドローンの会社は、自社の製品の中核に PX4 を採用するとき、特定の競合企業の都合で方針が変わるリスクを小さく見積もれます。Dronecode の公式サイトには、PX4 のほか、Pixhawk、MAVLink、MAVSDK、QGroundControl が関連のプロジェクトとして並んでいます。MAVLink と MAVSDK の公式の文書も、Dronecode が運営に関わっていると書いています。この教科書の第0章で名前を出した道具の多くが、同じ財団の傘の下にあります。</p>
-
-    <h3 id="s2-3">2-3. 公式のハードウェアキットと商用の製品</h3>
-    <p>PX4 の公式の文書は、公式の開発キットを、Pixhawk の標準に沿ったハードウェアに PX4 を事前に入れた製品として紹介しています。第三者の会社が、基板（フライトコントローラ）やキャリアボードを製造・販売し、PX4 のプロジェクトは、それらを区分けして一覧にしています。基板の分類（Pixhawk 規格の基板、メーカーが支える基板、実験的な基板、販売の終わった基板）は、第5章（ハードウェアとマイコンへの要求）で扱います。</p>
+    <h2 id="s2">2. PX4 と Pixhawk、運営する団体</h2>
+    <h3 id="s2-1">2-1. PX4 はソフトウェア、Pixhawk はハードウェアの標準</h3>
+    <p>PX4 と Pixhawk は、よく混同されます。PX4 は、フライトコントローラの上で動くソフトウェアです。Pixhawk は、ドローン用のハードウェアの仕様を公開している標準の名前で、フライトコントローラのほかに、カメラなどの搭載機器やバッテリーの仕様も含みます。「Pixhawk 6X」のように、この標準に沿った製品の名前にも使われています。</p>
+    <p>PX4 は Pixhawk の標準に沿った基板で動きますが、Linux が動くコンピュータなど、ほかの基板でも動きます。基板の標準は、第5章（ハードウェアとマイコンへの要求）で詳しく扱います。</p>
+    <h3 id="s2-2">2-2. 特定の会社のものではない</h3>
+    <p>PX4 を運営しているのは、Linux Foundation の共同プロジェクトである Dronecode Foundation という財団です。PX4 の商標はこの財団が持っていて、1つの会社が PX4 の名前や開発の方針を独占することはできません。PX4 を製品の土台に選ぶ会社にとっては、競合する会社の都合で方針を変えられる心配が小さいという利点があります。MAVLink、MAVSDK、QGroundControl、Pixhawk も、同じ財団のプロジェクトです。</p>
+    <p>PX4 が生まれた経緯と、よく比べられるオートパイロットの ArduPilot との違いは、付録の <a href="tips.html">Tips集</a>にまとめています。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
-    <h2 id="s3">3. ライセンスと産業利用</h2>
-    <p>PX4 のソースコードのライセンスは BSD 3-Clause（BSD-3-Clause）です。公式の文書は CC BY 4.0（CC BY は Creative Commons Attribution。出典の表示を条件に、再利用・改変・再配布を認めるライセンス。4.0 は版の番号）で公開されています。BSD-3-Clause は、ソースコードを使う・改変する・再配布することを、わずかな条件の下で認める、許容的なライセンスです。条件は3つです。(1) ソースの形で再配布するときは、著作権表示と条件の一覧と免責の文を残すこと。(2) バイナリの形（ファームウェアなど）で再配布するときは、それらを文書や付属の資料に載せること。(3) 著作権者や貢献者の名前を、許可なく派生品の宣伝に使わないこと。これは一般的なライセンスの説明であり、具体的な利用の判断は、法律の専門家やライセンス文そのものにあたって確かめてください。</p>
-    <h3 id="s3-1">3-1. 製品に組み込む会社にとって</h3>
-    <p>産業利用の面で重要なのは、BSD-3-Clause が、改変した版のソースコードの公開を義務づけない点です。たとえば、ある会社が PX4 を元に、独自の飛行モードや、独自の基板向けのドライバを追加して、機体の製品に組み込んで販売するとします。BSD-3-Clause の下では、その会社は、自社の追加部分のソースコードを公開しなくても構いません（ただし上の3つの条件は守ります）。ドローンの会社にとって、競争力のある独自の機能を社内に保てることは大きな意味を持ちます。一方で、第7節の ArduPilot との比較で触れるとおり、コピーレフトと呼ばれる種類のライセンスでは、事情が違います。</p>
-    <p>ライセンスは1つの文字列で語られますが、実際の製品開発では、組み込む部品ごとのライセンスの一覧を管理する必要があります。PX4 の v1.18 では、すべてのファームウェアのビルドが、使われたソースの一覧を SPDX（Software Package Data Exchange）2.3 という標準の形式で出力する SBOM（Software Bill of Materials。ソフトウェア部品表）を生成するようになりました。公式のリリースノートが v1.18 の主な変更として挙げているものです。サプライチェーンの安全や認証の場面で、「この機体のファームウェアに何が入っているか」を示す根拠として使えます。</p>
-    <div class="callout point"><p class="callout-label">ポイント</p><p>ソースコード（BSD-3-Clause）と、公式の文書（CC BY 4.0）は、別のライセンスです。この教科書の文章は、公式の文書とは別に、CC BY 4.0 で公開しています。コードを製品に使うときと、文章を引用するときで、守る条件が違います。</p></div>
+    <h2 id="s3">3. ライセンスと製品への組み込み</h2>
+    <p>PX4 のソースコードは、BSD 3-Clause というライセンスで公開されています。使用、改変、再配布のどれも認める、条件のゆるいライセンスです。守る条件は次の3つです。</p>
+    <ul>
+      <li>ソースコードを再配布するときは、著作権の表示、条件の一覧、免責の文を残す。</li>
+      <li>ファームウェアのようなバイナリで再配布するときは、同じ内容を、付属の文書などに載せる。</li>
+      <li>著作権者や貢献者の名前を、許可なく製品の宣伝に使わない。</li>
+    </ul>
+    <h3 id="s3-1">3-1. 製品に組み込むとき</h3>
+    <p>BSD 3-Clause では、改変したソースコードを公開する義務はありません。たとえば、PX4 に独自の飛行モードやドライバを加え、機体に組み込んで販売する場合も、上の条件を守れば、加えた部分のソースコードは非公開のままで構いません。</p>
+    <p>ただし、一緒に使うソフトウェアがすべて同じ条件とは限りません。たとえば QGroundControl のリポジトリには、Apache-2.0 と GPL-3.0 の2つのライセンスの文書が置かれています。GPL（GNU General Public License）は、改変したものを配布するときに、ソースコードの公開を求めるライセンスです。製品に組み込む前に、使う部品を洗い出し、1つずつライセンスを確かめてください。判断に迷うときは、法律の専門家に相談します。</p>
+    <p>部品の洗い出しには、SBOM（Software Bill of Materials、ソフトウェア部品表）が役に立ちます。ソフトウェアに何が含まれているかを一覧にしたファイルです。v1.18 からは、ファームウェアをビルドするたびに SPDX（Software Package Data Exchange）という標準の形式の SBOM も、既定で作られます。取引先や認証機関に「このファームウェアには何が入っているのか」と聞かれたときの資料にもなります。</p>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>公式の文書のライセンスは、ソースコードとは別の CC BY 4.0（Creative Commons Attribution）です。出典を示せば、再利用や改変ができます。コードを使うときと文書を引用するときとで、守る条件が違います。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
     <h2 id="s4">4. 対応する機体と OS</h2>
     <h3 id="s4-1">4-1. 機体の種類</h3>
-    <p>PX4 は、ドローンや自律走行機器向けのオープンソースのオートパイロットです。公式の文書は、PX4 がマルチコプター、固定翼、VTOL（Vertical Take-off and Landing。垂直に離着陸し、飛行中に固定翼として巡航できる機体）、ヘリコプター、ローバー（地上走行機）などで動くと紹介しています。ただし文書の目次では、ヘリコプター・ローバー・飛行船・オートジャイロ・気球・潜水艇に「実験的（experimental）」と付いており、そうでないのはマルチコプター・固定翼・VTOL の3つです。「ドローン」という名前から飛行機の制御だけを想像しがちですが、PX4 の守備範囲は、車輪や水中を含めた「無人機のオートパイロット」全般に広がっています。</p>
-    <p>機体ごとに別のソフトウェアがあるわけではありません。公式の文書は、すべての機体（船・ローバー・潜水艇も含む）が1つのコードベースを共有していると説明しています。機体の種類による違いは、制御の段の一部（たとえば、出力の割り当ての仕方）と、使うモジュールの組み合わせで吸収されます。設計思想のこの側面は、第2章（設計思想とアーキテクチャ）で、モジュールの入れ替えという形で詳しく扱います。</p>
+    <p>PX4 が主に対応している機体は、マルチコプター、固定翼、VTOL（Vertical Take-off and Landing）の3つです。VTOL は、マルチコプターのように垂直に離着陸し、巡航中は固定翼機として飛ぶ機体です。ヘリコプター、ローバー（地上を走る機体）、飛行船、オートジャイロ、気球、潜水艇でも動きますが、公式の文書の目次では「実験的（experimental）」と表示されています。</p>
+    <p>機体の種類ごとに別の PX4 があるわけではありません。どの機体も同じソースコードを使い、動かすモジュールの組み合わせと設定を変えて対応しています。モジュールを組み合わせる仕組みは、第2章（設計思想とアーキテクチャ）で説明します。</p>
     <h3 id="s4-2">4-2. 動作する OS</h3>
-    <p>PX4 が動作する環境は、公式の README によると NuttX、Linux、macOS です。NuttX は、フライトコントローラ用の主要なリアルタイム OS（第0章の第9節で触れた、決められた時間内の処理を保証する OS）です。Linux は、一部の基板（Linux の動くコンピュータ）で、機体の上で PX4 を動かす場合と、開発用の PC でシミュレーション（SITL）を動かす場合の両方で使われます。macOS は、主に開発・シミュレーションのために使います。</p>
-    <p>開発に使う PC の環境は、公式のセットアップの文書が、Ubuntu、Windows（WSL。Windows Subsystem for Linux。Windows の上で Linux を動かす仕組み）、macOS について用意されています。Arch Linux、CentOS Linux、Windows の仮想マシン、Windows の Cygwin は、コミュニティが支える環境として載っています。WSL2 は、もともとシリアルや USB（Universal Serial Bus。基板と PC をつなぐ、汎用の接続）の機器に直接触れられません。v1.18 からは、WSL のコマンドラインでビルドの upload ターゲットを使うと、Windows 側の Python を経由して USB で書き込めます。QGroundControl の画面から書き込むときは、WSL の中の Linux 版ではなく Windows 版の QGroundControl を使います。ビルドの手順そのものは、第14章（テストと検証）の準備として触れます。</p>
+    <p>PX4 は、NuttX、Linux、macOS で動きます。フライトコントローラの多くが使っているのは NuttX です。決められた時間内に処理を終えることを重視した、マイコン向けの小さな OS です。Linux は、Linux が動く基板に PX4 を載せるときと、PC の上でシミュレーションをするときに使います。macOS は、主に開発とシミュレーションに使います。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
-    <h2 id="s5">5. エコシステムの地図</h2>
-    <p>PX4 を開発の現場で使うと、ほぼ必ず周辺の道具にぶつかります。ここでは、道具を機能の分類で並べるのではなく、開発者がその道具にたどり着く場面の順に紹介します。</p>
+    <h2 id="s5">5. 場面ごとに使う道具</h2>
+    <p>まず、場面と道具の対応を表で見ます。そのあと、道具ごとの役割と、詳しく扱う章を説明します。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">開発の場面と使う道具・詳しく扱う章</caption>
+      <thead><tr><th>場面</th><th>使う道具・規格</th><th>詳しく扱う章</th></tr></thead>
+      <tbody>
+        <tr><td>機体を設定する、状態を見る</td><td>QGroundControl</td><td>第6章（パラメータの使い方）</td></tr>
+        <tr><td>PX4 とほかの機器の間で通信する</td><td>MAVLink</td><td>第4章（通信規格）</td></tr>
+        <tr><td>自分のアプリから機体を動かす</td><td>MAVSDK</td><td>第15章（開発の最前線へ）</td></tr>
+        <tr><td>ROS 2 のプログラムとつなぐ</td><td>uXRCE-DDS</td><td>第4章（通信規格）、第13章（通信とログ）</td></tr>
+        <tr><td>基板を選ぶ</td><td>Pixhawk の標準</td><td>第5章（ハードウェアとマイコンへの要求）</td></tr>
+        <tr><td>実機で飛ばす前に試す</td><td>SITL、HITL、SIH、Gazebo</td><td>第14章（テストと検証）</td></tr>
+        <tr><td>飛んだ結果を調べる</td><td>ULog、Flight Review</td><td>第13章（通信とログ）、第14章（テストと検証）</td></tr>
+      </tbody>
+    </table></div>
 
-    <h3 id="s5-1">5-1. 機体を設定し、飛ばしたくなったとき: QGroundControl</h3>
-    <p>最初に出会う道具は、すでにお馴染みの QGroundControl（QGC）でしょう。公式の文書は、QGC を、PX4 または ArduPilot で動く機体のための、飛行制御と機体設定の完全な地上局と説明しています。機体の設定、自律飛行のためのミッションの計画、地図の上の機体の位置と軌跡の表示、映像の表示、ジョイスティックの接続、複数機体の管理、飛行ログのダウンロード、MAVLink のコンソールと通信の確認ができます。Windows、macOS、Linux、Android、iOS で動作します。初心者向けに作られていますが、MAVLink の通信の中身を観察できるなど、開発者にも役立つ機能を備えています。</p>
-    <p>QGC のソースは GitHub で公開されていて、リポジトリには Apache-2.0 と GPL-3.0（GPL は GNU General Public License で、3.0 は版の番号。改変して配布するときにソースの公開を求める、コピーレフトのライセンス）の2つのライセンスの文書が置かれています。QGC のコードを製品に取り込む場合は、リポジトリのライセンスの説明で適用の条件を確かめてください。</p>
+    <h3 id="s5-1">5-1. 機体を設定する: QGroundControl</h3>
+    <p>QGroundControl（QGC）は、第0章でも触れた地上局のアプリです。機体の設定、ミッションの作成、飛行中の監視のほかに、飛行ログのダウンロードもできます。開発では、MAVLink のメッセージの中身を表示する機能と、PX4 のシェルにつなぐコンソールをよく使います。Windows、macOS、Linux、Android、iOS で動き、PX4 だけでなく ArduPilot の機体にも対応しています。</p>
 
-    <h3 id="s5-2">5-2. 外の機器と話したくなったとき: MAVLink</h3>
-    <p>地上局、コンパニオンコンピュータ、カメラなど、PX4 の外の機器と話す必要が出てきたとき、必ず出会うのが MAVLink です。公式の文書は、MAVLink を、ドローンとの間や、機体の中の部品どうしの通信のための、非常に軽量なメッセージのプロトコルと説明しています。データの流れ（テレメトリなど）はトピックとして配信され（出版・購読の形）、パラメータやミッションのような設定のやりとりは、再送を伴う1対1の通信で行われます。メッセージの種類は XML（eXtensible Markup Language。構造のあるデータを、タグで書くテキスト形式）のファイルで定義され、そのファイルの集まりを「ダイアレクト（方言）」と呼びます。基準のファイルが <code>common.xml</code> です。ほとんどの地上局とオートパイロットが <code>common.xml</code> を実装しています。</p>
-    <p>MAVLink には、版が2つあります。MAVLink 1 は1パケットあたり8バイト、MAVLink 2 は12バイトのオーバーヘッド（本体以外の付加情報）を持ち、MAVLink 2 の方が、より安全で拡張しやすいと説明されています。PX4 のリリース版のビルドは、既定で <code>common.xml</code> を使います。PX4 のソースは MAVLink のリポジトリをサブモジュールに持ち、ビルドのときに MAVLink 2 の C のヘッダを生成します。使うダイアレクトは、基板ごとの Kconfig の <code>CONFIG_MAVLINK_DIALECT</code> で指定します。v1.18.0 のソースの設定では、SITL のビルドは <code>development.xml</code>、他の基板の既定のビルドは <code>common.xml</code> を使います。</p>
-    <p>MAVLink の「署名」は、メッセージの認証の仕組みです。既定では、MAVLink のメッセージは認証されません。v1.18 では、署名がより標準に沿った形になりました。公式のリリースノートは、署名が「SD カードに有効な鍵があるときだけ有効になる」ように変わったと説明しています（SD は Secure Digital。フライトコントローラが記録や設定のファイルを置く、差し替えのできる記憶媒体です）。以前の設定の仕方から変わる、互換性を壊す変更として扱われているので、第4章（通信規格）で詳しく扱います。</p>
+    <h3 id="s5-2">5-2. ほかの機器と通信する: MAVLink</h3>
+    <p>MAVLink は、地上局、コンパニオンコンピュータ、カメラなどと PX4 が通信するときの規格です。機体の姿勢や電池の状態は、機体から次々に送り続けます。一方、パラメータやミッションは、途中で欠けると困るので、届いたことを相手と確かめ合いながら送ります。</p>
+    <p>どんなメッセージがあり、それぞれにどんな値が入るかは、<code>common.xml</code> のような定義ファイルで決まっています。使うメッセージの意味を調べるときは、この定義を見ます。メッセージの構造や、相手を確かめる署名の仕組みは、第4章で説明します。</p>
 
-    <h3 id="s5-3">5-3. 機体を自分のプログラムから動かしたくなったとき: MAVSDK</h3>
-    <p>QGC のような既製の地上局ではなく、自分のアプリケーションから機体を動かしたいとき、MAVSDK にたどり着きます。MAVSDK は、MAVLink で話せる機器（ドローン、カメラ、地上局）との間の、プログラム用のライブラリの集まりです。公式の文書によると、複数の機体の管理、機体の情報とテレメトリの取得、ミッションや移動の制御を行う API（Application Programming Interface。あるソフトウェアの機能を、別のプログラムから呼び出すための入り口の決まり）を提供します。コンパニオンコンピュータの上でも、地上局やスマートフォンの上でも動かせます。</p>
-    <p>主言語は C++ で、Swift、Python、Java のラッパー（包み）が実運用で使われています。Go、JavaScript、C#、Rust のラッパーは、実用化の前の試作の段階と説明されています。ライブラリは BSD 3-Clause、文書は CC BY 4.0 で公開され、Dronecode Foundation の下で、ボランティアによって維持されています。PX4 のシミュレーションでは、オフボード API（外部のプログラムから機体を動かすための入り口）用のポートとして UDP（User Datagram Protocol。接続を作らずに、パケットを送るネットワークの通信）の 14540 番が既定で使われ、MAVSDK や MAVROS（ROS から MAVLink を使うためのパッケージ）がここへ接続します。外部から機体を動かす考え方は第15章（開発の最前線へ）のオフボード制御の節で扱います。</p>
+    <h3 id="s5-3">5-3. 自分のアプリから機体を動かす: MAVSDK</h3>
+    <p>自分のアプリから機体に離陸を指示したり、位置を読み取ったりするときは、MAVSDK を使えます。MAVLink のメッセージを自分で組み立てなくても、関数を呼び出すだけで機体とやり取りできるライブラリです。本体は C++ で書かれていて、Python や Swift などからも使えます。PC、スマートフォン、コンパニオンコンピュータのどれでも動きます。</p>
 
-    <h3 id="s5-4">5-4. ロボットのソフトウェアと結びつけたくなったとき: ROS 2 と uXRCE-DDS</h3>
-    <p>ロボット用のソフトウェアの枠組みである ROS 2 と PX4 を結びつけたいときは、MAVLink とは別の道があります。それが uXRCE-DDS（Micro XRCE-DDS。リソースの小さい機器が DDS という通信の仕組みに参加するための軽量なプロトコル）です。PX4 の v1.14 から、ROS 2 との通信は、以前の FastRTPS ではなく uXRCE-DDS を使います。構成は2つの部品からなります。PX4 の中で動く「クライアント」と、コンパニオンコンピュータの上で動く「エージェント」で、両者がシリアル・UDP・TCP（Transmission Control Protocol。接続を作り、順序と再送を保証するネットワークの通信）などの通信路でデータを双方向に交換します。クライアントは、ビルドのときに生成されてファームウェアに含まれ、既定ではシミュレーションのビルドでだけ自動で起動します。</p>
-    <p>ROS 2 の側で PX4 のデータを受け取るには、ファームウェアと同じメッセージの定義が必要です。その定義は <code>px4_msgs</code> というリポジトリで配布され、PX4 の版ごとにブランチが用意されています。v1.16 からは、メッセージの版が違っても通信できる仕組み（メッセージの版の管理）が入り、その場合は ROS 2 のメッセージ変換ノードを動かす必要があります。公式の文書が推奨している ROS 2 の環境は、Ubuntu 22.04 上の Humble です。ROS 2 の購読側には、センサデータ用の QoS（Quality of Service。トピックごとの、再送や保存などの通信の性質の設定）のプロファイル（<code>rmw_qos_profile_sensor_data</code>）を使う必要があります。ROS 2 の既定の購読の設定では、PX4 の出版の設定と合わないからです。座標系の違い（NED と ENU）の変換も、ここで必要になります（第0章の第7節）。これらの詳しい扱いは、第4章（通信規格）の uXRCE-DDS の節と、第13章（通信とログ）の <code>uxrce_dds_client</code> の特集で行います。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>公式の文書は、エージェントを、接続する経路ごとに1つずつ動かすよう勧めています。シミュレーションでは、エージェントの既定の接続先は UDP の 8888 番です。</p></div>
+    <h3 id="s5-4">5-4. ROS 2 とつなぐ: uXRCE-DDS</h3>
+    <p>自律移動や画像認識のプログラムを ROS 2 で書いているなら、uXRCE-DDS を使って PX4 とつなぎます。ROS 2 は、DDS（Data Distribution Service）という通信の仕組みの上で動いています。uXRCE-DDS は、マイコンのような小さな機器を DDS に参加させるための規格です。PX4 の中で動くクライアントと、コンパニオンコンピュータで動くエージェントが、PX4 と ROS 2 の間でデータを受け渡します。</p>
+    <p>MAVLink との大きな違いは、PX4 の内部のデータを、ROS 2 のプログラムからそのまま扱えることです。その代わり、PX4 と ROS 2 の両方で、メッセージの定義をそろえておく必要があります。つなぎ方は第4章、PX4 側のクライアントの中身は第13章で説明します。</p>
 
-    <h3 id="s5-5">5-5. 基板を選びたくなったとき: Pixhawk の標準</h3>
-    <p>機体に載せる基板を選ぶ場面では、Pixhawk の標準が基準になります。PX4 の公式の文書は、Pixhawk の標準に完全に準拠し、Pixhawk の商標を使い、いまも製造されている基板を、PX4 のプロジェクトが支える対象としています。それらの基板は、PX4 のメンテナーと Dronecode のテストチームが、保守・更新・試験を行います。各基板には、FMU（フライトスタックが動くマイコンと、その周りの回路）の設計の版を示す、FMUv6X、FMUv6C、FMUv5X、FMUv5、FMUv4、FMUv3 のようなラベルが付いています。たとえば、Holybro の Pixhawk 6X と CUAV の Pixhawk V6X は FMUv6X、Holybro の Pixhawk 6C は FMUv6C、Holybro の Pixhawk 4 は FMUv5 の基板として挙げられています。基板を選ぶときは、まずこのラベルで設計をそろえて比べるのが近道です。ラベルの背後にある Pixhawk の標準の中身は、第5章（ハードウェアとマイコンへの要求）で扱います。</p>
+    <h3 id="s5-5">5-5. 基板を選ぶ: Pixhawk の標準</h3>
+    <p>フライトコントローラの製品を調べると、「FMUv6X」「FMUv6C」のようなラベルが出てきます。FMU は、PX4 が動くマイコンとその周りの回路のことで、ラベルはその設計の版を表します。会社が違っても、ラベルが同じなら基本の設計は同じです。たとえば、Holybro の Pixhawk 6X と CUAV の Pixhawk V6X は、どちらも FMUv6X です。基板を比べるときは、まずこのラベルを見てください。</p>
 
-    <h3 id="s5-6">5-6. 実機の前に試したくなったとき: シミュレータ</h3>
-    <p>新しい飛行のコードを、いきなり実機で試す開発者はいません。PX4 の開発では、シミュレーションを3つの形で使い分けます。1つ目の SITL（Software In the Loop）は、フライトスタック（PX4 の飛行制御のソフトウェア）を PC の上で動かす形です。シミュレータと同じ PC でも、同じネットワークの別の PC でも構いません。2つ目の HITL（Hardware-in-the-Loop）は、実際の基板の上で PX4 を動かし、モーターなどの出力は止めたまま、内部のソフトウェアは通常どおり動かす形です。3つ目の SIH（Simulation-In-Hardware）は、物理のシミュレーションを PX4 の内部の C++ のモジュールとして動かす形で、外部の依存がありません。基板の上でも <code>SYS_HITL=2</code> で動かせます。</p>
-    <p>v1.18 の公式の文書は、コアのチームが支えるシミュレータとして、Gazebo と SIH を挙げています。Gazebo は新しいプロジェクトの既定の選択肢で、4発・VTOL（標準・テイルシッター・チルトローター）・固定翼・ローバーが使えます。Ubuntu 22.04 で使える唯一の Gazebo の版ですが、macOS の Apple Silicon では不安定と書かれています。SIH は既定でヘッドレス（画面なし）で動き、macOS の Apple Silicon でも動きます。Gazebo Classic（旧版）は、コミュニティが支える位置づけに下げられ、コアのチームが今後は保守しないと書かれています。FlightGear や jMAVSim もコミュニティが支えるシミュレータです。</p>
-    <p>接続の仕方も整理しておきます。大半の外部のシミュレータは、Simulator MAVLink API を使い、<code>HIL_SENSOR</code>、<code>HIL_GPS</code> などのメッセージでセンサの値を PX4 へ送り、<code>HIL_ACTUATOR_CONTROLS</code> で出力を受け取ります。Gazebo は専用の Gazebo API で接続し、MAVLink を必要としません。SIH は PX4 の内部で uORB を通してデータをやりとりし、MAVLink のシミュレータ API は使いません。既定のポートは、地上局（QGroundControl）が UDP の 14550 番、オフボード API（MAVSDK や MAVROS）が UDP の 14540 番、シミュレータが TCP の 4560 番です。SITL はシミュレータとロックステップ（互いの時刻を合わせて交互に進めること）で動くので、環境変数 <code>PX4_SIM_SPEED_FACTOR</code> で、実時間より速くも遅くも動かせます。シミュレーションを使った試験の進め方は、第14章（テストと検証）で扱います。</p>
+    <h3 id="s5-6">5-6. 実機の前に試す: シミュレータ</h3>
+    <p>書き換えたコードは、実機で飛ばす前にシミュレーションで試します。PX4 をどこで動かし、機体の動きを誰が計算するかによって、3つのやり方があります。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">シミュレーションの3つのやり方</caption>
+      <thead><tr><th>名前</th><th>PX4 が動く場所</th><th>機体の動きを計算するもの</th></tr></thead>
+      <tbody>
+        <tr><td>SITL（Software In the Loop）</td><td>PC</td><td>Gazebo などのシミュレータ、または SIH</td></tr>
+        <tr><td>HITL（Hardware-in-the-Loop）</td><td>本物のフライトコントローラ</td><td>PC で動くシミュレータ</td></tr>
+        <tr><td>SIH（Simulation-In-Hardware）</td><td>PC、または本物のフライトコントローラ</td><td>PX4 の中のモジュール</td></tr>
+      </tbody>
+    </table></div>
+    <p>ふだんの開発では、基板が無くても試せる SITL を最もよく使います。PX4 の開発チームが保守しているシミュレータは、Gazebo と SIH です。カメラや地形まで再現したいときは Gazebo を、画面なしで手早く試したいときは SIH を選びます。ネットの記事には Gazebo Classic を使う手順も多く残っていますが、これは古い版で、開発チームは今後の保守をしないとしています。HITL も、開発チームではなくコミュニティが保守しています。</p>
 
-    <h3 id="s5-7">5-7. 飛んだ結果を調べたくなったとき: ログ解析の道具</h3>
-    <p>飛行の後で「なぜあの挙動になったのか」を調べるのが、開発者の仕事の大部分を占めます。PX4 は、<code>logger</code> というモジュールで、飛行中の uORB のトピックを ULog 形式のファイルに記録します。既定の動作では、アームしたときに記録を始め、ディスアームしたときに止めます。アームごとに SD カードに新しいファイルが作られます。記録は、MAVLink を通した配信（ストリーミング）でも取れます。ログの設定は <code>SDLOG_MODE</code>、<code>SDLOG_BACKEND</code>、<code>SDLOG_PROFILE</code> といったパラメータで行います。ログの記録の仕組みは第13章（通信とログ）で詳しく扱います。</p>
-    <p>記録したログを調べる道具として、公式の文書は3つを挙げています。1つ目は Flight Review（<code>logs.px4.io</code>）で、ログをアップロードすると、飛行モードの区間を背景の色で示したグラフ、目標と推定の追従、振動のスペクトル、アクチュエータの出力、GPS の精度とノイズの指標、推定器の健全性の旗、ログの欠けの有無などを一覧できる、オンラインのサービスです。公式の文書は、グラフは「見れば分かる」ことを意図しているが、読みこなすには経験が要る、と書いています。2つ目は pyulog のスクリプト群、3つ目は PlotJuggler です。第14章（テストと検証）で、これらを使ったログからの原因の切り分け方を扱います。</p>
-    <div class="callout point"><p class="callout-label">ポイント</p><p>コミュニティに質問をするときは、Flight Review にアップロードしたログの URL を添えるのが慣例です。公式のサポートの案内も、不具合の報告には、再現できるだけの詳しい飛行の記録と、ログへのリンクを付けるよう求めています。</p></div>
+    <h3 id="s5-7">5-7. 飛んだ結果を調べる: ULog と Flight Review</h3>
+    <p>PX4 は、既定の設定では、アームすると記録を始め、ディスアームすると止めます。記録は、ULog という形式のファイルで SD カードに残ります。飛行中に何が起きたかは、このファイルを見て調べます。</p>
+    <p>まず使うのは Flight Review（<code>logs.px4.io</code>）です。Web のページにログをアップロードすると、目標と実際の姿勢のずれ、振動の大きさ、GPS の精度などがグラフで表示されます。特定の値を細かく追いたいときは、PlotJuggler や、Python のツールの pyulog を使います。</p>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>原因が分からず人に尋ねるときは、まず公式のフォーラム（<code>discuss.px4.io</code>）に、Flight Review の URL を添えて質問します。ほかの人が同じグラフを見ながら考えられるので、答えを得やすくなります。アップロードしたログには飛行した場所も含まれるので、公開してよい飛行かどうかを先に確かめてください。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
-    <h2 id="s6">6. リリースの周期と版の付け方</h2>
-    <h3 id="s6-1">6-1. 版の種類</h3>
-    <p>PX4 を開発で使い始めると、すぐに「どの版を使うべきか」という問題に出会います。公式のリリースの文書は、リリースの仕組みを次のように説明しています。新しい機能は、決してリリースの枝（<code>release/X.Y</code> という名前のブランチ）に入りません。新機能は常に main に入り、次の周期のリリースで世に出ます。リリースの枝には、不具合と回帰（以前動いていたものが壊れること）の修正だけが入ります。</p>
-    <p>リリースの枝の上のタグ（版の名前）には、段階があります。次の表にまとめます。</p>
+    <h2 id="s6">6. リリースと版の選び方</h2>
+    <h3 id="s6-1">6-1. 新しい機能は main に入る</h3>
+    <p>PX4 の新しい機能は、すべて main ブランチに入ります。公開の時期が近づくと、main から <code>release/1.18</code> のようなリリース用のブランチを分けます。そのあと、リリース用のブランチに入るのは不具合の修正だけです。試験を重ねながら、版の名前は次の順に進みます。</p>
     <div class="table-wrap"><table>
-      <caption class="sr-only">リリースの段階とタグの例</caption>
-      <thead><tr><th>段階</th><th>タグの例</th><th>枝の状態</th></tr></thead>
+      <caption class="sr-only">リリースの段階と版の名前</caption>
+      <thead><tr><th>段階</th><th>版の名前の例</th><th>状態</th></tr></thead>
       <tbody>
-        <tr><td>alpha</td><td><code>v1.18.0-alpha1</code></td><td>開いている。不具合と回帰の修正だけが入る</td></tr>
-        <tr><td>beta</td><td><code>v1.18.0-beta1</code></td><td>開いている。不具合と回帰の修正だけが入る。飛行試験の担当者が、リリース候補を検証するために使う</td></tr>
-        <tr><td>rc（リリース候補）</td><td><code>v1.18.0-rc1</code></td><td>凍結。拒否権の投票が通らない限り何も入れない</td></tr>
-        <tr><td>stable（安定版）</td><td><code>v1.18.0</code></td><td>枝が再び開き、修正の版（v1.18.1 など）のための修正が入る</td></tr>
+        <tr><td>alpha</td><td><code>v1.18.0-alpha1</code></td><td>不具合を直している途中</td></tr>
+        <tr><td>beta</td><td><code>v1.18.0-beta1</code></td><td>飛行試験で確かめながら、不具合を直している途中</td></tr>
+        <tr><td>rc（リリース候補）</td><td><code>v1.18.0-rc1</code></td><td>原則として、もう変更を入れない</td></tr>
+        <tr><td>stable（安定版）</td><td><code>v1.18.0</code></td><td>公開済み。以後の修正は v1.18.1 のような版で出す</td></tr>
       </tbody>
     </table></div>
-    <p>リリースのタグは GPG（GNU Privacy Guard。電子署名や暗号化に使うツール）で署名する必要があります。<code>stable</code> という名前のブランチは、最新の安定版のタグを指し、リリースのたびに更新されます。<code>beta</code> のブランチは、飛行試験の担当者が使います。alpha から beta に進むには、主要なハードウェアの組み合わせで試験の手順書（テストカード）を通して重大・高の重要度の失敗が無いこと、見つかった回帰がすべて直っているか、出荷を止めないと判断されていること、リリースノートと文書がそろっていること、が条件です。beta から先へ進むには、少なくとも1つの beta のタグの周期の間、新しい重大・高の重要度の問題が出ないことが条件です。</p>
-    <h3 id="s6-2">6-2. 周期と投票</h3>
-    <p>リリースの周期の目標は、およそ6か月です。公式の文書は、これを「ベストエフォート（努力目標）」と書き、周期をさらに短くすることを継続的な目標としています。リリースの最終の決定は、週次のコミュニティ質疑の通話（Weekly Community Q&amp;A Call。水曜日の17時 CET（Central European Time。中央ヨーロッパ時間）、Discord 上。第8節）での投票で行われます。1回目の投票でリリースの公開の可否を決め、2回目の投票で次のリリースの名前と番号を決めます。投票が終わったら、<code>vX.Y.0</code> のタグを打ち、<code>stable</code> を更新し、CI（Continuous Integration。継続的インテグレーション。自動で構築と試験を行う仕組み）がファームウェアを構築して、GitHub の下書きのリリースを作ります。メンテナーがそれを編集して公開します。</p>
-    <p>要するに、「機能の追加は main に、安定版は不具合の修正だけ」という分け方です。この仕組みから実務上の指針が出ます。製品の開発では、安定版（v1.18.x）の最新の修正の版を基準にし、新しい機能を試したいときだけ main（開発中）を使う、という使い分けです。PX4 の文書のページにも、版の一覧に「main」と「v1.18 (stable)」が並び、古い版（v1.17 から v1.12）が続きます。文書の版を切り替えるときは、機体に載せている版の文書を読むことが大切です。パラメータの名前や挙動は版で変わるからです。</p>
-
-    <h3 id="s6-3">6-3. v1.18 の主な変更</h3>
-    <p>この教科書が対象とする v1.18.0 は、2026年11月24日に公開されました。公式の発表が主な変更として挙げているのは、次のとおりです。</p>
-    <ul>
-      <li>固定翼の新しいモード、Guided Course（地上の針路・高度・速度を指定して飛ぶ。地上局から調整できる）。</li>
-      <li>すべてのファームウェアのビルドが、SPDX 2.3 の SBOM を生成する。</li>
-      <li>MAVLink の署名が標準に沿った形に変わる（互換性を壊す変更）。SD カードに有効な鍵があるときだけ有効になる。</li>
-      <li>手動の操縦の入力による割り込み（オーバーライド）の見直し（互換性を壊す変更）。古い <code>COM_RC_OVERRIDE</code> と <code>COM_RC_STICK_OV</code> は廃止され、スティックの動きの速さに基づく新しい <code>MAN_OVERRIDE_SPD</code> に置き換えられた。</li>
-      <li>EKF2 の融合の元（どのセンサを使うか）を、飛行中に MAVLink で切り替えられる。古い <code>EKF2_EN_BOOT</code> は、新しいビットマスクの <code>EKF2_SENS_EN</code> に置き換えられた。</li>
-      <li>GPS の設定が、受信機ごとの <code>SENS_GPS{0,1}_*</code> に分かれた（アンテナのオフセット、遅延、機器の対応づけ）。</li>
-      <li>UAVCAN（DroneCAN の旧名。CAN〈Controller Area Network。2本の差動の線で、複数の機器をつなぐバス〉の上で、センサや ESC などをつなぐ、ドローン向けの規格）のノードのファームウェアを、SD カードの <code>.bin</code> から書き込める。</li>
-      <li>MAVLink 越しのシリアルのパススルー。</li>
-      <li>ModalAI VOXL 2 向けに、Debian パッケージとして1つにまとまったビルドが付く。</li>
-      <li>基板の机上の試験（<code>Tools/bench_test/</code>）の一式の追加。</li>
-    </ul>
-    <p>リリースのページは、v1.18 が SBOM を同梱する最初のリリースで、飛行中にリモート ID（機体の識別情報の放送。ID は identifier）、GNSS、パラシュートが使えなくなったときのフェイルセーフ（安全のための自動の対処）が加わったとも書いています。<code>EKF2_SENS_EN</code> や <code>MAN_OVERRIDE_SPD</code> のような個別のパラメータは、それぞれ第8章（状態推定）、第9章（司令塔と安全機能）で扱います。古い手順書やブログに <code>COM_RC_OVERRIDE</code> や <code>EKF2_EN_BOOT</code> が出てきたら、v1.18 では存在しない可能性があることを意識してください。</p>
-  </section>
-
-  <section class="chapter-section" aria-labelledby="s7">
-    <h2 id="s7">7. ArduPilot との違い</h2>
-    <p>PX4 と並んでよく名前が挙がるオープンソースのオートパイロットが ArduPilot です。どちらを選ぶべきかを迫られる場面が現場にあるので、事実を並べて比べておきます。どちらが優れているかの判断は、機体・用途・組織の事情に依存するので、この教科書では行いません。以下では、参照した公式の情報で確かめられた事実だけを比べます。</p>
-    <div class="table-wrap"><table>
-      <caption class="sr-only">PX4 と ArduPilot の事実の比較</caption>
-      <thead><tr><th>観点</th><th>PX4</th><th>ArduPilot</th></tr></thead>
-      <tbody>
-        <tr><td>ライセンス</td><td>ソースコードは BSD 3-Clause。文書は CC BY 4.0</td><td>ソフトウェアは GPLv3（5-1節の GPL-3.0 と同じ、版3の GPL。ArduPilot の公式サイトのライセンスのページ）</td></tr>
-        <tr><td>運営</td><td>Dronecode Foundation（Linux Foundation のコラボレーティブ・プロジェクト）がホスト。商標も Dronecode が保有</td><td>ArduPilot Development Team が、コミュニティと商業のパートナーと連携して開発。2016年に Dronecode を離れ、独立したプロジェクトとして成長</td></tr>
-        <tr><td>出自</td><td>ETH Zurich の学生プロジェクト（Pixhawk）から</td><td>DIYDrones のコミュニティでの趣味のプロジェクトから</td></tr>
-        <tr><td>対応する機体</td><td>マルチコプター、固定翼、VTOL。実験的（experimental）にヘリコプター、ローバー、飛行船、オートジャイロ、気球、潜水艇</td><td>Copter、Plane、Rover、Sub、Blimp、AntennaTracker のファームウェア</td></tr>
-        <tr><td>地上局</td><td>QGroundControl（PX4 と ArduPilot の両方に対応）</td><td>Mission Planner などの地上局が接続できる。QGroundControl も両方に対応</td></tr>
-      </tbody>
-    </table></div>
-    <h3 id="s7-1">7-1. ライセンスの違いが意味すること</h3>
-    <p>両者の最も大きな違いは、ライセンスです。GPLv3 は、一般にコピーレフトと呼ばれる種類のライセンスで、改変したソフトウェアを配布するときに、同じライセンスでソースコードを公開する義務が生じるのが特徴です。第3節で述べたとおり、BSD-3-Clause にはこの義務がありません。したがって、独自の機能を非公開に保ちたい製品の会社と、改良を共有し合うことを重視するコミュニティでは、好みが分かれやすい論点です。ただし、実際の製品でどちらが法的に問題ないかは、組み込み方や配布の形に依存します。迷うときは、専門家に確かめてください。</p>
-    <h3 id="s7-2">7-2. 運営と歴史の違い</h3>
-    <p>ArduPilot の公式サイトは、ArduPilot が Dronecode の設立に関わり、2016年にそこを離れたと説明しています。それ以降は、独立した開かれたグローバルなプロジェクトとして成長してきたと説明しています。運営の形は、PX4 が財団によるベンダー中立の運営を前面に出しているのに対し、ArduPilot は開発チームとコミュニティ・パートナーの連携を前面に出しています。両者のどちらも「中立的でない」「コミュニティが弱い」という意味ではありません。運営の形が違う、という事実があるだけです。</p>
-    <p>ソフトウェアの内部の設計（モジュールのつなぎ方、制御の構造、パラメータの体系）の比較は、この教科書の範囲外とします。PX4 の内部の設計は、第2章（設計思想とアーキテクチャ）から詳しく扱います。</p>
-    <div class="callout point"><p class="callout-label">ポイント</p><p>地上局の QGroundControl は、PX4 と ArduPilot の両方に対応しています。つまり、地上局の選択は、オートパイロットの選択を縛りません。逆に、パラメータの名前や飛行モードの名前は、2つのオートパイロットで違います。PX4 のパラメータについての知識を、ArduPilot の機体に、そのまま当てはめてはいけません。</p></div>
-  </section>
-
-  <section class="chapter-section" aria-labelledby="s8">
-    <h2 id="s8">8. コミュニティとの関わり方</h2>
-    <p>PX4 の開発に入っていく上で、コミュニティとの関わり方を知っておくと、行き詰まったときの時間を大きく減らせます。公式の文書が案内している入り口は、次のとおりです。</p>
-    <div class="table-wrap"><table>
-      <caption class="sr-only">コミュニティの入り口と使う場面</caption>
-      <thead><tr><th>入り口</th><th>使う場面</th><th>場所</th></tr></thead>
-      <tbody>
-        <tr><td>PX4 Discuss Forum（フォーラム）</td><td>困ったときに最初に質問する場所。飛行試験の話題は専用の区画がある</td><td><code>discuss.px4.io</code></td></tr>
-        <tr><td>Discord</td><td>フォーラムで数日待っても返事がないとき。フォーラムの投稿へのリンクを添える</td><td>Dronecode の Discord（<code>discord.com/invite/dronecode</code>）</td></tr>
-        <tr><td>GitHub の Issues</td><td>不具合と疑われるものの報告。再現できるだけの飛行の記録と、ログへのリンクを付ける</td><td><code>github.com/PX4/PX4-Autopilot/issues</code></td></tr>
-        <tr><td>週次のコミュニティ質疑の通話（Weekly Community Q&amp;A Call。以前の名前は Dev Call）</td><td>不具合の切り分けから素朴な疑問まで、コミュニティの話題を何でも話せる。リリースの投票もここで行う</td><td>毎週水曜の17時（CET）、Discord</td></tr>
-      </tbody>
-    </table></div>
-    <p>質問の順番は、公式のサポートの文書が、フォーラム→Discord→GitHub の Issues と案内しています。まずフォーラムへ書き込み、数日待っても返事がなければ Discord で、フォーラムのトピックへのリンクを添えて尋ねます。不具合だと思われるものは GitHub の Issues へ、再現できる飛行の記録とログのリンクを付けて報告します。ログは、第5節で触れた Flight Review（<code>logs.px4.io</code>）にアップロードしておくと、他の人が同じ画面を見られます。</p>
-    <p>週次のコミュニティ質疑の通話は、毎週水曜の17時（CET）に開かれ、Discord で参加します。日程は Dronecode のカレンダーで購読できます。議題は、フォーラムの週次の開発者の定例の区画に投稿される会議の記録に、会議の前までに返信して加えます。第6節で触れたとおり、この通話は、リリースの投票の場にもなっています。こうした場に出ると、開発の優先順位や、次のリリースに何が入りそうかが、ドキュメントよりも早く分かります。</p>
-    <p>行動規範（Code of Conduct）も用意されており、開かれた歓迎的な環境を目指すことが明記されています。貢献の入り口は、コードだけではありません。文書の改善、翻訳（Crowdin というサービスを使います）、メンテナーの役割など、公式の文書に貢献の窓口が並んでいます。コードの貢献の流れは、第15章（開発の最前線へ）の貢献の節で、手順として整理します。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>公式の文書の多くのページには、「古い可能性がある」という注記があり、最新版は main の文書にあります。コミュニティの運営の細部（会議の時刻、Discord の招待の URL など）は、特に変わりやすい情報です。この教科書の記述は、v1.18 の文書の時点のものとして読み、実際に参加する前に最新のページを確かめてください。</p></div>
+    <p>新しい安定版を出す間隔は、約6か月が目標です。ただし、試験の結果によって前後します。この教科書が対象にしている v1.18.0 は、2026年11月24日に公開されました。</p>
+    <h3 id="s6-2">6-2. どの版を使うか</h3>
+    <p>製品の開発や実機の飛行には、安定版の中で最も新しい修正版を使います。main は、まだ安定版に入っていない機能を試すときや、PX4 の開発に参加するときに使います。main は毎日変わるので、昨日動いたものが今日も動くとは限りません。</p>
+    <p>版を決めたら、公式の文書も同じ版に切り替えて読んでください。版が変わると、パラメータの名前や動作が変わることがあるためです。たとえば、操縦者がスティックを動かして自動飛行に割り込む動作の設定は、以前は <code>COM_RC_OVERRIDE</code> でしたが、v1.18 で廃止され、<code>MAN_OVERRIDE_SPD</code> に置き換わりました。古い記事のとおりに設定しようとしてパラメータが見つからないときは、版の違いを疑ってください。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="summary">
     <h2 id="summary">まとめ</h2>
     <ul>
-      <li>PX4 は、ETH Zurich の学生プロジェクトの Pixhawk から育ち、いまは Linux Foundation のコラボレーティブ・プロジェクトである Dronecode Foundation がホストするオープンソースのオートパイロットである。商標は Dronecode が保有し、特定企業が支配しないベンダー中立の運営を目指している。</li>
-      <li>ソースコードは BSD-3-Clause、文書は CC BY 4.0。改変の公開を義務づけないので、独自の機能を持つ製品に組み込みやすい。v1.18 から、ビルドごとに SBOM が生成される。</li>
-      <li>対応する機体は、マルチコプター、固定翼、VTOL。ヘリコプター・ローバー・飛行船・オートジャイロ・気球・潜水艇は実験的（experimental）。全機体が1つのコードベースを共有する。OS は NuttX、Linux、macOS。</li>
-      <li>エコシステムの道具は、使う場面と結びつけて覚える。設定と飛行は QGroundControl、外の機器との通信は MAVLink、自作のアプリは MAVSDK、ROS 2 との連携は uXRCE-DDS、基板の選択は Pixhawk の標準、実機の前の試験はシミュレータ（SITL・HITL・SIH）、飛行後の調査は ULog と Flight Review。</li>
-      <li>リリースは、新機能が main に入り、リリースの枝は不具合の修正だけ。alpha、beta、rc、stable の段階で進み、周期は約6か月（努力目標）。v1.18.0 は2026年11月24日に公開された。</li>
-      <li>ArduPilot とは、ライセンス（BSD-3-Clause と GPLv3）、運営（Dronecode と独立）、対応機体の呼び名などが違う。優劣の判断は、機体・用途・組織の事情による。</li>
-      <li>質問はフォーラム→Discord→GitHub の Issues の順。毎週水曜の定例会議が、開発とリリースの議論の場。</li>
+      <li>PX4 はソフトウェア、Pixhawk はハードウェアの標準。どちらも Dronecode Foundation のプロジェクトで、特定の会社のものではない。</li>
+      <li>PX4 のソースコードは BSD 3-Clause。条件を守れば、改変した部分を公開せずに製品へ組み込める。一緒に使う道具のライセンスは、別に確かめる。</li>
+      <li>主に対応する機体は、マルチコプター、固定翼、VTOL。どの機体も同じソースコードを使う。</li>
+      <li>設定と監視は QGroundControl、自作のアプリからの操作は MAVSDK、ROS 2 との連携は uXRCE-DDS を使う。</li>
+      <li>実機で飛ばす前にシミュレーションで試し、飛んだあとは ULog を Flight Review で調べる。</li>
+      <li>新しい機能は main に入り、安定版には不具合の修正だけが入る。製品や実機には安定版を使い、公式の文書も同じ版で読む。</li>
     </ul>
   </section>
 
   <section class="chapter-section" aria-labelledby="glossary">
     <h2 id="glossary">用語集</h2>
-    <p>各語の「元の語」は、覚えるための手がかりとして、元の英単語とその短い意味、略語なら元の綴りを示しています。</p>
     <dl class="glossary">
       <dt>オートパイロット</dt>
-      <dd><span class="origin">元の語: autopilot〈auto=自動の、pilot=操縦士〉</span><br>機体を自動で操縦するソフトウェアまたは装置。PX4 は、そのオープンソースの実装の1つ。</dd>
-      <dt>Dronecode Foundation</dt>
-      <dd><span class="origin">元の語: Dronecode Foundation〈drone=ドローン、code=コード、foundation=財団〉</span><br>PX4 をホストする財団。Linux Foundation のコラボレーティブ・プロジェクトで、PX4 の商標を保有する。</dd>
-      <dt>BSD-3-Clause</dt>
-      <dd><span class="origin">元の語: BSD 3-Clause License〈BSD はライセンスの系統の名前で、公式の資料に元の綴りは書かれていない。3-Clause は条項が3つ〉</span><br>改変や再配布を、わずかな条件で認める許容的なライセンス。改変したソースの公開は義務づけない。</dd>
-      <dt>コピーレフト</dt>
-      <dd><span class="origin">元の語: copyleft〈copyright（著作権）に対する語〉</span><br>改変して配布するとき、同じ条件でソースの公開を求めるライセンスの考え方。GPLv3 がその例。</dd>
+      <dd><span class="origin">元の語: autopilot〈auto=自動の、pilot=操縦士〉</span><br>機体を自動で操縦するソフトウェアまたは装置。PX4 はその1つ。</dd>
+      <dt>Pixhawk</dt>
+      <dd><span class="origin">元の語: Pixhawk〈製品と標準の名前〉</span><br>フライトコントローラなど、ドローン用のハードウェアの仕様を公開している標準。</dd>
+      <dt>BSD 3-Clause</dt>
+      <dd><span class="origin">元の語: BSD 3-Clause License〈3-Clause は条項が3つ。BSD の元の綴りは公式の資料に展開なし〉</span><br>PX4 のソースコードのライセンス。改変したソースコードを公開する義務が無い。</dd>
       <dt>SBOM</dt>
-      <dd><span class="origin">元の語: Software Bill of Materials〈ソフトウェアの部品表〉</span><br>ソフトウェアに含まれる部品の一覧。v1.18 では、ファームウェアのビルドごとに SPDX 2.3 の形式で生成される。</dd>
+      <dd><span class="origin">元の語: Software Bill of Materials〈ソフトウェアの部品表〉</span><br>ソフトウェアに何が含まれているかの一覧。v1.18 からは、ファームウェアをビルドするたびに作られる。</dd>
+      <dt>VTOL</dt>
+      <dd><span class="origin">元の語: Vertical Take-off and Landing〈垂直離着陸〉</span><br>垂直に離着陸し、巡航中は固定翼機として飛ぶ機体。</dd>
       <dt>QGroundControl（QGC）</dt>
-      <dd><span class="origin">元の語: QGroundControl〈ground control=地上の管制〉</span><br>PX4 と ArduPilot に対応する、機体の設定と飛行制御のための地上局ソフトウェア。</dd>
+      <dd><span class="origin">元の語: QGroundControl〈ground control=地上の管制〉</span><br>機体の設定、監視、ミッションの作成をする地上局のアプリ。</dd>
       <dt>MAVLink</dt>
-      <dd><span class="origin">元の語: Micro Air Vehicle Message Marshalling Library（MAVLink の公式のリポジトリの説明）</span><br>ドローンと外部の機器、機体の中の部品の間の、軽量なメッセージのプロトコル。</dd>
+      <dd><span class="origin">元の語: Micro Air Vehicle Message Marshalling Library〈小型の機体のメッセージを組み立てるライブラリ〉</span><br>機体と地上局などの間でメッセージをやり取りする、軽量な通信の規格。</dd>
       <dt>MAVSDK</dt>
-      <dd><span class="origin">元の語: MAVSDK（略語。公式の資料に元の綴りは書かれていない）</span><br>MAVLink で話せる機器との通信のための、プログラム用のライブラリ群。</dd>
+      <dd><span class="origin">元の語: MAVSDK〈公式の資料に展開なし〉</span><br>MAVLink で機体とやり取りするためのライブラリ。</dd>
       <dt>uXRCE-DDS</dt>
-      <dd><span class="origin">元の語: Micro XRCE-DDS〈Micro=小さい〉</span><br>小さな機器が DDS（データを出版・購読で配る通信の仕組み）に参加するための軽量なプロトコル。PX4 と ROS 2 をつなぐ。</dd>
-      <dt>ROS 2</dt>
-      <dd><span class="origin">元の語: Robot Operating System 2〈ロボット用の OS（枠組み）の第2世代〉</span><br>ロボット用のソフトウェアの枠組み。座標系の慣習は ENU と FLU。</dd>
+      <dd><span class="origin">元の語: Micro XRCE-DDS〈Micro=小さい〉</span><br>マイコンのような小さな機器を DDS に参加させるための規格。PX4 と ROS 2 をつなぐ。</dd>
+      <dt>FMU</dt>
+      <dd><span class="origin">元の語: FMU〈元の綴りは公式の資料で未確認〉</span><br>PX4 が動くマイコンと、その周りの回路。FMUv6X のようなラベルは、設計の版を表す。</dd>
       <dt>SITL・HITL・SIH</dt>
-      <dd><span class="origin">元の語: Software In the Loop／Hardware-in-the-Loop／Simulation-In-Hardware〈ループの中にソフトウェア／ハードウェアを入れた試験／物理のシミュレーションを基板の中で動かす〉</span><br>SITL は PC 上でフライトスタックを動かす。HITL は実基板で動かし出力を止める。SIH は物理を PX4 の内部で動かす。</dd>
+      <dd><span class="origin">元の語: Software In the Loop／Hardware-in-the-Loop／Simulation-In-Hardware〈ループの中にソフトウェア／ハードウェアを入れる／基板の中でシミュレーションする〉</span><br>シミュレーションの3つのやり方。PX4 が動く場所と、機体の動きを計算するものが違う。</dd>
       <dt>ULog</dt>
-      <dd><span class="origin">元の語: ULog〈log=記録〉</span><br>PX4 が uORB のトピックを記録する、ログのファイル形式。Flight Review などで解析する。</dd>
+      <dd><span class="origin">元の語: ULog〈log=記録〉</span><br>PX4 の飛行ログのファイル形式。</dd>
       <dt>Flight Review</dt>
-      <dd><span class="origin">元の語: Flight Review〈flight=飛行、review=見直し〉</span><br>ULog をアップロードして、飛行の様子をグラフで確かめるオンラインのサービス（logs.px4.io）。</dd>
-      <dt>CI</dt>
-      <dd><span class="origin">元の語: Continuous Integration〈継続的インテグレーション〉</span><br>コードの変更のたびに、自動で構築と試験を行う仕組み。</dd>
+      <dd><span class="origin">元の語: Flight Review〈flight=飛行、review=見直し〉</span><br>ULog をアップロードすると、飛行の様子をグラフで見られる Web のサービス。</dd>
     </dl>
   </section>
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>この章は次の公式の文書とソースコードを参照し、自分の言葉でまとめ直したものです（逐語の転載ではありません）。PX4 の文書は CC BY 4.0、ソースコードは BSD-3-Clause で公開されています。ArduPilot については ArduPilot の公式サイトの記述だけに基づき、GPLv3 の一般的な性質の説明は筆者の知識によります。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。</p>
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/">PX4 Guide (v1.18): トップページ</a>（概要、対応機体、ライセンス、Dronecode との関係）</li>
       <li><a href="https://github.com/PX4/PX4-Autopilot">GitHub: PX4/PX4-Autopilot</a>（README: 対応 OS、BSD 3-Clause、Dronecode）</li>
-      <li><a href="https://github.com/PX4/PX4-Autopilot/releases/tag/v1.18.0">GitHub: PX4-Autopilot v1.18.0 リリース</a>（公開日、主な変更）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4 Guide (v1.18): Release 1.18</a>（SBOM、手動の割り込みのパラメータ）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/releases/tag/v1.18.0">GitHub: PX4-Autopilot v1.18.0 リリース</a>（公開日）</li>
       <li><a href="https://docs.px4.io/v1.18/en/releases/">PX4 Guide (v1.18): Releases</a>（版の一覧、main と stable）</li>
       <li><a href="https://docs.px4.io/v1.18/en/releases/release_process">PX4 Guide (v1.18): Release Process</a>（段階、周期、投票）</li>
       <li><a href="https://docs.px4.io/v1.18/en/concept/architecture">PX4 Guide (v1.18): Architectural Overview</a>（1つのコードベース、NuttX・Linux・macOS）</li>
-      <li><a href="https://docs.px4.io/v1.18/en/dev_setup/building_px4">PX4 Guide (v1.18): Building PX4 Software</a>（開発用の OS）</li>
-      <li><a href="https://docs.px4.io/v1.18/en/dev_setup/dev_env_windows_wsl">PX4 Guide (v1.18): Windows Development Environment (WSL2-Based)</a>（WSL2 での書き込み）</li>
       <li><a href="https://docs.px4.io/v1.18/en/middleware/uxrce_dds">PX4 Guide (v1.18): uXRCE-DDS</a>（エージェントの数）</li>
       <li><a href="https://docs.px4.io/v1.18/en/mavlink/">PX4 Guide (v1.18): MAVLink Messaging</a>（common.xml、署名、ダイアレクト）</li>
       <li><a href="https://docs.px4.io/v1.18/en/ros2/user_guide">PX4 Guide (v1.18): ROS 2 User Guide</a>（uXRCE-DDS、px4_msgs、QoS、座標系）</li>
@@ -321,16 +272,14 @@
       <li><a href="https://docs.px4.io/v1.18/en/log/flight_review">PX4 Guide (v1.18): Flight Review</a>（Flight Review の見方）</li>
       <li><a href="https://docs.px4.io/v1.18/en/flight_controller/">PX4 Guide (v1.18): Flight Controller Selection</a>（基板の分類）</li>
       <li><a href="https://docs.px4.io/v1.18/en/flight_controller/autopilot_pixhawk_standard">PX4 Guide (v1.18): Pixhawk Standard Autopilots</a>（FMU のラベル、支える基板）</li>
-      <li><a href="https://docs.px4.io/v1.18/en/contribute/">PX4 Guide (v1.18): Contribute</a>（コミュニティの入り口、行動規範）</li>
-      <li><a href="https://docs.px4.io/v1.18/en/contribute/support">PX4 Guide (v1.18): Support</a>（フォーラム、Discord、Issues）</li>
-      <li><a href="https://docs.px4.io/v1.18/en/contribute/dev_call">PX4 Guide (v1.18): Weekly Community Q&amp;A Call</a>（週次の通話）</li>
-      <li><a href="https://pixhawk.org/">Pixhawk</a>（ETH Zurich の学生プロジェクト、標準の領域）</li>
-      <li><a href="https://mavlink.io/en/">MAVLink Developer Guide</a>（2009年、設計、版、ライセンス）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/contribute/support">PX4 Guide (v1.18): Support</a>（フォーラム）</li>
+      <li><a href="https://pixhawk.org/">Pixhawk</a>（標準の領域）</li>
+      <li><a href="https://mavlink.io/en/">MAVLink Developer Guide</a>（設計、定義ファイル）</li>
       <li><a href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a>（言語、ライセンス、運営）</li>
       <li><a href="https://docs.qgroundcontrol.com/master/en/qgc-user-guide/">QGroundControl User Guide</a>（機能、対応機体、対応 OS）</li>
       <li><a href="https://github.com/mavlink/qgroundcontrol">GitHub: mavlink/qgroundcontrol</a>（ライセンスのファイル）</li>
       <li><a href="https://dronecode.org/">Dronecode Foundation</a>（関連のプロジェクト）</li>
-      <li><a href="https://ardupilot.org/ardupilot/">ArduPilot</a>（概要、対応機体、歴史、GPLv3 の表示）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/simulation/hitl">PX4 Guide (v1.18): Hardware in the Loop Simulation</a>（HITL の保守）</li>
     </ul>
   </section>
 

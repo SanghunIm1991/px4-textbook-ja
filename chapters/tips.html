@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tips集 — PX4の教科書</title>
+<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯と、ArduPilot との違いを収める。">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="masthead"><div class="wrap">
+  <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 付録</p>
+  <h1><span class="chapter-no">付録</span>Tips集</h1>
+  <dl class="meta">
+    <div><dt>使い方</dt><dd>気になる話題だけ読む</dd></div>
+    <div><dt>前提</dt><dd>第1章</dd></div>
+    <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
+  </dl>
+</div></header>
+
+<main><div class="wrap">
+
+  <p class="lead">知らなくても本文は読めますが、知っていると開発の現場で役に立つ話題を集めました。どの節からでも読めます。ジンバルロックとクォータニオンの節は作成中です。</p>
+
+  <nav class="toc" aria-labelledby="toc-h">
+    <h2 id="toc-h">このページの目次</h2>
+    <ol>
+      <li><a href="#s1">PX4 が生まれた経緯</a></li>
+      <li><a href="#s2">ArduPilot との違い</a></li>
+      <li><a href="#sources">出典</a></li>
+    </ol>
+  </nav>
+
+  <section class="chapter-section" aria-labelledby="s1">
+    <h2 id="s1">1. PX4 が生まれた経緯</h2>
+    <p>PX4 は、スイスの大学 ETH Zurich の学生プロジェクトから生まれました。プロジェクトの名前は Pixhawk で、このチームが MAVLink、PX4、QGroundControl と、Pixhawk のハードウェアを作りました。Pixhawk と PX4 の創設者は Lorenz Meier です。MAVLink を2009年に初めて公開したのも、同じ人です。</p>
+    <p>いま別々のプロジェクトになっている4つが組み合わせやすいのは、もともと1つのチームが一緒に使うために作ったものだからです。Pixhawk という名前も、はじめは学生プロジェクトの名前でしたが、いまはハードウェアの標準を指します。古い記事を読むときは、どちらの意味で使われているかに気をつけてください。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s2">
+    <h2 id="s2">2. ArduPilot との違い</h2>
+    <p>ArduPilot は、PX4 と並んでよく使われる、オープンソースのオートパイロットです。どちらが向いているかは機体や用途によって変わるので、ここでは選ぶときの材料になる違いだけを表にまとめます。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">PX4 と ArduPilot の違い</caption>
+      <thead><tr><th>観点</th><th>PX4</th><th>ArduPilot</th></tr></thead>
+      <tbody>
+        <tr><td>ソースコードのライセンス</td><td>BSD 3-Clause</td><td>GPLv3</td></tr>
+        <tr><td>運営</td><td>Dronecode Foundation</td><td>ArduPilot Development Team。2016年に Dronecode を離れ、独立したプロジェクトになった</td></tr>
+        <tr><td>始まり</td><td>ETH Zurich の学生プロジェクト</td><td>趣味で作る人が集まる DIYDrones のコミュニティ</td></tr>
+        <tr><td>対応する機体</td><td>マルチコプター、固定翼、VTOL。ほかに、ヘリコプター、ローバー、飛行船、オートジャイロ、気球、潜水艇（文書の目次の表示は「実験的」）</td><td>Copter、Plane、Rover、Sub、Blimp、AntennaTracker（ファームウェアの名前）</td></tr>
+        <tr><td>地上局</td><td>QGroundControl</td><td>Mission Planner、QGroundControl など</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="s2-1">2-1. 製品に組み込むなら、まずライセンスを見る</h3>
+    <p>製品を作る会社にとって影響が大きいのは、ライセンスの違いです。BSD 3-Clause の PX4 は、改変しても、そのソースコードを公開する義務がありません。GPLv3 の ArduPilot は、改変したものを配布するときに、ソースコードを同じライセンスで公開する必要があります。このように、改変したものにも同じ条件を引き継がせる考え方を、コピーレフトと呼びます。</p>
+    <p>独自の機能を非公開にしたいなら、この違いが選択を左右します。実際にどこまで公開が必要かは、組み込み方や配布のしかたによって変わるので、法律の専門家に確かめてください。</p>
+    <h3 id="s2-2">2-2. 設定の知識は、そのままでは通用しない</h3>
+    <p>QGroundControl は両方の機体に使えますが、パラメータと飛行モードの名前は、PX4 と ArduPilot で違います。PX4 の設定値や調整の手順を、ArduPilot の機体にそのまま当てはめないでください。ネットで見つけた調整の記事を使うときも、どちらのオートパイロットの話かを先に確かめます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="sources">
+    <h2 id="sources">出典</h2>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0）。GPLv3 の性質の説明は、一般的な理解によるものです。</p>
+    <ul class="sources">
+      <li><a href="https://pixhawk.org/">Pixhawk</a>（ETH Zurich の学生プロジェクト、創設者）</li>
+      <li><a href="https://mavlink.io/en/">MAVLink Developer Guide</a>（2009年の公開）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/">PX4 Guide (v1.18): トップページ</a>（対応する機体、ライセンス、運営）</li>
+      <li><a href="https://ardupilot.org/ardupilot/">ArduPilot</a>（対応する機体、歴史、運営、ライセンス）</li>
+      <li><a href="https://docs.qgroundcontrol.com/master/en/qgc-user-guide/">QGroundControl User Guide</a>（対応するオートパイロット）</li>
+    </ul>
+  </section>
+
+  <nav class="pager" aria-label="ページの移動">
+    <a class="prev" href="abbreviations.html">← 略語集</a>
+    <a href="../index.html">目次</a>
+    <span class="next">次: なし</span>
+  </nav>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+</div></footer>
+</body>
+</html>
