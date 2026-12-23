@@ -82,7 +82,7 @@
         <tr id="abbr-frd"><th scope="row">FRD</th><td>Forward-Right-Down</td><td>x が前、y が右、z が下を向く、機体に固定した座標系。PX4 が使う。</td><td><a href="ch00-introduction.html#s7-1">第0章の7-1節</a></td></tr>
         <tr id="abbr-gcs"><th scope="row">GCS</th><td>Ground Control Station</td><td>地上局。機体の状態を見たり、設定したりするソフトウェア。図の中でだけ使う。</td><td><a href="ch04-communication.html#s1">第4章の1節</a></td></tr>
         <tr id="abbr-gnss"><th scope="row">GNSS</th><td>Global Navigation Satellite System</td><td>衛星を使って位置を測る仕組みの総称。</td><td><a href="ch00-introduction.html#s6-3">第0章の6-3節</a></td></tr>
-        <tr id="abbr-gps"><th scope="row">GPS</th><td>Global Positioning System（一般の綴り。公式の資料では未確認）</td><td>米国の衛星測位の仕組み。PX4 では、パラメータやトピックの名前で GNSS と同じ意味に使われる。</td><td><a href="ch00-introduction.html#s6-3">第0章の6-3節</a></td></tr>
+        <tr id="abbr-gps"><th scope="row">GPS</th><td>Global Positioning System</td><td>米国の衛星測位の仕組み。PX4 では、パラメータやトピックの名前で GNSS と同じ意味に使われる。</td><td><a href="ch00-introduction.html#s6-3">第0章の6-3節</a></td></tr>
         <tr id="abbr-hitl"><th scope="row">HITL</th><td>Hardware-in-the-Loop</td><td>本物のフライトコントローラで PX4 を動かし、機体の動きは PC のシミュレータで計算する試験の方法。</td><td><a href="ch01-overview.html#s5-6">第1章の5-6節</a></td></tr>
         <tr id="abbr-io"><th scope="row">IO</th><td>Input/Output</td><td>メインのマイコンとは別に、出力と RC 入力を受け持つ小さなマイコン。IO プロセッサ。</td><td><a href="ch05-hardware.html#s2-1">第5章の2-1節</a></td></tr>
         <tr id="abbr-ned"><th scope="row">NED</th><td>North-East-Down</td><td>x が北、y が東、z が下を向く、地面に固定した座標系。PX4 が使う。</td><td><a href="ch00-introduction.html#s7-1">第0章の7-1節</a></td></tr>
@@ -123,7 +123,7 @@
         <tr id="abbr-rc"><th scope="row">RC</th><td>Remote Control</td><td>操縦者の操作を、送信機から機体の受信機へ送る無線の仕組み。</td><td><a href="ch00-introduction.html#s6-2">第0章の6-2節</a></td></tr>
         <tr id="abbr-sbus"><th scope="row">SBUS</th><td>公式に展開なし</td><td>RC 受信機のプロトコル。Futaba の S.BUS のこと。</td><td><a href="ch04-communication.html#s6-2">第4章の6-2節</a></td></tr>
         <tr id="abbr-spi"><th scope="row">SPI</th><td>Serial Peripheral Interface</td><td>基板の上の部品を高速でつなぐ通信。IMU によく使う。</td><td><a href="ch04-communication.html#s2-1">第4章の2-1節</a></td></tr>
-        <tr id="abbr-st24"><th scope="row">ST24</th><td>公式の資料で未確認</td><td>Yuneec の送信機と組み合わせる、RC のプロトコル。</td><td><a href="ch04-communication.html#s6-2">第4章の6-2節</a></td></tr>
+        <tr id="abbr-st24"><th scope="row">ST24</th><td>公式に展開なし</td><td>Yuneec の送信機と組み合わせる、RC のプロトコル。</td><td><a href="ch04-communication.html#s6-2">第4章の6-2節</a></td></tr>
         <tr id="abbr-sumd"><th scope="row">SUMD</th><td>公式の資料で未確認</td><td>Graupner HoTT の受信機が使う、RC のプロトコル。</td><td><a href="ch04-communication.html#s6-2">第4章の6-2節</a></td></tr>
         <tr id="abbr-tcp"><th scope="row">TCP</th><td>Transmission Control Protocol</td><td>届いたことを確かめながらデータを送る、ネットワークの通信。</td><td><a href="ch04-communication.html#s4-4">第4章の4-4節</a></td></tr>
         <tr id="abbr-tx-rx"><th scope="row">TX / RX</th><td>公式の資料で未確認</td><td>シリアル通信の、送信の線（TX）と受信の線（RX）。相手の TX を自分の RX につなぐ。</td><td><a href="ch04-communication.html#s6-2">第4章の6-2節</a></td></tr>
@@ -244,6 +244,7 @@
     </ul>
     <h3 id="sources-ext">規格・開発元の公式のページ</h3>
     <ul class="sources">
+      <li><a href="https://www.gps.gov/">GPS.gov（Global Positioning System）</a></li>
       <li><a href="https://github.com/mavlink/mavlink">MAVLink（リポジトリの説明: Micro Air Vehicle Message Marshalling Library）</a></li>
       <li><a href="https://github.com/eProsima/Fast-DDS">Fast DDS（Data Distribution Service）</a></li>
       <li><a href="https://micro-xrce-dds.docs.eprosima.com/en/latest/">Micro XRCE-DDS（eXtremely Resource Constrained Environments）</a></li>
