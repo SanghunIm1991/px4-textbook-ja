@@ -10,7 +10,6 @@ PX4 の日本語の教科書（静的な HTML）の第【N】章「【題】」�
 1. D:\PX4Text\CLAUDE.md と D:\PX4Text\docs\writing-rules.md（決まりと、本文の書き方。すべて守る）
 2. D:\PX4Text\docs\chapter-template.html と D:\PX4Text\assets\style.css
 3. 手本にする章: D:\PX4Text\chapters\ch00-introduction.html（文体の手本）と D:\PX4Text\chapters\【直前の章】（構成の手本）。ほかの章は、関係する所だけ検索して読む
-4. ~/.claude/skills/learning-text-authoring/references/writing_rules.md
 
 ## 事実の出どころ
 D:\PX4Text\px4-src（公式リポジトリのタグ v1.18.0。文書は docs/en/）を検索して確かめる。読むだけで実行しない。検索の範囲は絞り、「無い」と判断する前には、docs/workflow.md の「手元のソース」にある全体の検索（`git grep`。git の操作のうち、これだけは使ってよい）を通す。
