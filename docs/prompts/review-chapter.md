@@ -10,7 +10,7 @@ PX4 の日本語の教科書（静的な HTML）の第【N】章を、新しい�
 ## 対象と基準
 - 対象: D:\PX4Text\chapters\【ファイル】（全文を読む）
 - 決まり: D:\PX4Text\CLAUDE.md、D:\PX4Text\docs\writing-rules.md、~/.claude/skills/learning-text-authoring/references/writing_rules.md
-- 事実: D:\PX4Text\px4-src（公式リポジトリのタグ v1.18.0。文書は docs/en/）。検索の範囲は絞る。px4-src に無いことは、【許す外部の一次情報】だけで確かめてよい。読んだページは返答に書く。
+- 事実: D:\PX4Text\px4-src（公式リポジトリのタグ v1.18.0。文書は docs/en/）。検索の範囲は絞り、「無い」と判断する前には、docs/workflow.md の「手元のソース」にある全体の検索（`git grep`）を通す。px4-src に無いことは、【許す外部の一次情報】だけで確かめてよい。読んだページは返答に書く。
 
 ## 最初に、読者として通読する
 決まりの文書と px4-src を開く前に、想定読者（PX4 を2時間ほど触った、C++ のクラスと継承を知っている人）として、章を頭から終わりまで読む。次の所を、行番号と、止まった理由を添えて書き留める。

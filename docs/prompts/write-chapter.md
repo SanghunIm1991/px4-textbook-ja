@@ -13,7 +13,7 @@ PX4 の日本語の教科書（静的な HTML）の第【N】章「【題】」�
 4. ~/.claude/skills/learning-text-authoring/references/writing_rules.md
 
 ## 事実の出どころ
-D:\PX4Text\px4-src（公式リポジトリのタグ v1.18.0。文書は docs/en/）を検索して確かめる。読むだけで実行しない。検索の範囲は絞る。
+D:\PX4Text\px4-src（公式リポジトリのタグ v1.18.0。文書は docs/en/）を検索して確かめる。読むだけで実行しない。検索の範囲は絞り、「無い」と判断する前には、docs/workflow.md の「手元のソース」にある全体の検索（`git grep`。git の操作のうち、これだけは使ってよい）を通す。
 - 名前・既定値・単位・数値は、1つずつ原文で確かめる。文書とソースが食い違うときはソースを採り、報告に書く。
 - **既定値は、基板や機体で変わる**。パラメータの既定は `boards/<基板>/init/rc.board_defaults` と `ROMFS/px4fmu_common/init.d` の起動スクリプト、モジュールの有無は `boards/<基板>/default.px4board` が上書きする。「既定は〜」「標準のドライバは〜」と書く前に、章で例に使う基板（fmu-v6x、fmu-v6c、SITL）で確かめる。
 - px4-src に無いことは、【この章で許す外部の一次情報。例: https://mavlink.io/en/】だけを読んで確かめてよい。読んだページと取得したファイルは、すべて報告に書く。
