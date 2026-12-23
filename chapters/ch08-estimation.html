@@ -106,15 +106,15 @@
       </div>
       <figcaption>図8-1 状態推定の入力と出力</figcaption>
     </figure>
-    <p>図は、EKF2 を複数動かすときの流れです。1つだけ動かすときは <code>EKF2Selector</code> を使わず、<code>ekf2</code> が <code>vehicle_attitude</code> などを直接出します（3-1節）。角速度の制御が使う <code>vehicle_angular_velocity</code> は、EKF2 を通りません。<code>sensors</code> がジャイロの値から作り、EKF2 からはずれ（バイアス）の推定値だけを受け取ります（第7章の5節）。</p>
-    <p>PX4 には、姿勢だけを推定する <code>attitude_estimator_q</code>（<code>ATT_EN</code>）と、非推奨の <code>local_position_estimator</code>（<code>LPE_EN</code>）もあります。FMUv6X と FMUv6C の標準のビルドには、どちらも入っていません。既定は EKF2（<code>EKF2_EN</code>）です。有効にする推定器は1つだけにします。2つ以上を有効にすると、先に publish した側の値が使われます。</p>
+    <p>図は、EKF2 を複数動かすときの流れです。1つだけ動かすときは <code>EKF2Selector</code> を使わず、<code>ekf2</code> が <code>vehicle_attitude</code> などを直接出します（3-1節）。角速度の制御が使う <code>vehicle_angular_velocity</code> は、EKF2 を通りません。<code>sensors</code> がジャイロの値から作ります。EKF2 から受け取るのは、ずれ（バイアス）の推定値と、どのジャイロを使うかの指定（<code>sensor_selection</code>）です（第7章の5節、7-1節）。</p>
+    <p>既定の推定器は EKF2（<code>EKF2_EN</code>）で、この章では EKF2 だけを扱います。PX4 には、姿勢だけを推定する <code>attitude_estimator_q</code>（<code>ATT_EN</code>）と、非推奨の <code>local_position_estimator</code>（<code>LPE_EN</code>）もありますが、FMUv6X と FMUv6C の標準のビルドには、どちらも入っていません。ほかの推定器を使うときも、有効にするのは1つだけにします。2つ以上を有効にすると、先に publish した側の値が使われます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
     <h2 id="s2">2. 推定の考え方</h2>
 
     <h3 id="s2-1">2-1. 予測と補正</h3>
-    <p>EKF2 は、2つの段階を繰り返します。まず、IMU の角速度と加速度を使って、状態を少しだけ先へ進めます。これが予測（ソースコードでは <code>predictState()</code>）です。次に、GNSS や気圧計などの値と、予測した状態から計算できる値との差を使って状態を直します。この比べる相手になるセンサの値を観測と呼びます。IMU の値は主に予測に使いますが、加速度から分かる重力の向きは観測としても使います（<code>EKF2_IMU_CTRL</code>）。</p>
+    <p>EKF2 は、2つの段階を繰り返します。まず、IMU の角速度と加速度を使って、状態を少しだけ先へ進めます。これが予測（ソースコードでは <code>predictState()</code>）です。次に、GNSS や気圧計などのセンサの値を、予測した状態から計算した値と比べ、その差を使って状態を直します。これが補正です。補正に使うセンサの値を、観測と呼びます。IMU の値は主に予測に使いますが、加速度から分かる重力の向きは観測としても使います（<code>EKF2_IMU_CTRL</code>）。</p>
     <p>予測だけを続けると、IMU の小さな誤差がたまっていきます（第0章の6節）。そこで、観測との差を使って引き戻します（図8-2）。</p>
     <figure>
       <div class="diagram">
@@ -152,7 +152,7 @@
       </div>
       <figcaption>図8-2 予測と補正の繰り返し</figcaption>
     </figure>
-    <p>③の重みは、分散をもとに決まります。分散は、値がどのくらいばらつきうるか、つまりどのくらい信用できないかを表す数です。EKF2 は、状態の分散も予測のたびに更新します。予測だけが続くと状態の分散は大きくなり、そのあとに来た観測は重く扱われます。反対に、ノイズの大きい観測は軽く扱われます。</p>
+    <p>③の重みは、分散をもとに決まります。分散は、値がどのくらいばらつきうるか、つまりどのくらい信用できないかを表す数です。EKF2 は、状態の分散も予測のたびに更新します。予測だけが続くと状態の分散は大きくなり、そのあとに来た観測は重く扱われます。反対に、ノイズの大きい観測は軽く扱われます。このように、分散に応じて予測と観測を混ぜる方法がカルマンフィルタです。EKF2 の EKF は、それを姿勢のような非線形の計算にも使えるようにした拡張カルマンフィルタ（第2章の6-1節）を指します。</p>
 
     <h3 id="s2-2">2-2. 推定している状態</h3>
     <p>EKF2 が推定する値をまとめて、状態と呼びます。定義は <code>StateSample</code> という構造体です（<code>EKF/python/ekf_derivation/generated/state.h</code>。自動で作られるファイルなので、手では編集しません）。</p>
@@ -162,7 +162,7 @@
       <tbody>
         <tr><td>姿勢</td><td><code>quat_nominal</code></td><td>NED の座標系に対する機体の向き（クォータニオン）</td></tr>
         <tr><td>速度</td><td><code>vel</code></td><td>北、東、下の速度</td></tr>
-        <tr><td>位置</td><td><code>pos</code></td><td>位置。水平方向は、内部では緯度と経度でも持つ</td></tr>
+        <tr><td>位置</td><td><code>pos</code></td><td>位置。実際の値は、緯度、経度、高度の形で <code>_gpos</code> に持つ</td></tr>
         <tr><td>ジャイロのバイアス</td><td><code>gyro_bias</code></td><td>ジャイロに残っているずれ</td></tr>
         <tr><td>加速度センサのバイアス</td><td><code>accel_bias</code></td><td>加速度センサに残っているずれ</td></tr>
         <tr><td>地磁気</td><td><code>mag_I</code></td><td>その場所の地球の磁場</td></tr>
@@ -185,7 +185,8 @@
 				innovation_rejected = true;
 			}</code></pre>
     <p><code>sq()</code> は2乗です。分子は innovation の2乗、分母はゲートの2乗と innovation の分散の積です。innovation の分散は、状態の分散と観測の分散を合わせた、差のばらつきの見込みです。ゲートは、見込みのばらつき（標準偏差）の何倍まで許すかを表し、<code>EKF2_GPS_P_GATE</code> や <code>EKF2_BARO_GATE</code> のように、名前が <code>_GATE</code> で終わるパラメータで決めます。test ratio が 1 を超えた観測は、原則として使われません（rejected）。</p>
-    <p><code>estimator_status</code> の <code>vel_test_ratio</code> などは、この式の値そのものではありません。test ratio を時間でならしたあと、平方根を取った値です。ならすときは innovation の符号を付けて足し合わせるので、正と負に揺れるだけのノイズは打ち消し合い、片側に偏り続けると大きくなります。複数の観測がある速度、水平の位置、方位では最も大きいものが、高さでは使っている観測の平均が出ます。観測ごとの、ならす前の値と棄却の印は、<code>estimator_aid_src_gnss_pos</code> のような <code>estimator_aid_src_</code> で始まるトピックで見られます。</p>
+    <p><code>estimator_status</code> の <code>vel_test_ratio</code> などは、この式の値そのものではなく、時間でならした test ratio の平方根です。ならすときに innovation の符号を付けるので、正と負に揺れるだけのノイズは打ち消し合って小さく見え、片側に偏ったずれが続くと大きくなります。観測が複数あるとき、速度、水平の位置、方位では最も大きい値が、高さでは平均が出ます。</p>
+    <p>一瞬の外れ値や、どの観測が棄却されたかを調べるときは、観測ごとのトピックを見ます。ならす前の値と棄却の印は、<code>estimator_aid_src_gnss_pos</code> のような <code>estimator_aid_src_</code> で始まるトピックで見られます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
@@ -298,10 +299,10 @@ public:
       <caption class="sr-only">観測ごとの、主に直す状態と有効にするパラメータ</caption>
       <thead><tr><th>観測</th><th>主に直す状態</th><th>パラメータと既定</th><th>呼ばれる関数</th></tr></thead>
       <tbody>
-        <tr><td>GNSS</td><td>位置、速度。2つのアンテナで方位を出す受信機ではヨーも</td><td><code>EKF2_GPS_CTRL</code> = 7（水平の位置、高度、速度。方位は 8 を足す）</td><td><code>controlGpsFusion()</code></td></tr>
+        <tr><td>GNSS</td><td>位置、速度。2つのアンテナで方位を出す受信機ではヨーも</td><td><code>EKF2_GPS_CTRL</code> = 7（水平の位置、高度、速度。方位は 8 を足す）</td><td><code>controlGpsFusion()</code>。高度は <code>controlHeightFusion()</code></td></tr>
         <tr><td>気圧計</td><td>高さ</td><td><code>EKF2_BARO_CTRL</code> = 1（有効）</td><td rowspan="2"><code>controlHeightFusion()</code></td></tr>
-        <tr><td>距離センサ</td><td>高さ、地形の高さ</td><td><code>EKF2_RNG_CTRL</code> = 1（低速で低い高度のときだけ）。2 は常に使う</td></tr>
-        <tr><td>磁気センサ</td><td>ヨー。飛行中の自動の設定では姿勢と磁場も</td><td><code>EKF2_MAG_TYPE</code> = 0（自動）</td><td><code>controlMagFusion()</code></td></tr>
+        <tr><td>距離センサ</td><td>高さ、地形の高さ</td><td><code>EKF2_RNG_CTRL</code> = 1（機体の高さには、低速で低い高度のときだけ使う）。2 は常に使う</td></tr>
+        <tr><td>磁気センサ</td><td>ヨーと磁場。飛行中の自動の設定では傾きも</td><td><code>EKF2_MAG_TYPE</code> = 0（自動）</td><td><code>controlMagFusion()</code></td></tr>
         <tr><td>オプティカルフロー</td><td>水平の速度</td><td><code>EKF2_OF_CTRL</code> = 1（有効。地面までの距離の情報も要る）</td><td><code>controlOpticalFlowFusion()</code></td></tr>
         <tr><td>外部の推定</td><td>位置、速度、ヨー</td><td><code>EKF2_EV_CTRL</code> = 0（使わない）</td><td><code>controlExternalVisionFusion()</code></td></tr>
         <tr><td>対気速度</td><td>風、速度</td><td><code>EKF2_ARSP_THR</code> = 0（使わない）。固定翼は 8、VTOL は 10 に変わる</td><td><code>controlAirDataFusion()</code></td></tr>
@@ -311,7 +312,7 @@ public:
     <p>対気速度と横滑りの仮定は、固定翼として飛んでいるときのためのものです。センサを積んでいなければ、パラメータが有効でも観測は使われません。</p>
 
     <h3 id="s4-2">4-2. 始める・続ける・止める条件</h3>
-    <p>観測ごとの処理は、どれも似た形をしています。使い始める条件と使い続ける条件を調べて、取り込むか止めるかを決めます。気圧計の <code>controlBaroHeightFusion()</code> を見ます。</p>
+    <p>観測ごとの処理の多くは、似た形をしています。使い始める条件と使い続ける条件を調べて、取り込むか止めるかを決めます。気圧計の <code>controlBaroHeightFusion()</code> を見ます。</p>
     <p class="code-label">抜粋: <code>src/modules/ekf2/EKF/aid_sources/barometer/baro_height_control.cpp</code>（v1.18.0）</p>
     <pre><code>		// determine if we should use height aiding
 		const bool continuing_conditions_passing = _fc.baro.intended()
@@ -328,11 +329,11 @@ public:
 
 				fuseVerticalPosition(aid_src);</code></pre>
     <ul>
-      <li><strong>使い続ける条件</strong>: パラメータで有効になっていて値が数として正しく、値が十分な回数届いていて、故障の印が立っていないことです。</li>
+      <li><strong>使い続ける条件</strong>: パラメータで有効になっていること、値が NaN や無限大でないこと、起動してから十分な回数の値が届いていること、故障の印が付いていないことです。</li>
       <li><strong>使い始める条件</strong>: 上の条件に加えて、最近の値が届いていることです。</li>
-      <li><strong>止めるとき</strong>: 条件を満たさなくなったとき、値が途絶えたとき、棄却が 5 秒続いたときです。棄却が続いて止めたときに、ほかの高さの観測が正常なら、気圧計に故障の印が付きます。</li>
+      <li><strong>止めるとき</strong>: 条件を満たさなくなったとき、値が途絶えたとき、棄却が 5 秒続いたときです。ほかの高さの観測が使えているのに気圧計だけが棄却され続けたときは、気圧計に故障の印が付きます。</li>
     </ul>
-    <p>取り込む関数の <code>fuseVerticalPosition()</code> は、test ratio で棄却された値を状態に反映しません。高さを直せる観測が無い状態や鉛直の加速度の異常が続くと、基準が気圧計の場合は、気圧計の値に高さを合わせ直します（リセット）。ほかのセンサの処理も、同じように <code>continuing</code> と <code>starting</code> の条件を探して読めます。今どれが使われているかは、<code>estimator_status_flags</code> の <code>cs_baro_hgt</code> のような印で分かります。</p>
+    <p>取り込む関数の <code>fuseVerticalPosition()</code> は、test ratio で棄却された値を状態に反映しません。ただし、高さの基準が気圧計で、どの高さの観測も 5 秒取り込めていないときや、鉛直方向の加速度の異常が続いているときは、止めずに、推定した高さを気圧計の値に合わせ直します（リセット）。ほかのセンサの処理も、同じように <code>continuing</code> と <code>starting</code> の条件を探して読めます。今どれが使われているかは、<code>estimator_status_flags</code> の <code>cs_baro_hgt</code> のような印で分かります。</p>
 
     <h3 id="s4-3">4-3. 高さの基準</h3>
     <p>高さは、気圧計、GNSS、距離センサ、外部の推定の複数を同時に使えます。それぞれは少しずつ違う値を出すので、長い目で見てどれに合わせるかを <code>EKF2_HGT_REF</code> で決めます。0 が気圧計、1 が GNSS（既定）、2 が距離センサ、3 が外部の推定です。基準以外の観測と推定とのずれは、観測ごとのバイアスとして推定され、差し引かれます。</p>
@@ -341,7 +342,7 @@ public:
     <h3 id="s4-4">4-4. GNSS を使い始めるまで</h3>
     <p>GNSS は、受信できればすぐに使うわけではありません。衛星の数、位置や速度の精度、静止中の位置の流れ方などを調べ、<code>EKF2_REQ_GPS_H</code>（既定は 10 秒。SITL の起動スクリプトは 0.5 秒）の間、続けて合格してから使い始めます。調べる項目は <code>EKF2_GPS_CHECK</code> で選び、しきい値は <code>EKF2_REQ_</code> で始まるパラメータで決めます。既定では、電波の妨害（jamming）の項目を除いて、すべて調べます。</p>
     <p>固定翼の起動スクリプトは、<code>EKF2_REQ_EPH</code> や <code>EKF2_REQ_HDRIFT</code> などを緩い値にしています。飛行中は、最初の確認に合格したあと、固定した緩いしきい値で調べます。合格していない項目は、<code>estimator_status</code> の <code>gps_check_fail_flags</code> のビットで分かります。ビットの番号の並びは <code>EKF2_GPS_CHECK</code> と違うので、<code>msg/EstimatorStatus.msg</code> の定義で読みます。</p>
-    <p>ローカルの位置の原点は、EKF2 が GNSS などの緯度と経度を初めて取り込むときに決まります。それより前にオプティカルフローなどで水平の位置を推定していた場合は、推定を始めた地点が原点になるように置かれます。そうでなければ、その時点の機体の位置が原点です。</p>
+    <p>ローカルの位置の原点の緯度と経度は、EKF2 が GNSS などの緯度と経度を初めて取り込むときに決まります。ふつうは、そのときの機体の位置が原点になります。先にオプティカルフローなどで水平の位置を推定していた場合は、取り込むまでに動いた分を差し引き、推定を始めた地点を原点にします。</p>
 
     <h3 id="s4-5">4-5. ヨー</h3>
     <p>ヨー（機首の向き）は、重力からは分からないので、主に磁気センサから得ます。<code>EKF2_MAG_TYPE</code> で使い方を選びます。変えたら再起動が必要です。</p>
@@ -355,27 +356,27 @@ public:
         <tr><td>6（初期化だけ）</td><td>最初の方位を決めるときだけ使う</td></tr>
       </tbody>
     </table></div>
-    <p>EKF2 は、本体とは別に、ヨーを求めるための小さな推定も動かしています。ソースコードでは <code>EKFGSF_yaw</code> という名前で、IMU と GNSS の水平の速度を使い、磁気センサを使いません。飛行中に、この予備のヨーと本体のヨーが 25 度より大きく食い違い、しかも GNSS の速度か位置の棄却が続くと、本体のヨーを予備の値に置き換えます。このとき磁気センサを使っていれば、EKF2 は磁気センサに故障の印を付け、地上局には「Compass needs calibration - Land now!」と出ます。この警告が出たら、着陸してください。着陸後に、磁気センサの取り付け場所と校正を調べます（第7章の8-3節）。</p>
+    <p>磁気センサの値が誤っていると、ヨーの推定がずれ、GNSS の速度や位置の観測とも合わなくなります。そうなったときに立て直すため、EKF2 は、本体とは別に、ヨーを求める小さな推定も動かしています。ソースコードでは <code>EKFGSF_yaw</code> という名前で、IMU と GNSS の水平の速度を使い、磁気センサを使いません。飛行中に、この予備のヨーと本体のヨーが 25 度より大きく食い違い、しかも GNSS の速度か位置の棄却が続くと、本体のヨーを予備の値に置き換えます。このとき磁気センサを使っていれば、EKF2 は磁気センサに故障の印を付け、地上局には「Compass needs calibration - Land now!」と出ます。この警告が出たら、着陸してください。着陸後に、磁気センサの取り付け場所と校正を調べます（第7章の8-3節）。</p>
 
     <h3 id="s4-6">4-6. GNSS を失ったとき</h3>
     <p>水平の速度や位置を直せる観測が無くなると、EKF2 は IMU の予測だけで進みます。これを dead reckoning（推測航法）と呼びます。<code>estimator_status_flags</code> の <code>cs_inertial_dead_reckoning</code> がその印です。<code>EKF2_NOAID_TOUT</code>（既定は 5 秒）を超えて続くと、EKF2 は水平の位置と速度の推定を無効と報告します。そのとき機体がどう動くか（フェイルセーフ）は、第9章で扱います。</p>
     <p>GNSS の値は届いているのに棄却が 7 秒続いた場合、EKF2 は、GNSS の値に位置や速度を合わせ直す（リセットする）か、GNSS を使うのをやめます。どちらにするかには、<code>EKF2_GPS_MODE</code> が関係します。</p>
     <ul>
-      <li><strong>0（自動、既定）</strong>: GNSS はいずれ戻る信頼できるもの、という前提の設定。同じ量（水平の位置や速度）を直す別の観測が無ければ、GNSS の値にリセットする。</li>
-      <li><strong>1（推測航法を優先）</strong>: GNSS が長く失われるかもしれない、という前提の設定。水平の位置や速度の別の観測が何も無いときに限り、リセットする。</li>
+      <li><strong>0（自動、既定）</strong>: GNSS はいずれ戻る信頼できるもの、という前提の設定。位置は位置の、速度は速度の別の観測が無ければ、GNSS の値にリセットする。たとえばオプティカルフローは速度の観測なので、使っていても、位置は GNSS の値にリセットされる。</li>
+      <li><strong>1（推測航法を優先）</strong>: GNSS が長く失われるかもしれない、という前提の設定。水平の位置か速度の別の観測が1つでもあれば、リセットせずに GNSS の使用をやめる。オプティカルフローを使っていれば、位置もリセットされない。GNSS の位置だけが棄却され続け、GNSS の速度は使えているときも、位置はリセットせず、GNSS の位置を使うのをやめる。</li>
     </ul>
 
     <h3 id="s4-7">4-7. 使う観測を切り替える</h3>
     <p>v1.18 では、観測の有効と無効をまとめて指定する <code>EKF2_SENS_EN</code> が加わりました。以前の <code>EKF2_EN_BOOT</code> は無くなっています。GNSS、オプティカルフロー、気圧計などに1ビットずつ割り当てられ、既定はすべて有効です。観測が実際に使われるには、<code>EKF2_SENS_EN</code> のビットと、4-1節の <code>_CTRL</code> などのパラメータの両方が有効になっている必要があります。</p>
     <p><code>EKF2_SENS_EN</code> の値を書き換えて反映されるのは、ディスアーム中だけです。飛行中に切り替えるときは、MAVLink の指令を使います。PX4 の中の名前は <code>VEHICLE_CMD_ESTIMATOR_SENSOR_ENABLE</code> です。個別の <code>_CTRL</code> のパラメータで切り替えることもできます。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>指令で切り替えた状態は、アームを解除すると <code>EKF2_SENS_EN</code> に保存され、次の飛行にも残ります。一時的に切った観測は、着陸後に戻し忘れないでください。また、<code>EKF2_GPS_MODE</code> が 0 のまま飛行中に GNSS を有効にすると、機体の位置が GNSS の値に合わせ直されます。GNSS の値が誤っていると危険です。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>指令で切り替えた状態は、アームを解除すると <code>EKF2_SENS_EN</code> に保存され、次の飛行にも残ります。一時的に切った観測は、着陸後に戻し忘れないでください。また、<code>EKF2_GPS_MODE</code> が 0 のまま飛行中に GNSS を有効にすると、推定との差が大きい場合に、推定した位置が GNSS の値に合わせ直されます。GNSS の値が誤っていると、機体が大きく動くおそれがあり危険です。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
     <h2 id="s5">5. 複数の EKF2 を動かす: EKF2Selector</h2>
 
     <h3 id="s5-1">5-1. いくつ動くか</h3>
-    <p>複数の EKF2 を動かすと、それぞれが別の IMU と磁気センサの組み合わせを使います。数は、使う IMU の数（<code>EKF2_MULTI_IMU</code>）と磁気センサの数（<code>EKF2_MULTI_MAG</code>。0 なら1と数える）の積で、上限は 9（メモリの少ない基板は 2）です。磁気センサも分けるには、<code>SENS_MAG_MODE</code> を 0 にします。</p>
+    <p>複数の EKF2 を動かすと、それぞれが別の IMU と磁気センサの組み合わせを使います。数は、使う IMU の数（<code>EKF2_MULTI_IMU</code>）と磁気センサの数（<code>EKF2_MULTI_MAG</code>。0 なら1と数える）を掛けた数で、上限は 9 です。メモリやフラッシュの少ない基板では、複数を動かす機能がビルドに入らず、1つだけが動きます。磁気センサも分けるには、<code>SENS_MAG_MODE</code> を 0 にします。</p>
     <p>公式の文書では、推定を1つだけ動かすのが既定の動作とされています。しかし、STM32F7、STM32H7、i.MX RT の基板では、起動スクリプトが <code>EKF2_MULTI_IMU</code> を 3、<code>SENS_IMU_MODE</code> を 0 に変えます（第7章の7-1節）。このため、IMU が3つある FMUv6X では3つ、2つの FMUv6C では2つが動きます。これをさらに基板の側で戻している例は、第6章の4-5節で見ました。</p>
 
     <h3 id="s5-2">5-2. 選び方</h3>
@@ -385,7 +386,7 @@ public:
         <dt>役割</dt><dd>動いている EKF2 を比べて1つを選び、その出力をシステム全体の値として出し直す</dd>
         <dt class="in">入力</dt><dd><code>estimator_status</code>、<code>estimator_attitude</code>、<code>estimator_local_position</code> などの各 EKF2 の出力。<code>sensors_status_imu</code>（IMU どうしの値の違い）</dd>
         <dt class="out">出力</dt><dd><code>vehicle_attitude</code>、<code>vehicle_local_position</code>、<code>vehicle_global_position</code>、<code>vehicle_odometry</code>、<code>wind</code>、<code>sensor_selection</code>、<code>estimator_selector_status</code></dd>
-        <dt>主なパラメータ</dt><dd><code>EKF2_SEL_ERR_RED</code>（ほかの EKF2 の点数がこの値より大きく良いときだけ、差を積み上げる）、<code>EKF2_SEL_IMU_*</code>（IMU の食い違いのしきい値）</dd>
+        <dt>主なパラメータ</dt><dd><code>EKF2_SEL_ERR_RED</code>（選択中より良い EKF2 の差を積み上げ始める、点数の差の大きさ）、<code>EKF2_SEL_IMU_*</code>（IMU の食い違いのしきい値）</dd>
         <dt>ソースコード</dt><dd><code>src/modules/ekf2/EKF2Selector.cpp</code></dd>
         <dt>主なクラス</dt><dd><code>EKF2Selector</code>（<code>ModuleParams</code> と <code>ScheduledWorkItem</code> を継承）</dd>
         <dt>インターフェース</dt><dd>uORB の入力と出力。手動の切り替えの <code>RequestInstance()</code></dd>
@@ -393,7 +394,7 @@ public:
         <dt>拡張する場所</dt><dd>良し悪しの決め方は <code>UpdateErrorScores()</code>、切り替えの条件は <code>Run()</code></dd>
       </dl>
     </div>
-    <p><code>UpdateErrorScores()</code> は、各 EKF2 の test ratio から、1つの点数（<code>combined_test_ratio</code>）を作ります。小さいほど良い推定です。</p>
+    <p><code>UpdateErrorScores()</code> は、各 EKF2 の test ratio から、1つの点数（<code>combined_test_ratio</code>）を作ります。小さいほど良い推定です。速度、水平の位置、高さのうち、使っている観測が無いものは 1 として計算します。そのため、GNSS を受信できない室内では、機体に異常が無くても点数が 1 以上になることがあります。</p>
     <p class="code-label">抜粋: <code>src/modules/ekf2/EKF2Selector.cpp</code> の <code>UpdateErrorScores()</code>（v1.18.0）</p>
     <pre><code>			float combined_test_ratio = fmaxf(0.5f * (status.vel_test_ratio + status.pos_test_ratio), status.hgt_test_ratio);
 
@@ -403,12 +404,12 @@ public:
 			_instance[i].healthy.set_state_and_update(healthy, status.timestamp);
 
 			_instance[i].warning = (combined_test_ratio &gt;= 1.f);</code></pre>
-    <p>速度と水平の位置の平均と、高さのうち、大きいほうが点数です。計算の中で数値の異常（<code>filter_fault_flags</code>）が出た EKF2 や、出力が 50 ms を超えて止まった EKF2 は、不健全とみなされます。切り替えは次のように行います。</p>
+    <p>速度と水平の位置の平均と、高さのうち、大きいほうが点数です。計算の数値の異常、鉛直方向の加速度の異常、激しいクリッピングのどれかが出た EKF2（<code>filter_fault_flags</code> が 0 でない EKF2）と、出力が 50 ms を超えて止まった EKF2 は、不健全とみなされます。切り替えは次のように行います。</p>
     <ul>
-      <li><strong>選択中の EKF2 が不健全になった</strong>: 健全で、点数が 1 以上の状態が続いていない EKF2 へ、別の IMU を使うものを優先して移る。そうした候補が無ければ、不健全が 5 秒続いたあと（出力が止まった場合はすぐ）、残りの中から選ぶ。</li>
-      <li><strong>選択中の EKF2 は健全だが、ほかのほうが明らかに良い</strong>: 点数の差を積み上げた値が基準を超えた EKF2 に移る。ただし、直近 10 秒の間に選ばれていた EKF2 は対象にしない。前の切り替えから 10 秒以内は、選択中の点数が 1 以上の状態が続いているときに限って移る。</li>
+      <li><strong>選択中の EKF2 が不健全になった</strong>: 健全な EKF2 のうち、点数が 1 以上のまま続いているものを除いて、移る先を選ぶ。別の IMU を使っている EKF2 を優先する。移る先が無いときは、不健全が 5 秒続くのを待ってから、残りの中で選ぶ。ただし、出力が止まった場合は待たない。</li>
+      <li><strong>選択中の EKF2 は健全だが、ほかのほうが明らかに良い</strong>: 点数の差を積み上げた値が基準を超えた EKF2 に移る。行ったり来たりを防ぐため、直近 10 秒の間に選ばれていた EKF2 には移らない。また、前の切り替えから 10 秒たつまでは、選択中の点数が 1 以上のまま続いているときだけ移る。</li>
     </ul>
-    <p>selector は、EKF2 の点数とは別に、ジャイロと加速度センサの値の食い違いも積算します。IMU が3つ以上あれば、ほかと最も違うものを故障と判断し、それを使う EKF2 をすぐに不健全にします。2つの場合は、異常があることは分かりますが、どちらが悪いかは分かりません。</p>
+    <p>selector は、EKF2 の点数とは別に、ジャイロと加速度センサの値の食い違いも積算します。IMU が3つ以上あれば、ほかと最も違うものを故障と判断し、それを使う EKF2 をすぐに不健全にします。2つの場合は、異常があることは分かりますが、どちらが悪いかは分かりません。そのため、食い違いだけでは不健全とせず、点数で選びます。ジャイロの食い違いを検出している間は、わずかな点数の差も積み上げるので、点数の良いほうへ移りやすくなります。</p>
     <p>切り替わると、姿勢や位置の値は不連続に変わります。selector は、出し直すトピックに、値が飛んだ回数と飛んだ量を載せます。制御器などは、これを見て目標値を合わせます。</p>
 
     <h3 id="s5-3">5-3. 切り替わったとき</h3>
@@ -420,7 +421,7 @@ public:
       <caption class="sr-only">primary EKF changed の警告に付く理由</caption>
       <thead><tr><th>表示</th><th>意味</th></tr></thead>
       <tbody>
-        <tr><td><code>(filter fault)</code></td><td>切り替え前の EKF2 の計算で、数値の異常が出た</td></tr>
+        <tr><td><code>(filter fault)</code></td><td>切り替え前の EKF2 で、計算の数値の異常、鉛直方向の加速度の異常、激しいクリッピングのどれかが出た</td></tr>
         <tr><td><code>(timeout)</code></td><td>切り替え前の EKF2 の出力が止まった</td></tr>
         <tr><td><code>(gyro fault)</code>、<code>(accel fault)</code></td><td>ジャイロ、加速度センサの食い違いを検出した</td></tr>
         <tr><td><code>(unhealthy)</code></td><td>上のどれでもないが、不健全になった</td></tr>
@@ -439,7 +440,7 @@ public:
   <section class="chapter-section" aria-labelledby="s6">
     <h2 id="s6">6. 推定したずれを校正に戻す</h2>
     <p>EKF2 が推定したジャイロ、加速度センサ、磁気センサのバイアスは、校正の値を直すためにも使われます（第7章の6-4節）。EKF2 は、推定値が使ってよいほど安定したかを判断して、<code>estimator_sensor_bias</code> に印を付けます。</p>
-    <p>判断は <code>UpdateCalibration()</code> で行います。分散が十分に小さく、数値の異常が無く、値の変化が上限の1割以内の状態が、合わせて 10 秒を超えると、<code>gyro_bias_stable</code> などが <code>true</code> になります。この積算は、離陸のたびにやり直します。加速度センサの場合は、クリッピングや鉛直方向の加速度の異常がある間は数えません。</p>
+    <p>判断は <code>UpdateCalibration()</code> で行います。分散が十分に小さく、計算の数値や加速度の異常（<code>filter_fault_flags</code>）が無く、値の変化が上限の1割以内であれば、その時間を足していきます。合計が 10 秒を超えると、<code>gyro_bias_stable</code> などが <code>true</code> になります。異常が出たとき、値が大きく変わったとき、離陸したときは、0 から数え直します。</p>
     <p><code>sensors</code> は、アーム中にこの安定した値を受け取っておき、アームを解除したあとに校正の値へ書き込みます。ジャイロと加速度センサは <code>SENS_IMU_AUTOCAL</code>、磁気センサは <code>SENS_MAG_AUTOCAL</code> で有効にします。校正の値が変わると、EKF2 はそのセンサのバイアスの推定を最初からやり直します。</p>
     <p>EKF2 の側の主な設定は2つです。<code>EKF2_IMU_CTRL</code> は、ジャイロと加速度センサのバイアスを推定するかを決めます（既定はどちらも推定する）。<code>EKF2_ABL_LIM</code>（既定は 0.4 m/s²）は、推定する加速度センサのバイアスの上限です。推定値が上限に張り付くようなら、EKF2 で吸収しきれないずれがあるので、加速度センサの校正をやり直します。</p>
   </section>
@@ -448,7 +449,7 @@ public:
     <h2 id="s7">7. 着陸の検出: land_detector</h2>
 
     <h3 id="s7-1">7-1. 役割と入出力</h3>
-    <p>機体が地面にいるかどうかは、推定とは別のモジュールの <code>land_detector</code> が判定します。判定の結果は EKF2 も読みます。EKF2 はこの結果を、機体が空中にあるか静止しているかの判断と、地面効果による気圧の乱れへの対応に使います。<code>commander</code> は、着陸したと判定されてから <code>COM_DISARM_LAND</code>（既定は 2 秒）たつと、自動でアームを解除します（第9章）。</p>
+    <p>機体が地面にいるかどうかは、<code>land_detector</code> という、推定とは別のモジュールが判定します。結果は EKF2 も受け取り、機体が空中にあるか、静止しているかの判断と、地面効果による気圧の乱れへの対応に使います。<code>commander</code> は、着陸したと判定されてから <code>COM_DISARM_LAND</code>（既定は 2 秒）たつと、自動でアームを解除します（第9章）。</p>
     <div class="component">
       <h3 id="c-land">land_detector</h3>
       <dl class="spec">
@@ -493,22 +494,22 @@ public:
       </tbody>
     </table></div>
     <p>各段階は、条件が約 0.3 秒続くと成り立ちます。距離センサがあるのに地面までの距離が測れない間（高すぎるときなど）は、それぞれ 1 秒になります。</p>
-    <p>推力が低いかどうかは、<code>MPC_THR_MIN</code> とホバリングの推力の間のどこにあるかで決まります。<code>ground_contact</code> では間の3割（ホバリング推力の推定があれば6割）以下、<code>maybe_landed</code> では1割以下です。ホバリングの推力は、推定値が無ければ <code>MPC_THR_HOVER</code> を使います。高度を制御しない手動のモードでは、<code>maybe_landed</code> の推力の条件は <code>MPC_MANTHR_MIN</code> より少し上の値になります。</p>
+    <p>推力が低いかどうかは、<code>MPC_THR_MIN</code> を 0 割、ホバリングの推力を 10 割として判断します。<code>ground_contact</code> では3割以下（ホバリングの推力の推定値があれば6割以下）、<code>maybe_landed</code> では1割以下のときに、推力が低いとみなします。ホバリングの推力は、推定値が無ければ <code>MPC_THR_HOVER</code> を使います。高度を制御しない手動のモードでは、<code>maybe_landed</code> の推力の条件は <code>MPC_MANTHR_MIN</code> より少し上の値になります。</p>
     <p class="code-label">抜粋: <code>src/modules/land_detector/MulticopterLandDetector.cpp</code> の <code>_get_ground_contact_state()</code>（v1.18.0）</p>
     <pre><code>	return !_armed ||
 	       (_close_to_ground_or_skipped_check &amp;&amp; ground_contact
 		&amp;&amp; !_horizontal_movement &amp;&amp; !_vertical_movement);</code></pre>
-    <div class="callout warn"><p class="callout-label">注意</p><p><code>MPC_THR_HOVER</code> が実際の機体と大きく違うと、下降中に空中で接地と判定され、モーターが一瞬下がることがあります。機体の積み荷を変えたときは、この値を確かめてください。<code>LNDMC_Z_VEL_MAX</code> は、着陸の最後の下降の速さ（<code>MPC_LAND_CRWL</code>、<code>MPC_LAND_SPEED</code>）より小さくします。大きくすると、PX4 が自動で下げます。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p><code>MPC_THR_HOVER</code> が実際の機体と大きく違うと、下降中にまだ空中にいるのに接地と判定され、モーターの回転が一瞬落ちて、機体がびくっと動くことがあります。機体の積み荷を変えたときは、この値を確かめてください。<code>LNDMC_Z_VEL_MAX</code> は、着陸の最後の下降の速さ（<code>MPC_LAND_CRWL</code>、<code>MPC_LAND_SPEED</code>）より小さくします。大きくすると、PX4 が自動で下げます。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
     <h2 id="s8">8. 拡張する場所</h2>
-    <p>コードを変えなくてよい場合があります。外部で推定した位置や速度を使うだけなら、<code>vehicle_visual_odometry</code> トピック（MAVLink の <code>ODOMETRY</code> で送る）に値を届け、<code>EKF2_EV_CTRL</code> で使う項目を有効にします。推定器そのものを独自のものに置き換えるなら、同じ出力のトピックを出すモジュールを作ります（第2章の3節）。</p>
+    <p>コードを変えなくてよい場合があります。外部で推定した位置や速度を使うだけなら、<code>vehicle_visual_odometry</code> トピック（MAVLink の <code>ODOMETRY</code> で送る）に値を届け、<code>EKF2_EV_CTRL</code> で使う項目を有効にします。推定器そのものを独自のものに置き換えるなら、同じ出力のトピックを出すモジュールを作ります（第2章の2-1節、2-2節）。</p>
     <p>新しい種類の観測を EKF2 に足すときは、次の場所を触ります。</p>
     <ol>
       <li><code>EKF2.cpp</code>: トピックを受け取り、構造体に詰めて渡す <code>Update〇〇Sample()</code> を足す。</li>
       <li><code>EKF/estimator_interface.h</code> と <code>.cpp</code>: 値をためるバッファと、<code>set〇〇Data()</code> を足す。</li>
-      <li><code>EKF/aid_sources/</code>: 使い始めと停止の条件、innovation と分散の計算、取り込みを書く（<code>control〇〇Fusion()</code>）。</li>
+      <li><code>EKF/aid_sources/</code>: 使い始めと停止の条件、innovation と分散の計算、取り込みを書く（<code>control〇〇Fusion()</code>）。足したソースとパラメータの YAML は、<code>src/modules/ekf2/CMakeLists.txt</code> に登録する。</li>
       <li><code>EKF/control.cpp</code> の <code>controlFusionModes()</code>: 呼び出しを足す。</li>
       <li><code>Kconfig</code> とパラメータの YAML: ビルドの切り替えと、有効化、ノイズ、ゲート、遅れのパラメータを足す。</li>
       <li><code>estimator_aid_src_</code> のトピック: <code>msg/</code> の定義、<code>EKF2</code> の publish、ログに残すトピックの一覧（<code>src/modules/logger/logged_topics.cpp</code>）に足す。</li>
@@ -536,17 +537,17 @@ public:
     <pre><code>nsh&gt; ekf2 status
 INFO  [ekf2] available instances: 3
 INFO  [ekf2] 0: ACC: 2490378, GYRO: 2490378, MAG: 396809, healthy, test ratio: 0.1200000 (0.00000) *
-INFO  [ekf2] 1: ACC: 2621450, GYRO: 2621450, MAG: 396809, healthy, test ratio: 0.1500000 (0.03000)
+INFO  [ekf2] 1: ACC: 2621450, GYRO: 2621450, MAG: 396809, healthy, test ratio: 0.1500000 (1.00000)
 …
 
 ekf2:0 EKF dt: 0.0100s, attitude: 1, local position: 1, global position: 1
 …</code></pre>
-    <p><code>*</code> が選ばれている EKF2 です。<code>test ratio</code> は <code>combined_test_ratio</code> で、かっこの中は、選択中の EKF2 との差を積み上げた値です。負に大きいほど、選択中より良いことを表します。後半の <code>attitude</code> などは、1 ならその推定が有効です。</p>
+    <p><code>*</code> が選ばれている EKF2 です。<code>test ratio</code> は <code>combined_test_ratio</code> です。かっこの中は、選択中の EKF2 との点数の差を積み上げた値で、−1 から 1 の範囲に収まります。点数の悪い状態が続くと 1 に、良い状態が続くと −1 に近づきます。−0.5 以下になった EKF2 が、切り替え先の候補です。後半の <code>attitude</code> などは、1 ならその推定が有効です。</p>
     <p>次に、トピックを見ます。</p>
     <pre><code>listener estimator_status_flags
 listener estimator_status
 listener estimator_sensor_bias</code></pre>
-    <p><code>estimator_status_flags</code> では、使っている観測（<code>cs_gnss_pos</code>、<code>cs_gps_hgt</code>、<code>cs_baro_hgt</code>、<code>cs_mag_hdg</code>、<code>cs_mag_3d</code> など）、故障の印（<code>cs_mag_fault</code>、<code>cs_gnss_fault</code> など）、数値の異常（<code>fs_</code> で始まる項目）が分かります。<code>estimator_status</code> では、test ratio と GNSS の確認の結果が分かります。EKF2 が複数あると、番号ごとの値が表示されます。1つに絞るときは <code>-i 1</code> のように番号を指定します。</p>
+    <p><code>estimator_status_flags</code> では、使っている観測（<code>cs_gnss_pos</code>、<code>cs_gps_hgt</code>、<code>cs_baro_hgt</code>、<code>cs_mag_hdg</code>、<code>cs_mag_3d</code> など）、故障の印（<code>cs_mag_fault</code>、<code>cs_gnss_fault</code> など）、計算の数値や加速度の異常（<code>fs_</code> で始まる項目）が分かります。<code>estimator_status</code> では、test ratio と GNSS の確認の結果が分かります。EKF2 が複数あると、番号ごとの値が表示されます。1つに絞るときは <code>-i 1</code> のように番号を指定します。</p>
 
     <h3 id="s9-2">9-2. 見る値と原因</h3>
     <p>飛行中に位置や高さがずれていくときは、飛行ログで <code>vel_test_ratio</code>、<code>pos_test_ratio</code>、<code>hgt_test_ratio</code>、<code>hdg_test_ratio</code> の時間変化を見ます。公式の文書は、正常な飛行ではこれらが 0.5 より小さく、超えるのはときどきの短い山だけだとしています。どれが、いつ大きくなったかで、原因を絞ります。</p>
@@ -555,13 +556,13 @@ listener estimator_sensor_bias</code></pre>
       <thead><tr><th>原因</th><th>現れ方と、ほかに見る値</th><th>対処</th></tr></thead>
       <tbody>
         <tr><td>振動</td><td>高さと水平の両方の位置、速度の test ratio が上がる。方位への影響は小さい。<code>vehicle_imu_status</code> の振動の大きさとクリッピングを見る。高さがずれる原因として最も多い</td><td>フライトコントローラの防振の取り付けを直す（プロペラと取り付けは第7章の4-2節）</td></tr>
-        <tr><td>ジャイロのバイアスが大きい</td><td><code>estimator_sensor_bias</code> の <code>gyro_bias</code> が飛行中に大きく変わる。ヨーの軸が影響を受けると <code>hdg_test_ratio</code> も上がる。高さは普通は影響されない</td><td>ジャイロを校正する。電源を入れてから温まるまでの変化が大きいセンサは、交換するか断熱する</td></tr>
+        <tr><td>ジャイロのバイアスが大きい</td><td><code>estimator_sensor_bias</code> の <code>gyro_bias</code> が飛行中に大きく変わる。ヨーの軸が影響を受けると <code>hdg_test_ratio</code> も上がる。高さの推定には、ふつう影響が出ない</td><td>ジャイロを校正する。電源を入れてから温まるまでの変化が大きいセンサは、交換するか断熱する</td></tr>
         <tr><td>ヨーのずれ</td><td>機体が動き始めると <code>vel_test_ratio</code> が急に上がる。地上局の方位が実際と 15 度より大きく違わないかを見る</td><td>磁気センサの校正と向き、取り付け場所を調べる</td></tr>
-        <tr><td>GNSS の精度の低下</td><td><code>vel_test_ratio</code> などが上がるのと同時に、<code>sensor_gps</code> の <code>s_variance_m_s</code>、<code>eph</code>、<code>epv</code> が大きくなる</td><td>電波の干渉を調べ、アンテナを離して遮へいする。建物などで空が遮られる場所を避ける</td></tr>
-        <tr><td>GNSS の途絶</td><td>速度と位置の test ratio が変化しない平らな線になる。<code>vehicle_gps_position</code> を見る</td><td>受信機、配線、アンテナを調べる</td></tr>
+        <tr><td>GNSS の精度の低下</td><td><code>vel_test_ratio</code> などが上がるのと同時に、<code>sensor_gps</code> の <code>s_variance_m_s</code>、<code>eph</code>、<code>epv</code> が大きくなる</td><td>電波の干渉を調べる。アンテナを干渉の元になる機器や配線から離し、元になる側を遮へいする。建物などで空が遮られる場所を避ける</td></tr>
+        <tr><td>GNSS の途絶</td><td>速度と位置の test ratio が変化しない平らな線になる。約7秒たって EKF2 が GNSS の使用をやめると、ほかに速度や位置の観測が無ければ、値が NaN になって線が消える。<code>vehicle_gps_position</code> を見る</td><td>受信機、配線、アンテナを調べる</td></tr>
       </tbody>
     </table></div>
-    <p>振動への対策をしても高さがずれる場合の調整として、高さの基準の観測のゲート（気圧計なら <code>EKF2_BARO_GATE</code>）を2倍にし、<code>EKF2_ACC_NOISE</code> をまず 0.5 にする（1.0 を超えない）方法があります。どちらも、GNSS の上下の速度や気圧の誤差を受けやすくなる代わりの対策です。</p>
+    <p>振動への対策をしても高さがずれる場合の調整として、高さの基準の観測のゲート（気圧計なら <code>EKF2_BARO_GATE</code>）を2倍にし、<code>EKF2_ACC_NOISE</code> を 0.5 に上げる方法があります。それでもずれるときは、<code>EKF2_ACC_NOISE</code> を 0.1 ずつ上げますが、1.0 は超えないようにします。どちらの方法も、GNSS の上下の速度や気圧の誤差の影響を受けやすくなります。</p>
     <p>ログをまとめて調べる道具として、PX4 のリポジトリの <code>Tools/ecl_ekf/</code> に、<code>.ulg</code> ファイルから EKF2 の解析の報告を作るスクリプト（<code>process_logdata_ekf.py</code>）があります。ログの開き方は第13章で扱います。</p>
 
     <h3 id="s9-3">9-3. 地上でアームできないとき</h3>

@@ -16,4 +16,5 @@ ch05 F7 M4 M7 RT MR VMU PRO DS  # 型番、製品の名前、規格の番号（D
 ch05 MAIN ETH SPI1 SPI2 SPI3  # 端子とバスの名前
 ch07 CS EKF  # 本文のその場で説明した信号の名前、画面に出る文の引用（primary EKF changed）
 ch07 EKF2Selector VehicleGPSPosition VehicleIMU ICM RT  # クラスの名前、型番の一部
+ch08 EKF EKF2Selector RT  # 本文のその場で説明した語（EKF2 の行に正式名称がある）、クラスの名前、型番の一部（i.MX RT）
 tips DIYDrones ETH GPLv3  # 団体と大学の名前、版を付けた名前（略語集は GPL）
