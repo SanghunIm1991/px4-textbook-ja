@@ -6,16 +6,19 @@
 「3・4節」のように並べた参照（最後の節だけを、そのページ自身の節として照らす）。
 照合しなかった <code> は件数を表示する（--list を付けると中身も表示する）。
 確かめ済みの名前は tools/known_names.txt に章ごとに書く。その章では件数だけを表示する。
---shared <章の番号> [語 ...]  ほかの章との食い違いを探す材料を出す（判断は人が読んで行う）。その章への予告、
+--shared <章の番号か tips> [語 ...]  ほかの章と Tips集との食い違いを探す材料を出す（判断は人が読んで行う）。その章への予告、
              その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
              名前も語も出ない食い違い（言い換えた説明など）は出ない
 --compare <前の章> <後の章>  書き直しの前後で、名前・数値・リンク・節の番号・図の違いを出す（違いが誤りとは限らない。消えた条件や意味の変化は出ない）
+--seams <前の章> <後の章>  変わった段落（> の行）を、前後の段落と並べて出す。つなぎ目（「そのため」「この」が何を受けるか）を読むため。
+             離れた節どうしの言い方のずれは出ない
 --abbr  略語集を本文と照らす。説明している節にその語があるか、索引と表がそろっているか、本文に無い略語、本文にあって略語集に無い大文字の語（候補）。
         見るのは語があるかだけで、説明があるか・正しいかは人が読む。載せないと決めた語は tools/not_abbr.txt に章ごとに理由を付けて書く
 --expand  「略語（正式名称）」の形の説明を略語ごとに並べる。2か所以上で説明していないか、説明より前で意味が要らないかは人が読む
 「文体」の指摘は候補で、正しい文も出る。0 件でも自然な日本語とは言えないので、通読の代わりにしない。
 --self-test  わざと誤りを入れた章で、誤りを見つけること、正しいものを指摘しないことを確かめる
 """
+import difflib
 import glob
 import html
 import os
@@ -77,6 +80,25 @@ def compare(old, new):
             print(f"図: 前 {len(before[kind])}、後 {len(after[kind])}、変わっていない {len(before[kind] & after[kind])}")
         else:
             print(f"{kind}: 消えた {len(gone)} {gone}、増えた {len(added)} {added}")
+    return result
+
+
+def seams(old, new):
+    """変わった段落を前後の段落と並べて表示し、[(前の段落, [変わった段落], 次の段落)] を返す。消しただけの所は、変わった段落が空。"""
+    def blocks(raw):
+        raw = re.sub(r"<head>.*?</head>|<footer.*?</footer>|<svg.*?</svg>", lambda m: "\n" * m.group().count("\n"), raw.replace("\r\n", "\n"), flags=re.S)
+        rows = [(i, html.unescape(re.sub(r"<[^>]+>", " ", line)).strip()) for i, line in enumerate(raw.split("\n"), 1)]
+        return [(i, re.sub(r"\s+", " ", text)) for i, text in rows if text]
+    before, after = blocks(old), blocks(new)
+    result = []
+    for tag, _, _, start, end in difflib.SequenceMatcher(None, [t for _, t in before], [t for _, t in after], autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        print(f"-- {len(result) + 1}" + ("（消しただけ）" if start == end else ""))
+        for k in range(max(0, start - 1), min(len(after), end + 1)):
+            print(f"{'>' if start <= k < end else ' '} {after[k][0]}: {after[k][1]}")
+        result.append((after[start - 1][1] if start else "", [t for _, t in after[start:end]], after[end][1] if end < len(after) else ""))
+    print(f"変わった所 {len(result)} か所")
     return result
 
 
@@ -222,14 +244,17 @@ def check(path, src_files, own_files, known, absent, show_list=False):
     return notes
 
 
-def shared(number, words):
-    """ほかの章との食い違いを探す材料を表示する。"""
-    pages = {int(re.search(r"ch(\d+)-", f).group(1)): read(f) for f in sorted(glob.glob(os.path.join(ROOT, "chapters", "ch*.html")))}
-    own_names = names_in(pages.pop(number))[0] if number in pages else set()
+def shared(target, words):
+    """ほかの章と Tips集との食い違いを探す材料を表示し、[(ページ, 行番号, 抜き出し)] を返す。target は章の番号（文字列）か tips。"""
+    key, title = ("tips", "Tips集") if target == "tips" else (f"ch{int(target):02d}", f"第{int(target)}章")
+    files = sorted(glob.glob(os.path.join(ROOT, "chapters", "ch*.html"))) + [os.path.join(ROOT, "chapters", "tips.html")]
+    pages = {os.path.basename(f).split("-")[0].removesuffix(".html"): read(f) for f in files}
+    found = []
+    own_names = names_in(pages.pop(key))[0] if key in pages else set()
     if not own_names:
-        print(f"第{number}章はまだ無い。予告と、指定した語だけを出す")
+        print(f"{title}はまだ無い。予告と、指定した語だけを出す")
 
-    def show(title, pattern):
+    def show(heading, pattern):
         rows = []
         for n, raw in pages.items():
             body = re.sub(r"<head>.*?</head>|<footer.*?</footer>|<nav.*?</nav>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
@@ -239,18 +264,20 @@ def shared(number, words):
                 for m in re.finditer(pattern, plain):
                     if m.start() > last:  # 前の抜き出しに入っている分は繰り返さない
                         last = m.end() + 60
-                        rows.append(f"  ch{n:02d}:{i} {plain[max(0, m.start() - 60):last]}")
+                        rows.append(f"  {n}:{i} {plain[max(0, m.start() - 60):last]}")
+                        found.append((n, i, plain[max(0, m.start() - 60):last]))
         if rows:
-            print(f"# {title}（{len(rows)}か所）")
+            print(f"# {heading}（{len(rows)}か所）")
             print("\n".join(rows))
         return len(rows)
 
-    total = show(f"第{number}章への予告・参照", rf"第{number}章")
+    total = show(f"{title}への予告・参照", title)
     for word in words:
         total += show(f"語: {word}", re.escape(word))
     for name in sorted(own_names):
         total += show(f"名前: {name}", rf"(?<!\w){re.escape(name)}(?!\w)")
     print(f"合計 {total} か所")
+    return found
 
 
 # 略語集の候補から、どの章でも外す語（製品・会社・OS の名前、型番、単位だけ。章の主題になりうる語は入れない）。ほかの語は tools/not_abbr.txt に章ごとに書く
@@ -351,6 +378,11 @@ def self_test(src_files, own_files):
     diff = compare('<p id="s1"><code>A_B</code> 10 と 20</p><svg>1</svg>', '<p id="s1"><code>A_C</code> 10 と 30</p><svg>2</svg>')
     if diff != {"名前": (["A_B"], ["A_C"]), "数値": (["20"], ["30"]), "リンク": ([], []), "節の番号": ([], []), "図": (["<svg>1</svg>"], ["<svg>2</svg>"])}:
         missed.append("前後の比較")
+    got = seams("<p>甲</p>\n<p>乙</p>\n<p>丙</p>\n<p>丁</p>\n<p>戊</p>", "<p>甲</p>\n<p>新</p>\n<p>乙</p>\n<p>丙</p>\n<p>戊</p>")
+    if got != [("甲", ["新"], "乙"), ("丙", [], "戊")] or seams("<p>甲</p>", "<p>甲</p>\r\n"):
+        missed.append(f"つなぎ目 {got}")
+    if {n for n, _, _ in shared("tips", [])} & {"tips"} or not any(n == "ch00" for n, _, _ in shared("tips", ["クォータニオン"])) or not any(n == "tips" for n, _, _ in shared("0", ["ジンバルロック"])):
+        missed.append("ほかの章との照合（tips）")
     row = '<tr id="abbr-{0}"><th scope="row">{1}</th><td><a href="a.html#{2}">x</a></td></tr>'
     got = abbr_notes('<a href="#abbr-aa">AA</a>' + row.format("aa", "AA", "s1") + row.format("bb", "BB", "s1") + row.format("cc", "CC", "s1"),
                      {"a.html": '<main><h2 id="s1">x</h2>AA PX4<h2 id="s2">y</h2>BB（Bad Bit）DDD GGG aa AA_X <code>FFF</code><pre>EEE</pre>'}, {"a": {"GGG", "HHH"}, "ch98": {"III"}})
@@ -380,11 +412,14 @@ def self_test(src_files, own_files):
 if __name__ == "__main__":
     options = {a for a in sys.argv[1:] if a.startswith("--")}
     targets = [a for a in sys.argv[1:] if a not in options]
-    if options == {"--shared"} and targets and targets[0].isdigit():
-        shared(int(targets[0]), targets[1:])
+    if options == {"--shared"} and targets and (targets[0].isdigit() or targets[0] == "tips"):
+        shared(targets[0], targets[1:])
         sys.exit()
     if options == {"--compare"} and len(targets) == 2:
         compare(read(targets[0]), read(targets[1]))
+        sys.exit()
+    if options == {"--seams"} and len(targets) == 2:
+        seams(read(targets[0]), read(targets[1]))
         sys.exit()
     if options in ({"--abbr"}, {"--expand"}) and not targets:
         pages = {os.path.basename(f): read(f) for f in sorted(glob.glob(os.path.join(ROOT, "chapters", "*.html"))) if "abbreviations" not in f}
