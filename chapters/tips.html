@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tips集 — PX4の教科書</title>
-<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯と、ArduPilot との違いを収める。">
+<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯、ArduPilot との違い、ジンバルロック、クォータニオンを収める。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -13,20 +13,22 @@
   <h1><span class="chapter-no">付録</span>Tips集</h1>
   <dl class="meta">
     <div><dt>使い方</dt><dd>気になる話題だけ読む</dd></div>
-    <div><dt>前提</dt><dd>第1章</dd></div>
+    <div><dt>前提</dt><dd>1・2節は第1章、3・4節は第0章</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
 </div></header>
 
 <main><div class="wrap">
 
-  <p class="lead">知らなくても本文は読めますが、知っていると開発の現場で役に立つ話題を集めました。どの節からでも読めます。ジンバルロックとクォータニオンの節は作成中です。</p>
+  <p class="lead">知らなくても本文は読めますが、知っていると開発の現場で役に立つ話題を集めました。どの節からでも読めますが、クォータニオンの節は、ジンバルロックの節を先に読むと分かりやすくなります。</p>
 
   <nav class="toc" aria-labelledby="toc-h">
     <h2 id="toc-h">このページの目次</h2>
     <ol>
       <li><a href="#s1">PX4 が生まれた経緯</a></li>
       <li><a href="#s2">ArduPilot との違い</a></li>
+      <li><a href="#s3">ジンバルロック</a></li>
+      <li><a href="#s4">クォータニオン</a></li>
       <li><a href="#sources">出典</a></li>
     </ol>
   </nav>
@@ -58,9 +60,207 @@
     <p>QGroundControl は両方の機体に使えますが、パラメータと飛行モードの名前は、PX4 と ArduPilot で違います。PX4 の設定値や調整の手順を、ArduPilot の機体にそのまま当てはめないでください。ネットで見つけた調整の記事を使うときも、どちらのオートパイロットの話かを先に確かめます。</p>
   </section>
 
+  <section class="chapter-section" aria-labelledby="s3">
+    <h2 id="s3">3. ジンバルロック</h2>
+    <p>第0章の8-1節で、機首が真上か真下を向くと、ロールとヨーを区別できなくなると説明しました。ここでは、まず回す順番からその理由を確かめます。続いて、制御やログで起きる困りごとと、PX4 の対処を見ます。座標系の NED と FRD は、第0章の7-1節で説明しています。</p>
+
+    <h3 id="s3-1">3-1. PX4 のオイラー角は、ヨー、ピッチ、ロールの順に回す</h3>
+    <p>PX4 のオイラー角は、機体を水平にして機首を北へ向けた状態から、ヨー、ピッチ、ロールの順に回します。2回目と3回目は、地面の軸ではなく、直前の回転で動いたあとの機体の軸を使います。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 130" role="img" aria-label="始めの向き、ヨー、ピッチ、ロール、機体の向きの5つの箱が左から右へ並び、PX4 のオイラー角で機体を回す順番を示す図">
+          <defs>
+            <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box-sub" x="10" y="18" width="132" height="94" rx="8"/>
+          <text class="t-b" x="76" y="46" text-anchor="middle">始めの向き</text>
+          <text class="t-s" x="76" y="72" text-anchor="middle">機体は水平</text>
+          <text class="t-s" x="76" y="92" text-anchor="middle">機首は北</text>
+          <line class="line" x1="142" y1="65" x2="172" y2="65" marker-end="url(#ah3)"/>
+          <rect class="box" x="172" y="18" width="132" height="94" rx="8"/>
+          <text class="t-b" x="238" y="46" text-anchor="middle">1. ヨー</text>
+          <text class="t-s" x="238" y="72" text-anchor="middle">z 軸（下）まわり</text>
+          <line class="line" x1="304" y1="65" x2="334" y2="65" marker-end="url(#ah3)"/>
+          <rect class="box" x="334" y="18" width="132" height="94" rx="8"/>
+          <text class="t-b" x="400" y="46" text-anchor="middle">2. ピッチ</text>
+          <text class="t-s" x="400" y="72" text-anchor="middle">1 で動いたあとの</text>
+          <text class="t-s" x="400" y="92" text-anchor="middle">y 軸（右）まわり</text>
+          <line class="line" x1="466" y1="65" x2="496" y2="65" marker-end="url(#ah3)"/>
+          <rect class="box" x="496" y="18" width="132" height="94" rx="8"/>
+          <text class="t-b" x="562" y="46" text-anchor="middle">3. ロール</text>
+          <text class="t-s" x="562" y="72" text-anchor="middle">2 で動いたあとの</text>
+          <text class="t-s" x="562" y="92" text-anchor="middle">x 軸（前）まわり</text>
+          <line class="line" x1="628" y1="65" x2="658" y2="65" marker-end="url(#ah3)"/>
+          <rect class="box-sub" x="658" y="18" width="132" height="94" rx="8"/>
+          <text class="t-b" x="724" y="46" text-anchor="middle">機体の向き</text>
+          <text class="t-s" x="724" y="72" text-anchor="middle">3つの角度で</text>
+          <text class="t-s" x="724" y="92" text-anchor="middle">表した姿勢</text>
+        </svg>
+      </div>
+      <figcaption>図1 PX4 のオイラー角で機体を回す順番</figcaption>
+    </figure>
+    <p>x 軸を1、y 軸を2、z 軸を3として、回す順に並べると3、2、1になるので、この順番は 3-2-1 と呼ばれます。PX4 のソースコードのコメントにも、この呼び名が出てきます。</p>
+
+    <h3 id="s3-2">3-2. 機首が真上を向くと、2つの軸が重なる</h3>
+    <p>2番目のピッチで機首を90度上げてみます。機体の x 軸は、真上を向きます。3番目のロールは、この x 軸まわりの回転です。ところが、1番目のヨーに使った軸も、地面に垂直でした。2つの軸は、同じ直線に重なっています。ただし、ヨーの軸は下向き、x 軸は上向きなので、正の回転の向きは逆です。そのため、ヨーを増やしても、ロールを同じだけ増やせば、打ち消し合って元の向きに戻ります。</p>
+    <p>数値で確かめます。次の表は、オイラー角から、機体の前と右の軸が NED のどちらを向くかを計算したものです。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">ピッチが90度のときの、オイラー角と機体の軸の向き</caption>
+      <thead><tr><th>ロール</th><th>ピッチ</th><th>ヨー</th><th>機体の前（北, 東, 下）</th><th>機体の右（北, 東, 下）</th></tr></thead>
+      <tbody>
+        <tr><td>0度</td><td>90度</td><td>30度</td><td>(0, 0, −1)</td><td>(−0.5, 0.866, 0)</td></tr>
+        <tr><td>−30度</td><td>90度</td><td>0度</td><td>(0, 0, −1)</td><td>(−0.5, 0.866, 0)</td></tr>
+        <tr><td>30度</td><td>90度</td><td>60度</td><td>(0, 0, −1)</td><td>(−0.5, 0.866, 0)</td></tr>
+      </tbody>
+    </table></div>
+    <p>3つの行は角度が違うのに、機体の向きはすべて同じです。ピッチが90度のときに向きを決めているのは、ヨーからロールを引いた差（この例では30度）だけです。ピッチが−90度のときは、ヨーとロールの和だけで決まります。姿勢から角度を求めようとしても、ロールとヨーの組み合わせが無数にあり、1つに決まりません。これがジンバルロックです。</p>
+
+    <h3 id="s3-3">3-3. 真上の近くで、ロールとヨーが跳ぶ</h3>
+    <p>ちょうど90度にならなくても、その近くを通るだけで、数値は大きく変わります。次の表は、右へ1度だけ傾いた機体を、機体の y 軸まわりに回して機首を上げていったときの角度です。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">機首を上げていくときの、オイラー角の変化</caption>
+      <thead><tr><th>回した角度</th><th>ロール</th><th>ピッチ</th><th>ヨー</th></tr></thead>
+      <tbody>
+        <tr><td>0度</td><td>1.0度</td><td>0.0度</td><td>0.0度</td></tr>
+        <tr><td>85度</td><td>11.3度</td><td>84.9度</td><td>11.3度</td></tr>
+        <tr><td>89度</td><td>45.0度</td><td>88.6度</td><td>45.0度</td></tr>
+        <tr><td>90度</td><td>90.0度</td><td>89.0度</td><td>90.0度</td></tr>
+        <tr><td>91度</td><td>135.0度</td><td>88.6度</td><td>135.0度</td></tr>
+        <tr><td>95度</td><td>168.7度</td><td>84.9度</td><td>168.7度</td></tr>
+      </tbody>
+    </table></div>
+    <p>89度から91度まで、機体は2度しか回っていません。それなのに、ロールとヨーは90度ずつ変わりました。ログのグラフでロールとヨーが同時に跳んでいても、機体が急に回ったとは限りません。まず、そのときのピッチが±90度に近いかどうかを確かめます。機体が本当に急に回ったかどうかは、角速度のトピック <code>vehicle_angular_velocity</code> で分かります。</p>
+    <p>制御では、さらに困ります。ロールとヨーのずれを角度の引き算で求めると、機体がほとんど動いていないのに大きなずれが出て、大きな指令につながるからです。</p>
+    <p>ふつうのマルチコプターの飛行では、機体がここまで傾くことはまずありません。ジンバルロックが問題になりやすいのは、宙返りのような曲技飛行と、テイルシッター（tailsitter）です。テイルシッターは、VTOL（垂直に離着陸し、固定翼として飛べる機体）の一種で、尾部を下にして離着陸し、飛行中は機体を倒します。</p>
+
+    <h3 id="s3-4">3-4. PX4 はどう対処しているか</h3>
+    <p>クォータニオンからオイラー角へ直すとき、PX4 は <code>matrix</code> ライブラリの <code>Euler</code> クラスを使います。クォータニオンをいったん回転行列（<code>Dcm</code>。回転を3行3列の数値で表したもの）にしてから、次のコンストラクタで角度を取り出します。</p>
+    <p class="code-label">src/lib/matrix/matrix/Euler.hpp（抜粋）</p>
+    <pre><code>	Euler(const Dcm&lt;Type&gt; &amp;dcm)
+	{
+		theta() = std::asin(-dcm(2, 0));
+
+		if ((std::fabs(theta() - Type(M_PI / 2))) &lt; Type(1.0e-3)) {
+			phi() = 0;
+			psi() = std::atan2(dcm(1, 2), dcm(0, 2));
+
+		} else if ((std::fabs(theta() + Type(M_PI / 2))) &lt; Type(1.0e-3)) {
+			phi() = 0;
+			psi() = std::atan2(-dcm(1, 2), -dcm(0, 2));
+
+		} else {
+			phi() = std::atan2(dcm(2, 1), dcm(2, 2));
+			psi() = std::atan2(dcm(1, 0), dcm(0, 0));
+		}
+	}</code></pre>
+    <p><code>phi</code> がロール、<code>theta</code> がピッチ、<code>psi</code> がヨーです。ピッチが±90度から0.001 rad（約0.06度）以内に入ると、ロールを0と決め、残りの回転をすべてヨーに入れます。こうすれば、答えは1つに決まります。ただし、この範囲の外では、3-3節の表のように数値が跳びます。跳びを無くす処理ではなく、答えが決まらない一点をやり過ごすための処理です。</p>
+    <p>跳びを避けたい所では、別の工夫をしています。</p>
+    <ul>
+      <li><strong>姿勢の制御</strong>: オイラー角を使わず、クォータニオンのまま姿勢のずれを求める（4-7節）。</li>
+      <li><strong>EKF2 のヨーの計算</strong>: 機体の傾きに応じて、回す順番を切り替える。ピッチの傾きのほうが大きいときは、ヨー、ロール、ピッチの順（3-1-2）で計算する。x、y、z の軸を1回ずつ使う順番なら、ジンバルロックは2番目に回す角度が±90度のときに起きる。そこで、傾きの小さいほうを2番目に置く。</li>
+      <li><strong>テイルシッター</strong>: 固定翼として飛んでいる間は、機体の y 軸まわりに姿勢を90度回し、水平飛行のピッチが0度になるようにしてから使う。姿勢の異常を見張る failure detector は、回したあとでロールとピッチを求める。固定翼の姿勢制御も、回したあとの姿勢でずれを計算する。</li>
+    </ul>
+    <div class="callout warn"><p class="callout-label">注意</p><p>テイルシッターでも、<code>vehicle_attitude</code> の姿勢は、機首を上にして浮いているときの機体の軸で表した値のままです。固定翼として水平に飛んでいる間、この値をそのままオイラー角に直すと、ピッチは−90度の近くになり、ロールとヨーが跳びます。グラフに描く前に、90度回す計算を自分で入れてください。計算のしかたは4-3節で説明します。</p></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s4">
+    <h2 id="s4">4. クォータニオン</h2>
+    <p>クォータニオンの4つの数値は、見ただけでは姿勢を思い浮かべられません。それでも、覚えておく計算の決まりは多くありません。ここでは、PX4 のコードを読むときと、ROS 2 などの外部のプログラムと姿勢を受け渡すときに要る分だけを説明します。</p>
+
+    <h3 id="s4-1">4-1. 回転の軸と角度から作る</h3>
+    <p>どんな姿勢も、基準の向きから、ある1本の軸のまわりに1回だけ回した結果として表せます。クォータニオンは、この軸と角度を4つの数値にまとめたものです。軸の向きを長さ1のベクトル (n<sub>x</sub>, n<sub>y</sub>, n<sub>z</sub>)、回す角度を θ とすると、次のようになります。</p>
+    <pre><code>w = cos(θ/2)
+x = nx · sin(θ/2)
+y = ny · sin(θ/2)
+z = nz · sin(θ/2)</code></pre>
+    <p>角度を半分にして使う点に気をつけてください。いくつかの例を挙げます。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">回転とクォータニオンの例</caption>
+      <thead><tr><th>回転</th><th>(w, x, y, z)</th></tr></thead>
+      <tbody>
+        <tr><td>回さない（水平で、機首は北）</td><td>(1, 0, 0, 0)</td></tr>
+        <tr><td>ロール 10度</td><td>(0.996, 0.087, 0, 0)</td></tr>
+        <tr><td>ピッチ 90度</td><td>(0.707, 0, 0.707, 0)</td></tr>
+        <tr><td>ヨー 90度</td><td>(0.707, 0, 0, 0.707)</td></tr>
+      </tbody>
+    </table></div>
+    <p>機体が水平に近いかどうかは、数値からも読めます。機首がどちらを向いていても、x と y が0に近ければ、機体はほぼ水平です。<code>listener vehicle_attitude</code> を実行すると、クォータニオンの横にオイラー角も表示されるので、見比べると感覚がつかめます（第3章の6-3節）。</p>
+    <p>クォータニオンでは、ジンバルロックは起きません。3-3節の機体を89度から91度まで回すと、ロールとヨーは90度ずつ跳びました。同じ動きをクォータニオンで表すと、(0.713, 0.006, 0.701, 0.006) から (0.701, 0.006, 0.713, 0.006) へ、わずかに変わるだけです。</p>
+
+    <h3 id="s4-2">4-2. 長さは必ず1にする</h3>
+    <p>4つの数値を2乗して足し、平方根を取ったものが、クォータニオンの長さです。姿勢を表すクォータニオンの長さは必ず1で、このようなクォータニオンを単位クォータニオンと呼びます。計算を繰り返すと、丸め誤差のために長さが少しずつ1からずれるので、全体を長さで割って1に戻します。この操作が正規化です。EKF2 も、姿勢を更新するたびに正規化しています。</p>
+    <p>姿勢の目標を外部から送るときは、中身を入れ忘れないように注意してください。4つとも0のクォータニオンは、どの姿勢も表しません。マルチコプターの姿勢制御は、長さが0.001未満の目標と NaN（数値でない値）を含む目標を捨てて、直前の目標を使い続けます。</p>
+
+    <h3 id="s4-3">4-3. 掛け算で回転をつなぐ</h3>
+    <p>2つの回転を続けて行った結果は、クォータニオンの掛け算で求まります。スカラー部 w と、ベクトル部 v = (x, y, z) に分けて書くと、掛け算の決まりは次のとおりです。「·」は内積、「×」は外積です。</p>
+    <pre><code>q1 * q2 の w = w1 w2 − v1 · v2
+q1 * q2 の v = w1 v2 + w2 v1 + v1 × v2</code></pre>
+    <p>外積は順番を入れ替えると符号が変わるので、<code>q1 * q2</code> と <code>q2 * q1</code> は違う姿勢になります。ヨーだけを90度回す <code>q_yaw</code> と、ピッチだけを90度回す <code>q_pitch</code> で確かめます。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">掛ける順番と、機体の向きの違い</caption>
+      <thead><tr><th>式</th><th>(w, x, y, z)</th><th>機体の前</th><th>機体の右</th></tr></thead>
+      <tbody>
+        <tr><td><code>q_yaw * q_pitch</code></td><td>(0.5, −0.5, 0.5, 0.5)</td><td>真上</td><td>南</td></tr>
+        <tr><td><code>q_pitch * q_yaw</code></td><td>(0.5, 0.5, 0.5, 0.5)</td><td>東</td><td>真下</td></tr>
+      </tbody>
+    </table></div>
+    <p>式は、左から順に「動いたあとの機体の軸で回す」と読みます。<code>q_yaw * q_pitch</code> なら、まずヨーを回し、そのあと機体の y 軸でピッチを回します。3-1節のオイラー角の順番も、ヨー、ピッチ、ロールの回転を左から並べた掛け算で表せます。同じ式を右から順に「地面の軸で回す」と読んでも、結果は変わりません。</p>
+    <p>PX4 の <code>Quaternion.hpp</code> の冒頭のコメントには、<code>q2 * q1</code> は <code>q1</code>、<code>q2</code> の順の intrinsic rotation（動いたあとの軸での回転）だと書かれていて、この読み方と逆です。実際のコードは、オイラー角からクォータニオンを作る計算も、テイルシッターの計算も、上の読み方のとおりです。</p>
+    <p>そのため、機体の軸で回転を足すときは右から、地面の軸で回転を足すときは左から掛けます。3-4節のテイルシッターの計算は、機体の y 軸で90度回すので、<code>q * q_pitch</code> のように右から掛けます。</p>
+
+    <h3 id="s4-4">4-4. ベクトルの座標系を変える</h3>
+    <p><code>vehicle_attitude</code> の <code>q</code> は、FRD で表したベクトルを NED に直すクォータニオンです。機体の座標系のベクトル v を (0, v) という w が0のクォータニオンと見なし、次のように両側から挟みます。</p>
+    <pre><code>NED のベクトル = q * (0, FRD のベクトル) * q⁻¹
+FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
+    <p><code>q⁻¹</code> は逆の回転です。長さが1のときは、x、y、z の符号を反転するだけで求まり、これを共役と呼びます。機首が東を向いた機体（ヨー90度）で、機体の前 (1, 0, 0) を NED に直すと (0, 1, 0)、つまり東になります。</p>
+    <p>PX4 のコードでは、<code>Quaternion</code> クラスの <code>rotateVector()</code> が FRD から NED へ、<code>rotateVectorInverse()</code> が NED から FRD への計算に当たります（<code>vehicle_attitude</code> の <code>q</code> に使ったとき）。どちら向きの変換か迷ったら、この例のように、答えの分かっている姿勢とベクトルを1つ入れて確かめるのが確実です。</p>
+
+    <h3 id="s4-5">4-5. q と −q は同じ姿勢を表す</h3>
+    <p>右へ270度回した向きと、左へ90度回した向きは同じです。クォータニオンでは、前者が (−0.707, 0, 0, 0.707)、後者が (0.707, 0, 0, −0.707) となり、4つの符号がすべて逆になります。このように、q と −q は同じ姿勢を表します。</p>
+    <p>ログのグラフで、4つの成分の符号が同じ瞬間にすべて反転していても、機体の姿勢は変わっていません。2つの姿勢が等しいかどうかを、成分どうしの引き算だけで判定するのも誤りです。</p>
+    <p>いまの姿勢から目標の姿勢までの回転も、符号の違う2つのクォータニオンで表せます。一方は近回り、もう一方は反対向きの遠回りの回転に当たります。w が0以上のほうを選べば、180度以内の近回りになります。</p>
+
+    <h3 id="s4-6">4-6. 成分の順番と規約を確かめる</h3>
+    <p>クォータニオンを受け渡すときは、「4つの数値の並び」「計算の規約」「どの座標系からどの座標系への回転か」の3つを、別々に確かめます。1つが合っていても、ほかが合っているとは限りません。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">PX4、ROS 2、Eigen のクォータニオンの違い</caption>
+      <thead><tr><th>場所</th><th>並び</th><th>規約</th></tr></thead>
+      <tbody>
+        <tr><td>PX4 の <code>vehicle_attitude</code> の <code>q</code></td><td>w, x, y, z</td><td>Hamilton</td></tr>
+        <tr><td>ROS 2 の <code>geometry_msgs/Quaternion</code></td><td>x, y, z, w</td><td>Hamilton</td></tr>
+        <tr><td>Eigen（C++ の行列計算のライブラリ）</td><td>コンストラクタの引数は w, x, y, z。内部の並びは x, y, z, w</td><td>Hamilton</td></tr>
+      </tbody>
+    </table></div>
+    <p>並びを取り違えると、値はもっともらしいまま、姿勢だけが大きく狂います。水平でヨー10度の (0.996, 0, 0, 0.087) を x, y, z, w の順だと思って読むと、ロールが170度、つまりほぼ裏返しの姿勢になります。</p>
+    <p>Hamilton は、4-3節の掛け算の決まりを使う規約です。もう1つよく使われるのが、米国の研究所 JPL（Jet Propulsion Laboratory）の名で呼ばれる規約です。掛け算の外積の符号が逆で、w を最後に置き、地面の座標系から機体の座標系への回転を表すのを標準とします。論文の式をコードに移すときは、どちらの規約で書かれているかを先に確かめてください。</p>
+    <p>座標系も忘れずに確かめます。ROS で一般に使う姿勢は FLU から ENU への回転なので、PX4 へ渡すには、並びを直すだけでは足りず、座標系の変換も要ります。第0章の7-2節で触れた <code>px4_ros_com</code> の <code>frame_transforms</code> は、姿勢の変換にも使えます。</p>
+
+    <h3 id="s4-7">4-7. PX4 のコードで見る: 姿勢のずれを求める</h3>
+    <p>ここまでの決まりは、マルチコプターの姿勢制御で使われています。次の抜粋は、いまの姿勢 <code>q</code> と目標の姿勢 <code>qd</code> から、目標の角速度を計算する部分です。<code>qd</code> には、受け取った目標の急な変化をなめらかにし、ヨーのずれを小さめに調整した姿勢が入っています。抜粋のあとには、フィードフォワード（目標の動きに合わせて先に加える分）の加算と、上限の制限が続きます。</p>
+    <p class="code-label">src/modules/mc_att_control/AttitudeControl/AttitudeControl.cpp（抜粋）</p>
+    <pre><code>	// quaternion attitude control law, qe is rotation from q to qd
+	const Quatf qe = qmul(qinv(q), qd);
+
+	// using sin(alpha/2) scaled rotation axis as attitude error (see quaternion definition by axis angle)
+	// also taking care of the antipodal unit quaternion ambiguity
+	const Vector3f eq = 2.f * qe.canonical().imag();
+
+	// calculate angular rates setpoint
+	Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
+    <ul>
+      <li><strong><code>qe</code></strong>: いまの姿勢から目標の姿勢までの回転。<code>qmul</code> は掛け算、<code>qinv</code> は逆の回転を返す関数で、<code>q⁻¹ * qd</code> を計算している。</li>
+      <li><strong><code>canonical()</code></strong>: 4-5節の符号をそろえる処理。w が正になる側を選び、遠回りを防ぐ。</li>
+      <li><strong><code>imag()</code></strong>: x、y、z を取り出す関数。4-1節の式から、2倍した値は「回す軸 × 2sin(θ/2)」になる。角度が小さければ、これは「回す軸 × 角度（rad）」とほぼ等しい。</li>
+      <li><strong><code>emult</code></strong>: 成分ごとの掛け算。軸ごとのずれにゲインを掛けて、目標の角速度にする。</li>
+    </ul>
+    <p>機首がヨー350度を向いていて、目標が10度のときを計算してみます。角度をそのまま引き算すると −340度となり、ほぼ1周、左へ回ることになります。目標の10度をそのまま <code>qd</code> に入れて抜粋の式で計算すると、<code>eq</code> の z 成分は0.347 rad（約19.9度）になり、右へ20度だけ回ればよいと分かります。実際のコードでは、先にヨーのずれへ重み（<code>MC_YAW_WEIGHT</code>。既定値は0.4）を掛けるので、<code>eq</code> はこれより小さくなります。</p>
+    <p>姿勢の制御器の全体と調整のしかたは、第11章（制御器）で扱います。</p>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>コードや他のプログラムで姿勢を扱う間は、クォータニオンのまま計算します。オイラー角に直すのは、人が読むときと、傾きの上限を調べるときのように角度そのものが要るときだけにします。</p></div>
+  </section>
+
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0）。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
     <ul class="sources">
       <li><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License（Version 3）</a>（配布するときのソースコードの提供）</li>
       <li><a href="https://pixhawk.org/">Pixhawk</a>（ETH Zurich の学生プロジェクト、創設者）</li>
@@ -68,6 +268,21 @@
       <li><a href="https://docs.px4.io/v1.18/en/">PX4 Guide (v1.18): トップページ</a>（対応する機体、ライセンス、運営）</li>
       <li><a href="https://ardupilot.org/ardupilot/">ArduPilot</a>（対応する機体、歴史、運営、ライセンス）</li>
       <li><a href="https://docs.qgroundcontrol.com/master/en/qgc-user-guide/">QGroundControl User Guide</a>（対応するオートパイロット）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/msg_docs/VehicleAttitude">PX4 Guide (v1.18): VehicleAttitude (UORB message)</a>（成分の順番と規約、回転の向き）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/flight_stack/controller_diagrams">PX4 Guide (v1.18): Controller Diagrams</a>（姿勢の制御）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/frames_vtol/tailsitter">PX4 Guide (v1.18): Tailsitter VTOL</a>（テイルシッターの飛び方）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/user_guide">PX4 Guide (v1.18): ROS 2 User Guide</a>（姿勢の座標系の変換）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/matrix/matrix/Euler.hpp">src/lib/matrix/matrix/Euler.hpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/matrix/matrix/Quaternion.hpp">src/lib/matrix/matrix/Quaternion.hpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/mathlib/math/Utilities.hpp">src/lib/mathlib/math/Utilities.hpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_att_control/AttitudeControl/AttitudeControl.cpp">src/modules/mc_att_control/AttitudeControl/AttitudeControl.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_att_control/mc_att_control_params.yaml">src/modules/mc_att_control/mc_att_control_params.yaml</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/ekf2/EKF/ekf.cpp">src/modules/ekf2/EKF/ekf.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/failure_detector/FailureDetector.cpp">src/modules/commander/failure_detector/FailureDetector.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/fw_att_control/FixedwingAttitudeControl.cpp">src/modules/fw_att_control/FixedwingAttitudeControl.cpp</a></li>
+      <li><a href="https://arxiv.org/abs/1711.02508">Joan Solà, Quaternion kinematics for the error-state Kalman filter</a>（Hamilton と JPL の規約の違い、ROS と Eigen の規約）</li>
+      <li><a href="https://libeigen.gitlab.io/eigen/docs-3.4/classEigen_1_1Quaternion.html">Eigen 3.4: Quaternion</a>（成分の順番）</li>
+      <li><a href="https://github.com/ros2/common_interfaces/blob/humble/geometry_msgs/msg/Quaternion.msg">ROS 2 common_interfaces: geometry_msgs/msg/Quaternion.msg</a>（成分の順番）</li>
     </ul>
   </section>
 

@@ -148,7 +148,7 @@ def names_in(raw):
 
 
 def section_ids(number):
-    files = glob.glob(os.path.join(ROOT, "chapters", f"ch{number:02d}-*.html"))
+    files = glob.glob(os.path.join(ROOT, "chapters", "tips.html" if number == "tips" else f"ch{number:02d}-*.html"))
     if len(files) > 1:
         sys.exit(f"第{number}章のファイルが複数ある: {files}")
     return set(re.findall(r'id="(s[\d-]+)"', read(files[0]))) if files else None
@@ -194,12 +194,17 @@ def check(path, src_files, own_files, known, absent, show_list=False):
                 notes.append(f"章の中のリンク切れ: {href}")
         elif not re.match(r"https?:", href) and posixpath.normpath("chapters/" + href.split("#")[0]) not in own_files:
             notes.append(f"相対リンクの先が無い: {href}")
+        elif not re.match(r"https?:", href) and "#" in href:
+            file, _, anchor = href.partition("#")
+            if f'id="{anchor}"' not in read(os.path.join(ROOT, "chapters", file)):
+                notes.append(f"相対リンクの先に節が無い: {href}")
 
     cache = {num: {i for i in ids if re.fullmatch(r"s[\d-]+", i)}}
     plain = html.unescape(re.sub(r"<[^>]+>", "", text))
     for m in re.finditer(r"(?:第(\d+)章(?:（[^）]*）)?の)?(?:第)?(\d+)(?:-(\d+))?節", plain):
-        ch = int(m.group(1)) if m.group(1) else num
-        cache.setdefault(ch, section_ids(ch))
+        ch = "tips" if plain[:m.start()].endswith("Tips集の") else int(m.group(1)) if m.group(1) else num
+        if ch not in cache:  # 付録は番号が無い（None）ので、章のファイルを探さない
+            cache[ch] = section_ids(ch)
         target = f"s{m.group(2)}" + (f"-{m.group(3)}" if m.group(3) else "")
         if cache[ch] is None:
             notes.append(f"まだ無い章の節への参照: {m.group()}")
@@ -316,10 +321,10 @@ def expansions(chapters):
 def self_test(src_files, own_files):
     page = """<html><head></head><body><h2 id="s1">1. 例</h2>
 <p>ユーザー <code>ZZZ_NO_SUCH</code> <code>ZZZ_KNOWN</code> <code>SYS_AUTOSTART</code> <code>zzz_no_topic</code> <code>sensor_gyro</code>
-<code>ZZZ_NO*_STAR</code> <code>CAL_GYRO*_PRIO</code> <code>EKF2_EN_BOOT</code> <svg><text>ZZZ_IN_SVG</text></svg> 1節 9-9節 第98章の1節</p>
+<code>ZZZ_NO*_STAR</code> <code>CAL_GYRO*_PRIO</code> <code>EKF2_EN_BOOT</code> <svg><text>ZZZ_IN_SVG</text></svg> 1節 9-9節 第98章の1節 Tips集の1節 Tips集の97節</p>
 <p>これが意味することは明快。値を出版する。演習は置かない。公式の文書は甲。公式の文書は乙。公式の文書は丙。</p>
 <p>速さが、仕様どおりか、振動とずれが、大きくないか。機体、電池、法規制、手順は扱わない。</p><pre>戸籍</pre>
-<a href="#none"></a><a href="#s1"></a><a href="no-such.html"></a><a href="../index.html"></a>
+<a href="#none"></a><a href="#s1"></a><a href="no-such.html"></a><a href="tips.html#s1"></a><a href="tips.html#s97"></a><a href="../index.html"></a>
 <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/no/such.c"></a><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/LICENSE"></a>
 <a href="https://docs.px4.io/v1.18/en/no/such"></a><a href="https://docs.px4.io/v1.18/en/msg_docs/NoSuchMsg"></a>
 </body></html>"""
@@ -327,14 +332,20 @@ def self_test(src_files, own_files):
               "無い名前 EKF2_EN_BOOT", "無い名前 ZZZ_IN_SVG", "出典のパスが無い: no/such.c",
               "出典の文書が無い: no/such", "出典のメッセージが無い: msg_docs/NoSuchMsg", "章の中のリンク切れ: #none",
               "直訳調・飾り「これが意味することは", "無理な和訳「", "取り決め・作業の報告「", "「公式の文書は」が 3 回", "読点で細切れ「速さが",
-              "相対リンクの先が無い: no-such.html", "節が無い 9-9節", "まだ無い章の節への参照: 第98章の1節"]
+              "相対リンクの先が無い: no-such.html", "節が無い 9-9節", "節が無い 97節", "相対リンクの先に節が無い: tips.html#s97", "まだ無い章の節への参照: 第98章の1節"]
     known = known_names(["# 注釈", "", "ch99 ZZZ_KNOWN 例", "ch99 ZZZ_STALE 例", "ch98 ZZZ_NO_SUCH ほかの章の登録は効かない"])
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "ch99-test.html")
         with open(path, "w", encoding="utf-8") as f:
             f.write(page)
         notes = check(path, src_files, own_files, known, set(missing_names(names_in(page)[0])))
+        path = os.path.join(folder, "tips-test.html")  # 番号の無いページ（付録）でも止まらず、同じ見方をする
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('<html><head></head><body><h2 id="s1">1. 例</h2><p>1節 9-9節</p></body></html>')
+        appendix = check(path, src_files, own_files, known, set())
     missed = [e for e in expect if not any(e in n for n in notes)]
+    if len(appendix) != 1 or "節が無い 9-9節" not in appendix[0]:
+        missed.append(f"付録の点検 {appendix}")
     extra = [n for n in notes if not any(e in n for e in expect)]
     diff = compare('<p id="s1"><code>A_B</code> 10 と 20</p><svg>1</svg>', '<p id="s1"><code>A_C</code> 10 と 30</p><svg>2</svg>')
     if diff != {"名前": (["A_B"], ["A_C"]), "数値": (["20"], ["30"]), "リンク": ([], []), "節の番号": ([], []), "図": (["<svg>1</svg>"], ["<svg>2</svg>"])}:
