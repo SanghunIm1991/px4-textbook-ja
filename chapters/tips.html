@@ -205,8 +205,8 @@ q1 * q2 の v = w1 v2 + w2 v1 + v1 × v2</code></pre>
       </tbody>
     </table></div>
     <p>式は、左から順に「動いたあとの機体の軸で回す」と読みます。<code>q_yaw * q_pitch</code> なら、まずヨーを回し、そのあと機体の y 軸でピッチを回します。3-1節のオイラー角の順番も、ヨー、ピッチ、ロールの回転を左から並べた掛け算で表せます。同じ式を右から順に「地面の軸で回す」と読んでも、結果は変わりません。</p>
-    <p>PX4 の <code>Quaternion.hpp</code> の冒頭のコメントには、<code>q2 * q1</code> は <code>q1</code>、<code>q2</code> の順の intrinsic rotation（動いたあとの軸での回転）だと書かれていて、この読み方と逆です。実際のコードは、オイラー角からクォータニオンを作る計算も、テイルシッターの計算も、上の読み方のとおりです。</p>
     <p>そのため、機体の軸で回転を足すときは右から、地面の軸で回転を足すときは左から掛けます。3-4節のテイルシッターの計算は、機体の y 軸で90度回すので、<code>q * q_pitch</code> のように右から掛けます。</p>
+    <p>PX4 の <code>Quaternion.hpp</code> の冒頭のコメントには、<code>q2 * q1</code> は <code>q1</code>、<code>q2</code> の順の intrinsic rotation（動いたあとの軸での回転）だと書かれていて、この読み方と逆です。実際のコードは、オイラー角からクォータニオンを作る計算も、テイルシッターの計算も、上の読み方のとおりです。</p>
 
     <h3 id="s4-4">4-4. ベクトルの座標系を変える</h3>
     <p><code>vehicle_attitude</code> の <code>q</code> は、FRD で表したベクトルを NED に直すクォータニオンです。機体の座標系のベクトル v を (0, v) という w が0のクォータニオンと見なし、次のように両側から挟みます。</p>
@@ -249,7 +249,7 @@ FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
 	Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
     <ul>
       <li><strong><code>qe</code></strong>: いまの姿勢から目標の姿勢までの回転。<code>qmul</code> は掛け算、<code>qinv</code> は逆の回転を返す関数で、<code>q⁻¹ * qd</code> を計算している。</li>
-      <li><strong><code>canonical()</code></strong>: 4-5節の符号をそろえる処理。w が正になる側を選び、遠回りを防ぐ。</li>
+      <li><strong><code>canonical()</code></strong>: 4-5節で説明した、w が0以上のほうを選ぶ処理。遠回りを防ぐ。</li>
       <li><strong><code>imag()</code></strong>: x、y、z を取り出す関数。4-1節の式から、2倍した値は「回す軸 × 2sin(θ/2)」になる。角度が小さければ、これは「回す軸 × 角度（rad）」とほぼ等しい。</li>
       <li><strong><code>emult</code></strong>: 成分ごとの掛け算。軸ごとのずれにゲインを掛けて、目標の角速度にする。</li>
     </ul>
