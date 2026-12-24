@@ -1,6 +1,6 @@
 """章の HTML を点検する（読み取りだけ）。使い方: py -3.13 -I tools/check_chapter.py chapters/ch04-communication.html [...]
 
-見るもの: 避ける語、文体の候補、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
+見るもの: 避ける語、文体の候補、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
 「要確認」は誤りとは限らない（MAVLink の規格の名前など、px4-src に無くて正しいものもある）。
 指摘が 0 件でも、次は見ていない: 名前の意味・既定値・使い方、下線の無い名前、外部の URL が開けるか、
 「3・4節」のように並べた参照（最後の節だけを、そのページ自身の節として照らす）。
@@ -37,7 +37,7 @@ AVOID = ["飛行コントローラ", "ユーザー", "Claude", "貼ってほし�
 # docs/writing-rules.md の「日本語と用語」「本文に書くこと・書かないこと」のうち、決まった形で拾えるもの
 STYLE = [
     ("直訳調・飾り", r"意味することは|という事実があ|で語られ|の命です|戸籍"),
-    ("無理な和訳", r"出版|購読|健全性の旗|時刻の印"),
+    ("無理な和訳", r"出版|購読|旗|時刻の印|の喪失|全球|モードの意図"),
     ("取り決め・作業の報告", r"演習は|初出|前方参照|実在を確かめ|描き直し|自分の言葉で"),
 ]
 SOURCE_PHRASE, SOURCE_MAX = "公式の文書は", 2  # 1章でこの数を超えたら、繰り返しとして知らせる
@@ -210,6 +210,10 @@ def check(path, src_files, own_files, known, absent, show_list=False):
         if base + ".md" not in src_files and base + "/index.md" not in src_files:
             notes.append(f"出典の文書が無い: {p}")
 
+    titled = set(re.findall(r"<caption[^>]*>\s*表(\d+-\d+)", raw))
+    called = set(re.findall(r"表(\d+-\d+)", html.unescape(re.sub(r"<[^>]+>", "", body))))
+    notes += [f"表の題が無い: 表{t}" for t in sorted(called - titled) if num is not None and t.startswith(f"{num}-")]
+
     ids = set(re.findall(r'id="([^"]+)"', raw))
     for href in sorted(set(re.findall(r'href="([^"]+)"', raw))):
         if href.startswith("#"):
@@ -350,8 +354,8 @@ def self_test(src_files, own_files):
     page = """<html><head></head><body><h2 id="s1">1. 例</h2>
 <p>ユーザー <code>ZZZ_NO_SUCH</code> <code>ZZZ_KNOWN</code> <code>SYS_AUTOSTART</code> <code>zzz_no_topic</code> <code>sensor_gyro</code>
 <code>ZZZ_NO*_STAR</code> <code>CAL_GYRO*_PRIO</code> <code>EKF2_EN_BOOT</code> <svg><text>ZZZ_IN_SVG</text></svg> 1節 9-9節 第98章の1節 Tips集の1節 Tips集の97節</p>
-<p>これが意味することは明快。値を出版する。演習は置かない。公式の文書は甲。公式の文書は乙。公式の文書は丙。</p>
-<p>速さが、仕様どおりか、振動とずれが、大きくないか。機体、電池、法規制、手順は扱わない。</p><pre>戸籍</pre>
+<p>これが意味することは明快。値を出版する。異常の旗と信号の喪失と全球位置とモードの意図。表99-1と表99-2と第9章の表9-7を見る。演習は置かない。公式の文書は甲。公式の文書は乙。公式の文書は丙。</p>
+<p>速さが、仕様どおりか、振動とずれが、大きくないか。機体、電池、法規制、手順は扱わない。</p><pre>戸籍</pre><table><caption>表99-1 例</caption></table>
 <a href="#none"></a><a href="#s1"></a><a href="no-such.html"></a><a href="tips.html#s1"></a><a href="tips.html#s97"></a><a href="../index.html"></a>
 <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/no/such.c"></a><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/LICENSE"></a>
 <a href="https://docs.px4.io/v1.18/en/no/such"></a><a href="https://docs.px4.io/v1.18/en/msg_docs/NoSuchMsg"></a>
@@ -359,7 +363,7 @@ def self_test(src_files, own_files):
     expect = ["避ける語「ユーザー」", "無い名前 ZZZ_NO_SUCH", "ZZZ_STALE は要らない", "無い名前 zzz_no_topic", "無い名前 ZZZ_NO*_STAR",
               "無い名前 EKF2_EN_BOOT", "無い名前 ZZZ_IN_SVG", "出典のパスが無い: no/such.c",
               "出典の文書が無い: no/such", "出典のメッセージが無い: msg_docs/NoSuchMsg", "章の中のリンク切れ: #none",
-              "直訳調・飾り「これが意味することは", "無理な和訳「", "取り決め・作業の報告「", "「公式の文書は」が 3 回", "読点で細切れ「速さが",
+              "直訳調・飾り「これが意味することは", "無理な和訳「", "異常の旗と", "号の喪失と", "全球位置と", "モードの意図", "表の題が無い: 表99-2", "取り決め・作業の報告「", "「公式の文書は」が 3 回", "読点で細切れ「速さが",
               "相対リンクの先が無い: no-such.html", "節が無い 9-9節", "節が無い 97節", "相対リンクの先に節が無い: tips.html#s97", "まだ無い章の節への参照: 第98章の1節"]
     known = known_names(["# 注釈", "", "ch99 ZZZ_KNOWN 例", "ch99 ZZZ_STALE 例", "ch98 ZZZ_NO_SUCH ほかの章の登録は効かない"])
     with tempfile.TemporaryDirectory() as folder:
