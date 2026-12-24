@@ -12,9 +12,9 @@ PX4 の日本語の教科書（静的な HTML）の第【N】章「【題】」�
 3. 手本にする章: D:\PX4Text\chapters\ch00-introduction.html（文体の手本）と D:\PX4Text\chapters\【直前の章】（構成の手本）。ほかの章は、関係する所だけ検索して読む
 
 ## 事実の出どころ
-D:\PX4Text\px4-src（公式リポジトリのタグ v1.18.0。文書は docs/en/）を検索して確かめる。読むだけで実行しない。下調べのメモ D:\PX4Text\work\research_ch【NN】.md があれば、先に読み、示された行から確かめる（メモも誤りうる。違っていたらソースを採り、報告に書く）。検索の範囲は絞り、「無い」と判断する前には、docs/workflow.md の「手元のソース」にある全体の検索（`git grep`。git の操作のうち、これだけは使ってよい）を通す。
-- 名前・既定値・単位・数値は、1つずつ原文で確かめる。文書とソースが食い違うときはソースを採り、報告に書く。
-- **既定値は、基板や機体で変わる**。パラメータの既定は `boards/<基板>/init/rc.board_defaults` と `ROMFS/px4fmu_common/init.d` の起動スクリプト、モジュールの有無は `boards/<基板>/default.px4board` が上書きする。「既定は〜」「標準のドライバは〜」と書く前に、章で例に使う基板（fmu-v6x、fmu-v6c、SITL）で確かめる。
+D:\PX4Text\px4-src（公式リポジトリのタグ v1.18.0。文書は docs/en/）を検索して確かめる。読むだけで実行しない。下調べのメモ D:\PX4Text\work\research_ch【NN】.md があれば、先に読み、示された行から確かめる（メモも誤りうる。違っていたらソースを採り、報告に書く）。「章の設計」で［原文で確認済み］の印がある主張は、読み直さずに、書かれた条件と `ファイル:行` をそのまま使う（抜粋とクラス名の照合は行う。ほかの根拠と食い違うと気づいたら、原文を見て報告に書く）。検索の範囲は絞り、「無い」と判断する前には、docs/workflow.md の「手元のソース」にある全体の検索（`git grep`。git の操作のうち、これだけは使ってよい）を通す。
+- 印の無い名前・既定値・単位・数値は、1つずつ原文で確かめる。文書とソースが食い違うときはソースを採り、報告に書く。
+- **既定値は、基板や機体で変わる**。パラメータの既定は `boards/<基板>/init/rc.board_defaults`、マイコンの種類ごとの `platforms/nuttx/init/<マイコン>/rc.board_arch_defaults`（stm32h7、stm32f7、imxrt など）、`ROMFS/px4fmu_common/init.d` の起動スクリプト、SITL の `ROMFS/px4fmu_common/init.d-posix/rcS`、モジュールの有無は `boards/<基板>/default.px4board` が上書きする。「既定は〜」「標準のドライバは〜」と書く前に、章で例に使う基板（fmu-v6x、fmu-v6c、SITL）で確かめる。
 - px4-src に無いことは、【この章で許す外部の一次情報。例: https://mavlink.io/en/】だけを読んで確かめてよい。読んだページと取得したファイルは、すべて報告に書く。
 - 確かめられないことは書かない。そのことも本文に書き残さない。
 
@@ -59,6 +59,9 @@ docs/writing-rules.md の「日本語と用語」に従う。不自然な日本�
 
 ## リンク
 pager は、前 = 【前の章へのリンク】、次 = `<span class="next">次: 第【N+1】章 【題】（作成中）</span>`。出典の URL は、文書なら https://docs.px4.io/v1.18/en/〈docs/en/ の後のパスから .md を除いたもの〉、ソースなら https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/〈パス〉。実際に参照したものだけを、漏れなく載せる。
+
+## 書き進め方
+章は、節を1つ書き終えるごとにファイルへ書く。動きの表も、できた行から書き、全部終えたら最後の行に「完了」と書く（途中で止まっても続きから始められるように）。
 
 ## 書いた後の点検
 - `py -3.13 -I tools/check_chapter.py chapters/【ファイル】`（D:\PX4Text で実行）と `bash ~/.claude/skills/pages-html-page/references/static-checks.sh chapters/【ファイル】` を実行し、出た行を1つずつ判断して直す
