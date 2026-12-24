@@ -609,7 +609,7 @@ public:
         <tr><td>5</td><td>警告</td><td>帰還</td><td>着陸</td><td>警告</td></tr>
       </tbody>
     </table></div>
-    <p>表9-3の右端の列は、帰還にかかる時間の見積もりと、残りの飛行時間を比べるものです。残りの飛行時間の見積もりが無いと、働きません。v1.17 までの <code>COM_FLTT_LOW_ACT</code> は無くなり、この指定は <code>COM_LOW_BAT_ACT</code> の 3 にまとめられました（第6章）。なお、SITL の起動スクリプトは、試験のために <code>COM_LOW_BAT_ACT</code> を 3 にしています。実機の既定とは違います。</p>
+    <p>表9-3の右端の列は、帰還にかかる時間の見積もりと、残りの飛行時間を比べるものです。残りの飛行時間の見積もりが無いと、働きません。<code>RTL_TYPE</code> が 2 か 4 で、ミッションの経路をたどって帰る場合も、帰還にかかる時間の見積もりが出ないので、働きません（第10章の4-1節）。v1.17 までの <code>COM_FLTT_LOW_ACT</code> は無くなり、この指定は <code>COM_LOW_BAT_ACT</code> の 3 にまとめられました（第6章）。なお、SITL の起動スクリプトは、試験のために <code>COM_LOW_BAT_ACT</code> を 3 にしています。実機の既定とは違います。</p>
     <p>アーム中は、電圧が戻っても、警告の段階は下がりません。そのため、残量の低下で始まった帰還や着陸は、自動では解除されません。止めたいときは、操縦者が操縦を引き継ぎます（6-3節）。</p>
     <p>アームできるかどうかも、残量で変わります。既定では、Low なら警告が出るだけでアームでき、Critical 以上ではアームできません。<code>COM_ARM_BAT_MIN</code> に残量の割合を設定すると、段階ではなく、その値を下回るかどうかで決まります。小さい値にすれば、Critical でもアームできます。ただし、アームした時点ですでに Low や Critical だった場合、その段階のままでは警告しか出ません。帰還や着陸をするのは、次の段階に進んだときです。</p>
 
@@ -756,7 +756,7 @@ INFO  [commander] in failsafe: no</code></pre>
   <nav class="pager" aria-label="章の移動">
     <a class="prev" href="ch08-estimation.html">← 8. 特集: 状態推定</a>
     <a href="../index.html">目次</a>
-    <span class="next">次: 第10章 特集: ミッションと飛行モード（作成中）</span>
+    <a class="next" href="ch10-navigation-modes.html">10. 特集: ミッションと飛行モード →</a>
   </nav>
 
 </div></main>
