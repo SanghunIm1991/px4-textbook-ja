@@ -11,3 +11,4 @@ ch06 MYM_GAIN 説明用の架空の例
 ch06 MYM_MODE 説明用の架空の例
 ch06 my_module 説明用の架空の例
 ch08 EKF2_EN_BOOT v1.18 で廃止された名前の説明
+ch09 COM_FLTT_LOW_ACT 廃止された名前の説明

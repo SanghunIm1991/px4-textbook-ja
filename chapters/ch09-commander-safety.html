@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9. 特集: 司令塔と安全機能 — PX4の教科書</title>
+<meta name="description" content="スティックの操作が commander に届き、アームできるかどうか、飛行モード、フェイルセーフの動作が決まるまでを、PX4 v1.18 のソースコードのクラスとともに追う。アームできない、勝手に帰還した、といった困りごとの調べ方も扱う。">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="masthead"><div class="wrap">
+  <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 第2部 コンポーネントの特集</p>
+  <h1><span class="chapter-no">第9章</span>特集: 司令塔と安全機能</h1>
+  <dl class="meta">
+    <div><dt>読む時間の目安</dt><dd>約60分</dd></div>
+    <div><dt>前提</dt><dd>第2章、第3章、第8章</dd></div>
+    <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
+  </dl>
+</div></header>
+
+<main><div class="wrap">
+
+  <p class="lead">アームしようとしたら拒否された。飛行中に、指示していないのに帰り始めた。Position にしたはずなのに Altitude になっていた。こうした出来事の多くは、commander というモジュールの判断の結果です。この章では、操縦の入力が commander に届くところから、アームの可否、飛行モード、フェイルセーフの動作が決まるまでを、ソースコードのクラスとともに追います。理由が分かれば、ログやシェルのどこを見ればよいかも分かります。</p>
+  <p class="name-hint">名前の手がかり: フェイルセーフ（failsafe）は、fail（故障する）と safe（安全な）を合わせた語で、何かが壊れたり途切れたりしても、安全な側に動くようにする仕組みを指します</p>
+
+  <nav class="toc" aria-labelledby="toc-h">
+    <h2 id="toc-h">この章の目次</h2>
+    <ol start="0">
+      <li><a href="#s0">この章で分かるようになること</a></li>
+      <li><a href="#s1">全体像</a></li>
+      <li><a href="#s2">操縦の入力: manual_control</a></li>
+      <li><a href="#s3">司令塔: commander</a></li>
+      <li><a href="#s4">アームの可否: HealthAndArmingChecks</a></li>
+      <li><a href="#s5">飛行モードの決まり方</a></li>
+      <li><a href="#s6">フェイルセーフ: Failsafe</a></li>
+      <li><a href="#s7">故障の検知: FailureDetector</a></li>
+      <li><a href="#s8">点検やフェイルセーフを足す場所</a></li>
+      <li><a href="#s9">困ったときの調べ方</a></li>
+      <li><a href="#s10">つまずきやすい点</a></li>
+      <li><a href="#summary">まとめ</a></li>
+      <li><a href="#glossary">用語集</a></li>
+      <li><a href="#sources">出典</a></li>
+    </ol>
+  </nav>
+
+  <section class="chapter-section" aria-labelledby="s0">
+    <h2 id="s0">0. この章で分かるようになること</h2>
+    <ol>
+      <li>スティックやスイッチの操作が、どのモジュールを通って commander に届くかを説明できる。</li>
+      <li>アームできるかどうかが、どの順番で、何を見て決まるかを説明できる。</li>
+      <li>飛行モードがどう決まり、なぜ指定と違うモードで飛ぶことがあるかを説明できる。</li>
+      <li>異常が起きたときにフェイルセーフの動作がどう選ばれ、操縦者がいつ操縦を引き継げるかを説明できる。</li>
+      <li>「アームできない」「勝手に帰還した」「勝手にモードが変わった」の原因を、シェルとログから調べられる。</li>
+      <li>動作を読んだり変えたりするときに、ソースコードのどこを開けばよいかが分かる。</li>
+    </ol>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s1">
+    <h2 id="s1">1. 全体像</h2>
+    <p>commander は、機体の姿勢や位置を制御しません。受け持つのは、今、何をしてよいか（アームしてよいか、どのモードで飛ぶか、異常にどう対応するか）を決めて、ほかのモジュールに伝えることです。図9-1に、主な入力と出力を示します。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 370" role="img" aria-label="左の入力トピックが中央の commander に入り、右の出力トピックになってほかのモジュールに読まれる図。commander の中には、アームの点検、指定のモード、フェイルセーフ、故障の検知の4つの部品がある">
+          <defs>
+            <marker id="ah91" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="20" y="20" width="240" height="50" rx="8"/>
+          <text class="t-m" x="140" y="40" text-anchor="middle">manual_control_setpoint</text>
+          <text class="t-m" x="140" y="58" text-anchor="middle">action_request</text>
+          <rect class="box" x="20" y="90" width="240" height="50" rx="8"/>
+          <text class="t-m" x="140" y="112" text-anchor="middle">vehicle_command</text>
+          <text class="t-s" x="140" y="130" text-anchor="middle">地上局などからの指令</text>
+          <rect class="box" x="20" y="160" width="240" height="50" rx="8"/>
+          <text class="t-s" x="140" y="190" text-anchor="middle">状態推定とセンサの状態</text>
+          <rect class="box" x="20" y="230" width="240" height="50" rx="8"/>
+          <text class="t-m" x="140" y="260" text-anchor="middle">battery_status</text>
+          <rect class="box" x="20" y="300" width="240" height="50" rx="8"/>
+          <text class="t-m" x="140" y="330" text-anchor="middle">vehicle_land_detected</text>
+
+          <line class="line" x1="260" y1="45" x2="300" y2="45" marker-end="url(#ah91)"/>
+          <line class="line" x1="260" y1="115" x2="300" y2="115" marker-end="url(#ah91)"/>
+          <line class="line" x1="260" y1="185" x2="300" y2="185" marker-end="url(#ah91)"/>
+          <line class="line" x1="260" y1="255" x2="300" y2="255" marker-end="url(#ah91)"/>
+          <line class="line" x1="260" y1="325" x2="300" y2="325" marker-end="url(#ah91)"/>
+
+          <rect class="box" x="300" y="20" width="220" height="330" rx="8"/>
+          <text class="t-b" x="410" y="52" text-anchor="middle">commander</text>
+          <rect class="box-sub" x="316" y="80" width="188" height="50" rx="6"/>
+          <text class="t-s" x="410" y="101" text-anchor="middle">アームの点検</text>
+          <text class="t-m" x="410" y="119" text-anchor="middle">HealthAndArmingChecks</text>
+          <rect class="box-sub" x="316" y="145" width="188" height="50" rx="6"/>
+          <text class="t-s" x="410" y="166" text-anchor="middle">指定のモード</text>
+          <text class="t-m" x="410" y="184" text-anchor="middle">UserModeIntention</text>
+          <rect class="box-sub" x="316" y="210" width="188" height="50" rx="6"/>
+          <text class="t-s" x="410" y="231" text-anchor="middle">フェイルセーフ</text>
+          <text class="t-m" x="410" y="249" text-anchor="middle">Failsafe</text>
+          <rect class="box-sub" x="316" y="275" width="188" height="50" rx="6"/>
+          <text class="t-s" x="410" y="296" text-anchor="middle">故障の検知</text>
+          <text class="t-m" x="410" y="314" text-anchor="middle">FailureDetector</text>
+
+          <line class="line" x1="520" y1="70" x2="560" y2="70" marker-end="url(#ah91)"/>
+          <line class="line" x1="520" y1="150" x2="560" y2="150" marker-end="url(#ah91)"/>
+          <line class="line" x1="520" y1="230" x2="560" y2="230" marker-end="url(#ah91)"/>
+          <line class="line" x1="520" y1="310" x2="560" y2="310" marker-end="url(#ah91)"/>
+
+          <rect class="box" x="560" y="40" width="220" height="60" rx="8"/>
+          <text class="t-m" x="670" y="66" text-anchor="middle">vehicle_status</text>
+          <text class="t-s" x="670" y="86" text-anchor="middle">navigator など（第10章）</text>
+          <rect class="box" x="560" y="120" width="220" height="60" rx="8"/>
+          <text class="t-m" x="670" y="146" text-anchor="middle">vehicle_control_mode</text>
+          <text class="t-s" x="670" y="166" text-anchor="middle">制御器（第11章）</text>
+          <rect class="box" x="560" y="200" width="220" height="60" rx="8"/>
+          <text class="t-m" x="670" y="226" text-anchor="middle">actuator_armed</text>
+          <text class="t-s" x="670" y="246" text-anchor="middle">出力のドライバ（第12章）</text>
+          <rect class="box" x="560" y="276" width="220" height="70" rx="8"/>
+          <text class="t-m" x="670" y="297" text-anchor="middle">failsafe_flags</text>
+          <text class="t-m" x="670" y="315" text-anchor="middle">health_report</text>
+          <text class="t-s" x="670" y="335" text-anchor="middle">原因を調べるときに読む</text>
+        </svg>
+      </div>
+      <figcaption>図9-1 commander の入力と出力</figcaption>
+    </figure>
+    <p>図9-1は左から右へ読みます。左の箱が入力のトピック、中央の大きな箱が commander、その中の小さな箱が commander の部品、右の箱が出力のトピックと主な読み手です。故障の検知も commander の中で行うので、その結果（<code>failure_detector_status</code>）は入力の箱にはありません。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s2">
+    <h2 id="s2">2. 操縦の入力: manual_control</h2>
+    <p>受信機の方式や、受信が途切れたときの受信機の動き、入力の元を選ぶ <code>COM_RC_IN_MODE</code> の値は、第4章の6節で扱いました。ここでは、受け取った値がその先でどう使われるかを追います。</p>
+
+    <h3 id="s2-1">2-1. 入力をまとめる</h3>
+    <div class="component">
+      <h3 id="c-manual">manual_control</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>複数ある手動操縦の入力から1つを選び、スティックの値と、スイッチや操作の要求を出す</dd>
+        <dt class="in">入力</dt><dd><code>manual_control_input</code>（複数の出し手）、<code>manual_control_switches</code></dd>
+        <dt class="out">出力</dt><dd><code>manual_control_setpoint</code>、<code>action_request</code>、<code>landing_gear</code></dd>
+        <dt>主なパラメータ</dt><dd><code>COM_RC_IN_MODE</code>、<code>COM_RC_LOSS_T</code>、<code>MAN_*</code>、<code>COM_FLTMODE1</code> から <code>COM_FLTMODE6</code></dd>
+        <dt>ソースコード</dt><dd><code>src/modules/manual_control</code></dd>
+        <dt>主なクラス</dt><dd><code>ManualControl</code>（<code>ModuleBase</code>、<code>ModuleParams</code>、<code>ScheduledWorkItem</code> を継承）、<code>ManualControlSelector</code>（入力の選択）</dd>
+        <dt>インターフェース</dt><dd>uORB の入力と出力</dd>
+        <dt>読み始める関数</dt><dd><code>ManualControl::processInput()</code>。選ぶ条件は <code>ManualControlSelector::isInputValid()</code></dd>
+        <dt>拡張する場所</dt><dd>スティックの操作は <code>processStickArming()</code>、スイッチは <code>processSwitches()</code></dd>
+      </dl>
+    </div>
+    <p>RC 受信機の信号は、ドライバが <code>input_rc</code> に publish し、<code>rc_update</code> が校正と割り当てを反映して、<code>manual_control_input</code>（スティック）と <code>manual_control_switches</code>（スイッチ）にします。地上局につないだジョイスティックの操作は、<code>mavlink</code> が同じ <code>manual_control_input</code> に publish します。</p>
+    <p><code>manual_control</code> は、そのうち有効な入力を1つ選びます。有効な入力の条件は3つあります。値そのものが有効であること、<code>COM_RC_IN_MODE</code> で許された出どころであること、そして <code>COM_RC_LOSS_T</code>（既定は 0.5 秒）より古くないことです。選んだ値は <code>manual_control_setpoint</code> になります。「アームする」「モードを切り替える」のような要求は、別のトピック <code>action_request</code> として commander に送ります。</p>
+
+    <h3 id="s2-2">2-2. アーム、モード、キルの操作</h3>
+    <p>アーム（モーターが回れる状態にすること）とディスアーム（回れない状態に戻すこと）は、スティックの操作でもスイッチでもできます。</p>
+    <ul>
+      <li><strong>アームの操作</strong>: スロットルを最低、ヨーを右いっぱいにして 1 秒保ちます。このとき、ロールとピッチは中央にしておきます。ヨーを左にするとディスアームの要求です。この操作は <code>MAN_ARM_GESTURE</code>（既定は有効）で切り替えます。</li>
+      <li><strong>アームのスイッチ</strong>: <code>RC_MAP_ARM_SW</code> にチャンネルを割り当てます。割り当てると、スティックでのアームは無効になります（<code>manual_control</code> が <code>MAN_ARM_GESTURE</code> を 0 に書き換えます）。2 段のスイッチか、1 秒押すボタンかは <code>COM_ARM_SWISBTN</code> で指定します。</li>
+      <li><strong>モードのスイッチ</strong>: スイッチの 6 つの位置に、<code>COM_FLTMODE1</code> から <code>COM_FLTMODE6</code> で飛行モードを割り当てます。</li>
+    </ul>
+    <p>この章に出てくる飛行モードは、大きく3つに分かれます。操縦者がスティックで飛ばす手動のモードには、回転の速さを指示する Acro、傾きを指示する Stabilized、スティックを中央に戻すと高さを保つ Altitude、高さに加えて水平の位置も保つ Position があります。PX4 が自分で飛ぶ自律のモードには、その場で待つ Hold、計画した経路を飛ぶ Mission、帰還する Return、着陸する Land があります。Offboard は、コンパニオンコンピュータなどの外部の機器が送る目標値に従うモードです。それぞれの飛び方は第10章で扱います。</p>
+    <p>アームの操作を判定する部分は次のとおりです。「条件が 1 秒続いた」を <code>_stick_arm_hysteresis</code> が数え、続いた瞬間に1回だけ要求を送ります。</p>
+    <p class="code-label">抜粋: <code>src/modules/manual_control/ManualControl.cpp</code>（v1.18.0）</p>
+    <pre><code>	const bool right_stick_centered = (fabsf(input.pitch) &lt; 0.1f) &amp;&amp; (fabsf(input.roll) &lt; 0.1f);
+	const bool left_stick_lower_right = (input.throttle &lt; -0.8f) &amp;&amp; (input.yaw &gt; 0.9f);
+
+	const bool previous_stick_arm_hysteresis = _stick_arm_hysteresis.get_state();
+	_stick_arm_hysteresis.set_state_and_update(left_stick_lower_right &amp;&amp; right_stick_centered, input.timestamp);
+
+	if (_param_man_arm_gesture.get() &amp;&amp; !previous_stick_arm_hysteresis &amp;&amp; _stick_arm_hysteresis.get_state()) {
+		sendActionRequest(action_request_s::ACTION_ARM, action_request_s::SOURCE_STICK_GESTURE);
+	}</code></pre>
+    <p>緊急時に出力を止める操作が、キルです。2種類あり、元に戻せるかどうかが違います。</p>
+    <ul>
+      <li><strong>キルスイッチ</strong>（<code>RC_MAP_KILL_SW</code>。既定は未割り当て）: すぐに出力を止めます。飛行中なら機体は落ちます。5 秒以内にスイッチを戻すと、モーターはまた回ります。5 秒を超えると、commander がディスアームします。</li>
+      <li><strong>スティックでのキル</strong>（<code>MAN_KILL_GEST_T</code>。既定は無効）: 左右のスティックを指定の位置に保つと出力を止めます。再起動するまで元に戻せません。</li>
+    </ul>
+    <div class="callout warn"><p class="callout-label">注意</p><p>キルは、機体を安全に降ろす操作ではありません。落下させてでもモーターを止める必要があるときの操作です。</p></div>
+
+    <h3 id="s2-3">2-3. 操縦者がスティックで操縦を引き継ぐ</h3>
+    <p>マルチコプター（VTOL がマルチコプターとして飛んでいる間を含む）が自律のモードか Offboard モードで飛んでいるとき、操縦者がスティックを素早く動かすと、Position モードに切り替わります。Position が使えないときは Altitude になります。</p>
+    <p>v1.18 で判定の方法が変わりました。見るのは、スティックを倒した量ではなく、動かした速さです。中央から少しずれた位置で止まっているスティックでは、切り替わりません。しきい値は <code>MAN_OVERRIDE_SPD</code>（既定は 1。スティックの振れ幅を 1 秒あたりどれだけ動かすか）で、負の値にすると無効です。以前の <code>COM_RC_OVERRIDE</code> と <code>COM_RC_STICK_OV</code> は無くなりました。</p>
+    <p>速さの判定は <code>ManualControl::processInput()</code> がして、結果を <code>manual_control_setpoint</code> の <code>sticks_moving</code> に入れます。モードを切り替えるかどうかは、commander の <code>manualControlCheck()</code> が決めます。フェイルセーフの動作中は、扱いが別です（6-3節）。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s3">
+    <h2 id="s3">3. 司令塔: commander</h2>
+    <h3 id="s3-1">3-1. 役割と構成</h3>
+    <div class="component">
+      <h3 id="c-commander">commander</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>アームとディスアーム、飛行モード、フェイルセーフを決め、状態として publish する</dd>
+        <dt class="in">入力</dt><dd><code>manual_control_setpoint</code>、<code>action_request</code>、<code>vehicle_command</code>、状態推定、センサ、<code>battery_status</code>、<code>vehicle_land_detected</code> など</dd>
+        <dt class="out">出力</dt><dd><code>vehicle_status</code>、<code>vehicle_control_mode</code>、<code>actuator_armed</code>、<code>failsafe_flags</code>、<code>health_report</code>、<code>vehicle_command_ack</code> など</dd>
+        <dt>主なパラメータ</dt><dd><code>COM_*</code>、<code>NAV_RCL_ACT</code>、<code>NAV_DLL_ACT</code>、<code>GF_ACTION</code> など</dd>
+        <dt>ソースコード</dt><dd><code>src/modules/commander</code></dd>
+        <dt>主なクラス</dt><dd><code>Commander</code>（<code>ModuleBase</code> と <code>ModuleParams</code> を継承）。部品として <code>HealthAndArmingChecks</code>、<code>Failsafe</code>、<code>UserModeIntention</code>、<code>FailureDetector</code> などを持つ</dd>
+        <dt>インターフェース</dt><dd>uORB の入力と出力、シェルの <code>commander</code> コマンド</dd>
+        <dt>読み始める関数</dt><dd><code>Commander::run()</code></dd>
+        <dt>拡張する場所</dt><dd>8節</dd>
+      </dl>
+    </div>
+    <p>commander は、ワークキューではなく専用のタスクで動きます。ワークキューで動くモジュールは <code>Run()</code> が呼ばれますが、commander では、ループを自分で回す <code>run()</code> から読み始めます。処理する指令が残っていなければ、約 10 ms 待ってから次の回に進みます（第2章）。</p>
+
+    <h3 id="s3-2">3-2. ループ1回の流れ</h3>
+    <p><code>run()</code> の1回は、おおよそ次の順に進みます。</p>
+    <ol>
+      <li>着陸の状態、電池、操縦の入力、地上局との通信などを読み込む。</li>
+      <li>故障の検知を更新する。</li>
+      <li><code>handleModeIntentionAndFailsafe()</code> で、フェイルセーフの判定を進め、実際の飛行モードを決める。</li>
+      <li>アームの点検をする（10 Hz。状態が変わったときはすぐに）。</li>
+      <li>指令（<code>vehicle_command</code>）と要求（<code>action_request</code>）を処理する。</li>
+      <li>状態を publish する（変化があったときはすぐに。変化が無くても 500 ms ごと）。</li>
+    </ol>
+    <p class="code-label">抜粋: <code>src/modules/commander/Commander.cpp</code> の <code>Commander::run()</code>（v1.18.0。途中は省略）</p>
+    <pre><code>		// Check for failure detector status
+		if (_failure_detector.update(_vehicle_status, _vehicle_control_mode)) {
+			_status_changed = true;
+		}
+
+		modeManagementUpdate();
+
+		const hrt_abstime now = hrt_absolute_time();
+
+		const bool nav_state_or_failsafe_changed = handleModeIntentionAndFailsafe();
+
+		// Run arming checks @ 10Hz
+		if ((now &gt;= _last_health_and_arming_check + 100_ms) || _status_changed || nav_state_or_failsafe_changed) {
+			_last_health_and_arming_check = now;
+
+			perf_begin(_preflight_check_perf);
+			_health_and_arming_checks.update();
+			bool pre_flight_checks_pass = _health_and_arming_checks.canArm(_vehicle_status.nav_state);
+// ...
+		// handle commands last, as the system needs to be updated to handle them
+		handleCommandsFromModeExecutors();</code></pre>
+    <p>指令を最後に処理するのは、コメントにあるとおり、システムの状態を新しくしてから指令を判断するためです。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s4">
+    <h2 id="s4">4. アームの可否: HealthAndArmingChecks</h2>
+    <h3 id="s4-1">4-1. 3つの状態</h3>
+    <p>機体の状態は、ディスアーム（モーターなどに出力しない）、プリアーム（モーターは止めたまま、舵面などの危険の少ないものだけを動かせる）、アーム（モーターが回れる）の3つです。プリアームにする条件は <code>COM_PREARM_MODE</code> で選びます。0 は使わない、1 は安全スイッチ（機体に付けるボタン）を押したとき、2 は起動したあと常に、です。v1.18.0 の既定は 0 です。公式の文書は 1 を既定としていますが、パラメータの定義と違います。ヘリコプターのように、起動スクリプトが 2 にしている機体もあります。</p>
+    <p>安全スイッチは、誤ってアームするのを防ぐためのものです。有効にすると、押すまでアームできません。既定では無効です（<code>CBRK_IO_SAFETY</code> が 22027）。使うときは 0 にします。</p>
+
+    <h3 id="s4-2">4-2. アームの要求がたどる道</h3>
+    <p>スティック、スイッチ、指令のどこから来ても、アームの要求は <code>Commander::arm()</code> に集まります。図9-2が、その中の判定の順番です。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 420" role="img" aria-label="アームの要求を受けてから、校正中かどうか、スイッチでの再アームかどうか、スロットルの位置、今のモードの点検の順に調べて、アームするまでの流れ図">
+          <defs>
+            <marker id="ah92" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="200" y="10" width="300" height="46" rx="8"/>
+          <text class="t-b" x="350" y="38" text-anchor="middle">アームの要求</text>
+          <rect class="box" x="200" y="80" width="300" height="46" rx="8"/>
+          <text class="t-s" x="350" y="108" text-anchor="middle">校正の作業中ではないか</text>
+          <rect class="box" x="200" y="150" width="300" height="46" rx="8"/>
+          <text class="t-s" x="350" y="170" text-anchor="middle">スイッチの操作で、前のディスアーム</text>
+          <text class="t-s" x="350" y="187" text-anchor="middle">から 5 秒以内ではないか</text>
+          <rect class="box" x="200" y="220" width="300" height="46" rx="8"/>
+          <text class="t-s" x="350" y="248" text-anchor="middle">手動のモードなら、スロットルが安全な位置か</text>
+          <rect class="box" x="200" y="290" width="300" height="46" rx="8"/>
+          <text class="t-s" x="350" y="318" text-anchor="middle">今のモードでアームできる状態か</text>
+          <rect class="box" x="200" y="360" width="300" height="46" rx="8"/>
+          <text class="t-b" x="350" y="388" text-anchor="middle">アームする</text>
+
+          <line class="line" x1="350" y1="56" x2="350" y2="80" marker-end="url(#ah92)"/>
+          <line class="line" x1="350" y1="126" x2="350" y2="150" marker-end="url(#ah92)"/>
+          <line class="line" x1="350" y1="196" x2="350" y2="220" marker-end="url(#ah92)"/>
+          <line class="line" x1="350" y1="266" x2="350" y2="290" marker-end="url(#ah92)"/>
+          <line class="line" x1="350" y1="336" x2="350" y2="360" marker-end="url(#ah92)"/>
+          <text class="t-s" x="360" y="212">5 秒以内ではない</text>
+
+          <line class="line" x1="500" y1="103" x2="580" y2="103" marker-end="url(#ah92)"/>
+          <text class="t-s" x="510" y="95">校正中</text>
+          <rect class="box-sub" x="580" y="80" width="200" height="46" rx="8"/>
+          <text class="t-s" x="680" y="108" text-anchor="middle">拒否</text>
+          <line class="line" x1="500" y1="243" x2="580" y2="243" marker-end="url(#ah92)"/>
+          <text class="t-s" x="510" y="235">いいえ</text>
+          <rect class="box-sub" x="580" y="220" width="200" height="46" rx="8"/>
+          <text class="t-s" x="680" y="248" text-anchor="middle">拒否</text>
+          <line class="line" x1="500" y1="313" x2="580" y2="313" marker-end="url(#ah92)"/>
+          <text class="t-s" x="510" y="305">いいえ</text>
+          <rect class="box-sub" x="580" y="290" width="200" height="46" rx="8"/>
+          <text class="t-s" x="680" y="318" text-anchor="middle">拒否</text>
+
+          <path class="line" fill="none" d="M200,173 H120 V383 H200" marker-end="url(#ah92)"/>
+          <text class="t-s" x="112" y="270" text-anchor="end">5 秒以内:</text>
+          <text class="t-s" x="112" y="287" text-anchor="end">点検を省く</text>
+        </svg>
+      </div>
+      <figcaption>図9-2 アームの要求の判定</figcaption>
+    </figure>
+    <p>図9-2は上から下へ進み、条件を満たさないと右の「拒否」に出ます。左を回る線は、点検を省く経路です。スイッチで誤ってディスアームしてしまったとき（飛行中を含む）に、すぐアームし直せるように、前のディスアームから 5 秒以内のスイッチの操作では、スロットルの位置も点検も調べません（1 秒押すボタンにしている場合は、調べます）。</p>
+    <p class="code-label">抜粋: <code>src/modules/commander/Commander.cpp</code> の <code>Commander::arm()</code>（v1.18.0。途中は省略）</p>
+    <pre><code>	// allow a grace period for re-arming: preflight checks don't need to pass during that time, for example for accidental in-air disarming
+	if (calling_reason == arm_disarm_reason_t::rc_switch
+	    &amp;&amp; ((_last_disarmed_timestamp != 0) &amp;&amp; (hrt_elapsed_time(&amp;_last_disarmed_timestamp) &lt; 5_s))) {
+
+		run_preflight_checks = false;
+	}
+// ...
+		_health_and_arming_checks.update(false, true);
+
+		if (!_health_and_arming_checks.canArm(_vehicle_status.nav_state)) {
+			tune_negative(true);
+			mavlink_log_critical(&amp;_mavlink_log_pub, "Arming denied: Resolve system health failures first\t");
+			events::send(events::ID("commander_arm_denied_resolve_failures"), {events::Log::Critical, events::LogInternal::Info},
+				     "Arming denied: Resolve system health failures first");
+			return TRANSITION_DENIED;
+		}
+	}</code></pre>
+    <p>スロットルの「安全な位置」は、モードによって違います。上昇と下降の速度を指令するモード（Altitude、Position）では中央付近より下、Stabilized のようにスロットルが推力になるモードでは、ほぼ最低です。</p>
+    <p>シェルの <code>commander arm -f</code> は、スロットルの位置と点検を省いてアームします（校正中は拒否されます）。点検の仕組みを調べる開発のときに使いますが、点検が止めようとしていた異常を抱えたまま、モーターが回ることになります。プロペラを付けた実機では使わないでください。地上局などの外部からの指令では、強制の指定を付けても点検は省かれません。</p>
+
+    <h3 id="s4-3">4-3. 点検の部品: HealthAndArmingCheckBase</h3>
+    <div class="component">
+      <h3 id="c-checks">HealthAndArmingChecks（commander の中）</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>項目ごとの点検を順に呼び、モードごとに「アームできるか」「実行できるか」をまとめる</dd>
+        <dt class="in">入力</dt><dd>点検の項目ごとに、必要なトピックを読む</dd>
+        <dt class="out">出力</dt><dd><code>failsafe_flags</code>、<code>health_report</code>、点検の結果のメッセージ</dd>
+        <dt>主なパラメータ</dt><dd><code>COM_ARM_*</code>、<code>COM_CPU_MAX</code>、<code>COM_POS_FS_EPH</code>、<code>SYS_HAS_*</code> など</dd>
+        <dt>ソースコード</dt><dd><code>src/modules/commander/HealthAndArmingChecks</code></dd>
+        <dt>主なクラス</dt><dd><code>HealthAndArmingChecks</code>（<code>ModuleParams</code> を継承）、基底クラス <code>HealthAndArmingCheckBase</code> とその派生クラス、結果を集める <code>Report</code></dd>
+        <dt>インターフェース</dt><dd><code>checkAndReport(const Context &amp;context, Report &amp;reporter)</code>。外からは <code>update()</code>、<code>canArm()</code>、<code>canRun()</code></dd>
+        <dt>読み始める関数</dt><dd><code>HealthAndArmingChecks::update()</code></dd>
+        <dt>拡張する場所</dt><dd><code>checks/</code> に派生クラスを足す（8節）</dd>
+      </dl>
+    </div>
+    <p>アームの点検（第7章で「離陸前の点検」と書いたもの）は、項目ごとに1つのクラスになっていて、<code>checks/</code> に置かれています。どれも、次の基底クラスを継承して <code>checkAndReport()</code> を実装します。<code>ModuleParams</code> を継承しているので、それぞれがパラメータを持てます。</p>
+    <p class="code-label">抜粋: <code>src/modules/commander/HealthAndArmingChecks/Common.hpp</code>（v1.18.0）</p>
+    <pre><code>class HealthAndArmingCheckBase : public ModuleParams
+{
+public:
+	HealthAndArmingCheckBase() : ModuleParams(nullptr) {};
+	~HealthAndArmingCheckBase() = default;
+
+	virtual void checkAndReport(const Context &amp;context, Report &amp;reporter) = 0;
+
+	void updateParams() override { ModuleParams::updateParams(); }
+};</code></pre>
+    <p><code>update()</code> は、配列 <code>_checks</code> に並んだ順に、これを呼びます。ほかの点検の結果を使う点検があるので、順番にも意味があります。</p>
+    <p class="code-label">抜粋: <code>src/modules/commander/HealthAndArmingChecks/HealthAndArmingChecks.cpp</code> の <code>update()</code>（v1.18.0）</p>
+    <pre><code>	for (unsigned i = 0; i &lt; sizeof(_checks) / sizeof(_checks[0]); ++i) {
+		if (!_checks[i]) {
+			break;
+		}
+
+		_checks[i]-&gt;checkAndReport(_context, _reporter);
+	}</code></pre>
+    <p>派生クラスの例が、ホーム位置（帰還先）の点検です。</p>
+    <p class="code-label">抜粋: <code>src/modules/commander/HealthAndArmingChecks/checks/homePositionCheck.cpp</code>（v1.18.0）</p>
+    <pre><code>void HomePositionChecks::checkAndReport(const Context &amp;context, Report &amp;reporter)
+{
+	home_position_s home_position;
+
+	if (_home_position_sub.copy(&amp;home_position)) {
+		reporter.failsafeFlags().home_position_invalid = !home_position.valid_alt || !home_position.valid_hpos;
+
+	} else {
+		reporter.failsafeFlags().home_position_invalid = true;
+	}
+
+	// No need to report, as it's a mode requirement
+}</code></pre>
+    <p>この点検は、メッセージを出さず、「ホーム位置が無い」というフラグ（<code>failsafe_flags</code> の <code>home_position_invalid</code>）を立てるだけです。それで困るかどうかは、モードによるからです。このように、点検の結果は2つに分かれます。</p>
+    <ul>
+      <li><strong>アームと実行の可否</strong>: そのモードでアームしてよいか（<code>canArm()</code>）と、そのモードに切り替えて飛べるか（<code>canRun()</code>）を、モードごとに記録します。CPU の使用率が高すぎるといった異常は、点検がここに直接書き込み、メッセージも出します。</li>
+      <li><strong>状態のフラグ</strong>: <code>failsafe_flags</code> にまとめます。モードの条件の照合と、フェイルセーフ（6節）の入力になります。</li>
+    </ul>
+
+    <h3 id="s4-4">4-4. モードごとの条件</h3>
+    <p>アームの可否は、今のモードで決まります。どのモードが何を必要とするかは、<code>ModeUtil/mode_requirements.cpp</code> の <code>getModeRequirements()</code> に一覧があり、モードの点検（<code>modeCheck.cpp</code>）がフラグと照らし合わせます。表9-1は、マルチコプターの主なモードの場合です。</p>
+    <div class="table-wrap"><table>
+      <caption>表9-1 モードごとに必要な条件（マルチコプター）</caption>
+      <thead><tr><th>モード</th><th>必要な推定</th><th>ほかに必要なもの</th><th>そのモードを選んだままアーム</th></tr></thead>
+      <tbody>
+        <tr><td>Stabilized</td><td>姿勢</td><td>手動の操縦入力</td><td>できる</td></tr>
+        <tr><td>Altitude</td><td>姿勢、高さ</td><td>手動の操縦入力</td><td>できる</td></tr>
+        <tr><td>Position</td><td>姿勢、高さ、水平位置（緩い条件）</td><td>手動の操縦入力</td><td>できる</td></tr>
+        <tr><td>Hold</td><td>姿勢、高さ、水平位置、緯度と経度</td><td>風と飛行時間が制限内</td><td>できる</td></tr>
+        <tr><td>Mission</td><td>姿勢、高さ、水平位置、緯度と経度</td><td>ミッション、風と飛行時間が制限内</td><td>できる</td></tr>
+        <tr><td>Return</td><td>姿勢、高さ、水平位置、緯度と経度</td><td>ホーム位置</td><td>できない</td></tr>
+        <tr><td>Land</td><td>姿勢、高さ、水平位置（緩い条件）</td><td>なし</td><td>できない</td></tr>
+        <tr><td>Offboard</td><td>姿勢（指令の種類に応じて位置や速度も）</td><td>Offboard の信号</td><td>できる</td></tr>
+      </tbody>
+    </table></div>
+    <p>表9-1の「緩い条件」は、推定の精度を問わないという意味です。水平位置の推定が有効で、新しければ満たします。「緩い条件」と書いていないモードでは、それに加えて、推定した誤差の大きさ（<code>eph</code>）も調べます。<code>COM_POS_FS_EPH</code>（既定は 5 m）より小さければ、条件を満たします。いったん満たしたあとは、誤差がその 2.5 倍（既定なら 12.5 m）になるまで、満たしているとみなします。固定翼では、Hold、Mission、Return も緩い条件を使います。</p>
+    <p>Return や Land は、選んだままではアームできず、「Mode not suitable for arming」と表示されます。</p>
+    <p>第8章の9-3節で、状態推定の test ratio が大きいとアームが拒否されると書きました。どのモードが拒否されるかは、項目で違います。方位の異常は、水平位置を使うモードと離陸のモードを止めます。速度、水平位置、高さの異常は、姿勢の推定を必要とするモード全部（Stabilized も含みます）を止めます。</p>
+    <p><code>COM_ARM_WO_GPS</code>（既定は 1）は、GNSS の受信の質の点検に引っかかったときの扱いです。0 はアームを拒否し、1 は警告して通し、2 は黙って通します。1 や 2 でも、位置の推定が無いまま Position や Hold でアームできるわけではありません。表9-1の条件は、別に調べられます。</p>
+
+    <h3 id="s4-5">4-5. ディスアーム</h3>
+    <p>アームしたまま放置しないように、commander は自動でディスアームします。</p>
+    <ul>
+      <li>離陸したあと着陸し、その状態が <code>COM_DISARM_LAND</code>（既定は 2 秒）続いたとき。着陸の判定は第8章の7節で扱いました。ミッションの実行中は働きません。</li>
+      <li>アームしたのに離陸せず、<code>COM_SPOOLUP_TIME</code>（モーターの回り始めを待つ時間。既定は 1 秒）と <code>COM_DISARM_PRFLT</code>（既定は 10 秒）の合計が過ぎたとき。</li>
+    </ul>
+    <p>操縦者がディスアームを要求しても、着陸していないと判定されている間は拒否されます。例外は、マルチコプターを Stabilized や Acro のような、高度を制御しない手動のモードで飛ばしているときです。この場合は空中でもスティックやスイッチの操作でディスアームが通り、機体は落ちます。指令で強制の指定を付けた場合（シェルの <code>commander disarm -f</code> や、外部からの指令）も、空中でディスアームします。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s5">
+    <h2 id="s5">5. 飛行モードの決まり方</h2>
+    <h3 id="s5-1">5-1. 指定したモードと、実際のモード</h3>
+    <p><code>vehicle_status</code> には、飛行モードが2つあります。<code>nav_state_user_intention</code> は、操縦者や地上局が指定したモードです。<code>nav_state</code> は、今、実際に動いているモードです。ふだんは2つとも同じ値です。フェイルセーフが働いたときや、条件を満たせず代わりのモードになったときに、食い違います。</p>
+    <p>指定のほうは、<code>UserModeIntention</code> クラスが受け付けます。</p>
+    <p class="code-label">抜粋: <code>src/modules/commander/UserModeIntention.cpp</code> の <code>UserModeIntention::change()</code>（v1.18.0）</p>
+    <pre><code>	// Always allow mode change while disarmed
+	bool always_allow = force || !isArmed();
+	bool allow_change = true;
+
+	if (!always_allow) {
+		allow_change = _health_and_arming_checks.canRun(user_intended_nav_state);
+
+		// Check fallback
+		if (!allow_change &amp;&amp; allow_fallback) {
+			if (user_intended_nav_state == vehicle_status_s::NAVIGATION_STATE_POSCTL) {
+				allow_change = _health_and_arming_checks.canRun(vehicle_status_s::NAVIGATION_STATE_ALTCTL);
+				// We still use the original user intended mode. The failsafe state machine will then set the
+				// fallback and once can_run becomes true, the actual user intended mode will be selected.
+			}
+		}
+	}
+
+	// never allow to change out of termination state
+	allow_change &amp;= _vehicle_status.nav_state != vehicle_status_s::NAVIGATION_STATE_TERMINATION;</code></pre>
+    <p>ディスアーム中は、どのモードでも指定できます。アーム中は、実行できる（<code>canRun()</code>）モードだけを受け付け、それ以外は「Switching to … is currently not available」と表示して、元のモードのままにします。</p>
+    <p><code>allow_fallback</code> が真になるのは、2-3節のスティックでの切り替えです。このときだけ、Position が使えなくても Altitude が使えれば受け付け、Position が使えるようになると Position に移ります。モードのスイッチや地上局で Position を選んだ場合は、使えなければ拒否されます。</p>
+
+    <h3 id="s5-2">5-2. 条件を満たせなくなったときの代わりのモード</h3>
+    <p>アームしたあとで条件を満たせなくなると、<code>Failsafe::checkModeFallback()</code> が代わりの動作を決めます。</p>
+    <p class="code-label">抜粋: <code>src/modules/commander/failsafe/failsafe.cpp</code> の <code>checkModeFallback()</code>（v1.18.0）</p>
+    <pre><code>	// PosCtrl/PositionSlow -&gt; AltCtrl
+	if ((user_intended_mode == vehicle_status_s::NAVIGATION_STATE_POSCTL ||
+	     user_intended_mode == vehicle_status_s::NAVIGATION_STATE_POSITION_SLOW)
+	    &amp;&amp; !modeCanRun(status_flags, user_intended_mode)) {
+		action = Action::FallbackAltCtrl;
+		user_intended_mode = vehicle_status_s::NAVIGATION_STATE_ALTCTL;
+	}
+
+	// AltCtrl -&gt; Stabilized
+	if (user_intended_mode == vehicle_status_s::NAVIGATION_STATE_ALTCTL
+	    &amp;&amp; !modeCanRun(status_flags, user_intended_mode)) {
+		action = Action::FallbackStab;
+		user_intended_mode = vehicle_status_s::NAVIGATION_STATE_STAB;
+	}
+
+	if (status_flags.manual_control_signal_lost &amp;&amp; manualControlFallbackAction(action)) {
+		action = manualControlLossFallbackAction();
+	}
+
+	// Last, check can_run for intended mode
+	if (!modeCanRun(status_flags, user_intended_mode)) {
+		action = Action::RTL;
+		user_intended_mode = vehicle_status_s::NAVIGATION_STATE_AUTO_RTL;
+	}</code></pre>
+    <p>手動のモードは、Position → Altitude → Stabilized の順に、要求の少ないモードへ下がります。Mission や Hold などを続けられなくなると、まず帰還（Return）を選びます。帰還できなければ Land、それもできなければ、水平位置を保たずに降下する Descend になります。Descend もできないとき（姿勢の推定まで失われたときなど）は、飛行の終了（Terminate。7節）です。</p>
+    <p>たとえば、マルチコプターが屋外で GNSS を失い、ほかに水平の位置や速度を測るセンサが無い場合を考えます。</p>
+    <ul>
+      <li><strong>Position で飛んでいた場合</strong>: Position は緩い条件なので、推定の精度が落ちただけでは変わりません。第8章の4-6節で扱ったように、観測が無いまま <code>EKF2_NOAID_TOUT</code>（既定は 5 秒）が過ぎて水平位置の推定が無効になると、Altitude に下がります。位置は保たれず、風で流れるので、操縦者が操作する必要があります。</li>
+      <li><strong>Mission で飛んでいた場合</strong>: 同じように水平位置の推定が無効になると、帰還も Land も実行できないので、Descend になります。水平位置を保たずに降りるので、風で流れます。推定が有効なまま、誤差だけがしきい値を超えたとき（<code>EKF2_NOAID_TOUT</code> を長くした場合や、速度を測る別のセンサがある場合など）は、帰還は実行できませんが、緩い条件の Land は実行できるので、Land になります。</li>
+    </ul>
+    <p>RC の信号が途切れたとき（第4章の6-4節）に機体がどう動くかは、6節で扱います。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>代わりのモードへの切り替えは、原因が無くなると解除されます。推定が回復すると、操作をしなくても、指定していた Position や Mission に戻ります。飛行中に推定が不安定なら、操縦者が Altitude などの要求の少ないモードを指定してください。</p></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s6">
+    <h2 id="s6">6. フェイルセーフ: Failsafe</h2>
+    <h3 id="s6-1">6-1. 役割と考え方</h3>
+    <div class="component">
+      <h3 id="c-failsafe">Failsafe（commander の中）</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>異常の条件ごとに動作を決め、そのうち最も重いものを選ぶ。操縦者への引き継ぎと解除も扱う</dd>
+        <dt class="in">入力</dt><dd><code>failsafe_flags</code> の内容、アームの状態、指定のモード、機体の種類、引き継ぎの要求</dd>
+        <dt class="out">出力</dt><dd>選んだ動作（commander がこれを <code>nav_state</code> やディスアームに反映する）、指定のモードの更新</dd>
+        <dt>主なパラメータ</dt><dd><code>COM_FAIL_ACT_T</code>、<code>NAV_RCL_ACT</code>、<code>NAV_DLL_ACT</code>、<code>COM_LOW_BAT_ACT</code>、<code>GF_ACTION</code> など</dd>
+        <dt>ソースコード</dt><dd><code>src/modules/commander/failsafe</code></dd>
+        <dt>主なクラス</dt><dd><code>FailsafeBase</code>（<code>ModuleParams</code> を継承。選ぶ仕組み）、<code>Failsafe</code>（<code>FailsafeBase</code> を継承。条件と動作の対応）</dd>
+        <dt>インターフェース</dt><dd><code>checkStateAndMode()</code> と <code>checkModeFallback()</code>（派生クラスが必ず実装する）。外からは <code>update()</code> と <code>selectedAction()</code></dd>
+        <dt>読み始める関数</dt><dd><code>Failsafe::checkStateAndMode()</code></dd>
+        <dt>拡張する場所</dt><dd><code>checkStateAndMode()</code> に条件を足す（8節）</dd>
+      </dl>
+    </div>
+    <p>動作は <code>Action</code> という列挙型で表し、下にあるものほど重く扱います。</p>
+    <p class="code-label">抜粋: <code>src/modules/commander/failsafe/framework.h</code>（v1.18.0）</p>
+    <pre><code>	enum class Action : uint8_t {
+		// Actions further down take precedence
+		None,
+		Warn,
+
+		// Fallbacks
+		FallbackPosCtrl,
+		FallbackAltCtrl,
+		FallbackStab,
+
+		Hold,
+		RTL,
+		Land,
+		Descend,
+		Disarm,
+		Terminate,
+
+		Count
+	};</code></pre>
+    <p><code>Warn</code> は警告だけ、<code>Fallback</code> で始まるものは手動のモードへの切り替え、<code>Hold</code> はその場で待つ動作です。RTL（Return to launch）は、帰還して着陸する Return モードのことです。<code>Disarm</code> はモーターを止め、<code>Terminate</code> は飛行の終了です。公式の文書の動作の一覧には <code>Descend</code> がありませんが、ソースコードにはあります。</p>
+    <p>複数の異常が同時に起きたら、重いほうの動作が選ばれます。たとえば帰還と着陸が重なれば、着陸します。</p>
+
+    <h3 id="s6-2">6-2. 動作が決まるまで</h3>
+    <p><code>checkStateAndMode()</code> には、条件と動作の組が <code>CHECK_FAILSAFE</code> というマクロで並んでいます。どの行も、あるフラグが立ったときにどの動作をするかを表します。例として、手動操縦の入力が途切れたときの部分を見ます。</p>
+    <p class="code-label">抜粋: <code>src/modules/commander/failsafe/failsafe.cpp</code> の <code>checkStateAndMode()</code>（v1.18.0）</p>
+    <pre><code>	// Manual control (RC or joystick) loss
+	if (!status_flags.manual_control_signal_lost) {
+		// If manual control was lost and arming was allowed, consider it optional until we regain manual control
+		_manual_control_lost_at_arming = false;
+	}
+
+	const bool rc_loss_ignored = isFailsafeIgnored(state.user_intended_mode, _param_com_rcl_except.get())
+				     || ignore_any_link_loss_vtol_takeoff_fixedwing || _manual_control_lost_at_arming;
+
+	if (_param_com_rc_in_mode.get() != int32_t(RcInMode::DisableManualControl) &amp;&amp; !rc_loss_ignored) {
+		CHECK_FAILSAFE(status_flags, manual_control_signal_lost,
+			       fromNavDllOrRclActParam(_param_nav_rcl_act.get()).causedBy(Cause::ManualControlLoss));
+	}</code></pre>
+    <p><code>fromNavDllOrRclActParam()</code> は、<code>NAV_RCL_ACT</code> の値を動作に変えます。条件が成り立っても、すぐにその動作をするとは限りません。多くのフェイルセーフでは、先に <code>COM_FAIL_ACT_T</code>（既定は 5 秒）の間、Hold で待ちます。図9-3が時間の流れです。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 190" role="img" aria-label="異常の判定のあと、Hold で待つ時間があり、そのあとに本来の動作に移ることを時間軸で示した図。待つ間はモードの切り替えだけで引き継げ、そのあとはスティックでも引き継げる">
+          <defs>
+            <marker id="ah93" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box-sub" x="20" y="30" width="200" height="50" rx="8"/>
+          <text class="t-s" x="120" y="60" text-anchor="middle">指定のモードで飛行</text>
+          <rect class="box" x="240" y="30" width="260" height="50" rx="8"/>
+          <text class="t-s" x="370" y="52" text-anchor="middle">Hold で待つ</text>
+          <text class="t-s" x="370" y="70" text-anchor="middle">（COM_FAIL_ACT_T。既定 5 秒）</text>
+          <rect class="box" x="520" y="30" width="260" height="50" rx="8"/>
+          <text class="t-s" x="650" y="60" text-anchor="middle">本来の動作（帰還、着陸など）</text>
+
+          <line class="line" x1="20" y1="110" x2="780" y2="110" marker-end="url(#ah93)"/>
+          <line class="line" x1="230" y1="90" x2="230" y2="120"/>
+          <line class="line" x1="510" y1="90" x2="510" y2="120"/>
+          <text class="t-s" x="230" y="140" text-anchor="middle">異常と判定</text>
+          <text class="t-s" x="510" y="140" text-anchor="middle">待ち時間が終わる</text>
+          <text class="t-s" x="780" y="100" text-anchor="end">時間</text>
+          <text class="t-s" x="370" y="174" text-anchor="middle">引き継ぎ: モードの切り替え</text>
+          <text class="t-s" x="650" y="174" text-anchor="middle">引き継ぎ: モードの切り替えかスティック</text>
+        </svg>
+      </div>
+      <figcaption>図9-3 Hold で待ってから動作する流れ</figcaption>
+    </figure>
+    <p>図9-3は左から右へ時間が進みます。下の行の「引き継ぎ」は、操縦者が PX4 から操縦を引き継ぐ（フェイルセーフの動作を止めて、自分で操縦する）方法です。異常の判定までの時間は、条件ごとのしきい値（手動操縦なら <code>COM_RC_LOSS_T</code>）で決まり、この図の待ち時間とは別です。</p>
+    <p>次のどれかに当てはまると、Hold で待たずに、すぐ動作します。</p>
+    <ul>
+      <li>選ばれた動作が、警告、Hold、ディスアーム、Terminate のどれかである。</li>
+      <li>位置の推定が無いなどの理由で、Hold を実行できない。</li>
+      <li>すでに、帰還や着陸などのフェイルセーフの動作をしている。</li>
+      <li>起きているのが、5-2節の代わりのモードへの切り替えだけである。</li>
+    </ul>
+    <p>フェイルセーフが短い間に繰り返し起きると、待ち時間は <code>COM_FAIL_ACT_T</code> より短くなります。</p>
+
+    <h3 id="s6-3">6-3. 操縦者が操縦を引き継ぐ</h3>
+    <p>Hold で待っている間は、操縦者がスティックを動かしても引き継げません。引き継ぐには、モードのスイッチか地上局でモードを切り替えます。待ち時間が終わったあとは、モードの切り替えに加えて、2-3節のようにスティックを素早く動かしても引き継げます（マルチコプターの場合）。引き継ぐと、動作は警告に変わります。スティックで引き継いだ場合は、指定のモードが Position になります。</p>
+    <ul>
+      <li><code>COM_FAIL_ACT_T</code> を 0（正確には 0.1 秒以下）にすると、待たずに動作し、スティックでは引き継げなくなります。モードの切り替えでは引き継げます。</li>
+      <li><code>Terminate</code> と <code>Disarm</code> は引き継げません。</li>
+      <li>条件によっては、モードの切り替えでだけ引き継げます。ジオフェンスの違反で Hold にする場合が、その例です。</li>
+    </ul>
+
+    <h3 id="s6-4">6-4. 解除されるとき</h3>
+    <p>原因が無くなっても、動作が続くものがあります。解除の条件は <code>ClearCondition</code> で決まっていて、次の3通りが主なものです。</p>
+    <ul>
+      <li>原因が無くなれば、すぐ解除される（5-2節の代わりのモードへの切り替えなど）。</li>
+      <li>原因が無くなり、さらにモードを切り替えるかディスアームすると解除される（手動操縦の入力や地上局との通信の途切れ、ジオフェンスの Hold、残りの飛行時間が足りないときの帰還など）。</li>
+      <li>再起動するまで解除されない（Terminate）。</li>
+    </ul>
+    <p>たとえば、手動操縦の入力が途切れて帰還を始めたあとは、信号が戻っても帰還が続きます。帰還を止めるには、操縦者が、モードの切り替えかスティックで操縦を引き継ぎます（6-3節）。</p>
+
+    <h3 id="s6-5">6-5. 主なフェイルセーフ</h3>
+    <p>表9-2は、主なものと、v1.18.0 のパラメータの定義にある既定値です。機体の起動スクリプトが値を変えていることがあるので、実機の値は <code>param show</code> で確かめてください。</p>
+    <div class="table-wrap"><table>
+      <caption>表9-2 主なフェイルセーフと既定値</caption>
+      <thead><tr><th>原因</th><th>判定の条件と既定</th><th>動作の指定と既定</th></tr></thead>
+      <tbody>
+        <tr><td>手動操縦の入力の途切れ</td><td>入力が <code>COM_RC_LOSS_T</code>（0.5 秒）以上途切れる</td><td><code>NAV_RCL_ACT</code>（2: 帰還）</td></tr>
+        <tr><td>地上局との通信の途切れ</td><td>地上局からの HEARTBEAT メッセージが <code>COM_DL_LOSS_T</code>（10 秒）以上途切れる</td><td><code>NAV_DLL_ACT</code>（0: 何もしない）</td></tr>
+        <tr><td>電池の残量の低下</td><td>6-6節</td><td><code>COM_LOW_BAT_ACT</code>（0: 警告だけ）</td></tr>
+        <tr><td>ジオフェンスの違反</td><td>飛んでよい範囲から出るか、入ってはいけない範囲に入る（範囲の設定は第10章）</td><td><code>GF_ACTION</code>（2: Hold）</td></tr>
+        <tr><td>Offboard の信号の途切れ</td><td>信号が <code>COM_OF_LOSS_T</code>（1 秒）以上途切れる</td><td><code>COM_OBL_RC_ACT</code>（0: Position）</td></tr>
+        <tr><td>GNSS の受信機の不足</td><td>使える受信機が <code>SYS_HAS_NUM_GNSS</code>（0: 数を求めない）より少ない。2 にした場合は、2台の位置が食い違ったときも。v1.18 で追加</td><td><code>COM_GNSSLOSS_ACT</code>（0: 警告だけ）</td></tr>
+        <tr><td>強い風</td><td>推定した風速が <code>COM_WIND_MAX</code>（-1: 無効）を超える</td><td><code>COM_WIND_MAX_ACT</code>（0: 何もしない）</td></tr>
+        <tr><td>飛行時間の超過</td><td>離陸からの時間が <code>COM_FLT_TIME_MAX</code>（-1: 無効）を超える</td><td>帰還（固定）</td></tr>
+      </tbody>
+    </table></div>
+    <p>表9-2を読むときの注意を挙げます。</p>
+    <ul>
+      <li><code>NAV_RCL_ACT</code> の 7（Hold。フェイルセーフにしない）は、手動のモードで飛行中に入力が途切れたら、ふつうのモードの切り替えとして Hold にします。自律のモードと Offboard では、途切れを無視します。</li>
+      <li>特定のモードでだけ、途切れを無視することもできます。手動操縦の入力は <code>COM_RCL_EXCEPT</code>、地上局との通信は <code>COM_DLL_EXCEPT</code> で、そのモードを指定します。地上局との通信の途切れは、ディスアーム中と、着陸（Land、精密着陸）の間も無視されます。</li>
+      <li>手動操縦の入力が無いままアームした場合、一度入力がつながるまでは、途切れたとはみなしません。</li>
+      <li>Offboard の信号が途切れ、手動操縦の入力も無いときは、手動のモードの代わりに <code>NAV_RCL_ACT</code> の動作になります（詳しくは第15章）。</li>
+      <li>表に無いものもあります。モーターの故障は <code>COM_ACT_FAIL_ACT</code>、パラシュートの異常は <code>COM_PARACHUTE</code>、VTOL が固定翼で飛べなくなった場合は <code>COM_QC_ACT</code> で動作を選びます。</li>
+    </ul>
+
+    <h3 id="s6-6">6-6. 電池の残量</h3>
+    <p>残量は、電池のライブラリ（<code>src/lib/battery</code>）が 0 から 1 の割合で推定します。電圧からは、内部抵抗による電圧の下がりを補正して見積もります。容量（<code>BAT1_CAPACITY</code>。既定は -1 で未設定）を設定すると、使った電流の積算も合わせて使います。設定しないと、電圧だけが頼りです。残量と平均の電流、容量から、残りの飛行時間も見積もります。スマートバッテリーのように、残量を電池の側が知らせるものもあります。</p>
+    <p>残量がしきい値を下回ると、警告の段階が上がります。段階は3つあり、しきい値は、Low が <code>BAT_LOW_THR</code>（0.15）、Critical が <code>BAT_CRIT_THR</code>（0.07）、Emergency が <code>BAT_EMERGEN_THR</code>（0.05）です。段階ごとに何をするかは <code>COM_LOW_BAT_ACT</code> で決まります（表9-3）。</p>
+    <div class="table-wrap"><table>
+      <caption>表9-3 COM_LOW_BAT_ACT の値と動作</caption>
+      <thead><tr><th><code>COM_LOW_BAT_ACT</code></th><th>Low</th><th>Critical</th><th>Emergency</th><th>残りの飛行時間が帰還にぎりぎり</th></tr></thead>
+      <tbody>
+        <tr><td>0（既定）</td><td>警告</td><td>警告</td><td>警告</td><td>警告</td></tr>
+        <tr><td>2</td><td>警告</td><td>着陸</td><td>着陸</td><td>警告</td></tr>
+        <tr><td>3</td><td>警告</td><td>帰還</td><td>着陸</td><td>帰還</td></tr>
+        <tr><td>5</td><td>警告</td><td>帰還</td><td>着陸</td><td>警告</td></tr>
+      </tbody>
+    </table></div>
+    <p>表9-3の右端の列は、帰還にかかる時間の見積もりと、残りの飛行時間を比べるものです。残りの飛行時間の見積もりが無いと、働きません。v1.17 までの <code>COM_FLTT_LOW_ACT</code> は無くなり、この指定は <code>COM_LOW_BAT_ACT</code> の 3 にまとめられました（第6章）。なお、SITL の起動スクリプトは、試験のために <code>COM_LOW_BAT_ACT</code> を 3 にしています。実機の既定とは違います。</p>
+    <p>アーム中は、電圧が戻っても、警告の段階は下がりません。そのため、残量の低下で始まった帰還や着陸は、自動では解除されません。止めたいときは、操縦者が操縦を引き継ぎます（6-3節）。</p>
+    <p>アームできるかどうかも、残量で変わります。既定では、Low なら警告が出るだけでアームでき、Critical 以上ではアームできません。<code>COM_ARM_BAT_MIN</code> に残量の割合を設定すると、段階ではなく、その値を下回るかどうかで決まります。小さい値にすれば、Critical でもアームできます。ただし、アームした時点ですでに Low や Critical だった場合、その段階のままでは警告しか出ません。帰還や着陸をするのは、次の段階に進んだときです。</p>
+
+    <h3 id="s6-7">6-7. 実機の前に確かめる</h3>
+    <p>条件が重なったときの動きは、公式の Failsafe State Machine Simulation で試せます。機体と同じコードをブラウザで動かし、パラメータ、機体の状態、異常のフラグを変えて、選ばれる動作を見られます。公式のページに埋め込まれた版は、最新のコードに合わせて更新されます。v1.18.0 の動きを確かめるには、v1.18.0 のソースで <code>make run_failsafe_web_server</code> を実行して、手元で動かします。シミュレータで故障を起こして試す方法は、第14章で扱います。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s7">
+    <h2 id="s7">7. 故障の検知: FailureDetector</h2>
+    <div class="component">
+      <h3 id="c-fd">FailureDetector（commander の中）</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>転倒や、指令した高度からの大きな落下など、機体が正常に飛べていないことを検知する</dd>
+        <dt class="in">入力</dt><dd><code>vehicle_attitude</code>、高度の指令と推定など</dd>
+        <dt class="out">出力</dt><dd><code>failure_detector_status</code></dd>
+        <dt>主なパラメータ</dt><dd><code>FD_*</code>、<code>CBRK_FLIGHTTERM</code></dd>
+        <dt>ソースコード</dt><dd><code>src/modules/commander/failure_detector</code></dd>
+        <dt>主なクラス</dt><dd><code>FailureDetector</code>（<code>ModuleParams</code> を継承）</dd>
+        <dt>インターフェース</dt><dd><code>update()</code>。結果は、点検が <code>failsafe_flags</code> のフラグに反映する</dd>
+        <dt>読み始める関数</dt><dd><code>FailureDetector::update()</code></dd>
+        <dt>拡張する場所</dt><dd><code>update()</code> から呼ぶ判定を足し、点検と <code>Failsafe</code> につなぐ</dd>
+      </dl>
+    </div>
+    <p>姿勢の判定は、ロールかピッチが <code>FD_FAIL_R</code>、<code>FD_FAIL_P</code>（どちらも 60 度）を超えた状態が 0.3 秒続くと、故障とみなします。姿勢を制御するモードで働くので、Acro のように宙返りをするモードでは働きません。高度の低下の判定は v1.18 で加わりました。高度を制御して飛んでいるマルチコプターが、指令した高度より下で <code>FD_ALT_LOSS</code>（m）を超えて落ち、その状態が <code>FD_ALT_LOSS_T</code>（既定は 1 秒）続くと、異常とみなします。<code>FD_ALT_LOSS</code> の既定は 0 で、無効です。プロペラのバランスの崩れも、振動の大きさから検知します（<code>FD_IMB_PROP_THR</code>）。検知するとアームできませんが、飛行中は警告を出すだけです。</p>
+    <p>姿勢か高度の異常を検知したときの動作は、時期で違います。</p>
+    <ul>
+      <li><strong>離陸の直後</strong>（アームから <code>COM_SPOOLUP_TIME</code> と 3 秒が過ぎるまで）: ディスアームします。<code>CBRK_FLIGHTTERM</code> の値に関係なく働きます。</li>
+      <li><strong>そのあと</strong>: <code>CBRK_FLIGHTTERM</code> が 121212（既定）なら警告だけ、0 なら飛行を終了させます（変更は再起動後に有効です）。</li>
+    </ul>
+    <p>飛行の終了（flight termination）は、制御をやめ、出力をあらかじめ決めた故障時の値にする動作です。パラシュートの展開などに使い、元に戻せません。第5章の2節で扱った、FMU が止まったときに IO が故障時の値を出す動作は、commander を通らない別の仕組みです。<code>CBRK_FLIGHTTERM</code> を 0 にしたときだけ働き、既定では働きません。出力の値の設定は第12章で扱います。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p><code>CBRK_FLIGHTTERM</code> を既定のままにしても、飛行の終了が全部無効になるわけではありません。止まるのは、故障の検知による終了と、FMU が止まったときに IO が行う終了です。フェイルセーフの動作に Terminate を選んだ場合（<code>NAV_RCL_ACT</code> の 5、<code>NAV_DLL_ACT</code> の 5、<code>GF_ACTION</code> の 4、<code>COM_OBL_RC_ACT</code> の 6 など）と、終了のスイッチ（<code>RC_MAP_TERM_SW</code>）を使った場合は、既定のままでも飛行を終了させます。5-2節のように、代わりの動作が1つも実行できなくなった場合も同じです。公式の安全機能の文書は、ジオフェンスの終了も <code>CBRK_FLIGHTTERM</code> で無効になると書いていますが、v1.18.0 のソースコードとパラメータの定義はそうなっていません。</p></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s8">
+    <h2 id="s8">8. 点検やフェイルセーフを足す場所</h2>
+    <p>自分の機体に合わせて機能を足すときに変える場所を、目的ごとに示します。</p>
+    <ul>
+      <li><strong>アームの点検を足す</strong>: <code>checks/</code> に <code>HealthAndArmingCheckBase</code> の派生クラスを作ります。<code>HealthAndArmingChecks.hpp</code> でメンバーにして <code>_checks</code> の配列に加え、<code>HealthAndArmingChecks</code> の <code>CMakeLists.txt</code> にソースを足します。</li>
+      <li><strong>フェイルセーフを足す</strong>: <code>msg/FailsafeFlags.msg</code> にフラグを足し、点検でそのフラグを設定し、<code>Failsafe::checkStateAndMode()</code> に <code>CHECK_FAILSAFE</code> の行を足します。<code>failsafe/failsafe_test.cpp</code> に、期待する動作のテストを足します。</li>
+      <li><strong>飛行モードを足す</strong>: commander を変える前に、ROS 2 から外部モードを登録する方法を検討してください（第15章）。</li>
+    </ul>
+    <p>外部モードも、アームの点検を追加できます。その結果は、<code>ExternalChecks</code> というクラスが受け取ります。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s9">
+    <h2 id="s9">9. 困ったときの調べ方</h2>
+    <h3 id="s9-1">9-1. シェルで見る</h3>
+    <ul>
+      <li><code>commander status</code>: アームの状態、今のモードと指定のモード、フェイルセーフ中かどうか。</li>
+      <li><code>commander check</code>: アームの点検の結果。</li>
+      <li><code>listener vehicle_status</code>、<code>listener failsafe_flags</code>、<code>listener health_report</code>: 状態とフラグの中身。</li>
+    </ul>
+    <p class="code-label">想定の表示（ソースコードの書式をもとに作ったもの。一部）</p>
+    <pre><code>INFO  [commander] Disarmed
+INFO  [commander] prearm safety: Off
+INFO  [commander] navigation mode: Position
+INFO  [commander] user intended navigation mode: Position
+INFO  [commander] in failsafe: no</code></pre>
+    <p>QGroundControl（v4.2.0 以降）では、Arming Check Report の画面で、失敗している点検を確かめられます。</p>
+
+    <h3 id="s9-2">9-2. 症状から調べる</h3>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">症状ごとの原因と対処</caption>
+      <thead><tr><th>症状と表示</th><th>考えられる原因と、見るもの</th><th>対処</th></tr></thead>
+      <tbody>
+        <tr><td>「Arming denied: Resolve system health failures first」</td><td>今のモードの点検に失敗している。直前に出る個別のメッセージと、<code>health_report</code></td><td>表示された項目を直す。「CPU load too high」は第5章、IMU の「inconsistent - check cal」は校正（第7章）</td></tr>
+        <tr><td>「Arming denied: throttle not in safe position」</td><td>手動のモードでスロットルが上がっている</td><td>下げる。Stabilized などでは最低にする</td></tr>
+        <tr><td>「Navigation error: No valid position estimate」</td><td>今のモードが水平位置を必要としている。<code>failsafe_flags</code> と状態推定（第8章）</td><td>屋外で受信を待つ。位置の要らないモードにする</td></tr>
+        <tr><td>「Mode not suitable for arming」</td><td>Return や Land などを選んでいる</td><td>アームできるモードに切り替える</td></tr>
+        <tr><td>「Kill switch engaged」「RTL switch engaged」</td><td>スイッチが入ったまま</td><td>スイッチを戻す</td></tr>
+        <tr><td>勝手に帰還した、着陸した</td><td><code>failsafe_flags</code> の <code>manual_control_signal_lost</code>、<code>gcs_connection_lost</code>、<code>battery_warning</code>、<code>geofence_breached</code> など。位置の推定が無効になった可能性もある</td><td>表9-2の対応するパラメータと、原因の側（通信、電池）を調べる</td></tr>
+        <tr><td>モードが選べない、Position が Altitude になった</td><td>条件を満たしていない。「Switching to … is currently not available」、<code>local_position_invalid_relaxed</code></td><td>位置の推定を回復させる（第8章）</td></tr>
+        <tr><td>アームしてもすぐディスアームする</td><td><code>latest_disarming_reason</code>。離陸しないままの時間切れ、故障の検知、電池の異常、キルスイッチ</td><td>理由に応じて直す。時間切れなら <code>COM_DISARM_PRFLT</code></td></tr>
+        <tr><td>スティックで引き継げない</td><td>Hold で待っている間である。<code>COM_FAIL_ACT_T</code> が 0 に近い。<code>MAN_OVERRIDE_SPD</code> が負。固定翼である</td><td>モードのスイッチで切り替える</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="s9-3">9-3. ログで見る値</h3>
+    <p>飛行のあとで調べるときは、ログの次の値を時間の順に並べると、何が先に起きたかが分かります。ログの開き方は第13章で扱います。</p>
+    <ul>
+      <li><code>vehicle_status</code> の <code>nav_state</code> と <code>nav_state_user_intention</code>: 実際のモードと指定のモード。</li>
+      <li><code>vehicle_status</code> の <code>failsafe</code> と <code>failsafe_and_user_took_over</code>: フェイルセーフ中か、操縦者が引き継いだか。</li>
+      <li><code>vehicle_status</code> の <code>latest_arming_reason</code> と <code>latest_disarming_reason</code>: アームとディスアームの理由。数値の意味は、<code>VehicleStatus.msg</code> の <code>ARM_DISARM_REASON_</code> で始まる定数です。</li>
+      <li><code>failsafe_flags</code>: どのフラグが、いつ立ったか。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s10">
+    <h2 id="s10">10. つまずきやすい点</h2>
+    <ul>
+      <li>電池の残量が減っても、既定では警告だけです。自動で帰らせたり降ろしたりするには、<code>COM_LOW_BAT_ACT</code> を設定します。</li>
+      <li><code>COM_RC_LOSS_T</code> を長くすると、その間は、最後に届いたスティックの位置で飛び続けます。</li>
+      <li>手動操縦の信号が戻っても、始まった帰還は続きます。モードを切り替えるか、スティックを素早く動かして引き継ぎます（6-3節）。</li>
+      <li>キル、ディスアーム、Terminate は別の動作です。キルは 5 秒以内なら戻せます。ディスアームは、もう一度アームすればモーターが回ります。Terminate は再起動するまで戻せません。</li>
+      <li>アームできないからと点検を無効にすると、点検が知らせていた異常は残ったままです。原因を直してください。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="summary">
+    <h2 id="summary">まとめ</h2>
+    <ul>
+      <li>操縦の入力は <code>manual_control</code> が1つにまとめ、スティックの値は <code>manual_control_setpoint</code>、操作の要求は <code>action_request</code> で commander に届きます。</li>
+      <li>アームの可否は、点検の部品がモードごとに判定します。必要な推定や入力は、モードで違います。</li>
+      <li>指定のモードと実際のモードは別に持たれていて、条件を満たせなければ、要求の少ない動作に下がります。</li>
+      <li>フェイルセーフは、多くの場合 Hold で待ってから動作し、複数なら重いほうを選びます。引き継ぎと解除の条件は、原因ごとに違います。</li>
+      <li>原因を調べるときは、<code>vehicle_status</code> と <code>failsafe_flags</code> を見ます。</li>
+    </ul>
+    <p>次の第10章では、ここで決まったモードを受けて、navigator と flight_mode_manager がミッションや帰還の経路をどう作るかを扱います。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="glossary">
+    <h2 id="glossary">用語集</h2>
+    <dl class="glossary">
+      <dt>アーム</dt>
+      <dd><span class="origin">元の語: arm〈武装させる〉</span><br>モーターなどが動ける状態にすること。戻すことがディスアーム。</dd>
+      <dt>プリアーム</dt>
+      <dd><span class="origin">元の語: prearm〈アームの前〉</span><br>モーターは止めたまま、危険の少ない出力だけを動かせる状態。</dd>
+      <dt>飛行モード</dt>
+      <dd><span class="origin">元の語: flight mode〈飛び方〉</span><br>操縦者と PX4 のどちらが何を決めるかの区分。</dd>
+      <dt>フェイルセーフ</dt>
+      <dd><span class="origin">元の語: failsafe〈壊れても安全な側へ〉</span><br>異常が起きたときに自動で行う、安全のための動作。</dd>
+      <dt>ジオフェンス</dt>
+      <dd><span class="origin">元の語: geofence〈地理上の柵〉</span><br>地図の上に設定する、飛んでよい範囲や入ってはいけない範囲。</dd>
+      <dt>キルスイッチ</dt>
+      <dd><span class="origin">元の語: kill switch〈強制的に止めるスイッチ〉</span><br>出力をすぐに止めるスイッチ。</dd>
+      <dt>飛行の終了</dt>
+      <dd><span class="origin">元の語: flight termination〈飛行を打ち切る〉</span><br>制御をやめ、出力を故障時の値にする動作。</dd>
+    </dl>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="sources">
+    <h2 id="sources">出典</h2>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <ul>
+      <li>公式の文書（v1.18）: <a href="https://docs.px4.io/v1.18/en/config/safety">Safety (Failsafe) Configuration</a>、<a href="https://docs.px4.io/v1.18/en/advanced_config/prearm_arm_disarm">Arm, Disarm, Prearm Configuration</a>、<a href="https://docs.px4.io/v1.18/en/config/safety_simulation">Failsafe State Machine Simulation</a>、<a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4 v1.18 Release Notes</a></li>
+      <li>manual_control のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/manual_control/ManualControl.cpp">ManualControl.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/manual_control/ManualControlSelector.cpp">ManualControlSelector.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/manual_control/manual_control_params.yaml">manual_control_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/rc_update/params.yaml">rc_update/params.yaml</a></li>
+      <li>commander のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/Commander.cpp">Commander.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/UserModeIntention.cpp">UserModeIntention.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/commander_params.yaml">commander_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/ModeUtil/mode_requirements.cpp">mode_requirements.cpp</a></li>
+      <li>点検のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/HealthAndArmingChecks.cpp">HealthAndArmingChecks.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/Common.hpp">Common.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks">checks/</a></li>
+      <li>フェイルセーフと故障の検知のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/failsafe/framework.h">framework.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/failsafe/framework.cpp">framework.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/failsafe/failsafe.cpp">failsafe.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/commander/failure_detector">failure_detector/</a></li>
+      <li>そのほかのソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/battery/battery.cpp">battery.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/battery/module.yaml">battery/module.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/circuit_breaker/circuit_breaker_params.yaml">circuit_breaker_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/geofence_params.yaml">geofence_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/systemlib/system_params.yaml">system_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/versioned/VehicleStatus.msg">VehicleStatus.msg</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/rcS">init.d-posix/rcS</a></li>
+    </ul>
+  </section>
+
+  <nav class="pager" aria-label="章の移動">
+    <a class="prev" href="ch08-estimation.html">← 8. 特集: 状態推定</a>
+    <a href="../index.html">目次</a>
+    <span class="next">次: 第10章 特集: ミッションと飛行モード（作成中）</span>
+  </nav>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+</div></footer>
+</body>
+</html>

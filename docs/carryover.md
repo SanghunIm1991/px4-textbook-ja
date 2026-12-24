@@ -61,14 +61,13 @@
 <div class="callout warn"><p class="callout-label">注意</p><p>公式の文書は、エージェントを、接続する経路ごとに1つずつ動かすよう勧めています。シミュレーションでは、エージェントの既定の接続先は UDP の 8888 番です。</p></div>
 ```
 
-## 関係する章へ: v1.18 の主な変更（第1章の6-3節。第8章=EKF2、第9章=手動の割り込みとフェイルセーフ、第12章=DroneCAN）
+## 関係する章へ: v1.18 の主な変更（第1章の6-3節。第8章=EKF2、第12章=DroneCAN。第9章の分は 2026-12-24 に使った。残りはリモート ID のフェイルセーフ）
 
 ```html
 <ul>
 <li>固定翼の新しいモード、Guided Course（地上の針路・高度・速度を指定して飛ぶ。地上局から調整できる）。</li>
 <li>すべてのファームウェアのビルドが、SPDX 2.3 の SBOM を生成する。</li>
 <li>MAVLink の署名が標準に沿った形に変わる（互換性を壊す変更）。SD カードに有効な鍵があるときだけ有効になる。</li>
-<li>手動の操縦の入力による割り込み（オーバーライド）の見直し（互換性を壊す変更）。古い <code>COM_RC_OVERRIDE</code> と <code>COM_RC_STICK_OV</code> は廃止され、スティックの動きの速さに基づく新しい <code>MAN_OVERRIDE_SPD</code> に置き換えられた。</li>
 <li>EKF2 の融合の元（どのセンサを使うか）を、飛行中に MAVLink で切り替えられる。古い <code>EKF2_EN_BOOT</code> は、新しいビットマスクの <code>EKF2_SENS_EN</code> に置き換えられた。</li>
 <li>GPS の設定が、受信機ごとの <code>SENS_GPS{0,1}_*</code> に分かれた（アンテナのオフセット、遅延、機器の対応づけ）。</li>
 <li>UAVCAN（DroneCAN の旧名。CAN〈Controller Area Network。2本の差動の線で、複数の機器をつなぐバス〉の上で、センサや ESC などをつなぐ、ドローン向けの規格）のノードのファームウェアを、SD カードの <code>.bin</code> から書き込める。</li>
@@ -76,5 +75,5 @@
 <li>ModalAI VOXL 2 向けに、Debian パッケージとして1つにまとまったビルドが付く。</li>
 <li>基板の机上の試験（<code>Tools/bench_test/</code>）の一式の追加。</li>
 </ul>
-<p>リリースのページは、v1.18 が SBOM を同梱する最初のリリースで、飛行中にリモート ID（機体の識別情報の放送。ID は identifier）、GNSS、パラシュートが使えなくなったときのフェイルセーフ（安全のための自動の対処）が加わったとも書いています。<code>EKF2_SENS_EN</code> や <code>MAN_OVERRIDE_SPD</code> のような個別のパラメータは、それぞれ第8章（状態推定）、第9章（司令塔と安全機能）で扱います。古い手順書やブログに <code>COM_RC_OVERRIDE</code> や <code>EKF2_EN_BOOT</code> が出てきたら、v1.18 では存在しない可能性があることを意識してください。</p>
+<p>リリースのページは、v1.18 が SBOM を同梱する最初のリリースで、飛行中にリモート ID（機体の識別情報の放送。ID は identifier）が使えなくなったときのフェイルセーフが加わったとも書いています。</p>
 ```

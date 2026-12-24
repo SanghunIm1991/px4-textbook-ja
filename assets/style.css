@@ -91,6 +91,7 @@ figure{margin:0;display:flex;flex-direction:column;gap:8px}
 .diagram{overflow-x:auto}
 .diagram svg{display:block;min-width:640px;width:100%;height:auto}
 figcaption{font-size:14px;color:var(--sub)}
+caption{font-size:14px;color:var(--sub);text-align:left;padding-bottom:8px}
 svg .box{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
 svg .box-sub{fill:var(--code-bg);stroke:var(--line);stroke-width:1.5}
 svg .line{stroke:var(--sub);stroke-width:1.6;fill:none}
