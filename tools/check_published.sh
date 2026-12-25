@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# push のあと、変えたページの公開版が手元と一致するまで、全ページを同時に確かめる。使い方: bash tools/check_published.sh <push の前のコミット>
+# 見るのは、指定したコミットから origin/master までに変わった index.html・chapters/・assets/。3分で一致しなければ「不一致」を出し、終了コード 1。
+# 見ていないこと: 表示の崩れ、消したページが公開版からも消えたか。
+set -u -o pipefail
+[ $# -eq 1 ] || { echo "使い方: check_published.sh <push の前のコミット>"; exit 2; }
+cd "$(git rev-parse --show-toplevel)" || exit 1
+site=https://sanghunim1991.github.io/px4-textbook-ja
+files=$(git diff --name-only --diff-filter=d "$1" origin/master -- index.html chapters assets) || exit 2
+[ -n "$files" ] || { echo "変わった公開ページは無い"; exit 0; }
+one() {
+  local end=$((SECONDS + 180))
+  while :; do
+    curl -sf --max-time 20 "$site/$1?v=$(date +%s)" | cmp -s - <(git show "origin/master:$1") && { echo "一致 $1"; return 0; }
+    [ $SECONDS -lt $end ] || { echo "不一致 $1"; return 1; }
+    sleep 10
+  done
+}
+pids=()
+for f in $files; do one "$f" & pids+=($!); done
+bad=0
+for p in "${pids[@]}"; do wait "$p" || bad=1; done
+exit $bad

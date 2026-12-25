@@ -8,7 +8,7 @@
 確かめ済みの名前は tools/known_names.txt に章ごとに書く。その章では件数だけを表示する。
 --shared <章の番号か tips> [語 ...]  ほかの章と Tips集との食い違いを探す材料を出す（判断は人が読んで行う）。その章への予告、
              その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
-             名前も語も出ない食い違い（言い換えた説明など）は出ない
+             1行は1回だけ出し、名前しか無い行と出典は、行番号だけにまとめる。語は狭いものを選ぶ。名前も語も出ない食い違い（言い換えた説明など）は出ない
 --compare <前の章> <後の章>  書き直しの前後で、名前・数値・リンク・節の番号・図の違いを出す（違いが誤りとは限らない。消えた条件や意味の変化は出ない）
 --seams <前の章> <後の章>  変わった段落（> の行）を、前後の段落と並べて出す。つなぎ目（「そのため」「この」が何を受けるか）を読むため。
              離れた節どうしの言い方のずれは出ない。図の中の文字と、リンク先だけの変更も出ない（--compare で見る）
@@ -19,6 +19,7 @@
 --self-test  わざと誤りを入れた章で、誤りを見つけること、正しいものを指摘しないことを確かめる
 """
 import difflib
+import errno
 import glob
 import html
 import os
@@ -29,6 +30,7 @@ import sys
 import tempfile
 
 sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "px4-src")
 KNOWN = os.path.join(ROOT, "tools", "known_names.txt")
@@ -277,29 +279,40 @@ def shared(target, words):
     if not own_names:
         print(f"{title}はまだ無い。予告と、指定した語だけを出す")
 
-    def show(heading, pattern):
-        rows = []
-        for n, raw in pages.items():
-            body = re.sub(r"<head>.*?</head>|<footer.*?</footer>|<nav.*?</nav>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
-            for i, line in enumerate(body.split("\n"), 1):
-                plain = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", line))).strip()
-                last = -1
-                for m in re.finditer(pattern, plain):
-                    if m.start() > last:  # 前の抜き出しに入っている分は繰り返さない
-                        last = m.end() + 60
-                        rows.append(f"  {n}:{i} {plain[max(0, m.start() - 60):last]}")
-                        found.append((n, i, plain[max(0, m.start() - 60):last]))
-        if rows:
-            print(f"# {heading}（{len(rows)}か所）")
-            print("\n".join(rows))
-        return len(rows)
-
-    total = show(f"{title}への予告・参照", title)
-    for word in words:
-        total += show(f"語: {word}", re.escape(word))
-    for name in sorted(own_names):
-        total += show(f"名前: {name}", rf"(?<!\w){re.escape(name)}(?!\w)")
-    print(f"合計 {total} か所")
+    rules = [title] + [re.escape(w) for w in words] + [rf"(?<!\w){re.escape(n)}(?!\w)" for n in sorted(own_names)]
+    hits, texts, places = dict.fromkeys(words, 0), 0, 0
+    for n, raw in pages.items():
+        body = re.sub(r"<head>.*?</head>|<footer.*?</footer>|<nav.*?</nav>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
+        sources = body.count("\n", 0, at) + 1 if (at := body.find('<h2 id="sources"')) >= 0 else None
+        rows, only = [], []
+        for i, line in enumerate(body.split("\n"), 1):
+            plain = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " " if "<t" in line else "", line))).strip()
+            spans = sorted((max(0, m.start() - 60), m.end() + 60) for rule in rules for m in re.finditer(rule, plain))
+            if not spans:
+                continue
+            for word in words:
+                hits[word] += word in plain
+            joined = [spans[0]]  # 1行に何度出ても、重なる範囲をつないで1回だけ出す
+            for start, end in spans[1:]:
+                if start <= joined[-1][1]:
+                    joined[-1] = (joined[-1][0], max(end, joined[-1][1]))
+                else:
+                    joined.append((start, end))
+            text = " … ".join(plain[s:e] for s, e in joined)
+            found.append((n, i, text))
+            rest = re.sub(r"[A-Za-z_][\w./:*]*|[\s、。（）()→←<>\[\]{};,&=|~-]", "", plain)
+            if (sources and i >= sources) or not re.search(r"\d", rest) and len(rest) <= 10:
+                only.append(str(i))
+            else:
+                rows.append(f"  {n}:{i} {text}")
+        if rows or only:
+            print(f"# {n}（{len(rows)}行）" + (f" 名前だけの行・出典: {'、'.join(only)}" if only else ""))
+            print("\n".join(rows) if rows else "  （読む行なし）")
+        texts, places = texts + len(rows), places + len(only)
+    for word, count in hits.items():
+        if count > 40:
+            print(f"語「{word}」は {count} 行に出る。広すぎるので、もっと狭い語に替えて出し直す")
+    print(f"読む行 {texts}、名前だけの行・出典（場所だけ） {places}")
     return found
 
 
@@ -432,7 +445,7 @@ def self_test(src_files, own_files):
     print(f"自己点検: 成功（{len(expect)} 種類の誤りを見つけ、ほかは指摘しない。壊れた一覧で止まる）")
 
 
-if __name__ == "__main__":
+def main():
     options = {a for a in sys.argv[1:] if a.startswith("--")}
     targets = [a for a in sys.argv[1:] if a not in options]
     if options == {"--shared"} and targets and (targets[0].isdigit() or targets[0] == "tips"):
@@ -467,3 +480,15 @@ if __name__ == "__main__":
         absent = set(missing_names(set().union(*(names_in(read(t))[0] for t in targets))))  # 検索は遅いので、全章で1回
         for target in targets:
             check(target, sources, own, known, absent, "--list" in options)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+        sys.stdout.flush()
+    except OSError as e:  # `| head` のように、読む側が先に閉じた（Windows では EINVAL になる）。ファイルの誤りは e.filename で見分ける
+        if e.filename is not None or e.errno not in (errno.EPIPE, errno.EINVAL):
+            raise
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        print("出力の途中で読む側が閉じたので止めた（全部は出ていない）", file=sys.stderr)
+        sys.exit(1)
