@@ -393,7 +393,7 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
     </table></div>
     <p>キルと飛行の終了が同時なら、キルが優先され、パラシュートの端子もディスアーム時の値になります。キルスイッチで止めた場合は、5 秒以内に戻すと、モーターはまた回ります（<a href="ch09-commander-safety.html#s2-2">第9章の2-2節</a>）。このとき、次に述べる立ち上げはかからず、すぐに指令の値になります。</p>
     <p><strong>プリアーム</strong>は、モーターを回さずにサーボなどを動かせる状態です。<code>COM_PREARM_MODE</code> で決め、既定の 0 ではプリアームになりません。ヘリコプターや飛行船など、一部の起動スクリプトは 2（常にプリアーム）にします。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p><code>FAIL</code> に値を入れると、飛行の終了でその値がそのまま出ます。モーターの端子に、<code>MIN</code> 以上の値を入れないでください。終了したあともモーターが回り、ディスアームしても止まりません。止めるには、キルか電源を切る操作が要ります（<code>dshot</code> は 5-2節のとおり、この値を使いません）。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p><code>FAIL</code> に値を入れると、飛行の終了でその値がそのまま出ます。モーターの端子に、<code>MIN</code> 以上の値を入れないでください。終了したあともモーターが回り、ディスアームしても止まりません。止めるには、モーターの電源を切ります。キルでも止まりますが、キルを戻すとまた回り始めます（<code>dshot</code> は 5-2節のとおり、この値を使いません）。</p></div>
     <p>PWM の2つのドライバ（<code>pwm_out</code> と <code>px4io</code>）は、アーム直後の 0.5 秒の間、端子の値をディスアーム時の値から目標の値へ少しずつ上げます。<code>dshot</code> と <code>uavcan</code> には、この立ち上げはありません。<code>COM_SPOOLUP_TIME</code>（<a href="ch11-controllers.html#s3-3">第11章の3-3節</a>）とは別の仕組みです。</p>
   </section>
 
