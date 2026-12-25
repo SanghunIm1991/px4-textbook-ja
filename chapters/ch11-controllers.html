@@ -425,7 +425,7 @@
     <h3 id="s5-1">5-1. 始める前に</h3>
     <p>ゲインの調整は、機体が落ちる可能性のある作業です。公式の手順は、次の準備を求めています。</p>
     <ul>
-      <li>自分の機体に近い機体の設定（<code>SYS_AUTOSTART</code>）を選び、ESC を校正する。</li>
+      <li>自分の機体に近い機体の設定（<code>SYS_AUTOSTART</code>）を選ぶ。PWM か OneShot の ESC なら校正する（DShot と DroneCAN の ESC では校正しない。<a href="ch12-outputs.html#s6-2">第12章の6-2節</a>）。</li>
       <li>指令が最小でもモーターが止まらないように、出力の最小値を設定する。確かめるときは、必ずプロペラを外してからアームする。</li>
       <li>推力と指令の関係を補正する <code>THR_MDL_FAC</code>（第12章）を設定する。目安は、PWM などで出力の大きさを指令する ESC なら 0.3、回転数を指令する ESC なら 1。</li>
       <li>エアモード（<code>MC_AIRMODE</code>。第12章）を無効にする。推力が低いときも姿勢を保てるように、推力を自動で足す機能で、機体が振動していると、スロットルを下げても上昇し続けることがある。定義の既定は無効だが、有効にしている機体の設定もある。有効だった場合は、調整のあとで戻す。</li>
@@ -754,7 +754,7 @@
   <nav class="pager" aria-label="章の移動">
     <a class="prev" href="ch10-navigation-modes.html">← 10. 特集: ミッションと飛行モード</a>
     <a href="../index.html">目次</a>
-    <span class="next">次: 第12章 特集: 出力（作成中）</span>
+    <a class="next" href="ch12-outputs.html">12. 特集: 出力 →</a>
   </nav>
 
 </div></main>

@@ -20,3 +20,4 @@ ch08 EKF EKF2Selector RT  # 本文のその場で説明した語（EKF2 の行�
 tips DIYDrones ETH GPLv3  # 団体と大学の名前、版を付けた名前（略語集は GPL）
 ch09 HEARTBEAT  # MAVLink のメッセージの名前
 ch11 NAN RT  # 数でないことを表す値（コードの表記。本文で説明済み）、型番の一部（i.MX RT）
+ch12 AUX MAIN KM PX PY  # 端子の名前と、パラメータ名の一部（CA_ROTOR0_PX など。本文と表で意味を説明済み）

@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12. 特集: 出力 — PX4の教科書</title>
+<meta name="description" content="PX4 がトルクと推力の指令をモーターとサーボの信号にする流れと、状態ごとのモーターの動き、出力の設定と調べ方を、v1.18 のソースに沿って追います。">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<header class="masthead"><div class="wrap">
+  <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 第2部 コンポーネントの特集</p>
+  <h1><span class="chapter-no">第12章</span>特集: 出力</h1>
+  <dl class="meta">
+    <div><dt>読む時間の目安</dt><dd>約50分</dd></div>
+    <div><dt>前提</dt><dd>第4章、第5章、第9章、第11章</dd></div>
+    <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
+  </dl>
+</div></header>
+
+<main><div class="wrap">
+
+  <p class="lead">第11章では、制御器がトルクと推力の指令を作るところまでを追いました。この章は、その指令をモーターの ESC やサーボに届く信号にする部分を扱います。モーターがいつ回り、いつ止まるのかは、けがに直接関わります。出力を設定するときや、「回らない」「離陸で裏返る」といった問題を調べるときに、どこを見ればよいかが分かるようになります。</p>
+  <p class="name-hint">名前の手がかり: actuator は「物を動かす部品」（ここではモーターとサーボ）、allocator は「配る人」、mixer は「混ぜる人」という意味の語です。</p>
+
+  <nav class="toc" aria-labelledby="toc-h">
+    <h2 id="toc-h">この章の目次</h2>
+    <ol start="0">
+      <li><a href="#s0">この章で分かるようになること</a></li>
+      <li><a href="#s1">全体像</a></li>
+      <li><a href="#s2">割り当て: control_allocator</a></li>
+      <li><a href="#s3">actuator_motors と、モーターを止める値</a></li>
+      <li><a href="#s4">出力の共通部分: MixingOutput</a></li>
+      <li><a href="#s5">出力のドライバ</a></li>
+      <li><a href="#s6">設定と確認の手順</a></li>
+      <li><a href="#s7">出力を変える、足す場所</a></li>
+      <li><a href="#s8">困ったときの調べ方</a></li>
+      <li><a href="#s9">つまずきやすい点</a></li>
+      <li><a href="#summary">まとめ</a></li>
+      <li><a href="#glossary">用語集</a></li>
+      <li><a href="#sources">出典</a></li>
+    </ol>
+  </nav>
+
+  <section class="chapter-section" aria-labelledby="s0">
+    <h2 id="s0">0. この章で分かるようになること</h2>
+    <ol>
+      <li>トルクと推力の指令がモーターの信号になるまでの2段（割り当てと出力のドライバ）を、モジュールとトピックで説明できる。</li>
+      <li>モーターの位置と回転の向きのパラメータが、割り当ての計算にどう効くかを読み取れる。</li>
+      <li>指令を出し切れないときに何が優先されるかと、エアモードの意味が分かる。</li>
+      <li>ディスアーム、プリアーム、アーム、キル、飛行の終了、動作確認のそれぞれで、モーターが回るか止まるかを言える。</li>
+      <li>PWM、DShot、IO、DroneCAN の違いを踏まえて出力を設定し、プロペラを外して確かめられる。</li>
+      <li>「回らない」「裏返る」「飽和する」を、段ごとに切り分けられる。</li>
+      <li>機体の形、出力の機能、出力のドライバを足す場所が分かる。</li>
+    </ol>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s1">
+    <h2 id="s1">1. 全体像</h2>
+    <p>制御器が出すのは、「機体をどの向きに、どれだけ回したいか（トルク）」と「どれだけ押したいか（推力）」です。これをモーターの信号にするまでには、図12-1の2つの段があります。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 330" role="img" aria-label="制御器がトルクと推力の指令を control_allocator に送り、control_allocator が actuator_motors と actuator_servos を4つの出力のドライバ pwm_out、dshot、px4io、uavcan に配る。ドライバは MixingOutput という共通部分を持ち、ESC とサーボに信号を出す。px4io だけは IO のマイコンを経由する。control_allocator から制御器へ control_allocator_status が戻る">
+          <defs>
+            <marker id="ah121" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="20" y="20" width="280" height="56" rx="8"/>
+          <text class="t-b" x="160" y="44" text-anchor="middle">制御器</text>
+          <text class="t-s" x="160" y="65" text-anchor="middle">角速度の制御など（第11章）</text>
+
+          <rect class="box" x="20" y="170" width="280" height="56" rx="8"/>
+          <text class="t-b" x="160" y="194" text-anchor="middle">control_allocator</text>
+          <text class="t-s" x="160" y="215" text-anchor="middle">どのモーターをどれだけ</text>
+
+          <line class="line" x1="240" y1="76" x2="240" y2="170" marker-end="url(#ah121)"/>
+          <text class="t-m" x="250" y="106">vehicle_torque_setpoint</text>
+          <text class="t-m" x="250" y="124">vehicle_thrust_setpoint</text>
+          <line class="line" x1="40" y1="170" x2="40" y2="76" marker-end="url(#ah121)"/>
+          <text class="t-m" x="50" y="150">control_allocator_status</text>
+
+          <rect class="box-sub" x="440" y="12" width="136" height="304" rx="8"/>
+          <text class="t-m" x="508" y="304" text-anchor="middle">MixingOutput</text>
+
+          <line class="line" x1="300" y1="198" x2="428" y2="198"/>
+          <text class="t-m" x="308" y="190">actuator_motors</text>
+          <text class="t-m" x="308" y="216">actuator_servos</text>
+          <line class="line" x1="428" y1="47" x2="428" y2="257"/>
+          <line class="line" x1="428" y1="47" x2="448" y2="47" marker-end="url(#ah121)"/>
+          <line class="line" x1="428" y1="117" x2="448" y2="117" marker-end="url(#ah121)"/>
+          <line class="line" x1="428" y1="187" x2="448" y2="187" marker-end="url(#ah121)"/>
+          <line class="line" x1="428" y1="257" x2="448" y2="257" marker-end="url(#ah121)"/>
+
+          <rect class="box" x="448" y="25" width="120" height="44" rx="8"/>
+          <text class="t-b" x="508" y="52" text-anchor="middle">pwm_out</text>
+          <rect class="box" x="448" y="95" width="120" height="44" rx="8"/>
+          <text class="t-b" x="508" y="122" text-anchor="middle">dshot</text>
+          <rect class="box" x="448" y="165" width="120" height="44" rx="8"/>
+          <text class="t-b" x="508" y="192" text-anchor="middle">px4io</text>
+          <rect class="box" x="448" y="235" width="120" height="44" rx="8"/>
+          <text class="t-b" x="508" y="262" text-anchor="middle">uavcan</text>
+
+          <rect class="box-sub" x="616" y="165" width="56" height="44" rx="8"/>
+          <text class="t-b" x="644" y="192" text-anchor="middle">IO</text>
+
+          <rect class="box-sub" x="702" y="25" width="90" height="254" rx="8"/>
+          <text class="t-b" x="747" y="145" text-anchor="middle">ESC</text>
+          <text class="t-b" x="747" y="167" text-anchor="middle">サーボ</text>
+
+          <line class="line" x1="568" y1="47" x2="702" y2="47" marker-end="url(#ah121)"/>
+          <line class="line" x1="568" y1="117" x2="702" y2="117" marker-end="url(#ah121)"/>
+          <line class="line" x1="568" y1="187" x2="616" y2="187" marker-end="url(#ah121)"/>
+          <line class="line" x1="672" y1="187" x2="702" y2="187" marker-end="url(#ah121)"/>
+          <line class="line" x1="568" y1="257" x2="702" y2="257" marker-end="url(#ah121)"/>
+        </svg>
+      </div>
+      <figcaption>図12-1 トルクと推力の指令がモーターの信号になるまで</figcaption>
+    </figure>
+    <p>図12-1は、左上の制御器から下へ進み、<code>control_allocator</code> から右へ読みます。濃い枠の箱は PX4 のモジュールです（制御器は、第11章で扱った複数のモジュールをまとめています）。薄い枠は、4つのドライバに共通する部分（<code>MixingOutput</code>）か、PX4 のモジュールではない部品を表します。左側の上向きの矢印は、割り当ての結果を制御器に返すトピックです。</p>
+    <p>段を2つに分けると、役割がはっきりします。</p>
+    <ul>
+      <li><strong>割り当て</strong>（<code>control_allocator</code>）は、「どのモーターをどれだけ」を決めます。決め手は機体の形で、結果は -1〜1 の値です。</li>
+      <li><strong>出力のドライバ</strong>は、「どの端子に、どの信号で」を決めます。決め手は配線と ESC です。</li>
+    </ul>
+    <p>そのため、配線を変えても割り当ては変わらず、機体の形を変えてもドライバは変わりません。問題を調べるときも、<code>actuator_motors</code> が正しいか、ドライバが出した <code>actuator_outputs</code> が正しいかで、どちらの段かを分けられます。</p>
+    <p>どのドライバを使うかは、端子と信号の方式で決まります（表12-1）。複数のドライバを同時に動かせます。</p>
+    <div class="table-wrap"><table>
+      <caption>表12-1 端子と方式で決まる出力のドライバ</caption>
+      <thead><tr><th>端子と方式</th><th>ドライバ</th><th>パラメータ名の先頭</th></tr></thead>
+      <tbody>
+        <tr><td>FMU の端子の PWM、OneShot</td><td><code>pwm_out</code></td><td><code>PWM_AUX_</code> または <code>PWM_MAIN_</code></td></tr>
+        <tr><td>FMU の端子の DShot</td><td><code>dshot</code></td><td><code>pwm_out</code> と同じ</td></tr>
+        <tr><td>IO の端子</td><td><code>px4io</code></td><td><code>PWM_MAIN_</code></td></tr>
+        <tr><td>DroneCAN</td><td><code>uavcan</code></td><td><code>UAVCAN_EC_</code>（ESC）、<code>UAVCAN_SV_</code>（サーボ）</td></tr>
+        <tr><td>SITL の Gazebo</td><td><code>gz_bridge</code></td><td><code>SIM_GZ_EC_</code>（モーター）など</td></tr>
+      </tbody>
+    </table></div>
+    <p>FMU の端子のパラメータ名は、IO のある基板では <code>PWM_AUX_</code>、IO の無い基板では <code>PWM_MAIN_</code> で始まります。ただし、IO のある基板とファームウェアが共通の基板では、IO が無くても <code>PWM_AUX_</code> です（<a href="ch05-hardware.html#s2-1">第5章の2-1節</a>）。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s2">
+    <h2 id="s2">2. 割り当て: control_allocator</h2>
+
+    <h3 id="s2-1">2-1. 役割と流れ</h3>
+    <div class="component">
+      <h3 id="c-ca">control_allocator</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>トルクと推力の指令を、モーターとサーボの1つひとつの指令に振り分ける</dd>
+        <dt class="in">入力</dt><dd><code>vehicle_torque_setpoint</code>、<code>vehicle_thrust_setpoint</code>、<code>vehicle_control_mode</code>、<code>vehicle_status</code>、<code>failure_detector_status</code></dd>
+        <dt class="out">出力</dt><dd><code>actuator_motors</code>、<code>actuator_servos</code>、<code>control_allocator_status</code></dd>
+        <dt>主なパラメータ</dt><dd><code>CA_AIRFRAME</code>（機体の形）、<code>CA_ROTOR_COUNT</code>、<code>CA_ROTOR0_PX</code> など、<code>CA_METHOD</code>、<code>CA_FAILURE_MODE</code>、<code>MC_AIRMODE</code></dd>
+        <dt>ソースコード</dt><dd><code>src/modules/control_allocator/</code>、<code>src/lib/control_allocation/</code></dd>
+        <dt>主なクラス</dt><dd><code>ControlAllocator</code>（<code>ModuleBase</code>、<code>ModuleParams</code>、<code>px4::ScheduledWorkItem</code> を継承）。機体の形は <code>ActuatorEffectiveness</code> の派生クラス（マルチコプターは <code>ActuatorEffectivenessMultirotor</code>。中で <code>ActuatorEffectivenessRotors</code> を使う）。計算の方法は <code>ControlAllocationPseudoInverse</code> と、それを継承した <code>ControlAllocationSequentialDesaturation</code></dd>
+        <dt>インターフェース</dt><dd><code>ActuatorEffectiveness::getEffectivenessMatrix()</code>（機体の形の行列を返す）。uORB の入出力は入力・出力の欄</dd>
+        <dt>読み始める関数</dt><dd><code>ControlAllocator::Run()</code></dd>
+        <dt>拡張する場所</dt><dd><code>ActuatorEffectiveness</code> の派生クラス（7節）</dd>
+      </dl>
+    </div>
+    <p><code>Run()</code> は、<code>vehicle_torque_setpoint</code> が届くたびに動きます。届かなくても、50 ms たつと動きます（SITL を除く）。ワークキューは、第11章の <code>mc_rate_control</code> と同じ <code>rate_ctrl</code> です。指令を読んだあと、次の順に処理します。</p>
+    <ol>
+      <li>モーターの故障の知らせを確かめる（2-6節）。</li>
+      <li>必要なら、機体の形の行列を作り直す。</li>
+      <li>指令を満たすモーターとサーボの値を計算する（2-3節）。</li>
+      <li>使わないモーターの値を止める値にし（3節）、値を上限と下限の範囲に収める。</li>
+      <li><code>actuator_motors</code> などを publish し、結果を <code>control_allocator_status</code> で知らせる（2-5節）。</li>
+    </ol>
+
+    <h3 id="s2-2">2-2. 有効度の行列</h3>
+    <p>割り当ての元になるのが、<strong>有効度の行列</strong>（effectiveness matrix）です。「あるモーターだけを 1 にすると、3軸のトルクと3方向の推力がどれだけ出るか」を、モーターごとに並べた表です。<a href="ch00-introduction.html#s5-2">第0章の5-2節</a>では、4つのプロペラの回転数の差で、推力とトルクを作り分けることを見ました。行列は、その関係を、モーターの数や配置が違う機体にも使える形にしたものです。</p>
+    <p class="code-label">抜粋: <code>src/modules/control_allocator/VehicleActuatorEffectiveness/ActuatorEffectivenessRotors.cpp</code> の <code>computeEffectivenessMatrix()</code>（v1.18.0）</p>
+    <pre><code>		// Compute thrust generated by this rotor
+		matrix::Vector3f thrust = ct * axis;
+
+		// Compute moment generated by this rotor
+		matrix::Vector3f moment = ct * position.cross(axis) - ct * km * axis;
+
+		// Fill corresponding items in effectiveness matrix
+		for (size_t j = 0; j &lt; 3; j++) {
+			effectiveness(j, i + actuator_start_index) = moment(j);
+			effectiveness(j + 3, i + actuator_start_index) = thrust(j);
+		}</code></pre>
+    <p><code>axis</code> は推力の向き、<code>position</code> は重心から見たモーターの位置です。<code>moment</code> の1つめの項は、重心から離れた所で押すことで生まれるトルク、2つめの項は、プロペラを回す反作用のトルク（反トルク）です。推力の向きが既定の真上 (0, 0, -1) のとき、次のように読めます。</p>
+    <ul>
+      <li>右のモーター（PY が正）は、機体を左へ傾ける向きのトルクを出す。</li>
+      <li>前のモーター（PX が正）は、機首を上げる向きのトルクを出す。</li>
+      <li>KM が正（プロペラが反時計回り）のモーターは、機首を右へ回す向きのトルクを出す。</li>
+    </ul>
+    <p>位置や回転の向きの設定が実機と違うと、制御器の指令と逆の力が出ることがあり、離陸で裏返る原因になります。表12-2は、モーター1つごとのパラメータです。名前の 0 は1番目のモーターで、<code>CA_ROTOR0_</code> が Motor 1、<code>CA_ROTOR1_</code> が Motor 2 にあたります。</p>
+    <div class="table-wrap"><table>
+      <caption>表12-2 機体の形を表すパラメータ</caption>
+      <thead><tr><th>パラメータ</th><th>意味</th><th>既定</th></tr></thead>
+      <tbody>
+        <tr><td><code>CA_ROTOR_COUNT</code></td><td>モーターの数（12 まで）</td><td>0</td></tr>
+        <tr><td><code>CA_ROTOR0_PX</code>、<code>_PY</code>、<code>_PZ</code></td><td>重心から見た位置（m）。前、右、下が正。フライトコントローラの位置からではない</td><td>0</td></tr>
+        <tr><td><code>CA_ROTOR0_KM</code></td><td>推力に対する反トルクの比。正は反時計回り、負は時計回り</td><td>0.05</td></tr>
+        <tr><td><code>CA_ROTOR0_CT</code></td><td>推力の大きさを表す係数</td><td>6.5</td></tr>
+        <tr><td><code>CA_ROTOR0_AX</code>、<code>_AY</code>、<code>_AZ</code></td><td>推力の向き。向きだけが使われる</td><td>0、0、-1（上向き）</td></tr>
+      </tbody>
+    </table></div>
+    <p>例として、SITL の <code>gz_x500</code> の設定を図12-2に示します。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 300" role="img" aria-label="gz_x500 を真上から見た図。前が上。右前にモーター1、左後ろにモーター2があり、どちらも反時計回り。左前にモーター3、右後ろにモーター4があり、どちらも時計回り">
+          <defs>
+            <marker id="ah122" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box-sub" x="372" y="156" width="56" height="28" rx="6"/>
+          <text class="t-s" x="400" y="175" text-anchor="middle">重心</text>
+          <line class="line" x1="400" y1="156" x2="400" y2="40" marker-end="url(#ah122)"/>
+          <text class="t-s" x="400" y="28" text-anchor="middle">前（PX が正）</text>
+          <line class="line" x1="428" y1="170" x2="660" y2="170" marker-end="url(#ah122)"/>
+          <text class="t-s" x="668" y="174">右（PY が正）</text>
+
+          <rect class="box" x="447" y="56" width="170" height="72" rx="8"/>
+          <text class="t-b" x="532" y="77" text-anchor="middle">モーター1（右前）</text>
+          <text class="t-s" x="532" y="98" text-anchor="middle">PX 0.13、PY 0.22</text>
+          <text class="t-s" x="532" y="117" text-anchor="middle">KM 0.05 反時計回り</text>
+
+          <rect class="box" x="195" y="212" width="170" height="72" rx="8"/>
+          <text class="t-b" x="280" y="233" text-anchor="middle">モーター2（左後ろ）</text>
+          <text class="t-s" x="280" y="254" text-anchor="middle">PX -0.13、PY -0.2</text>
+          <text class="t-s" x="280" y="273" text-anchor="middle">KM 0.05 反時計回り</text>
+
+          <rect class="box-sub" x="183" y="56" width="170" height="72" rx="8"/>
+          <text class="t-b" x="268" y="77" text-anchor="middle">モーター3（左前）</text>
+          <text class="t-s" x="268" y="98" text-anchor="middle">PX 0.13、PY -0.22</text>
+          <text class="t-s" x="268" y="117" text-anchor="middle">KM -0.05 時計回り</text>
+
+          <rect class="box-sub" x="435" y="212" width="170" height="72" rx="8"/>
+          <text class="t-b" x="520" y="233" text-anchor="middle">モーター4（右後ろ）</text>
+          <text class="t-s" x="520" y="254" text-anchor="middle">PX -0.13、PY 0.2</text>
+          <text class="t-s" x="520" y="273" text-anchor="middle">KM -0.05 時計回り</text>
+        </svg>
+      </div>
+      <figcaption>図12-2 gz_x500 のモーターの番号、位置、回転の向き（真上から見た図）</figcaption>
+    </figure>
+    <p>図12-2は上が機体の前です。濃い枠は反時計回り、薄い枠は時計回りのモーターです。向かい合う対角の2つが同じ向きに回ります。</p>
+    <p>マルチコプターでは、割り当ての計算の中で行列の大きさをそろえます（正規化）。効くのは値どうしの比なので、全部のモーターの <code>CT</code> を同じだけ変えても、割り当ては変わりません。ただし、行列のある軸の値がどのモーターでも 0.05 以下になると、その軸は計算から外され、制御されなくなります。ヨーの値は <code>CT</code> × <code>KM</code> なので、<code>KM</code> が既定の 0.05 なら、<code>CT</code> を 1 にするだけでヨーが外れます。</p>
+
+    <h3 id="s2-3">2-3. 指令を求める計算と、出し切れないとき</h3>
+    <p>行列は「モーターの値から、トルクと推力が決まる」向きの表です。割り当ては逆向きで、ほしいトルクと推力からモーターの値を求めます。そのために、<strong>擬似逆行列</strong>（逆向きの計算をする行列）を使います。</p>
+    <p>モーターには上限と下限があるので、計算した値がそのまま出せるとは限りません。超えたときの扱いは2種類です。固定翼などは、超えた分を切り捨てるだけです。マルチコプターと、VTOL のローターの側は、軸ごとに順に指令を減らす方法（sequential desaturation）を使います。どちらを使うかは <code>CA_METHOD</code> で決まります。既定の 2 は機体の形に合わせて自動で選ぶ設定で、ふつうは変えません。</p>
+    <p>マルチコプターで <code>MC_AIRMODE</code> が 0（既定）のときは、次の順に処理します。</p>
+    <ol>
+      <li>まずヨー以外（ロール、ピッチ、推力）の値を作る。</li>
+      <li>上限を超えるモーターがあれば、全体の推力を下げて収める。推力を上げて収めることはしない。</li>
+      <li>それでも収まらなければ、ロール、ピッチの指令を減らす。</li>
+      <li>最後にヨーを足す。下限を下回るなら、ヨーを減らして収める。上限の側では、出力の幅の 15% までの超過はそのまま残し、それより多い分だけヨーを減らす。</li>
+      <li>残しておいた上限の超過は、全体の推力を下げて収める。</li>
+    </ol>
+    <p>つまり、モーターが上限に当たったときは、推力を下げてロールとピッチを守ります。ヨーも、15% の分までは推力より優先します。一方、下限に当たったときは推力を上げないので、ロールとピッチの指令も減ります。</p>
+    <p class="code-label">抜粋: <code>src/lib/control_allocation/control_allocation/ControlAllocationSequentialDesaturation.cpp</code> の <code>mixYaw()</code> の後半（v1.18.0）</p>
+    <pre><code>	// Change yaw acceleration to unsaturate the outputs if needed (do not change roll/pitch),
+	// and allow some yaw response at maximum thrust
+	ActuatorVector max_prev = _actuator_max;
+	_actuator_max += (_actuator_max - _actuator_min) * MINIMUM_YAW_MARGIN;
+	desaturateActuators(_actuator_sp, yaw);
+	_actuator_max = max_prev;
+
+	// reduce thrust only
+	desaturateActuators(_actuator_sp, thrust_z, true);
+}</code></pre>
+    <p>上限を一時的に <code>MINIMUM_YAW_MARGIN</code>（0.15）の分だけ広げてヨーを削り、元の上限に戻してから、推力を下げる向きだけで収めています。<code>desaturateActuators()</code> の3つめの引数 <code>true</code> が、推力を下げる向きだけに動かす指定です。ソースの引数の名前は <code>increase_only</code>（増やすだけ）ですが、推力の指令は上向きが負なので、値を増やすと推力は下がります。</p>
+
+    <h3 id="s2-4">2-4. エアモード: MC_AIRMODE</h3>
+    <p>スロットルを絞りきると、下限に当たったモーターの分だけ、姿勢を直す力が出せません。<strong>エアモード</strong>は、そのときに推力を足すことを許して、姿勢を直す力を残す設定です。</p>
+    <div class="table-wrap"><table>
+      <caption>表12-3 MC_AIRMODE の値</caption>
+      <thead><tr><th>値</th><th>推力を足してよい場面</th></tr></thead>
+      <tbody>
+        <tr><td>0（既定）</td><td>足さない</td></tr>
+        <tr><td>1</td><td>ロールとピッチのため</td></tr>
+        <tr><td>2</td><td>ロール、ピッチ、ヨーのため</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>調整の終わっていない機体では、エアモードを有効にしないでください（<a href="ch11-controllers.html#s5-1">第11章の5-1節</a>）。スロットルを下げても上昇することがあります。一部の小型機などの起動スクリプトは 1 や 2 にしているので、<code>param show MC_AIRMODE</code> で確かめます。</p></div>
+    <p>2 にするには、スティックでのアームを無効にして、アームのスイッチを使う必要があります。<code>MAN_ARM_GESTURE</code> が 1（スティックでアームできる）のままでは、マルチコプターと VTOL で、PX4 が <code>MC_AIRMODE</code> を 1 に書き換えて警告を出します。</p>
+
+    <h3 id="s2-5">2-5. 出し切れなかった量: control_allocator_status</h3>
+    <p><code>control_allocator_status</code> は、指令と実際に割り当てた値の差を知らせます。publish の間隔は 5 ms 以上です。<code>mc_rate_control</code> は、これを見て積分を止めます（<a href="ch11-controllers.html#s2-3">第11章の2-3節</a>）。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">control_allocator_status の主な項目</caption>
+      <thead><tr><th>項目</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>unallocated_torque</code>、<code>unallocated_thrust</code></td><td>出せなかったトルクと推力（指令から割り当てた分を引いた値）</td></tr>
+        <tr><td><code>torque_setpoint_achieved</code>、<code>thrust_setpoint_achieved</code></td><td>指令どおりに割り当てられたか</td></tr>
+        <tr><td><code>actuator_saturation</code></td><td>16 個のアクチュエータごとの状態。2 は上限、-2 は下限に当たっている</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="s2-6">2-6. モーターの故障への対応</h3>
+    <p><code>CA_FAILURE_MODE</code> は、飛行中にモーターの故障が分かったときに、割り当てを変えるかを決めます。既定の 0 は何もしません。1 にすると、故障と判定された最初の1つを割り当てから外して止め、残りのモーターで計算し直します。2つ目以降の故障は外しません。最初から2つ以上が同時に判定された場合も外しません。</p>
+    <p>これが働くには、故障の判定が要ります。判定の方法は2つで、どちらも既定では無効です。</p>
+    <ul>
+      <li><code>FD_ACT_EN</code> を 1 にする: ESC が知らせる電流を指令と比べます。電流を知らせる ESC が必要で、しきい値は <code>MOTFAIL_</code> で始まるパラメータです。判定はアーム中に行い、一度故障と判定すると、ディスアームするまで取り消しません。</li>
+      <li><code>COM_ARM_CHK_ESCS</code> を 1 にする: ESC の応答の途切れや、ESC が知らせる故障も判定に使います。この方法の判定は、応答が戻るなどで消えることがあり、そのときは外していたモーターも元に戻ります。アーム前の点検にもなるので、状態を返さない ESC で 1 にすると、アームできなくなります。</li>
+    </ul>
+    <p>故障したときに飛行モードを変える設定は <code>COM_ACT_FAIL_ACT</code> です（<a href="ch09-commander-safety.html#s6-5">第9章の6-5節</a>）。</p>
+    <p>モーターを1つ外しても、飛び続けられるとは限りません。4発のマルチコプターで1つ外すと、残りの3つでは、3軸のトルクと推力の4つを同時に思いどおりには作れません。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s3">
+    <h2 id="s3">3. actuator_motors と、モーターを止める値</h2>
+    <p><code>actuator_motors</code> の <code>control[12]</code> は、モーターごとの指令です。値の意味は次のとおりです。</p>
+    <ul>
+      <li>-1〜1 の値です。逆に回せないモーターは 0〜1 です。</li>
+      <li><code>NAN</code>（数値でないことを表す値）は、「止める」です。使わない番号の欄も <code>NAN</code> です。</li>
+      <li>0 は「止める」ではなく「推力 0」です。逆に回せないモーターでは、信号が最小値（<code>MIN</code>）になり、モーターはゆっくり回ります（4-2節）。逆に回せるモーター（<code>CA_R_REV</code> で指定）では、最小値と最大値の中央になります。</li>
+    </ul>
+    <p><code>control_allocator</code> は、その飛行の段階で使わないモーターを <code>NAN</code> にします。標準型の VTOL が固定翼として飛んでいる間は上向きのモーターを、チルトローターの VTOL は傾けられないモーターを止めます。テイルシッターは、固定翼の飛行でもモーターを止めません。また、推力の指令は前後、左右、上下の3つの値からなり、そのうち <code>NAN</code> になっている向きのモーターも止めます。</p>
+    <p>アームしていなくても、割り当てが有効なモードでは <code>actuator_motors</code> が publish されます（<code>vehicle_control_mode</code> の <code>flag_control_allocation_enabled</code> が条件で、アームは条件にありません）。モーターを止めているのは、出力のドライバの側です（4-3節）。そのため、ディスアーム中の <code>actuator_motors</code> に数字が出ていても異常ではありません。また、<code>vehicle_torque_setpoint</code> が止まると新しい計算はしませんが、実機では前の結果を publish し続けます。<code>actuator_motors</code> が更新されていても、上流の制御器が動いているとは限りません。</p>
+    <p>出力のドライバは、<code>actuator_motors</code> が古くなっていないかを調べません。publish が止まると、アーム中は最後の値を使い続けます。これが効くのは、Offboard で外部の機器が <code>actuator_motors</code> を直接送る場合です。<code>offboard_control_mode</code> を送り続けたまま <code>actuator_motors</code> の送信だけを止めても、途切れのフェイルセーフは働かず、モーターは最後の値で回り続けます。これを防ぐには、2つを同じ処理から送り、<code>actuator_motors</code> を作れなくなったら両方の送信を止めます（<a href="ch11-controllers.html#s4-6">第11章の4-6節</a>と同じ考え方です）。回り続けたときは、飛行中ならほかのモードに切り替え、地上ならキルで止めます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s4">
+    <h2 id="s4">4. 出力の共通部分: MixingOutput</h2>
+
+    <h3 id="s4-1">4-1. 役割と構成</h3>
+    <div class="component">
+      <h3 id="c-mix">MixingOutput（mixer_module）</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>指令のトピックを読み、アームの状態に応じて端子ごとの値に直し、ドライバに渡す。4つのドライバが共通して使う</dd>
+        <dt class="in">入力</dt><dd><code>actuator_motors</code>、<code>actuator_servos</code>、<code>actuator_armed</code>（アーム、キルなどの状態）、<code>actuator_test</code>（動作確認の指示）など</dd>
+        <dt class="out">出力</dt><dd><code>actuator_outputs</code>（ドライバに渡した値）</dd>
+        <dt>主なパラメータ</dt><dd>端子ごとの <code>FUNC</code>、<code>MIN</code>、<code>MAX</code>、<code>DIS</code>、<code>FAIL</code>（名前の先頭はドライバごとに違う。表12-1）、<code>THR_MDL_FAC</code></dd>
+        <dt>ソースコード</dt><dd><code>src/lib/mixer_module/</code></dd>
+        <dt>主なクラス</dt><dd><code>MixingOutput</code>（<code>ModuleParams</code> を継承）、<code>OutputModuleInterface</code>（<code>px4::ScheduledWorkItem</code>、<code>ModuleParams</code> を継承）。値の出どころは <code>FunctionProviderBase</code> の派生クラス（モーターは <code>FunctionMotors</code>）</dd>
+        <dt>インターフェース</dt><dd>ドライバは <code>OutputModuleInterface</code> を継承し、<code>updateOutputs()</code> で値を受け取って端子に出す。端子の機能が変わったときは <code>mixerChanged()</code> が呼ばれる</dd>
+        <dt>読み始める関数</dt><dd><code>MixingOutput::update()</code></dd>
+        <dt>拡張する場所</dt><dd>出力の機能は <code>FunctionProviderBase</code>、ドライバは <code>OutputModuleInterface</code> の派生クラス（7節）</dd>
+      </dl>
+    </div>
+    <p>どのドライバも <code>OutputModuleInterface</code> を継承し、<code>MixingOutput</code> を1つ以上持ちます。ドライバの <code>Run()</code> が <code>MixingOutput::update()</code> を呼ぶと、トピックを読み、値を変換し、ドライバの <code>updateOutputs()</code> に渡します。渡した値は <code>actuator_outputs</code> に publish されます。</p>
+
+    <h3 id="s4-2">4-2. 端子の機能と、値の変換</h3>
+    <p>端子ごとの <code>FUNC</code> のパラメータ（<code>PWM_AUX_FUNC1</code> など）に、その端子が何を出すかを番号で入れます。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">主な機能の番号</caption>
+      <thead><tr><th>番号</th><th>機能</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>なし</td></tr>
+        <tr><td>101〜112</td><td>Motor 1〜12</td></tr>
+        <tr><td>201〜215</td><td>Servo 1〜15</td></tr>
+        <tr><td>401</td><td>パラシュート</td></tr>
+      </tbody>
+    </table></div>
+    <p>端子の機能を変えると、ディスアーム中に反映されます（<code>dshot</code> は 5-2節）。</p>
+    <p>指令の値は、次の順に端子の値になります。</p>
+    <ol>
+      <li>モーターは <code>THR_MDL_FAC</code> で補正する。</li>
+      <li>端子の反転（<code>PWM_AUX_REV</code> などの <code>REV</code>）が指定されていれば、向きを逆にする。</li>
+      <li><code>MIN</code>〜<code>MAX</code> の範囲に直線で割り付ける。</li>
+    </ol>
+    <p>値が <code>NAN</code> の端子は、ディスアーム時の値（<code>DIS</code>）になります。サーボは、中央の値（<code>CENT</code>）を別に指定できます。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>逆に回せないモーターの端子には、<code>REV</code> を指定しないでください。値の向きが逆になるので、推力 0 の指令で最大の値が出ます。</p></div>
+    <p><strong><code>THR_MDL_FAC</code></strong>: モーターの推力は、信号に比例せず、2乗に近い曲線になります。割り当ては推力が指令に比例すると考えて計算するので、ずれをここで直します。モデルは「推力 = f × 信号² + (1 - f) × 信号」（f が <code>THR_MDL_FAC</code>）で、この式を逆に解いて信号を求めます。補正するのは <code>FunctionMotors</code> です。既定の 0 は補正しません。目安と調整は<a href="ch11-controllers.html#s5-1">第11章の5節</a>で扱いました。値を変えると制御の効き方が変わるので、角速度の調整を見直します。</p>
+
+    <h3 id="s4-3">4-3. 状態と出力</h3>
+    <p>モーターが回るか止まるかは、<code>actuator_armed</code> の状態で決まります。<code>MixingOutput</code> は、まずキルと lockdown を調べ、次に飛行の終了を調べます。lockdown は、手で投げて離陸させる機能を使うときに、投げられるまで出力を止めておく状態です。</p>
+    <p class="code-label">抜粋: <code>src/lib/mixer_module/mixer_module.cpp</code> の <code>MixingOutput::limitAndUpdateOutputs()</code> の先頭（v1.18.0）</p>
+    <pre><code>void
+MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updates)
+{
+	if (_armed.lockdown || _armed.kill) {
+		// overwrite outputs in case of lockdown with disarmed values
+		for (size_t i = 0; i &lt; _max_num_outputs; i++) {
+			_current_output_value[i] = _disarmed_value[i];
+		}
+
+	} else if (_armed.termination) {
+		// Overwrite outputs with _failsafe_value when terminated
+		for (size_t i = 0; i &lt; _max_num_outputs; i++) {
+			_current_output_value[i] = actualFailsafeValue(i);
+		}
+
+	} else {
+		// the output limit call takes care of out of band errors, NaN and constrains
+		output_limit_calc(_throttle_armed || _actuator_test.inTestMode(), _max_num_outputs, outputs);
+	}</code></pre>
+    <p>キルは飛行の終了より先に判断されます。どちらにも当たらなければ、アームや動作確認の状態に応じて、指令の値かディスアーム時の値を出します。表12-4は、状態ごとの出力です。</p>
+    <div class="table-wrap"><table>
+      <caption>表12-4 状態ごとのモーターとサーボの出力</caption>
+      <thead><tr><th>状態</th><th>モーター</th><th>サーボなど</th></tr></thead>
+      <tbody>
+        <tr><td>ディスアーム</td><td>ディスアーム時の値。<code>DIS</code> が ESC の止まる値なら止まる</td><td>ディスアーム時の値</td></tr>
+        <tr><td>プリアーム</td><td>ディスアーム時の値のまま</td><td>指令に従って動く</td></tr>
+        <tr><td>アーム</td><td>指令に従う。逆に回せないモーターは、推力 0 でも最小値で回る。<code>NAN</code> の指令ならディスアーム時の値</td><td>指令に従う</td></tr>
+        <tr><td>キル、lockdown</td><td>アーム中でもディスアーム時の値</td><td>ディスアーム時の値（指令に従わなくなる）</td></tr>
+        <tr><td>飛行の終了（ディスアームしても、再起動するまで続く）</td><td>故障時の値（<code>FAIL</code>）。既定の -1 では止まる</td><td>故障時の値。既定の -1 では、サーボは中央、パラシュートは最大の値（開く側）</td></tr>
+        <tr><td>動作確認（ディスアーム中で、キルと飛行の終了でないとき）</td><td>選んだものだけ指定の値。ほかはディスアーム時の値</td><td>同じ</td></tr>
+        <tr><td>ESC の校正（6-2節）</td><td>全部のモーターに、最大、最小の順に出す</td><td>ディスアーム時の値</td></tr>
+      </tbody>
+    </table></div>
+    <p>キルと飛行の終了が同時なら、キルが優先され、パラシュートの端子もディスアーム時の値になります。キルスイッチで止めた場合は、5 秒以内に戻すと、モーターはまた回ります（<a href="ch09-commander-safety.html#s2-2">第9章の2-2節</a>）。このとき、次に述べる立ち上げはかからず、すぐに指令の値になります。</p>
+    <p><strong>プリアーム</strong>は、モーターを回さずにサーボなどを動かせる状態です。<code>COM_PREARM_MODE</code> で決め、既定の 0 ではプリアームになりません。ヘリコプターや飛行船など、一部の起動スクリプトは 2（常にプリアーム）にします。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p><code>FAIL</code> に値を入れると、飛行の終了でその値がそのまま出ます。モーターの端子に、<code>MIN</code> 以上の値を入れないでください。終了したあともモーターが回り、ディスアームしても止まりません。止めるには、キルか電源を切る操作が要ります（<code>dshot</code> は 5-2節のとおり、この値を使いません）。</p></div>
+    <p>PWM の2つのドライバ（<code>pwm_out</code> と <code>px4io</code>）は、アーム直後の 0.5 秒の間、端子の値をディスアーム時の値から目標の値へ少しずつ上げます。<code>dshot</code> と <code>uavcan</code> には、この立ち上げはありません。<code>COM_SPOOLUP_TIME</code>（<a href="ch11-controllers.html#s3-3">第11章の3-3節</a>）とは別の仕組みです。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s5">
+    <h2 id="s5">5. 出力のドライバ</h2>
+
+    <h3 id="s5-1">5-1. PWM と OneShot: pwm_out</h3>
+    <div class="component">
+      <h3 id="c-pwm">pwm_out</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>FMU の端子から、PWM か OneShot のパルスを出す</dd>
+        <dt class="in">入力</dt><dd><code>MixingOutput</code> の入力（4-1節）</dd>
+        <dt class="out">出力</dt><dd>端子のパルス、<code>actuator_outputs</code></dd>
+        <dt>主なパラメータ</dt><dd><code>PWM_AUX_TIM0</code> などの方式と周波数、端子ごとの <code>FUNC</code>、<code>MIN</code>、<code>MAX</code>、<code>DIS</code>、<code>FAIL</code></dd>
+        <dt>ソースコード</dt><dd><code>src/drivers/pwm_out/</code></dd>
+        <dt>主なクラス</dt><dd><code>PWMOut</code>（<code>ModuleBase</code>、<code>OutputModuleInterface</code> を継承）</dd>
+        <dt>インターフェース</dt><dd><code>updateOutputs()</code> が、値（パルスの幅）を端子に書く</dd>
+        <dt>読み始める関数</dt><dd><code>PWMOut::Run()</code></dd>
+        <dt>拡張する場所</dt><dd>新しい出力のドライバを作るときの手本（7節）</dd>
+      </dl>
+    </div>
+    <p>端子はタイマの組に分かれていて、同じ組の端子は、同じ方式と同じ周波数になります。組ごとの <code>PWM_AUX_TIMn</code> か <code>PWM_MAIN_TIMn</code>（n は 0 から数える組の番号。どちらになるかは1節）で選びます。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">タイマの設定の値</caption>
+      <thead><tr><th>値</th><th>方式</th></tr></thead>
+      <tbody>
+        <tr><td>正の数（既定は 400）</td><td>その周波数（Hz）の PWM</td></tr>
+        <tr><td>-1</td><td>OneShot</td></tr>
+        <tr><td>-3、-4、-5</td><td>DShot600、300、150（<code>dshot</code> が使う）</td></tr>
+        <tr><td>-6、-7、-8</td><td>双方向 DShot の 600、300、150（同上）</td></tr>
+      </tbody>
+    </table></div>
+    <p>この設定は再起動後に有効になります。FMUv6X と FMUv6C の AUX の端子は、1〜4、5〜6、7〜8 の3組に分かれています。モーターは 400 Hz、サーボは 50 Hz が普通なので、同じ組に混ぜないようにします。</p>
+    <p>ディスアーム中に、使っていなかった端子に新しく機能を割り当てると、PX4 はいくつかの値を自動で書き換えます（起動時に設定を読み込むときは書き換えません）。サーボからモーターのように、割り当て済みの機能を別の機能に変えたときは書き換えないので、値を自分で直します。<code>px4io</code> の端子でも同じです。</p>
+    <ul>
+      <li>モーター: 最小を 1100、最大を 1900 にする。ディスアーム時の値は書き換えない。前にサーボを割り当てた端子では 1500 が残っていて、ディスアーム中でもモーターが回るおそれがあるので、1000 に戻してから使う。</li>
+      <li>サーボ: ディスアーム時の値を 1500 にする。その組のほかの端子に機能がなく、周波数が 400 Hz なら、50 Hz にする。</li>
+    </ul>
+
+    <h3 id="s5-2">5-2. DShot: dshot</h3>
+    <div class="component">
+      <h3 id="c-dshot">dshot</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>FMU の端子から、DShot の信号を出し、ESC からの返信を受け取る</dd>
+        <dt class="in">入力</dt><dd><code>MixingOutput</code> の入力、<code>vehicle_command</code>（ESC への指示）など</dd>
+        <dt class="out">出力</dt><dd>端子の信号、<code>actuator_outputs</code>、<code>esc_status</code>（返信があるとき）</dd>
+        <dt>主なパラメータ</dt><dd><code>DSHOT_MIN</code>、<code>PWM_AUX_TIM0</code> などの方式、端子ごとの <code>FUNC</code></dd>
+        <dt>ソースコード</dt><dd><code>src/drivers/dshot/</code></dd>
+        <dt>主なクラス</dt><dd><code>DShot</code>（<code>ModuleBase</code>、<code>OutputModuleInterface</code> を継承）</dd>
+        <dt>インターフェース</dt><dd><code>updateOutputs()</code> と <code>mixerChanged()</code></dd>
+        <dt>読み始める関数</dt><dd><code>DShot::Run()</code></dd>
+        <dt>拡張する場所</dt><dd>ESC への指示の扱いは <code>DShot::handle_vehicle_commands()</code></dd>
+      </dl>
+    </div>
+    <p>方式の比較、使える端子、ESC からの返信の受け方は、<a href="ch04-communication.html#s8">第4章の8節</a>で扱いました。PX4 の側で知っておくことは次のとおりです。</p>
+    <ul>
+      <li>指令の範囲は決まっているので、PWM のように <code>MIN</code>、<code>MAX</code>、<code>DIS</code> を合わせる必要はありません。最小の指令は <code>DSHOT_MIN</code>（既定は 0.055、つまり 5.5%）で決めます。逆に回せるモーターでは、正転と逆転のそれぞれの最小になります。</li>
+      <li>モーターを止めるときは、DShot の停止の指令を送ります。飛行の終了では <code>FAIL</code> の値を使わず、モーターを止めます。</li>
+      <li>モーターを割り当てる端子を変えたら、再起動します。端子の信号の準備は、最初の1回だけ行うためです。</li>
+      <li>回転の向きは、QGroundControl のアクチュエータの画面の Set Spin Direction で、ESC に設定します（DShot を選んでモーターを割り当てると現れます）。公式の DShot の文書には MAVLink のシェルから ESC に指令を送れると書かれていますが、v1.18.0 の <code>dshot</code> コマンドにその機能はありません。</li>
+    </ul>
+
+    <h3 id="s5-3">5-3. IO のプロセッサ: px4io</h3>
+    <div class="component">
+      <h3 id="c-px4io">px4io</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>FMU で計算した端子の値を IO に送る。IO はその幅のパルスを出す</dd>
+        <dt class="in">入力</dt><dd><code>MixingOutput</code> の入力、<code>actuator_armed</code></dd>
+        <dt class="out">出力</dt><dd>IO の端子のパルス、<code>actuator_outputs</code></dd>
+        <dt>主なパラメータ</dt><dd><code>PWM_MAIN_</code> で始まるもの</dd>
+        <dt>ソースコード</dt><dd><code>src/drivers/px4io/</code>（FMU の側）、<code>src/modules/px4iofirmware/</code>（IO の側）</dd>
+        <dt>主なクラス</dt><dd><code>PX4IO</code>（<code>cdev::CDev</code>、<code>ModuleBase</code>、<code>OutputModuleInterface</code> を継承）</dd>
+        <dt>インターフェース</dt><dd><code>updateOutputs()</code> が、値を IO に送る</dd>
+        <dt>読み始める関数</dt><dd><code>PX4IO::Run()</code>。IO の側は <code>mixer_tick()</code></dd>
+        <dt>拡張する場所</dt><dd>IO のファームウェアの出力の扱いは <code>src/modules/px4iofirmware/mixer.cpp</code></dd>
+      </dl>
+    </div>
+    <p>値の計算は FMU の側の <code>MixingOutput</code> で終わり、IO は受け取った幅のパルスを出します。公式の文書によると、IO を通すと指令が約 5.4 ms 遅れるので、モーターは FMU の端子につなぐことを優先します。</p>
+    <p>IO は、FMU からの値が 500 ms 届かないと、FMU が止まったとみなします（<a href="ch05-hardware.html#s2-1">第5章の2-1節</a>）。そのときの IO の端子の出力は、<code>CBRK_FLIGHTTERM</code> で違います。</p>
+    <ul>
+      <li>121212（既定）: 全部ディスアーム時の値。</li>
+      <li>0 にしていて、FMU がアーム中に止まった: 故障時の値（そうでなければディスアーム時の値）。</li>
+    </ul>
+    <p>IO の端子につないだモーターは、<code>FAIL</code> が既定なら、どちらの設定でも止まります。飛行中のマルチコプターなら落ちます。0 にする意味は、IO の端子につないだパラシュートなどを動かせることです（設定の影響は<a href="ch09-commander-safety.html#s7">第9章の7節</a>）。FMU の端子につないだモーターの信号は、IO からは変えられません。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>IO は RC の入力も受けますが、v1.18 の IO のファームウェアには、FMU が止まったときに RC で直接操縦する機能はありません。基板の公式の文書には manual override と書かれたものがありますが、これを当てにしないでください。</p></div>
+    <p><code>px4io</code> は、アーム中は出力のパラメータを読み直しません。アーム中に変えた <code>DIS</code> や <code>FAIL</code> などは、ディスアームするまで IO の端子に反映されません。ほかのドライバは、アーム中でも読み直します。<code>pwm_out</code> の <code>MIN</code> や <code>MAX</code> を飛行中に変えると、モーターの出力がすぐに変わるので、出力のパラメータはディスアーム中に変えます。</p>
+
+    <h3 id="s5-4">5-4. DroneCAN: uavcan</h3>
+    <div class="component">
+      <h3 id="c-uavcan">uavcan（出力の部分）</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>CAN につないだ ESC とサーボに指令を送る</dd>
+        <dt class="in">入力</dt><dd><code>MixingOutput</code> の入力</dd>
+        <dt class="out">出力</dt><dd>CAN のメッセージ（ESC には <code>esc.RawCommand</code>）、<code>actuator_outputs</code></dd>
+        <dt>主なパラメータ</dt><dd><code>UAVCAN_ENABLE</code>、<code>UAVCAN_EC_FUNC1</code> など、<code>UAVCAN_SV_FUNC1</code> など</dd>
+        <dt>ソースコード</dt><dd><code>src/drivers/uavcan/</code></dd>
+        <dt>主なクラス</dt><dd><code>UavcanMixingInterfaceESC</code>（<code>OutputModuleInterface</code> を継承）。送信は <code>UavcanEscController</code></dd>
+        <dt>インターフェース</dt><dd><code>updateOutputs()</code> と <code>mixerChanged()</code></dd>
+        <dt>読み始める関数</dt><dd><code>UavcanMixingInterfaceESC::Run()</code></dd>
+        <dt>拡張する場所</dt><dd>指令の送り方は <code>src/drivers/uavcan/actuators/</code></dd>
+      </dl>
+    </div>
+    <p>ESC を使うには、<code>UAVCAN_ENABLE</code> を 3 にし（<a href="ch04-communication.html#s7-2">第4章の7-2節</a>）、<code>UAVCAN_EC_FUNCn</code> にモーターの機能を割り当てます。<code>UAVCAN_EC_FUNC1</code> は、ESC の側で設定した番号（<code>esc_index</code>）が 0 の ESC に対応し、以下同じようにずれます。</p>
+    <p>指令は 0〜8191 の値で、最大 400 Hz で送ります。最小の既定（<code>UAVCAN_EC_MIN1</code> など）は 1 で、0 は停止です。</p>
+
+    <h3 id="s5-5">5-5. SITL: gz_bridge</h3>
+    <p>Gazebo を使う SITL では、<code>gz_bridge</code> が出力を受け持ちます。端子にあたるのは <code>SIM_GZ_EC_FUNCn</code> で、<code>gz_x500</code> は <code>SIM_GZ_EC_MINn</code> を 150 にしています。実機と同じ <code>MixingOutput</code> を使うので、4-3節の状態ごとの動きは、SITL で安全に確かめられます。ただし、PWM のドライバにあるアーム直後の立ち上げと、PWM、DShot、IO そのものは、SITL では確かめられません。また、Gazebo に届くのは、1番から続けて機能を割り当てた出力だけです。途中の番号の <code>FUNC</code> を 0 にすると、その先のモーターも動きません。</p>
+
+    <h3 id="s5-6">5-6. ドライバごとの違い</h3>
+    <div class="table-wrap"><table>
+      <caption>表12-5 実機の出力のドライバの違い</caption>
+      <thead><tr><th>項目</th><th><code>pwm_out</code></th><th><code>dshot</code></th><th><code>px4io</code></th><th><code>uavcan</code>（ESC）</th></tr></thead>
+      <tbody>
+        <tr><td>端子</td><td>FMU</td><td>FMU</td><td>IO</td><td>CAN</td></tr>
+        <tr><td>値の範囲</td><td>パルスの幅（μs）</td><td>0（停止）と 1〜1999</td><td>パルスの幅（μs）</td><td>0（停止）〜8191</td></tr>
+        <tr><td>合わせる値</td><td><code>DIS</code>、<code>MIN</code>、<code>MAX</code></td><td><code>DSHOT_MIN</code></td><td><code>DIS</code>、<code>MIN</code>、<code>MAX</code></td><td><code>MIN</code>、<code>MAX</code></td></tr>
+        <tr><td>アーム直後の立ち上げ</td><td>ある</td><td>ない</td><td>ある</td><td>ない</td></tr>
+        <tr><td>飛行の終了の値</td><td><code>FAIL</code></td><td>必ず停止</td><td><code>FAIL</code></td><td><code>FAIL</code></td></tr>
+        <tr><td>端子の機能の変更が反映されるとき</td><td>ディスアーム中</td><td>新しく使う端子は再起動後。番号の入れ替えはディスアーム中</td><td>ディスアーム中</td><td>ディスアーム中</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s6">
+    <h2 id="s6">6. 設定と確認の手順</h2>
+    <div class="callout warn"><p class="callout-label">注意</p><p>この節の作業は、必ずプロペラを外して行います。ディスアーム中でも、動作確認や ESC の校正でモーターは回ります。</p></div>
+
+    <h3 id="s6-1">6-1. 設定の順番</h3>
+    <p>QGroundControl のアクチュエータの画面で、次の順に進めます。</p>
+    <ol>
+      <li>機体の形を設定する（モーターの数、重心から見た位置、回転の向き）。</li>
+      <li>端子に機能を割り当てる。Identify &amp; Assign Motors のボタンは、マルチコプターの PWM の出力だけで使えます。</li>
+      <li>スライダーでモーターを1つずつ回し、番号の合ったモーターが回るかを確かめる。</li>
+      <li>PWM と OneShot の ESC は、先に校正し、そのあとでディスアーム時、最小、最大の値を合わせる（6-2節）。</li>
+      <li>回転の向きを確かめる。逆なら、DShot は画面から変えます（5-2節）。ほかの方式は、モーターの3本の線のうち2本を入れ替えます。</li>
+    </ol>
+    <p><code>CA_ROTORn_KM</code> の符号を実機の回転の向きに合わせて変えてよいのは、プロペラもその向きに合ったものを付けている場合だけです。</p>
+    <p>スライダーの指示が受け付けられるのは、ディスアーム中で、安全スイッチがある機体ではそれを押して解除しているときです。指示が途切れると、最大 3 秒で止まります。指示が届き続ける間は回り続けます。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>安全スイッチの確認は、<code>CBRK_IO_SAFETY</code> の既定（22027）では無効になっています。この設定のままでは、安全スイッチを押していなくてもスライダーでモーターが回ります。</p></div>
+
+    <h3 id="s6-2">6-2. PWM と OneShot の値合わせと、ESC の校正</h3>
+    <p>端子の3つの値は、次の意味です。</p>
+    <ul>
+      <li><strong>ディスアーム時の値</strong>: モーターが止まり続ける値。既定は 1000。</li>
+      <li><strong>最小</strong>: モーターが確実にゆっくり回り出す値。</li>
+      <li><strong>最大</strong>: それ以上大きくしても速くならない値のうち、いちばん小さい値。</li>
+    </ul>
+    <div class="callout warn"><p class="callout-label">注意</p><p>公式の校正の文書は、最小や最大の値を探すときに、ディスアーム時の値を少しずつ上げて調べる方法を載せています。この方法では、ディスアーム中にモーターが回ります。調べ終わったら、ディスアーム時の値を必ず、回らない値（既定は 1000）に戻してください。公式の文書には 1100 に戻すと書かれていますが、1100 はモーターの最小の値と同じなので、ディスアーム中にモーターが回るおそれがあります。</p></div>
+    <p>ESC の校正は、ESC に指令の上限と下限を覚えさせる操作です。公式の手順では、次の流れになります。</p>
+    <ol>
+      <li>プロペラを外す。</li>
+      <li>電池を抜き、フライトコントローラは USB の電源だけで動かしておく。</li>
+      <li>QGroundControl の電源の設定の画面で校正を始め、指示が出たらすぐに電池をつなぐ。</li>
+    </ol>
+    <p>校正されるのは、端子にモーターの機能を割り当てた ESC だけです。ESC の電源が入ったまま始めたり、ESC が校正に対応していなかったりすると、モーターが最大で回ります。また、PX4 は ESC から返事を受け取らないので、失敗していても成功と表示することがあります。校正中の ESC の音と、終わったあとの動作確認で確かめてください。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>DShot と DroneCAN の ESC には、校正は要りません。モーターにそれらを使う機体では、校正を実行しないでください。ソースコードから読み取れる動きでは、校正は信号の種類を区別せず、全部のモーターの機能に最大の指令を送ります。そのため、電池をつなぐと、DShot や DroneCAN のモーターが最大で回るおそれがあります。</p></div>
+
+    <h3 id="s6-3">6-3. シェルで1つだけ回す: actuator_test</h3>
+    <p>シェルの <code>actuator_test</code> コマンドでも、モーターを1つずつ回せます。次の1行目は Motor 1 を推力の指令 0.1 で 2 秒回します。2行目は、全部のモーターを推力の指令 0.15 で順に短く回します。</p>
+    <p class="code-label">NuttX シェルでの実行</p>
+    <pre><code>actuator_test set -m 1 -v 0.1 -t 2
+actuator_test iterate-motors</code></pre>
+    <div class="callout warn"><p class="callout-label">注意</p>
+      <ul>
+        <li>シェルの <code>actuator_test</code> は、安全スイッチを確かめません。ディスアーム中でもモーターが回ります。</li>
+        <li><code>-t</code> を付けないと、Enter を押すまで回り続けます。シェルの接続が切れると Enter を送れないので、必ず <code>-t</code> を付けます。回り続けたときは、モーターの電源を切ります。キルでも止まりますが、動作確認は終わっていないので、キルを戻すとまた回り始めます。シェルにつなぎ直せるなら、<code>-t</code> を付けて同じモーターにもう一度実行すると、その時間で止まります。</li>
+        <li>逆に回せないモーターでは、<code>-v 0</code> は停止ではなく最小の回転です。止める指定は負の値です。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s7">
+    <h2 id="s7">7. 出力を変える、足す場所</h2>
+    <p>何を足したいかで、継承するクラスが違います（表12-6）。</p>
+    <div class="table-wrap"><table>
+      <caption>表12-6 目的と、手を入れる場所</caption>
+      <thead><tr><th>目的</th><th>継承するクラスと実装する関数</th><th>登録する場所</th><th>手本</th></tr></thead>
+      <tbody>
+        <tr><td>機体の形</td><td><code>ActuatorEffectiveness</code> の <code>getEffectivenessMatrix()</code> と <code>name()</code></td><td><code>ControlAllocator.hpp</code> の <code>EffectivenessSource</code>、<code>ControlAllocator.cpp</code> の <code>switch</code>、<code>module.yaml</code> の <code>CA_AIRFRAME</code> と <code>mixer:</code>、<code>CMakeLists.txt</code></td><td><code>ActuatorEffectivenessMultirotor</code></td></tr>
+        <tr><td>出力の機能</td><td><code>FunctionProviderBase</code> の <code>update()</code> と <code>value()</code></td><td><code>output_functions.yaml</code>、<code>all_function_providers</code>、<code>CMakeLists.txt</code></td><td><code>FunctionMotors</code></td></tr>
+        <tr><td>出力のドライバ</td><td><code>OutputModuleInterface</code> の <code>updateOutputs()</code> と <code>Run()</code></td><td><code>module.yaml</code> の <code>actuator_output</code>、ビルドと起動の設定</td><td><code>PWMOut</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>機体の形を足す前に、<code>CA_ROTOR</code> で始まるパラメータだけで表せないかを考えます。12 個までの、位置と向きを自由に決めた固定のモーターなら、コードは要りません。舵面や、向きを変えるモーターも、同じ行列の仕組みで扱います。</p>
+    <p>出力の機能を足すときは、安全に関わる2つの関数を確かめます。<code>allowPrearmControl()</code> の既定は <code>true</code> なので、アーム前に動くと危ない機能は <code>false</code> にします。<code>defaultFailsafeValue()</code> は、飛行の終了で出る値を決めます。</p>
+    <p class="code-label">抜粋: <code>src/lib/mixer_module/mixer_module.cpp</code> の <code>all_function_providers</code>（v1.18.0。後半は省略）</p>
+    <pre><code>static const FunctionProvider all_function_providers[] = {
+	// Providers higher up take precedence for subscription callback in case there are multiple
+	{OutputFunction::Constant_Min, &amp;FunctionConstantMin::allocate},
+	{OutputFunction::Constant_Max, &amp;FunctionConstantMax::allocate},
+	{OutputFunction::Motor1, OutputFunction::MotorMax, &amp;FunctionMotors::allocate},
+	{OutputFunction::Servo1, OutputFunction::ServoMax, &amp;FunctionServos::allocate},
+	// ...
+};</code></pre>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s8">
+    <h2 id="s8">8. 困ったときの調べ方</h2>
+
+    <h3 id="s8-1">8-1. シェルで見る</h3>
+    <p>流れの上流から順に見ると、どの段で想定と違うかが分かります（表12-7）。</p>
+    <div class="table-wrap"><table>
+      <caption>表12-7 シェルで見るもの</caption>
+      <thead><tr><th>コマンド</th><th>分かること</th></tr></thead>
+      <tbody>
+        <tr><td><code>listener actuator_armed</code></td><td>アーム、プリアーム、キル、飛行の終了の状態</td></tr>
+        <tr><td><code>listener actuator_motors</code></td><td>割り当ての結果（-1〜1 と <code>NAN</code>）</td></tr>
+        <tr><td><code>listener actuator_outputs</code></td><td>ドライバに渡した値。ドライバが複数あるときは <code>-i 1</code> のように番号で選ぶ</td></tr>
+        <tr><td><code>listener control_allocator_status</code></td><td>出せなかったトルクと推力、上限と下限に当たったモーター</td></tr>
+        <tr><td><code>control_allocator status</code></td><td><code>CA_METHOD</code> の設定（既定なら Auto と出る）、機体の形、有効度の行列、下限と上限</td></tr>
+        <tr><td><code>pwm_out status</code>、<code>dshot status</code>、<code>px4io status</code>、<code>uavcan status</code></td><td>そのドライバの端子ごとの機能の番号と値</td></tr>
+        <tr><td><code>listener esc_status</code></td><td>ESC からの回転数など（返信のある ESC だけ）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="s8-2">8-2. 症状から調べる</h3>
+    <p>症状ごとに確かめることを、表12-8に示します。モーターを回して確かめるときは、プロペラを外します。</p>
+    <div class="table-wrap"><table>
+      <caption>表12-8 症状と、確かめること</caption>
+      <thead><tr><th>症状</th><th>確かめること</th></tr></thead>
+      <tbody>
+        <tr><td>1つだけ回らない</td><td>その端子の <code>FUNC</code> と、<code>actuator_motors</code> のその番号が <code>NAN</code> でないかを見る。配線と ESC も疑う</td></tr>
+        <tr><td>全部回らない</td><td><code>actuator_armed</code> のアーム、キル、lockdown、飛行の終了（termination）を見る。次に <code>FUNC</code> の割り当てと、ドライバの <code>status</code>（方式の設定）を見る。プリアームでサーボだけ動くのは正常</td></tr>
+        <tr><td>ディスアーム中に回る、震える</td><td>ディスアーム時の値が高すぎないかを見る。PWM の ESC なら、校正ができていないことを疑う</td></tr>
+        <tr><td>番号と違うモーターが回る</td><td>端子の割り当てを入れ替える（6-1節）</td></tr>
+        <tr><td>離陸で裏返る</td><td>モーターの番号、位置、回転の向き、プロペラの表裏を疑う。プロペラを外して 6-1節をやり直す</td></tr>
+        <tr><td>機首がゆっくり回り続ける、ヨーが飽和する</td><td>モーターの取り付けの傾き、プロペラ、<code>KM</code> の符号を疑う。<code>control_allocator_status</code> の <code>unallocated_torque</code> を見る</td></tr>
+        <tr><td>アームしても、モーターの回り出しがそろわない</td><td>最小の値（PWM）か <code>DSHOT_MIN</code> が低すぎることを疑う</td></tr>
+        <tr><td>DShot を選べない</td><td>IO の端子ではないか、使えない番号の端子ではないかを確かめる（<a href="ch04-communication.html#s8">第4章の8節</a>）</td></tr>
+        <tr><td>サーボがうなる、熱くなる</td><td>その組の周波数が 400 Hz のままではないかを見る（5-1節）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="s8-3">8-3. ログで見る値</h3>
+    <div class="table-wrap"><table>
+      <caption>表12-9 ログで見るトピック</caption>
+      <thead><tr><th>トピック</th><th>見ること</th></tr></thead>
+      <tbody>
+        <tr><td><code>actuator_motors</code></td><td>割り当ての結果。上限の 1 に張り付いていないか</td></tr>
+        <tr><td><code>actuator_outputs</code></td><td>端子に出した値が、指令と対応しているか</td></tr>
+        <tr><td><code>control_allocator_status</code></td><td>出し切れなかった時間があるか</td></tr>
+        <tr><td><code>esc_status</code></td><td>回転数や電流に、1つだけ違うモーターがないか</td></tr>
+      </tbody>
+    </table></div>
+    <p>既定のログでは、これらは 100〜200 ms ごとの記録なので、速い変化は見えません。</p>
+    <p>ホバー中にモーターごとの平均がそろわないときは、偏り方で原因を絞ります。対角の組どうしで差があれば、ヨーのトルクを打ち消し続けていると考えて、モーターの取り付けの傾きやアームのねじれを疑います。前後や左右で差があれば、重心のずれを疑います。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s9">
+    <h2 id="s9">9. つまずきやすい点</h2>
+    <ul>
+      <li><strong>AUX と MAIN を取り違える</strong>: 同じ番号でも、ドライバもパラメータも違います。</li>
+      <li><strong><code>actuator_motors</code> の値を見て、モーターが回っていると考える</strong>: ディスアーム中も値は出ます。端子の値は <code>actuator_outputs</code> で見ます。</li>
+      <li><strong>指令の 0 を停止だと考える</strong>: 逆に回せないモーターでは、アーム中の 0 は最小の回転です。</li>
+      <li><strong>機体の形の位置を、フライトコントローラから測る</strong>: 基準は重心です。</li>
+      <li><strong>シェルの <code>actuator_test</code> が、安全スイッチで止まると考える</strong>: シェルからの指示は確認を通りません。</li>
+      <li><strong>PWM の感覚で、DShot の機体の ESC を校正する</strong>: 要らないうえに、危険です。</li>
+      <li><strong>キルを、安全に降ろす操作だと考える</strong>: 飛行中のマルチコプターは落ちます。キルスイッチを 5 秒以内に戻すと、モーターがまた回ることにも注意します。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="summary">
+    <h2 id="summary">まとめ</h2>
+    <ul>
+      <li>出力は、<code>control_allocator</code>（どのモーターをどれだけ）と、出力のドライバ（どの端子に、どの信号で）の2段です。</li>
+      <li>割り当ての行列は、モーターの位置、推力の向き、回転の向きから作られます。</li>
+      <li>マルチコプターでは、モーターが上限に当たると、推力を下げてロールとピッチを守ります。下限に当たったときにも守るかは、エアモードの設定で決まります。</li>
+      <li>モーターが回るか止まるかは、キル、飛行の終了、アームの順に決まります。動作確認と ESC の校正は、ディスアーム中でもモーターを回します。</li>
+      <li>ドライバごとに、合わせる値、立ち上げ、飛行の終了の値が違います。</li>
+      <li>問題は、<code>actuator_motors</code> と <code>actuator_outputs</code> のどちらで想定と違うかから切り分けます。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="glossary">
+    <h2 id="glossary">用語集</h2>
+    <dl class="glossary">
+      <dt>割り当て</dt>
+      <dd><span class="origin">元の語: control allocation〈制御の指令を配る〉</span><br>トルクと推力の指令を、モーターやサーボの1つひとつの指令に振り分けること。</dd>
+      <dt>有効度の行列</dt>
+      <dd><span class="origin">元の語: effectiveness matrix〈効き目の行列〉</span><br>各アクチュエータを動かすと、トルクと推力がどれだけ出るかを並べた表。</dd>
+      <dt>擬似逆行列</dt>
+      <dd><span class="origin">元の語: pseudo-inverse〈逆行列の代わり〉</span><br>行列の逆向きの計算に使う行列。</dd>
+      <dt>sequential desaturation</dt>
+      <dd><span class="origin">元の語: sequential desaturation〈順番に飽和を解く〉</span><br>上限や下限を超えたときに、軸ごとに順に指令を減らす方法。</dd>
+      <dt>飽和</dt>
+      <dd><span class="origin">元の語: saturation〈いっぱいになる〉</span><br>アクチュエータが上限か下限に当たり、それ以上の指令を出せない状態。</dd>
+      <dt>エアモード</dt>
+      <dd><span class="origin">元の語: airmode〈空中のモード〉</span><br>モーターが下限に当たっても姿勢を直せるように、推力を足すことを許す設定。</dd>
+      <dt>プリアーム</dt>
+      <dd><span class="origin">元の語: prearm〈アームの前〉</span><br>モーターは回さず、サーボなどは動かせる状態。</dd>
+      <dt>ESC の校正</dt>
+      <dd><span class="origin">元の語: ESC calibration〈ESC の目盛り合わせ〉</span><br>ESC に指令の上限と下限を覚えさせる操作。</dd>
+    </dl>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="sources">
+    <h2 id="sources">出典</h2>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <ul class="sources">
+      <li>公式の文書（v1.18）: <a href="https://docs.px4.io/v1.18/en/config/actuators">Actuator Configuration and Testing</a>、<a href="https://docs.px4.io/v1.18/en/advanced_config/esc_calibration">ESC Calibration</a>、<a href="https://docs.px4.io/v1.18/en/peripherals/dshot">DShot</a>、<a href="https://docs.px4.io/v1.18/en/dronecan/">DroneCAN</a>、<a href="https://docs.px4.io/v1.18/en/config_mc/filter_tuning">MC Filter Tuning</a>、<a href="https://docs.px4.io/v1.18/en/config_mc/pid_tuning_guide_multicopter">MC PID Tuning Guide</a>、<a href="https://docs.px4.io/v1.18/en/config/safety">Safety Configuration</a>、<a href="https://docs.px4.io/v1.18/en/flight_controller/pixhawk-2">CubePilot Cube Black</a>、<a href="https://docs.px4.io/v1.18/en/flight_controller/cubepilot_cube_orange">CubePilot Cube Orange</a></li>
+      <li>割り当て（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/control_allocator">control_allocator/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/lib/control_allocation">lib/control_allocation/</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/ControlAllocatorStatus.msg">ControlAllocatorStatus.msg</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/versioned/ActuatorMotors.msg">ActuatorMotors.msg</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/airframes/4001_gz_x500">4001_gz_x500</a></li>
+      <li>出力（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/lib/mixer_module">lib/mixer_module/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/drivers/pwm_out">pwm_out/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/drivers/dshot">dshot/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/drivers/px4io">px4io/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/px4iofirmware">px4iofirmware/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/drivers/uavcan">uavcan/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/simulation/gz_bridge">gz_bridge/</a></li>
+      <li>基板（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/src/timer_config.cpp">fmu-v6x の timer_config.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6c/src/timer_config.cpp">fmu-v6c の timer_config.cpp</a></li>
+      <li>そのほかのソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/Commander.cpp">Commander.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/Safety.cpp">Safety.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/esc_calibration.cpp">esc_calibration.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/escCheck.cpp">escCheck.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/manual_control/ManualControl.cpp">ManualControl.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/actuator_test/actuator_test.cpp">actuator_test.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/logger/logged_topics.cpp">logged_topics.cpp</a></li>
+    </ul>
+  </section>
+
+  <nav class="pager" aria-label="章の移動">
+    <a class="prev" href="ch11-controllers.html">← 11. 特集: 制御器</a>
+    <a href="../index.html">目次</a>
+    <span class="next">次: 第13章 特集: 通信とログ（作成中）</span>
+  </nav>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+</div></footer>
+</body>
+</html>
