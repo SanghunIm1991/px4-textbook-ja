@@ -18,6 +18,7 @@ sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HEADING = "## 依頼文に入れる値"
 PARTS = [(6, "第1部 基礎"), (13, "第2部 コンポーネントの特集"), (15, "第3部 実践")]
+PREVIOUS = {15: ("flight-law.html", "間章. 飛ばす前に確かめる法律")}  # 前が番号の無い間章のとき、そのファイルと題（connect_chapter.py の PREVIOUS とそろえる）
 
 
 def read(*path):
@@ -43,11 +44,12 @@ def build(kind, number, design, points):
     file, title = chapters[number]
     body, own = values(design)
     after = chapters.get(number + 1)
+    back = PREVIOUS.get(number) or (chapters[number - 1][0], f"{number - 1}. {chapters[number - 1][1]}")
     none = own["外部"].startswith("なし")
     fill = {
         "N": str(number), "NN": f"{number:02d}", "ファイル": file, "題": title,
         "部": next(name for last, name in PARTS if number <= last),
-        "直前の章": chapters[number - 1][0], "前へ": f"← {number - 1}. {chapters[number - 1][1]}",
+        "直前の章": chapters[number - 1][0], "前のファイル": back[0], "前へ": f"← {back[1]}",
         "次へ": f'<span class="next">次: 第{number + 1}章 {after[1]}（作成中）</span>' if after else '<span class="next">次: なし</span>',
         "設計": body, "前提": own["前提"], "クラス": own["クラス"], "略語": own["略語"],
     }
@@ -71,7 +73,9 @@ def self_test():
     tail = f"\n{HEADING}\n- 前提: 第4章\n- クラス: Logger\n- 略語: なし\n- 外部: なし\n"
     text = build("write", 13, "章の目的: 甲【乙】" + tail, "")
     assert "章の目的: 甲【乙】" in text and "第13章「特集: 通信とログ」" in text and "ch12-outputs.html" in text and "第14章 テストと検証（作成中）" in text
-    assert "次: なし" in build("write", 15, "甲" + tail, "")
+    assert '<a class="prev" href="ch12-outputs.html">← 12. ' in text
+    last = build("write", 15, "甲" + tail, "")
+    assert "次: なし" in last and '<a class="prev" href="flight-law.html">← 間章. ' in last and "chapters\\ch14-testing.html" in last
     assert "https://example.com/ だけで" in build("review", 13, "甲" + tail.replace("外部: なし", "外部: https://example.com/"), "a. 点")
     for kind, number, design, points in [("write", 13, "甲", ""), ("write", 13, "甲" + tail.replace("- 略語: なし\n", ""), ""),
                                          ("write", 99, "甲" + tail, ""), ("review", 13, "甲" + tail, "")]:

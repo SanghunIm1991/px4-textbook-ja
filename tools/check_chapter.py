@@ -279,8 +279,8 @@ def check(path, src_files, own_files, known, absent, show_list=False):
 def shared(target, words):
     """ほかの章と Tips集との食い違いを探す材料を表示し、([(ページ, 行番号, 抜き出し)], 広すぎる語の一覧) を返す。target は章の番号（文字列）か tips。"""
     key, title = ("tips", "Tips集") if target == "tips" else (f"ch{int(target):02d}", f"第{int(target)}章")
-    files = sorted(glob.glob(os.path.join(ROOT, "chapters", "ch*.html"))) + [os.path.join(ROOT, "chapters", "tips.html")]
-    pages = {os.path.basename(f).split("-")[0].removesuffix(".html"): read(f) for f in files}
+    files = sorted(glob.glob(os.path.join(ROOT, "chapters", "ch*.html"))) + [os.path.join(ROOT, "chapters", n) for n in ("flight-law.html", "tips.html")]
+    pages = {page_key(f): read(f) for f in files}
     found = []
     own_names = names_in(pages.pop(key))[0] if key in pages else set()
     if not own_names:
@@ -475,6 +475,10 @@ def self_test(src_files, own_files):
         plain, narrow, gimbal, broad = shared("tips", []), shared("tips", ["クォータニオン"]), shared("0", ["ジンバルロック"]), shared("tips", ["PX4"])
     if {n for n, _, _ in plain[0]} & {"tips"} or not any(n == "ch00" for n, _, _ in narrow[0]) or not any(n == "tips" for n, _, _ in gimbal[0]):
         missed.append("ほかの章との照合（tips）")
+    with contextlib.redirect_stdout(io.StringIO()):
+        law = shared("15", ["目視外"])
+    if not any(n == "flight-law" for n, _, _ in law[0]):
+        missed.append("ほかの章との照合（間章）")
     if narrow[1] or broad[1] != ["PX4"] or "未完了: 語が広すぎる。狭い語に替えて出し直す: PX4（" not in screen.getvalue():
         missed.append(f"広すぎる語 {narrow[1]} {broad[1]}")
     global WORK

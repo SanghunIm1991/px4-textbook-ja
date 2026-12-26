@@ -57,7 +57,7 @@ docs/writing-rules.md の「日本語と用語」に従う。不自然な日本�
 箱は格子に並べ、線は縦横の直線だけ。色はクラス（box、box-sub、line、t-b、t-s、t-m など）だけを使う。marker の id は章の中で重ねない（ah【N】1、ah【N】2、…）。文字の幅の目安は、全角1文字=文字の大きさと同じ px、半角は約0.55倍、t-m は約0.6倍（t-b は 15px、t-s と t-m は 12px）。箱の内側に左右8px以上の余裕を残し、重なりが無いことを座標で計算する。viewBox の幅は 800。role="img" と aria-label、figcaption、読み方の段落を付ける。box と box-sub の違いに意味を持たせ、凡例か説明文で示す。
 
 ## リンク
-pager は、前 = `<a class="prev" href="【直前の章】">【前へ】</a>`、次 = `【次へ】`。出典の URL は、文書なら https://docs.px4.io/v1.18/en/〈docs/en/ の後のパスから .md を除いたもの〉、ソースなら https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/〈パス〉。実際に参照したものだけを、漏れなく載せる。
+pager は、前 = `<a class="prev" href="【前のファイル】">【前へ】</a>`、次 = `【次へ】`。出典の URL は、文書なら https://docs.px4.io/v1.18/en/〈docs/en/ の後のパスから .md を除いたもの〉、ソースなら https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/〈パス〉。実際に参照したものだけを、漏れなく載せる。
 
 ## 書き進め方
 章は、節を1つ書き終えるごとにファイルへ書く。動きの表も、できた行から書き、全部終えたら最後の行に「完了」と書く（途中で止まっても続きから始められるように）。

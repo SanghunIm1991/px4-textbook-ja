@@ -99,6 +99,23 @@ def self_test():
             except ValueError:
                 continue
             raise AssertionError(f"第{number}章で止まらない")
+    pages = {
+        "index.html": '<li><span class="ch-title">15. 甲<span class="status-draft">作成中</span></span></li>',
+        "README.md": README_TEXT[14],
+        "chapters/ch00-a.html": CH00_TEXT[14],
+        "chapters/ch14-b.html": '<a class="next" href="flight-law.html">',
+        "chapters/flight-law.html": '<span class="next">次: 第15章 甲（作成中）</span>',
+        "chapters/ch15-c.html": '<a class="prev" href="flight-law.html">',
+    }
+    with tempfile.TemporaryDirectory() as root:  # 前が番号の無い間章のとき
+        os.mkdir(os.path.join(root, "chapters"))
+        for name, text in pages.items():
+            with open(os.path.join(root, name), "w", encoding="utf-8", newline="") as f:
+                f.write(text)
+        write(plan(root, 15))
+        assert read(os.path.join(root, "chapters/flight-law.html")) == '<a class="next" href="ch15-c.html">15. 甲 →</a>'
+        assert read(os.path.join(root, "chapters/ch14-b.html")) == pages["chapters/ch14-b.html"]
+        assert read(os.path.join(root, "README.md")) == README_TEXT[15]
     print("自己点検: 成功")
 
 
