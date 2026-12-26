@@ -8,7 +8,7 @@
 確かめ済みの名前は tools/known_names.txt に章ごとに書く。その章では件数だけを表示する。
 --shared <章の番号か tips> [語 ...]  ほかの章と Tips集との食い違いを探す材料を出す（判断は人が読んで行う）。その章への予告、
              その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
-             全文はファイルに書き、画面には要約だけを出す。40行を超えて出る語があれば「未完了」として終了コード 1 で終わるので、狭い語に替えて、全部の語を1回にまとめて出し直す。
+             全文はファイルに書き、画面には要約だけを出す。読むのは、長い行を折り返して分けた work/<章>-shared-1.txt から順の全部。40行を超えて出る語があれば「未完了」として終了コード 1 で終わるので、狭い語に替えて、全部の語を1回にまとめて出し直す。
              1行は1回だけ出し、名前しか無い行と出典には（短い行・出典）の印を付ける。名前も語も出ない食い違い（言い換えた説明など）は出ない
 --compare <前の章> <後の章>  書き直しの前後で、名前・数値・リンク・節の番号・図の違いを出す（違いが誤りとは限らない。消えた条件や意味の変化は出ない）
 --seams <前の章> <後の章>  変わった段落（> の行）を、前後の段落と並べて出す。つなぎ目（「そのため」「この」が何を受けるか）を読むため。
@@ -54,6 +54,7 @@ SPELLING = [
     ("クォータニオン", r"四元数"),
 ]
 WORK = os.path.join(ROOT, "work")
+PART, FOLD = 12000, 200  # 分けるファイルの大きさと、折り返す幅（文字数）。Read で1回に読める大きさにする
 WIDE = 40  # --shared の語がこの行数を超えて出たら、広すぎて読み切れないとみなす
 SOURCE_PHRASE, SOURCE_MAX = "公式の文書は", 2  # 1章でこの数を超えたら、繰り返しとして知らせる
 
@@ -322,6 +323,28 @@ def shared(target, words):
     return found, wide
 
 
+def split_parts(text):
+    """長い行を折り返し（続きの行の先頭は「    ↳」）、PART 字を超えないように分けた文字列の一覧を返す。文字は落とさない。"""
+    parts = [""]
+    for line in text.splitlines():
+        for i in range(0, max(len(line), 1), FOLD):
+            piece = ("    ↳" if i else "") + line[i:i + FOLD] + "\n"
+            if parts[-1] and len(parts[-1]) + len(piece) > PART:
+                parts.append("")
+            parts[-1] += piece
+    return parts
+
+
+def write_parts(stem, text):
+    """分けた結果を <stem>-1.txt から順に書き、個数を返す。前の回の余りは消さずに、使わないと上書きする。"""
+    parts = split_parts(text)
+    old = [int(m[1]) for f in glob.glob(glob.escape(stem) + "-*.txt") if (m := re.search(r"-(\d+)\.txt$", f))]
+    for i in range(1, max([len(parts)] + old) + 1):
+        with open(f"{stem}-{i}.txt", "w", encoding="utf-8", newline="\n") as f:
+            f.write(parts[i - 1] if i <= len(parts) else "（前の回の余り。使わない）\n")
+    return len(parts)
+
+
 def saved(kind, page, func, brief=False):
     """func の表示を work/<章>-<種類>.txt にも残し、func の返り値を返す。brief なら、画面には見出しより前の要約だけを出す。"""
     out = io.StringIO()
@@ -333,7 +356,11 @@ def saved(kind, page, func, brief=False):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print(re.split(r"^# ", text, maxsplit=1, flags=re.M)[0] if brief else text, end="")
-    print(f"全文: work/{os.path.basename(path)}（{text.count(chr(10))}行。要約だけで済ませず、全部の行を読む）" if brief else f"控え: work/{os.path.basename(path)}")
+    if brief:
+        count = write_parts(path.removesuffix(".txt"), text)
+        print(f"読むファイル: work/{page}-{kind}-1.txt から -{count}.txt までの {count} 個（要約だけで済ませず、Read で全部を読む。検索には work/{os.path.basename(path)} を使う）")
+    else:
+        print(f"控え: work/{os.path.basename(path)}")
     return result
 
 
@@ -455,9 +482,17 @@ def self_test(src_files, own_files):
     with tempfile.TemporaryDirectory() as WORK, contextlib.redirect_stdout(io.StringIO()) as screen:
         value = saved("shared", "ch99", lambda: print("要約\n# ch00（1行）\n  本文") or 7, brief=True)
         kept = read(os.path.join(WORK, "ch99-shared.txt"))
+        long = "あ" * (PART + 500) + "\n\n終わり\n"
+        stem = os.path.join(WORK, "ch98-shared")
+        made = write_parts(stem, long)
+        pieces = [read(f"{stem}-{i}.txt") for i in range(1, made + 1)]
+        again = write_parts(stem, "短い\n")
+        rest = read(f"{stem}-2.txt")
     WORK = keep
     if value != 7 or kept != "要約\n# ch00（1行）\n  本文\n" or "本文" in screen.getvalue() or "要約" not in screen.getvalue():
         missed.append("結果の控え")
+    if made < 2 or "".join(pieces).replace("\n    ↳", "") != long or max(map(len, pieces)) > PART or again != 1 or "使わない" not in rest:
+        missed.append(f"分けたファイル {made} {again}")
     if [page_key(p) for p in ("chapters/ch13-comms-logging.html", "chapters/tips.html")] != ["ch13", "tips"]:
         missed.append("控えの名前")
     row = '<tr id="abbr-{0}"><th scope="row">{1}</th><td><a href="a.html#{2}">x</a></td></tr>'
