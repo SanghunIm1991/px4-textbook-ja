@@ -63,34 +63,34 @@
           <defs>
             <marker id="ah51" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box" x="20" y="30" width="160" height="80" rx="8"/>
+          <rect class="box-sub" x="20" y="30" width="160" height="80" rx="8"/>
           <text class="t-b" x="100" y="64" text-anchor="middle">IMU（複数）</text>
           <text class="t-s" x="100" y="88" text-anchor="middle">バスと電源を別々に</text>
-          <rect class="box" x="20" y="140" width="160" height="80" rx="8"/>
+          <rect class="box-sub" x="20" y="140" width="160" height="80" rx="8"/>
           <text class="t-b" x="100" y="174" text-anchor="middle">気圧計・磁気センサ</text>
           <text class="t-s" x="100" y="198" text-anchor="middle">基板の内側と外付け</text>
-          <rect class="box" x="20" y="250" width="160" height="80" rx="8"/>
+          <rect class="box-sub" x="20" y="250" width="160" height="80" rx="8"/>
           <text class="t-b" x="100" y="284" text-anchor="middle">電源の入力</text>
           <text class="t-s" x="100" y="308" text-anchor="middle">電池の電圧・電流を監視</text>
 
-          <rect class="box-sub" x="315" y="30" width="170" height="300" rx="8"/>
+          <rect class="box" x="315" y="30" width="170" height="300" rx="8"/>
           <text class="t-b" x="400" y="64" text-anchor="middle">FMU のマイコン</text>
           <text class="t-s" x="400" y="88" text-anchor="middle">フライトスタックが動く</text>
           <text class="t-m" x="400" y="150" text-anchor="middle">SPI・I2C・UART</text>
           <text class="t-m" x="400" y="180" text-anchor="middle">CAN・Ethernet・USB</text>
           <text class="t-m" x="400" y="210" text-anchor="middle">タイマ・DMA・ADC</text>
 
-          <rect class="box-sub" x="620" y="30" width="160" height="80" rx="8"/>
+          <rect class="box" x="620" y="30" width="160" height="80" rx="8"/>
           <text class="t-b" x="700" y="64" text-anchor="middle">IO のマイコン</text>
           <text class="t-s" x="700" y="88" text-anchor="middle">メイン出力・RC 入力</text>
-          <rect class="box" x="620" y="140" width="160" height="80" rx="8"/>
+          <rect class="box-sub" x="620" y="140" width="160" height="80" rx="8"/>
           <text class="t-b" x="700" y="174" text-anchor="middle">FRAM・EEPROM</text>
           <text class="t-s" x="700" y="198" text-anchor="middle">パラメータ・基板の版</text>
-          <rect class="box" x="620" y="250" width="160" height="80" rx="8"/>
+          <rect class="box-sub" x="620" y="250" width="160" height="80" rx="8"/>
           <text class="t-b" x="700" y="284" text-anchor="middle">SD カード</text>
           <text class="t-s" x="700" y="308" text-anchor="middle">ログ・設定ファイル</text>
 
-          <rect class="box" x="315" y="380" width="170" height="70" rx="8"/>
+          <rect class="box-sub" x="315" y="380" width="170" height="70" rx="8"/>
           <text class="t-b" x="400" y="410" text-anchor="middle">外部のポート</text>
           <text class="t-s" x="400" y="432" text-anchor="middle">UART・I2C・CAN 等</text>
 
@@ -110,13 +110,13 @@
           <text class="t-m" x="552" y="280" text-anchor="middle">SDIO</text>
           <line class="line" x1="400" y1="330" x2="400" y2="380" marker-start="url(#ah51)" marker-end="url(#ah51)"/>
 
-          <rect class="box" x="20" y="466" width="20" height="14" rx="3"/>
+          <rect class="box-sub" x="20" y="466" width="20" height="14" rx="3"/>
           <text class="t-s" x="50" y="478">基板の上の部品</text>
-          <rect class="box-sub" x="250" y="466" width="20" height="14" rx="3"/>
+          <rect class="box" x="250" y="466" width="20" height="14" rx="3"/>
           <text class="t-s" x="280" y="478">マイコン（PX4 のプログラムが動く）</text>
         </svg>
       </div>
-      <figcaption>図5-1 フライトコントローラの基板の部品（FMUv6X を簡略化した図。濃い枠は部品、淡い枠はマイコン。矢印はデータが流れる向き）</figcaption>
+      <figcaption>図5-1 フライトコントローラの基板の部品（FMUv6X を簡略化した図。濃い枠はマイコン、淡い枠は部品。矢印はデータが流れる向き）</figcaption>
     </figure>
     <p>左側の IMU、気圧計、磁気センサ、電源の入力は、測った値を FMU に送ります。右側の IO は、モーターなどへの出力の一部と、RC の入力を受け持ちます。FRAM と EEPROM は、電源を切っても消えない小さなメモリです（2-4節）。下の外部のポートには、GNSS やテレメトリ無線などをつなぎます。</p>
   </section>
@@ -134,13 +134,13 @@
           <defs>
             <marker id="ah52" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box-sub" x="20" y="30" width="160" height="80" rx="8"/>
+          <rect class="box" x="20" y="30" width="160" height="80" rx="8"/>
           <text class="t-b" x="100" y="64" text-anchor="middle">FMU のマイコン</text>
           <text class="t-s" x="100" y="88" text-anchor="middle">出力の指令を計算</text>
-          <rect class="box-sub" x="320" y="30" width="160" height="80" rx="8"/>
+          <rect class="box" x="320" y="30" width="160" height="80" rx="8"/>
           <text class="t-b" x="400" y="64" text-anchor="middle">IO のマイコン</text>
           <text class="t-s" x="400" y="88" text-anchor="middle">メイン出力を担当</text>
-          <rect class="box" x="620" y="30" width="160" height="80" rx="8"/>
+          <rect class="box-sub" x="620" y="30" width="160" height="80" rx="8"/>
           <text class="t-b" x="700" y="64" text-anchor="middle">ESC・モーター</text>
           <text class="t-s" x="700" y="88" text-anchor="middle">メイン出力につながる</text>
           <line class="line" x1="180" y1="70" x2="320" y2="70" marker-end="url(#ah52)"/>
@@ -149,13 +149,13 @@
           <line class="line" x1="480" y1="70" x2="620" y2="70" marker-end="url(#ah52)"/>
           <text class="t-s" x="550" y="60" text-anchor="middle">メイン出力</text>
 
-          <rect class="box" x="20" y="190" width="160" height="80" rx="8"/>
+          <rect class="box-sub" x="20" y="190" width="160" height="80" rx="8"/>
           <text class="t-b" x="100" y="224" text-anchor="middle">FMU が止まる</text>
           <text class="t-s" x="100" y="248" text-anchor="middle">指令が来なくなる</text>
-          <rect class="box" x="320" y="190" width="160" height="80" rx="8"/>
+          <rect class="box-sub" x="320" y="190" width="160" height="80" rx="8"/>
           <text class="t-b" x="400" y="224" text-anchor="middle">500 ms 指令なし</text>
           <text class="t-s" x="400" y="248" text-anchor="middle">IO が停止と判断</text>
-          <rect class="box" x="620" y="190" width="160" height="80" rx="8"/>
+          <rect class="box-sub" x="620" y="190" width="160" height="80" rx="8"/>
           <text class="t-b" x="700" y="216" text-anchor="middle">故障時の値を</text>
           <text class="t-b" x="700" y="234" text-anchor="middle">MAIN に出す</text>
           <text class="t-s" x="700" y="256" text-anchor="middle">（条件つき）</text>
@@ -168,9 +168,9 @@
           <line class="line" x1="700" y1="190" x2="700" y2="110" marker-end="url(#ah52)"/>
           <text class="t-s" x="712" y="155">故障時の値</text>
 
-          <rect class="box" x="20" y="296" width="20" height="14" rx="3"/>
+          <rect class="box-sub" x="20" y="296" width="20" height="14" rx="3"/>
           <text class="t-s" x="50" y="308">部品、または起きること</text>
-          <rect class="box-sub" x="250" y="296" width="20" height="14" rx="3"/>
+          <rect class="box" x="250" y="296" width="20" height="14" rx="3"/>
           <text class="t-s" x="280" y="308">マイコン</text>
         </svg>
       </div>
