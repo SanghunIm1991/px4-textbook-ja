@@ -27,4 +27,4 @@
 - 独立レビューを2段階の依頼に分ける形（`docs/workflow.md` の手順3）は、実際のレビューではまだ使っていない。
 - 間章を起点にした `--shared` と依頼文の作成は、道具ではできない。照合は検索で、レビューの依頼文は手で作る。第15章の「前へ」は間章を指す（`tools/connect_chapter.py` と `tools/build_request.py` の `PREVIOUS`）。
 - `tools/render_figures.py` を次に直すときに、`--self-test`（壊れた入力で止まること、わざと入れた誤りを見つけること）を付ける。
-- グローバルの `CLAUDE.md` は、Python と Node.js の節だけを軽くした。ほかの節を続けるかは、移した先の `local-toolchain` スキルが要る場面で読まれるかを見てから決める。
+- グローバルの `CLAUDE.md` は、Python・Node.js・GUI の動作確認の節を軽くした。次の候補は、フックの登録のしかたの段落（「承認を求める操作の事前説明」の節、約1,000字）。移した先（`local-toolchain` スキル、`author-agent` の `antipatterns.md`）が要る場面で読まれるかは、まだ確かめていない。
