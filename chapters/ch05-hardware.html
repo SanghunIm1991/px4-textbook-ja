@@ -187,22 +187,22 @@
           <defs>
             <marker id="ah53" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box" x="20" y="30" width="170" height="80" rx="8"/>
+          <rect class="box-sub" x="20" y="30" width="170" height="80" rx="8"/>
           <text class="t-b" x="105" y="64" text-anchor="middle">IMU 1</text>
           <text class="t-s" x="105" y="88" text-anchor="middle">専用の通知線</text>
-          <rect class="box" x="20" y="140" width="170" height="80" rx="8"/>
+          <rect class="box-sub" x="20" y="140" width="170" height="80" rx="8"/>
           <text class="t-b" x="105" y="174" text-anchor="middle">IMU 2</text>
           <text class="t-s" x="105" y="198" text-anchor="middle">専用の通知線</text>
-          <rect class="box" x="20" y="250" width="170" height="80" rx="8"/>
+          <rect class="box-sub" x="20" y="250" width="170" height="80" rx="8"/>
           <text class="t-b" x="105" y="284" text-anchor="middle">IMU 3</text>
           <text class="t-s" x="105" y="308" text-anchor="middle">専用の通知線</text>
-          <rect class="box-sub" x="330" y="30" width="160" height="300" rx="8"/>
+          <rect class="box" x="330" y="30" width="160" height="300" rx="8"/>
           <text class="t-m" x="410" y="64" text-anchor="middle">sensors</text>
           <text class="t-s" x="410" y="100" text-anchor="middle">IMU ごとに値を</text>
           <text class="t-s" x="410" y="122" text-anchor="middle">まとめて渡す</text>
           <text class="t-m" x="410" y="190" text-anchor="middle">SENS_IMU_MODE</text>
           <text class="t-s" x="410" y="212" text-anchor="middle">fmu-v6x では 0</text>
-          <rect class="box-sub" x="620" y="140" width="160" height="80" rx="8"/>
+          <rect class="box" x="620" y="140" width="160" height="80" rx="8"/>
           <text class="t-m" x="700" y="168" text-anchor="middle">ekf2</text>
           <text class="t-s" x="700" y="190" text-anchor="middle">IMU ごとに推定し、</text>
           <text class="t-s" x="700" y="208" text-anchor="middle">1つを選ぶ</text>
@@ -214,13 +214,13 @@
           <text class="t-m" x="260" y="280" text-anchor="middle">SPI3</text>
           <line class="line" x1="490" y1="180" x2="620" y2="180" marker-end="url(#ah53)"/>
           <text class="t-m" x="555" y="170" text-anchor="middle">vehicle_imu</text>
-          <rect class="box" x="20" y="340" width="20" height="14" rx="3"/>
+          <rect class="box-sub" x="20" y="340" width="20" height="14" rx="3"/>
           <text class="t-s" x="50" y="352">基板の上の部品</text>
-          <rect class="box-sub" x="250" y="340" width="20" height="14" rx="3"/>
+          <rect class="box" x="250" y="340" width="20" height="14" rx="3"/>
           <text class="t-s" x="280" y="352">FMU の中で動くモジュール</text>
         </svg>
       </div>
-      <figcaption>図5-3 3つの IMU のつなぎ方（FMUv6X を簡略化した図。濃い枠は部品、淡い枠は FMU で動くモジュール）</figcaption>
+      <figcaption>図5-3 3つの IMU のつなぎ方（FMUv6X を簡略化した図。濃い枠は FMU で動くモジュール、淡い枠は部品）</figcaption>
     </figure>
     <p>IMU ごとにある通知線（DRDY。data ready）は、新しい値ができたことを FMU に知らせる信号線です。FMU は、この信号を受けて値を読みます。<code>sensors</code> は IMU ごとに値をまとめ、<code>ekf2</code> は IMU ごとに推定をして、最も信頼できるものを選びます。詳しくは第7章（センサ系）と第8章（状態推定）で説明します。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>IMU が複数載っていても、すべてを使って推定するとは限りません。STM32F7、STM32H7、i.MX RT の基板では、最大3つの推定を同時に動かします。性能の低い STM32F4 の基板では、IMU を1つ選んで、推定も1つだけ動かします。手元の基板の設定は、<code>param show SENS_IMU_MODE</code> と <code>param show EKF2_MULTI_IMU</code> で分かります。</p></div>
