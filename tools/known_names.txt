@@ -2,7 +2,7 @@
 # 1行に「章 名前 理由」を空白で区切って書く。ほかの章では警告のまま出るように、章ごとに書く。
 # 足すのは、章の文脈と一次情報で正しいと確かめたあとだけ。
 ch02 mavlink_if0 実行中に作られるタスクの名前
-ch02 mavlink_if1 実行中に作られるタスクの名前
+ch02 mavlink_rcv_if0 実行時に番号が付くスレッド名（mavlink_receiver.cpp の mavlink_rcv_if%d）
 ch03 tilt_warning 説明用の架空の例
 ch03 tilt_warning_s 説明用の架空の例
 ch03 vehicle_status_v4 メッセージの版の接尾辞が付いた名前

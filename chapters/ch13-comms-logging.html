@@ -159,7 +159,7 @@
 
 		return false;
 	}</code></pre>
-    <p><code>vehicle_attitude</code> に新しい値があれば、姿勢の四元数（<code>q</code>）をオイラー角（ロール、ピッチ、ヨー）に直し、角速度を添え、起動からの時刻をミリ秒にして送ります。新しい値が無ければ <code>false</code> を返します。このとき stream は「送った」とは扱わず、次の回にもう一度 <code>send()</code> を呼びます。</p>
+    <p><code>vehicle_attitude</code> に新しい値があれば、姿勢のクォータニオン（<code>q</code>）をオイラー角（ロール、ピッチ、ヨー）に直し、角速度を添え、起動からの時刻をミリ秒にして送ります。新しい値が無ければ <code>false</code> を返します。このとき stream は「送った」とは扱わず、次の回にもう一度 <code>send()</code> を呼びます。</p>
     <p>派生クラスは、<code>get_name()</code>（メッセージの名前）、<code>get_id()</code>（メッセージの番号）、<code>get_size()</code>（送る大きさ）、<code>send()</code> を実装します。あわせて、一覧に登録するための static な関数 <code>new_instance()</code>、<code>get_name_static()</code>、<code>get_id_static()</code> を持ちます。</p>
 
     <h3 id="s2-3">2-3. 頻度の決まり方</h3>
@@ -495,7 +495,7 @@ vehicle_angular_velocity 0</code></pre>
       <thead><tr><th>道具</th><th>向いていること</th></tr></thead>
       <tbody>
         <tr><td>Flight Review</td><td>ウェブで全体をつかむ、ほかの人に見せる。公開してよい飛行かを先に確かめる（<a href="ch01-overview.html#s5-7">第1章の5-7節</a>）</td></tr>
-        <tr><td>PlotJuggler</td><td>すべてのトピックを自由に重ねて見る。四元数をオイラー角に直せる</td></tr>
+        <tr><td>PlotJuggler</td><td>すべてのトピックを自由に重ねて見る。クォータニオンをオイラー角に直せる</td></tr>
         <tr><td>pyulog（Python のパッケージ）</td><td><code>ulog_info</code> で記録の長さ、欠け、トピックの一覧、<code>ulog_params</code> でパラメータ、<code>ulog_messages</code> で警告などの文を出す。<code>ulog2csv</code> で CSV（値をコンマで区切って並べる、表のテキスト形式）に書き出す</td></tr>
       </tbody>
     </table></div>
@@ -601,7 +601,7 @@ vehicle_angular_velocity 0</code></pre>
       <li><strong><code>mavlink stream</code> で直した頻度が、次の起動で戻っている</strong>: シェルの設定は残りません。</li>
       <li><strong>SITL で通ったメッセージが、実機のビルドに無い</strong>: MAVLink の方言の指定が、SITL と実機で違います。</li>
       <li><strong><code>rate_limit</code> を書かずに、100 Hz のつもりでいる</strong>: 上限は約 250 Hz です。</li>
-      <li><strong>ログの滑らかな線を見て、振動が無いと考える</strong>: 記録の頻度より速い揺れは写りません。</li>
+      <li><strong>ログの滑らかな線を見て、振動が無いと考える</strong>: 記録の頻度の半分より速い揺れは、正しく写りません（<a href="#s6-2">6-2節</a>）。</li>
       <li><strong>High rate を 16 だけで指定する</strong>: ふつうの解析に使うトピックが記録されません。</li>
       <li><strong>ログを SD カードに置いたまま、次の飛行を始める</strong>: 空きが少ないと、記録を始めるときに古いものから消えます。</li>
       <li><strong>Offboard が途切れて Position になったら、そのまま手動で飛べると考える</strong>: スティックで操縦できていても、モードのスイッチか地上局でモードを切り替えておかないと、通信が戻ったときに Offboard に戻ります（<a href="#s3-3">3-3節</a>）。</li>

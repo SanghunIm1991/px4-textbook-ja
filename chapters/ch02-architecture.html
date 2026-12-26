@@ -263,7 +263,7 @@ listener sensor_accel -n 5</code></pre>
         <tr><td><code>commander</code></td><td>専用のタスク</td><td>約 10 ms ごと。処理するコマンドが残っていれば、待たずに続ける</td></tr>
         <tr><td><code>navigator</code></td><td>専用のタスク</td><td>位置などの更新を <code>px4_poll</code> で待つ。来なくても 1000 ms で動く</td></tr>
         <tr><td><code>logger</code></td><td>専用のタスク</td><td>トピックを集めるタスクと、ファイルに書くスレッドに分かれて動く</td></tr>
-        <tr><td><code>mavlink</code></td><td>専用のスレッド</td><td>接続ごとに、<code>mavlink_if0</code>、<code>mavlink_if1</code> のような名前のスレッドが動く</td></tr>
+        <tr><td><code>mavlink</code></td><td>専用のタスク</td><td>接続ごとに、送信のタスク（<code>mavlink_if0</code> など）と、受信のスレッド（<code>mavlink_rcv_if0</code> など）に分かれて動く</td></tr>
       </tbody>
     </table></div>
     <p>制御に関わるモジュールは、時計ではなく、データの到着をきっかけに動いています。ジャイロの値が届けば角速度の制御が動き、その結果が届けば出力の割り当てが動きます。新しいデータをすぐに使えるので、測ってからモーターを動かすまでの遅れが小さくなります。</p>
