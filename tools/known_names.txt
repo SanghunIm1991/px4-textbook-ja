@@ -12,3 +12,8 @@ ch06 MYM_MODE 説明用の架空の例
 ch06 my_module 説明用の架空の例
 ch08 EKF2_EN_BOOT v1.18 で廃止された名前の説明
 ch09 COM_FLTT_LOW_ACT 廃止された名前の説明
+ch13 mavlink_if0 実行時に番号が付くタスク名（mavlink_main.cpp の mavlink_if%d）
+ch13 mavlink_rcv_if0 実行時に番号が付くスレッド名（mavlink_receiver.cpp の mavlink_rcv_if%d）
+ch13 my_topic 説明用の架空の例
+ch13 ulog_messages pyulog のコマンド（docs/en/log/flight_log_analysis.md にある）
+ch13 v6x_mavlink ビルドの名前 px4_fmu-v6x_mavlink-dev の一部（boards/px4/fmu-v6x/mavlink-dev.px4board）

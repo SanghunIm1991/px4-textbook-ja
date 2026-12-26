@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13. 特集: 通信とログ — PX4の教科書</title>
+<meta name="description" content="mavlink、uxrce_dds_client、logger の中の作りと足し方、ログの記録と開き方、原因の絞り込み方を、PX4 v1.18 のソースに沿って追います。">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<header class="masthead"><div class="wrap">
+  <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 第2部 コンポーネントの特集</p>
+  <h1><span class="chapter-no">第13章</span>特集: 通信とログ</h1>
+  <dl class="meta">
+    <div><dt>読む時間の目安</dt><dd>約50分</dd></div>
+    <div><dt>前提</dt><dd>第3章、第4章、C++ のクラスと継承</dd></div>
+    <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
+  </dl>
+</div></header>
+
+<main><div class="wrap">
+
+  <p class="lead">第4章では、機体の外とやり取りする通信の規格と、基本の設定を扱いました。この章は、PX4 の中でそれを受け持つモジュールと、飛行の記録を残すモジュールの中身を読みます。メッセージやトピックを自分で足せるようになります。通信が届かないときや、ログに思った値が無いときの調べ方も扱います。第2部でこれまで見てきたセンサや制御器の動きも、ここで扱うログを使って確かめます。</p>
+  <p class="name-hint">名前の手がかり: log は「航海日誌」のような記録、stream は「流れ」という意味の語です。</p>
+
+  <nav class="toc" aria-labelledby="toc-h">
+    <h2 id="toc-h">この章の目次</h2>
+    <ol start="0">
+      <li><a href="#s0">この章で分かるようになること</a></li>
+      <li><a href="#s1">全体像</a></li>
+      <li><a href="#s2">MAVLink の送受信: mavlink</a></li>
+      <li><a href="#s3">ROS 2 との橋渡し: uxrce_dds_client</a></li>
+      <li><a href="#s4">ログの記録: logger</a></li>
+      <li><a href="#s5">ログを開く</a></li>
+      <li><a href="#s6">ログから原因を絞る</a></li>
+      <li><a href="#s7">困ったときの調べ方</a></li>
+      <li><a href="#s8">つまずきやすい点</a></li>
+      <li><a href="#summary">まとめ</a></li>
+      <li><a href="#glossary">用語集</a></li>
+      <li><a href="#sources">出典</a></li>
+    </ol>
+  </nav>
+
+  <section class="chapter-section" aria-labelledby="s0">
+    <h2 id="s0">0. この章で分かるようになること</h2>
+    <ol>
+      <li>PX4 の中のデータが機体の外（地上局、ROS 2、SD カード）へ出る3つの道を、モジュールと、送る内容と頻度の決まり方で説明できる。</li>
+      <li>MAVLink の送信と受信、uXRCE-DDS のトピック、ログに記録するトピックを、自分で足せる。</li>
+      <li>データの遅れや途切れの原因を、どこから調べればよいかが分かる。</li>
+      <li>必要な頻度で記録し、ログを取り出して開き、原因を順に絞り込める。</li>
+      <li>ログの値の抜けや粗さが、機体の動きによるのか記録の設定によるのかを区別できる。</li>
+    </ol>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s1">
+    <h2 id="s1">1. 全体像</h2>
+    <p>PX4 のモジュールどうしは、uORB のトピックでデータを受け渡しています。機体の外へ出る主な道は、図13-1の3つのモジュールです。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 300" role="img" aria-label="uORB のトピックを mavlink、uxrce_dds_client、logger の3つのモジュールが読む。mavlink は地上局などと両向きに、uxrce_dds_client はエージェントを通して ROS 2 と両向きにやり取りし、logger は SD カードの ULog ファイルへ書く">
+          <defs>
+            <marker id="ah131" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="20" y="20" width="160" height="260" rx="8"/>
+          <text class="t-b" x="100" y="146" text-anchor="middle">uORB の</text>
+          <text class="t-b" x="100" y="168" text-anchor="middle">トピック</text>
+
+          <rect class="box" x="290" y="28" width="190" height="56" rx="8"/>
+          <text class="t-b" x="385" y="61" text-anchor="middle">mavlink</text>
+          <rect class="box" x="290" y="122" width="190" height="56" rx="8"/>
+          <text class="t-b" x="385" y="155" text-anchor="middle">uxrce_dds_client</text>
+          <rect class="box" x="290" y="216" width="190" height="56" rx="8"/>
+          <text class="t-b" x="385" y="249" text-anchor="middle">logger</text>
+
+          <rect class="box-sub" x="600" y="28" width="180" height="56" rx="8"/>
+          <text class="t-b" x="690" y="61" text-anchor="middle">地上局など</text>
+          <rect class="box-sub" x="600" y="122" width="180" height="56" rx="8"/>
+          <text class="t-b" x="690" y="146" text-anchor="middle">エージェント</text>
+          <text class="t-s" x="690" y="167" text-anchor="middle">その先に ROS 2</text>
+          <rect class="box-sub" x="600" y="216" width="180" height="56" rx="8"/>
+          <text class="t-b" x="690" y="240" text-anchor="middle">SD カード</text>
+          <text class="t-s" x="690" y="261" text-anchor="middle">ULog のファイル</text>
+
+          <line class="line" x1="180" y1="56" x2="290" y2="56" marker-start="url(#ah131)" marker-end="url(#ah131)"/>
+          <line class="line" x1="180" y1="150" x2="290" y2="150" marker-start="url(#ah131)" marker-end="url(#ah131)"/>
+          <line class="line" x1="180" y1="244" x2="290" y2="244" marker-end="url(#ah131)"/>
+          <line class="line" x1="480" y1="56" x2="600" y2="56" marker-start="url(#ah131)" marker-end="url(#ah131)"/>
+          <text class="t-s" x="540" y="47" text-anchor="middle">MAVLink</text>
+          <line class="line" x1="480" y1="150" x2="600" y2="150" marker-start="url(#ah131)" marker-end="url(#ah131)"/>
+          <text class="t-s" x="540" y="141" text-anchor="middle">シリアル、UDP</text>
+          <line class="line" x1="480" y1="244" x2="600" y2="244" marker-end="url(#ah131)"/>
+        </svg>
+      </div>
+      <figcaption>図13-1 uORB のトピックが機体の外へ出る3つの道</figcaption>
+    </figure>
+    <p>図13-1は左から右へ読みます。濃い枠は PX4 の中、薄い枠は PX4 の外です。両向きの矢印は、外から届いたデータを uORB へ publish することもある、という意味です。</p>
+    <p>3つのモジュールは、機体を制御する計算には加わりません。違うのは、送る内容と頻度を何で決めるかです（表13-1）。</p>
+    <div class="table-wrap"><table>
+      <caption>表13-1 3つのモジュールの違い</caption>
+      <thead><tr><th>モジュール</th><th>相手</th><th>送る内容を決めるもの</th><th>内容を変えるときのビルド</th><th>データが届かない理由、粗くなる理由</th></tr></thead>
+      <tbody>
+        <tr><td><code>mavlink</code></td><td>地上局、コンパニオンコンピュータなど</td><td>モードごとの一覧と、相手からの要求やコマンド</td><td>要らないことが多い</td><td>頻度を下げる、メッセージを捨てる</td></tr>
+        <tr><td><code>uxrce_dds_client</code></td><td>エージェントを通して ROS 2</td><td><code>dds_topics.yaml</code></td><td>要る</td><td>トピックごとの頻度の上限で間引く。接続が切れると止まる</td></tr>
+        <tr><td><code>logger</code></td><td>SD カード（相手が要求すれば MAVLink でも）</td><td><code>SDLOG_PROFILE</code> と <code>logger_topics.txt</code></td><td>要らない</td><td>間隔を空けて記録する。書き込みが追いつかないと欠ける</td></tr>
+      </tbody>
+    </table></div>
+    <p>機体は正しく動いているのに、地上局のグラフやログでは動きがおかしく見えることがあります。そのときは、送る内容や頻度の設定が原因でないかも調べます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s2">
+    <h2 id="s2">2. MAVLink の送受信: mavlink</h2>
+
+    <h3 id="s2-1">2-1. 役割と2つの流れ</h3>
+    <div class="component">
+      <h3 id="c-mavlink">mavlink</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>地上局やコンパニオンコンピュータと、MAVLink でやり取りする。接続ごとに1つのインスタンスが動く</dd>
+        <dt class="in">入力</dt><dd>送るメッセージの元になる uORB のトピック（<code>vehicle_attitude</code> など）と、相手から届くメッセージ</dd>
+        <dt class="out">出力</dt><dd>相手へ送るメッセージと、受け取った内容を publish するトピック（<code>vehicle_command</code>、<code>manual_control_input</code> など）</dd>
+        <dt>主なパラメータ</dt><dd><code>MAV_n_CONFIG</code>、<code>MAV_n_MODE</code>、<code>MAV_n_RATE</code>（<a href="ch04-communication.html#s3-5">第4章の3-5節</a>）</dd>
+        <dt>ソースコード</dt><dd><code>src/modules/mavlink/</code></dd>
+        <dt>主なクラス</dt><dd><code>Mavlink</code>（<code>ModuleParams</code> を継承。<code>ModuleBase</code> は継承せず、起動と停止の関数を自分で持つ。送信を受け持つ）、<code>MavlinkReceiver</code>（<code>ModuleParams</code> を継承。受信）、<code>MavlinkStream</code>（<code>ListNode&lt;MavlinkStream *&gt;</code> を継承。送るメッセージ1種類ごとに派生クラスがある）</dd>
+        <dt>インターフェース</dt><dd><code>MavlinkStream</code> の派生クラスは <code>get_name()</code>、<code>get_id()</code>、<code>get_size()</code>、<code>send()</code> を実装する。uORB の入出力は入力・出力の欄</dd>
+        <dt>読み始める関数</dt><dd><code>Mavlink::task_main()</code>（送信）、<code>MavlinkReceiver::run()</code>（受信）</dd>
+        <dt>拡張する場所</dt><dd>送るメッセージと受けるメッセージの追加（2-5節）</dd>
+      </dl>
+    </div>
+    <p>1つのインスタンスは、送信のタスクと受信のスレッドの2つで動きます。<code>top</code> では、インスタンス0なら <code>mavlink_if0</code> と <code>mavlink_rcv_if0</code> という名前で見えます。</p>
+    <p>送信の側では、1種類のメッセージを1つの部品が受け持ちます。PX4 では、この部品を stream と呼びます。送信のタスクは 1.5〜10 ms ごとに起き、すべての stream を順に調べて、送る時刻になったものを送ります。起きる間隔は、送る量の上限の設定が大きいほど短くなります。uORB のトピックが更新されたときに起きるのではありません。</p>
+
+    <h3 id="s2-2">2-2. 送信: 1種類のメッセージに1つのクラス</h3>
+    <p><code>ATTITUDE</code> メッセージを送る <code>MavlinkStreamAttitude</code> の <code>send()</code> を見ます。</p>
+    <p class="code-label">抜粋: <code>src/modules/mavlink/streams/ATTITUDE.hpp</code>（v1.18.0）</p>
+    <pre><code>	bool send() override
+	{
+		vehicle_attitude_s att;
+
+		if (_att_sub.update(&amp;att)) {
+			vehicle_angular_velocity_s angular_velocity{};
+			_angular_velocity_sub.copy(&amp;angular_velocity);
+
+			mavlink_attitude_t msg{};
+
+			const matrix::Eulerf euler = matrix::Quatf(att.q);
+			msg.time_boot_ms = att.timestamp / 1000;
+			msg.roll = euler.phi();
+			msg.pitch = euler.theta();
+			msg.yaw = euler.psi();
+
+			msg.rollspeed = angular_velocity.xyz[0];
+			msg.pitchspeed = angular_velocity.xyz[1];
+			msg.yawspeed = angular_velocity.xyz[2];
+
+			mavlink_msg_attitude_send_struct(_mavlink-&gt;get_channel(), &amp;msg);
+
+			return true;
+		}
+
+		return false;
+	}</code></pre>
+    <p><code>vehicle_attitude</code> に新しい値があれば、姿勢の四元数（<code>q</code>）をオイラー角（ロール、ピッチ、ヨー）に直し、角速度を添え、起動からの時刻をミリ秒にして送ります。新しい値が無ければ <code>false</code> を返します。このとき stream は「送った」とは扱わず、次の回にもう一度 <code>send()</code> を呼びます。</p>
+    <p>派生クラスは、<code>get_name()</code>（メッセージの名前）、<code>get_id()</code>（メッセージの番号）、<code>get_size()</code>（送る大きさ）、<code>send()</code> を実装します。あわせて、一覧に登録するための static な関数 <code>new_instance()</code>、<code>get_name_static()</code>、<code>get_id_static()</code> を持ちます。</p>
+
+    <h3 id="s2-3">2-3. 頻度の決まり方</h3>
+    <p>どの stream をどの頻度で動かすかの既定は、モード（<code>MAV_n_MODE</code>）ごとに <code>Mavlink::configure_streams_to_default()</code> に書かれています。たとえば <code>ATTITUDE</code> は、Normal では 15 Hz、Onboard では 100 Hz です。</p>
+    <p>設定した頻度で届くとは限りません。<code>Mavlink::update_rate_mult()</code> は、送るはずの量が送る量の上限を超える見込みになると、各 stream の頻度に同じ倍率（0.05〜1）を掛けて下げます。<code>HEARTBEAT</code> のように <code>const_rate()</code> が <code>true</code> を返す stream は下げません。次のときにも倍率は下がります。</p>
+    <ul>
+      <li>送信のエラーが出ている。</li>
+      <li>無線機が <code>RADIO_STATUS</code> メッセージで混雑を知らせた（<code>MAV_n_RADIO_CTL</code> が有効なとき。定義の既定は有効で、FMUv6X の <code>MAV_2_RADIO_CTL</code> は無効）。</li>
+    </ul>
+    <p>それでも送信バッファに空きが無ければ、そのメッセージは捨てられ、送り直されません。また、<code>ATTITUDE</code> のようにトピックの更新を見て送る stream は、元のトピックが publish される頻度を超えられません。</p>
+    <p>「15 Hz にしたのに 6 Hz しか届かない」ときは、次の順に切り分けます。</p>
+    <ol>
+      <li><code>mavlink status</code> の tx rate mult を見る。1 より小さければ、頻度が下げられている。</li>
+      <li><code>mavlink status streams</code> で、その stream の設定を見る。表示される2つの頻度は、設定した値と、それに倍率を掛けた計算上の値である。実際に送った回数ではない。</li>
+      <li>実際に届いた頻度は、受け取る側（QGroundControl の MAVLink Inspector など）で見る。</li>
+      <li><code>uorb top</code> で、元のトピックの頻度を見る。</li>
+    </ol>
+    <p>頻度を変える手段は、効く範囲と、いつまで残るかが違います（表13-2）。</p>
+    <div class="table-wrap"><table>
+      <caption>表13-2 stream の頻度を変える手段</caption>
+      <thead><tr><th>手段</th><th>効く範囲</th><th>いつまで残るか</th></tr></thead>
+      <tbody>
+        <tr><td>シェルの <code>mavlink stream</code></td><td>指定した接続</td><td>再起動まで</td></tr>
+        <tr><td>相手からの <code>MAV_CMD_SET_MESSAGE_INTERVAL</code></td><td>要求を受けた接続だけ。間隔はマイクロ秒（µs）で指定し、0 は既定、負の値は停止。<code>HEARTBEAT</code> は変えられない</td><td>再起動まで</td></tr>
+        <tr><td>SD カードの <code>etc/extras.txt</code> に <code>mavlink stream</code> を書く</td><td>指定した接続</td><td>起動のたびに実行されるので、ファイルがある間</td></tr>
+        <tr><td><code>configure_streams_to_default()</code> を変えてビルド</td><td>そのモードの接続すべて</td><td>ファームウェアを書き換えるまで</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>etc/extras.txt</code> は、起動スクリプトがポートの設定に従って <code>mavlink</code> を起動したあとに実行します。改行は LF（UNIX 形式）にします。</p>
+    <p><code>mavlink stream</code> で <code>-r 0</code> を指定すると、その stream は止まります。モードの既定に戻すには、<code>-r</code> を省きます。コマンドの説明には <code>-r -1</code> で既定の頻度になると表示されますが、v1.18.0 では負の値はエラーになります。</p>
+
+    <h3 id="s2-4">2-4. 受信</h3>
+    <p><code>MavlinkReceiver::run()</code> は、受け取ったバイトをメッセージに組み立て、<code>handle_message()</code> に渡します。<code>handle_message()</code> は、メッセージの番号（<code>msgid</code>）の <code>switch</code> で、メッセージごとの関数を呼びます。そのあと、同じメッセージを、ミッション（<code>MavlinkMissionManager</code>）、パラメータ（<code>MavlinkParametersManager</code>）、ファイル転送（<code>MavlinkFTP</code>）、ログのダウンロード（<code>MavlinkLogHandler</code>）などの担当にも渡します。</p>
+    <p>受信の関数の作り方は、地上局のジョイスティックの入力（<code>MANUAL_CONTROL</code>）を扱う関数を読むと分かります。メッセージから値を取り出し、宛先を確かめます。次に、範囲を確かめながら PX4 の単位に直し、uORB に publish します。</p>
+    <p class="code-label">抜粋: <code>src/modules/mavlink/mavlink_receiver.cpp</code> の <code>handle_message_manual_control()</code>（v1.18.0。<code>// ...</code> は省略）</p>
+    <pre><code>void
+MavlinkReceiver::handle_message_manual_control(mavlink_message_t *msg)
+{
+	mavlink_manual_control_t mavlink_manual_control;
+	mavlink_msg_manual_control_decode(msg, &amp;mavlink_manual_control);
+
+	// Check target
+	if (mavlink_manual_control.target != 0 &amp;&amp; mavlink_manual_control.target != _mavlink.get_system_id()) {
+		return;
+	}
+
+	manual_control_setpoint_s manual_control_setpoint{};
+
+	if (math::isInRange((int)mavlink_manual_control.x, -1000, 1000)) { manual_control_setpoint.pitch = mavlink_manual_control.x / 1000.f; }
+
+	if (math::isInRange((int)mavlink_manual_control.y, -1000, 1000)) { manual_control_setpoint.roll = mavlink_manual_control.y / 1000.f; }
+
+	// For backwards compatibility we need to interpret throttle in range [0,1000]
+	// Convert from [0, 1000] to internal range [-1, 1]
+	// (([0, 1000] / 1000 * 2) - 1 = [-1, 1]
+	if (math::isInRange((int)mavlink_manual_control.z, 0, 1000)) { manual_control_setpoint.throttle = (mavlink_manual_control.z / 500.f) - 1.f; }
+
+	if (math::isInRange((int)mavlink_manual_control.r, -1000, 1000)) { manual_control_setpoint.yaw = mavlink_manual_control.r / 1000.f; }
+
+	// ...
+
+	manual_control_setpoint.data_source = manual_control_setpoint_s::SOURCE_MAVLINK_0 + _mavlink.get_instance_id();
+	manual_control_setpoint.timestamp = manual_control_setpoint.timestamp_sample = hrt_absolute_time();
+	manual_control_setpoint.valid = true;
+	_manual_control_input_pub.publish(manual_control_setpoint);
+}</code></pre>
+    <p>publish 先のトピックは <code>manual_control_input</code> です。<code>manual_control</code> モジュールが、これを RC などほかの入力とまとめます（<a href="ch09-commander-safety.html#s2-1">第9章の2-1節</a>）。</p>
+    <p><code>z</code>（スロットル）は、MAVLink では 0〜1000 で届き、PX4 の中では -1〜1 に直します。PX4 の中での 0 は、スロットルを絞りきった位置ではなく、中央の位置（<code>z</code> が 500）を表します。範囲の外の値は使われず、その軸は 0 のまま publish されます。スロットルなら中央の扱いになるので、自分で送るプログラムを書くときは、値の範囲を守ります。</p>
+    <p>コマンドのメッセージ（<code>COMMAND_LONG</code> と <code>COMMAND_INT</code>）は、多くが <code>vehicle_command</code> トピックに publish されます。<code>commander</code> などの担当するモジュールが <code>vehicle_command_ack</code> で結果を返し、<code>mavlink</code> がそれを <code>COMMAND_ACK</code> メッセージにして相手に返します。頻度の変更のように、<code>mavlink</code> が自分で処理するコマンドや、値が不正で断るコマンドは、<code>vehicle_command</code> には出ず、<code>vehicle_command_ack</code> にだけ出ます。宛先が自分でないコマンドは、返事もせずに無視します。</p>
+    <p>「コマンドを送ったのに動かない」ときは、次の2つで切り分けます。</p>
+    <ul>
+      <li><code>listener vehicle_command</code>: 担当のモジュールへ渡ったか。</li>
+      <li><code>listener vehicle_command_ack</code>: 受け付けられたか、断られたか。</li>
+    </ul>
+    <p>どちらにも出なければ、届いていないか、宛先（システム ID、コンポーネント ID）が違います。宛先が違うときは、PX4 のコンソールに <code>Ignore command</code> で始まる行が出ます（ほかの接続の相手に宛てたものとして転送した場合は出ません）。</p>
+
+    <h3 id="s2-5">2-5. メッセージを足す</h3>
+    <p><strong>定義のあるメッセージを送る</strong>ときは、次の順に書きます。</p>
+    <ol>
+      <li><code>src/modules/mavlink/streams/</code> に、<code>MavlinkStream</code> の派生クラスのファイルを作る。</li>
+      <li><code>mavlink_messages.cpp</code> でそのファイルを include し、<code>streams_list[]</code> に <code>create_stream_list_item&lt;…&gt;()</code> を足す。</li>
+      <li>既定で送るなら、<code>configure_streams_to_default()</code> の、使うモードの所に <code>configure_stream_local()</code> を足す。</li>
+    </ol>
+    <p><strong>受信を足す</strong>ときは、<code>mavlink_receiver.h</code> に <code>handle_message_…</code> の宣言と <code>uORB::Publication</code> のメンバーを足し、<code>mavlink_receiver.cpp</code> に関数の本体と、<code>handle_message()</code> の <code>case</code> を書きます。Gimbal モードの接続は、この <code>switch</code> を通らず <code>handle_messages_in_gimbal_mode()</code> を使うので、そこで受けたいならそちらにも足します。</p>
+    <p><strong>新しいメッセージの定義を作る</strong>ときは、XML（タグで書くテキストの形式）の定義ファイルに書き足します。ファイルは <code>src/modules/mavlink/mavlink/message_definitions/v1.0/</code> にあり、試作なら <code>development.xml</code> に足します。</p>
+    <p>どの定義の集まり（方言、dialect）をビルドするかは、基板の <code>.px4board</code> ファイルの <code>CONFIG_MAVLINK_DIALECT</code> で決まります。指定が無ければ <code>common</code> です。SITL の標準のビルドは <code>development</code> を指定していますが、FMUv6X と FMUv6C の標準のビルドは指定していません。そのため、<code>development.xml</code> にだけあるメッセージは、SITL では使えても、実機の標準のビルドには入りません。実機で使うには、その基板の <code>.px4board</code> ファイルに <code>CONFIG_MAVLINK_DIALECT="development"</code> を足します。FMUv6X には、これを指定したビルドの設定 <code>px4_fmu-v6x_mavlink-dev</code> があります（<code>uxrce_dds_client</code> は入りません）。</p>
+    <p>相手の側（地上局やアプリ）も、同じ定義で作り直す必要があります。</p>
+    <p>SITL で送信を確かめるには、次のように地上局向けの接続（UDP 18570）で stream を始め、一覧で確かめます。公式の文書の例にある <code>-u 14556</code> の接続は、v1.18.0 の SITL には無いので、そのままでは使えません。受信は、<code>uorb top &lt;トピック名&gt;</code> と <code>listener &lt;トピック名&gt;</code> で、publish されたかを見ます。</p>
+    <p class="code-label">SITL のシェル（&lt;名前&gt; は自分のメッセージの名前に置き換える）</p>
+    <pre><code>mavlink stream -u 18570 -s &lt;名前&gt; -r 10
+mavlink status streams</code></pre>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s3">
+    <h2 id="s3">3. ROS 2 との橋渡し: uxrce_dds_client</h2>
+
+    <h3 id="s3-1">3-1. 役割と流れ</h3>
+    <div class="component">
+      <h3 id="c-uxrce">uxrce_dds_client</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>uORB のトピックを、エージェントを通して ROS 2 とやり取りする（<a href="ch04-communication.html#s5-1">第4章の5-1節</a>）</dd>
+        <dt class="in">入力</dt><dd><code>dds_topics.yaml</code> の <code>publications</code> にあるトピックと、ROS 2 から届くデータ</dd>
+        <dt class="out">出力</dt><dd>ROS 2 へ送るデータと、<code>subscriptions</code>、<code>subscriptions_multi</code> にあるトピック。サービスで受けたコマンドは <code>vehicle_command</code></dd>
+        <dt>主なパラメータ</dt><dd><code>UXRCE_DDS_CFG</code>（使うポート。定義の既定は 0 で、実機では選ぶまで起動しない。基板の起動スクリプトが Ethernet を選んでいることもある。SITL は自動で起動する）、<code>UXRCE_DDS_TX_TO</code>（3-3節）</dd>
+        <dt>ソースコード</dt><dd><code>src/modules/uxrce_dds_client/</code></dd>
+        <dt>主なクラス</dt><dd><code>UxrceddsClient</code>（<code>ModuleBase</code>、<code>ModuleParams</code> を継承）</dd>
+        <dt>インターフェース</dt><dd><code>ModuleBase</code> の <code>run()</code> と <code>print_status()</code> を実装する。uORB の入出力は入力・出力の欄</dd>
+        <dt>読み始める関数</dt><dd><code>UxrceddsClient::run()</code></dd>
+        <dt>拡張する場所</dt><dd><code>dds_topics.yaml</code>（3-4節）</dd>
+      </dl>
+    </div>
+    <p><code>uxrce_dds_client</code> は、専用のタスク1つで動きます。<code>run()</code> は次の順に進みます。</p>
+    <ol>
+      <li>接続の用意をする（シリアルポートを開くか、UDP を準備する）。</li>
+      <li>エージェントに呼びかけ、返事があるまで待つ。</li>
+      <li>セッション（エージェントとの接続の1回分）、トピック、サービスを作る。</li>
+      <li>uORB の更新を待って送り、届いたデータを publish する、をくり返す。</li>
+    </ol>
+    <p>返事があるまで待ち続けるので、機体とエージェントは、どちらを先に起動してもかまいません。</p>
+
+    <h3 id="s3-2">3-2. dds_topics.yaml からコードへ</h3>
+    <p>どのトピックを扱うかは、YAML（字下げで構造を表すテキストの形式）の <code>dds_topics.yaml</code> に書きます。</p>
+    <p class="code-label">抜粋: <code>src/modules/uxrce_dds_client/dds_topics.yaml</code>（v1.18.0。<code># ...</code> は省略）</p>
+    <pre><code>  - topic: /fmu/out/sensor_combined
+    type: px4_msgs::msg::SensorCombined
+
+  # ...
+
+  - topic: /fmu/out/vehicle_attitude
+    type: px4_msgs::msg::VehicleAttitude
+    rate_limit: 50.</code></pre>
+    <p>ビルドのときに、<code>generate_dds_topics.py</code> がこの一覧から <code>dds_topics.h</code> を作ります。<code>rate_limit</code> は送る頻度の上限（Hz）で、「1000 ÷ 値」をミリ秒に丸めた最小の間隔になります。</p>
+    <ul>
+      <li><code>rate_limit</code> を書かないと、間隔は 4 ms（約 250 Hz）が下限です。公式の文書は 100 Hz と書いていますが、v1.18.0 の動きは違います。通信の量を見積もるときは 250 Hz で考えます。</li>
+      <li><code>unlimited</code>（または 0）にすると間引かず、キューにたまった値をすべて送ります。</li>
+      <li>どれも上限なので、元のトピックが遅ければ、その頻度でしか送られません。</li>
+    </ul>
+    <p>一覧は3つに分かれています。</p>
+    <ul>
+      <li><code>publications</code>: PX4 から ROS 2 へ送る。</li>
+      <li><code>subscriptions</code>: ROS 2 から受けて、決まった1つのトピックに publish する。</li>
+      <li><code>subscriptions_multi</code>: ROS 2 から受けて、トピックの複数のインスタンスに publish する（例: <code>aux_global_position</code>）。</li>
+    </ul>
+
+    <h3 id="s3-3">3-3. つながらない、切れる</h3>
+    <p>つながったあと、次のどちらかで切断と判定します。</p>
+    <ul>
+      <li>エージェントの生存の確認（ping。約1秒ごと）の返事が、3回続けて無い。送りと受けの両方にデータが流れている間は、この確認をしない。</li>
+      <li>送るデータが 0 の状態が、<code>UXRCE_DDS_TX_TO</code> で決めた秒数（定義の既定は 3 秒）ほど続く。受けるデータについても同じ設定 <code>UXRCE_DDS_RX_TO</code> があるが、定義の既定では無効になっている。</li>
+    </ul>
+    <p>切れると <code>session disconnected, attempting to reconnect...</code> と表示し、最初からつなぎ直します。状態は <code>uxrce_dds_client status</code> で見ます。</p>
+    <ul>
+      <li><code>connected</code> か <code>disconnected</code>: つながっているか。</li>
+      <li><code>Payload tx</code> と <code>Payload rx</code>（接続中だけ表示）: 送った量と受けた量。rx が 0 でも、ROS 2 の側が何も送っていないだけのことがある。</li>
+      <li><code>timesync converged</code>: エージェントとの時刻合わせができたか。</li>
+    </ul>
+    <p>このモジュールは、切れたことを理由に、機体に指示を出すことはありません。ただし、ROS 2 から届いていたトピックは止まります。Offboard モードで飛んでいるときは、ROS 2 が送る <code>offboard_control_mode</code> も止まります。<code>COM_OF_LOSS_T</code>（定義の既定は 1 秒）がたつと、Offboard の信号の途切れのフェイルセーフが働きます（<a href="ch09-commander-safety.html#s6-5">第9章の6-5節</a>）。動作は <code>COM_OBL_RC_ACT</code> で選び、定義の既定は Position です。手動操縦の入力も無いときは、手動のモードの代わりに <code>NAV_RCL_ACT</code> の動作になります。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>Position などに切り替わったあとで通信が戻り、<code>offboard_control_mode</code> がまた届くと、操縦者がモードを切り替えていないかぎり、機体は Offboard に戻ります。戻らないのは、<code>COM_OBL_RC_ACT</code> が Disarm か Terminate の場合と、手動操縦の入力の途切れなど、別のフェイルセーフの動作が続いている場合です。</p><p>Position に切り替わると、スティックで操縦できます。しかし、スティックを動かしただけでは、指定のモードは Offboard のままです。引き継ぐときは、モードのスイッチを切り替えるか、地上局で Offboard 以外のモードを指定します。モードのスイッチは、位置が変わったときだけ働きます。はじめから Position の位置にあるときは、いったん別の位置に動かしてから戻します。引き継いだら着陸させ、それから原因を調べます。</p><p>再接続を当てにせず、切れたときの動作を飛ぶ前に決め、いつでも手動で引き継げるようにしておきます。</p></div>
+
+    <h3 id="s3-4">3-4. 自作のトピックを ROS 2 に出す</h3>
+    <ol>
+      <li><code>msg/</code> にトピックの定義（<code>.msg</code>）を作る（<a href="ch03-uorb-modules.html#s2">第3章の2節</a>）。</li>
+      <li><code>msg/CMakeLists.txt</code> の一覧に足す。</li>
+      <li>モジュールで publish する。</li>
+      <li><code>dds_topics.yaml</code> の <code>publications</code> に足す。</li>
+      <li>ビルドして書き込む。</li>
+      <li>ROS 2 の側の <code>px4_msgs</code> にも、同じ定義を足してビルドする。</li>
+      <li>PX4 の側は、<code>uxrce_dds_client status</code> と <code>listener</code> で確かめる。</li>
+    </ol>
+    <p>送るトピックの構造体は 512 バイトまでです。超えるとビルドが止まります。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s4">
+    <h2 id="s4">4. ログの記録: logger</h2>
+
+    <h3 id="s4-1">4-1. 役割と流れ</h3>
+    <div class="component">
+      <h3 id="c-logger">logger</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>uORB のトピックを集め、ULog という形式で SD カードに記録する。相手が要求すれば MAVLink でも送る</dd>
+        <dt class="in">入力</dt><dd>記録するトピック（4-3節）</dd>
+        <dt class="out">出力</dt><dd>ULog のファイル（<code>.ulg</code>）、<code>logger_status</code> など</dd>
+        <dt>主なパラメータ</dt><dd><code>SDLOG_MODE</code>、<code>SDLOG_BACKEND</code>、<code>SDLOG_PROFILE</code></dd>
+        <dt>ソースコード</dt><dd><code>src/modules/logger/</code></dd>
+        <dt>主なクラス</dt><dd><code>Logger</code>（<code>ModuleBase</code>、<code>ModuleParams</code> を継承）。記録するトピックの一覧は <code>LoggedTopics</code>、ファイルへの書き込みは <code>LogWriterFile</code></dd>
+        <dt>インターフェース</dt><dd><code>ModuleBase</code> の <code>run()</code> と <code>print_status()</code> を実装する。uORB の入出力は入力・出力の欄</dd>
+        <dt>読み始める関数</dt><dd><code>Logger::run()</code></dd>
+        <dt>拡張する場所</dt><dd><code>logger_topics.txt</code> か <code>logged_topics.cpp</code>（4-3節）</dd>
+      </dl>
+    </div>
+    <p>記録の流れは図13-2のとおりです。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 190" role="img" aria-label="uORB のトピックを Logger::run が集めてメモリのバッファに入れ、書き込みのスレッド LogWriterFile が SD カードの ulg ファイルに書く。バッファがいっぱいだと、その間のデータは捨てられて欠けになる">
+          <defs>
+            <marker id="ah132" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="12" y="24" width="136" height="80" rx="8"/>
+          <text class="t-b" x="80" y="60" text-anchor="middle">uORB の</text>
+          <text class="t-b" x="80" y="82" text-anchor="middle">トピック</text>
+          <rect class="box" x="172" y="24" width="136" height="80" rx="8"/>
+          <text class="t-b" x="240" y="60" text-anchor="middle">Logger::run()</text>
+          <text class="t-s" x="240" y="82" text-anchor="middle">更新を集める</text>
+          <rect class="box" x="332" y="24" width="136" height="80" rx="8"/>
+          <text class="t-b" x="400" y="60" text-anchor="middle">バッファ</text>
+          <text class="t-s" x="400" y="82" text-anchor="middle">メモリ</text>
+          <rect class="box" x="492" y="24" width="136" height="80" rx="8"/>
+          <text class="t-b" x="560" y="60" text-anchor="middle">LogWriterFile</text>
+          <text class="t-s" x="560" y="82" text-anchor="middle">書き込みのスレッド</text>
+          <rect class="box-sub" x="652" y="24" width="136" height="80" rx="8"/>
+          <text class="t-b" x="720" y="60" text-anchor="middle">SD カード</text>
+          <text class="t-s" x="720" y="82" text-anchor="middle">.ulg のファイル</text>
+
+          <line class="line" x1="148" y1="64" x2="172" y2="64" marker-end="url(#ah132)"/>
+          <line class="line" x1="308" y1="64" x2="332" y2="64" marker-end="url(#ah132)"/>
+          <line class="line" x1="468" y1="64" x2="492" y2="64" marker-end="url(#ah132)"/>
+          <line class="line" x1="628" y1="64" x2="652" y2="64" marker-end="url(#ah132)"/>
+          <line class="line" x1="400" y1="104" x2="400" y2="132" marker-end="url(#ah132)"/>
+          <text class="t-s" x="400" y="154" text-anchor="middle">いっぱいなら、その間のデータを捨てる</text>
+          <text class="t-s" x="400" y="174" text-anchor="middle">＝欠け（dropout）</text>
+        </svg>
+      </div>
+      <figcaption>図13-2 logger がトピックを SD カードに書くまで</figcaption>
+    </figure>
+    <p>図13-2は左から右へ読みます。濃い枠は PX4 の中、薄い枠は PX4 の外（SD カード）です。</p>
+    <p><code>Logger::run()</code> は、実機では 3.5 ms ごと（1秒に約 285 回）に起きて、更新されたトピックをメモリのバッファに写します。SD カードの書き込みは、ときどき長く待たされます。書き込みを別のスレッドに分けているのは、その間も集める側が止まらないようにするためです。バッファの大きさは起動スクリプトの <code>LOGGER_BUF</code> で決まります（H7 のマイコンの基板は 64 KiB、F7 は 40 KiB、SITL は 1000 KiB、指定が無ければ 8 KiB。基板が別の値にしていることもあります）。</p>
+    <p>1回の周回で、1つのトピックから取るのは1件です。そのため、間隔を指定せずに記録しても、実機では1秒に約 285 件より細かくは残りません。この取りこぼしは、4-4節の欠けには数えられず、<code>logger_status</code> の <code>message_gaps</code> に回数だけが残ります。1秒に 285 件の記録で正しく見えるのは、約 140 Hz までの揺れです（6-2節）。これより速い振動は、6-3節の方法で記録します。センサの FIFO を記録する設定（<code>SDLOG_PROFILE</code> の 256 か 512）にすると、<code>logger</code> は 0.8 ms ごとに起きます。</p>
+
+    <h3 id="s4-2">4-2. いつ記録するか</h3>
+    <p><code>SDLOG_MODE</code> で、記録を始めるときと止めるときを選びます（表13-3）。</p>
+    <div class="table-wrap"><table>
+      <caption>表13-3 SDLOG_MODE の値</caption>
+      <thead><tr><th>値</th><th>記録する期間</th></tr></thead>
+      <tbody>
+        <tr><td>0（定義の既定）</td><td>アームからディスアームまで</td></tr>
+        <tr><td>1（SITL の既定）</td><td>起動から最初のディスアームまで。そのあとは 0 と同じ</td></tr>
+        <tr><td>2</td><td>起動から電源を切るまで</td></tr>
+        <tr><td>3</td><td>手動操縦の入力の AUX1 が 30% を超える間</td></tr>
+        <tr><td>4</td><td>最初のアームから電源を切るまで</td></tr>
+      </tbody>
+    </table></div>
+    <p>アームせずに机の上で記録したいときは、シェルで <code>logger on</code> を実行します。<code>logger off</code> は、その指定を取り消します。効き方は <code>SDLOG_MODE</code> によって違います。</p>
+    <ul>
+      <li>0 と 1: <code>off</code> を実行しても、アーム中の記録は止まりません。</li>
+      <li>2: <code>on</code> も <code>off</code> も効きません。</li>
+      <li>3: 手動操縦の入力が届いているときだけ効きます。</li>
+      <li>4: <code>on</code> で始めた記録は、<code>off</code> では止まらず、電源を切るまで続きます。</li>
+    </ul>
+    <p><code>SDLOG_BACKEND</code> は、記録の出し先です。定義の既定の 3 は、SD カードと MAVLink の両方を使えるようにします（MAVLink で送り始めるのは、相手が要求したときです）。0 では <code>logger</code> が起動しません。<code>SDLOG_MODE</code>、<code>SDLOG_BACKEND</code>、<code>SDLOG_PROFILE</code> は、変えたら再起動します。</p>
+    <p>飛行中に変えたパラメータの値は、ログに記録されます。記録を止める処理に入ったあと（<code>SDLOG_MODE</code> が 0 なら、ディスアームのあと）に変えた値は記録されません。</p>
+
+    <h3 id="s4-3">4-3. 何を、どの間隔で記録するか</h3>
+    <p>記録するトピックと間隔は、<code>logged_topics.cpp</code> に書かれています。</p>
+    <p class="code-label">抜粋: <code>src/modules/logger/logged_topics.cpp</code>（v1.18.0。<code>// ...</code> は省略）</p>
+    <pre><code>	add_topic("sensor_combined");
+	// ...
+	add_topic("trajectory_setpoint", 200);
+	// ...
+	add_topic("vehicle_angular_velocity", 20);
+	add_topic("vehicle_attitude", 50);
+	// ...
+	add_topic("vehicle_status");</code></pre>
+    <p>数字は、2件の記録の間の最小の間隔（ミリ秒）です。数字が無ければ間引きません。一覧には <code>add_optional_topic()</code> も使われていて、こちらは <code>logger</code> が起動した時点で、そのトピックがすでにあるときだけ記録します。自作のモジュールが <code>logger</code> より後に初めて publish するトピックは、<code>add_topic()</code> で足します。</p>
+    <p><code>SDLOG_PROFILE</code> は、記録する組を足し合わせる設定（ビットマスク）です。定義の既定は 1 です（表13-4）。SITL の起動スクリプトは 131（1 と 2 と 128）にしています。</p>
+    <div class="table-wrap"><table>
+      <caption>表13-4 SDLOG_PROFILE の主な値</caption>
+      <thead><tr><th>値</th><th>記録するもの</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>ふつうの解析に使う組</td></tr>
+        <tr><td>2</td><td>EKF2 のリプレイ（ログから推定を計算し直す）に使うトピック</td></tr>
+        <tr><td>8</td><td>機体の応答の特性を調べる（system identification）ためのトピック</td></tr>
+        <tr><td>16</td><td>速い動きを調べるための、角速度、姿勢、アクチュエータなどを間引かずに記録する組（High rate。上限は4-1節の約 285 Hz）</td></tr>
+        <tr><td>64</td><td>センサを比べるためのトピック</td></tr>
+        <tr><td>128</td><td>カメラなどの画像を使う位置の推定と、障害物の回避に使うトピック</td></tr>
+        <tr><td>256</td><td>ジャイロの FIFO（センサがためてから渡す生の値）</td></tr>
+        <tr><td>512</td><td>加速度センサの FIFO</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>High rate を足すつもりで 16 にすると、1 の組が消えます。17（1 + 16）にします。</p></div>
+    <p>ビルドせずに足すには、SD カードの <code>etc/logging/logger_topics.txt</code> を使います。1行に「トピック名 間隔（ミリ秒） インスタンス番号」を書きます。間隔を省くと間引かず、番号を省くとすべてのインスタンスを記録します。</p>
+    <p class="code-label"><code>etc/logging/logger_topics.txt</code> の例（<code>my_topic</code> は自作のトピックを想定した名前）</p>
+    <pre><code>my_topic 100
+vehicle_angular_velocity 0</code></pre>
+    <p>v1.18 では、このファイルの内容はプロファイルの一覧に足されます（以前の版は一覧を置き換えていました）。一覧にあるトピックを書くと、間隔が上書きされます。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>トピック名を打ち間違えても、警告は出ません。足したら再起動し、短く記録して、ログの中にそのトピックがあることを確かめてから飛ばします。</p></div>
+    <p>SITL では、このファイルを <code>build/px4_sitl_default/rootfs/etc/logging/</code> に置きます（公式の文書が示す <code>rootfs/fs/microsd/</code> の下は、ソースコードの読み込み先と違います）。また SITL は、実機より細かく記録します。角速度は 10 ms ごとで、姿勢と位置は間引きません。SITL のログで見えた細かい動きが、実機の既定のログでも見えるとは限りません。</p>
+
+    <h3 id="s4-4">4-4. 欠け（dropout）</h3>
+    <p>バッファに入らない間のデータは捨てられ、ログには欠けの長さが残ります。原因は、書き込みの遅い SD カードか、記録の量の増やしすぎです。記録中に <code>logger status</code> を実行すると、次の形の行が出ます。</p>
+    <p class="code-label">表示の形（数字の所は実際の値になる）</p>
+    <pre><code>Since last status: dropouts: N (max len: S s), max used buffer: H / B B</code></pre>
+    <p>前に <code>logger status</code> を実行してからの、欠けの回数、最長の長さ（秒）、バッファを使った量の最大とバッファの大きさ（バイト）です。表示するたびに数え直します。</p>
+    <p>欠けが出たら、地上で次のように対処します。</p>
+    <ol>
+      <li><code>sd_bench -r 100</code> で SD カードの書き込みの待ち時間を調べる。数百 ms の待ちがあるカードは避ける。FMUv6C と SITL の標準のビルドには入っているが、FMUv6X の標準のビルドには入っていない。</li>
+      <li>書き込みの安定した SD カードに替える。</li>
+      <li><code>SDLOG_PROFILE</code> で足した組や、足したトピックを減らす。</li>
+    </ol>
+
+    <h3 id="s4-5">4-5. SD カードの上のファイル</h3>
+    <p>ファイルの場所と名前は、機体が時刻を知っているかで変わります。</p>
+    <ul>
+      <li>時刻が分かるとき: <code>log/2026-01-31/12_34_56.ulg</code> の形。時刻は UTC（Coordinated Universal Time、協定世界時）で、<code>SDLOG_UTC_OFFSET</code>（分）で時差を指定できます。</li>
+      <li>分からないとき: <code>log/sess012/log100.ulg</code> の形。ファイルの番号は 100 から始まります。</li>
+    </ul>
+    <p>v1.18 では、古いログの自動の消去が既定で有効です。記録を始めるときに、空きが「カードの容量の 10% ＋ 1024 MiB」より少ないと、古いログ（<code>.ulg</code>）から順に消します。この2つの値は <code>SDLOG_ROTATE</code>（定義の既定は 90）と <code>SDLOG_MAX_SIZE</code>（定義の既定は 1024）で決まります。基板によっては値を変えています。2 GB のカードなら、空けておく量が約 1.3 GB になり、ログに使えるのは 700 MiB ほどです。</p>
+    <p><strong>残したいログは、次に飛ばす前に取り出してください。</strong><code>SDLOG_ROTATE</code> を 0 にすると、空きを作るための消去をしなくなります。その代わり、カードがいっぱいになれば記録できなくなるので、自分で整理します。SITL では、起動スクリプトが <code>SDLOG_DIRS_MAX</code> を 7 にしています。記録を始めるときに、日付ごとなどに作られるログのフォルダが7つより多いと、空きがあっても古いログから消えます。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>SD カードのスロットがある基板では、起動時にカードを FAT32 などとしてマウントできないと、PX4 はそのカードを FAT32 に初期化し、中身は消えます。PC で使っている大事なデータの入ったカードや、壊れかけて読めなくなったカードを差したまま起動しないでください。読めなくなったカードは、先に PC でデータを救います。</p></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s5">
+    <h2 id="s5">5. ログを開く</h2>
+
+    <h3 id="s5-1">5-1. ULog の中身</h3>
+    <p>ULog のファイルは、大きく3つの部分でできています。</p>
+    <ul>
+      <li>ヘッダ: ULog のファイルであることの目印と、版、記録を始めた時刻。</li>
+      <li>定義: トピックごとの項目の名前と型、記録を始めたときのパラメータ、PX4 の版の情報、起動してからの画面の出力。</li>
+      <li>データ: トピックの値、途中で変わったパラメータ、ログの文、欠けの長さ。</li>
+    </ul>
+    <p>トピックの定義がファイルに入っているので、自作のトピックも、特別な設定なしに開けます。電源が切れて途中で終わったファイルも、そこまでは読めます。</p>
+
+    <h3 id="s5-2">5-2. ログを取り出す</h3>
+    <ul>
+      <li>QGroundControl の Analyze View &gt; Log Download でダウンロードする。</li>
+      <li>SD カードを抜いて、PC に差す。</li>
+      <li>SITL では、<code>build/px4_sitl_default/rootfs/log/</code> にある。</li>
+    </ul>
+
+    <h3 id="s5-3">5-3. 道具を選ぶ</h3>
+    <div class="table-wrap"><table>
+      <caption>表13-5 ログを開く道具</caption>
+      <thead><tr><th>道具</th><th>向いていること</th></tr></thead>
+      <tbody>
+        <tr><td>Flight Review</td><td>ウェブで全体をつかむ、ほかの人に見せる。公開してよい飛行かを先に確かめる（<a href="ch01-overview.html#s5-7">第1章の5-7節</a>）</td></tr>
+        <tr><td>PlotJuggler</td><td>すべてのトピックを自由に重ねて見る。四元数をオイラー角に直せる</td></tr>
+        <tr><td>pyulog（Python のパッケージ）</td><td><code>ulog_info</code> で記録の長さ、欠け、トピックの一覧、<code>ulog_params</code> でパラメータ、<code>ulog_messages</code> で警告などの文を出す。<code>ulog2csv</code> で CSV（値をコンマで区切って並べる、表のテキスト形式）に書き出す</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s6">
+    <h2 id="s6">6. ログから原因を絞る</h2>
+
+    <h3 id="s6-1">6-1. 最初に見る順番</h3>
+    <p>まず、ログそのものに抜けが無いかを確かめます。次に、機体の動きに近い制御から、推定、センサへとさかのぼります。制御がおかしく見えても、もとの原因は推定やセンサにあることがあるので、途中で決めつけずに最後まで見ます。</p>
+    <ol>
+      <li><strong>ログは最後まで残っているか。</strong>空中で終わっていれば、まず続きのファイルを探します。1つのファイルが <code>SDLOG_MAX_SIZE</code> に達したときや、SD カードへの書き込みに失敗したときは、新しいファイルに分かれることがあります。続きが無ければ、電源が切れたか、PX4 が異常で止まったことを疑います。STM32 のマイコンの基板では、異常で止まった場合、次に起動したときに、SD カードの直下に <code>fault_</code> で始まる <code>.log</code> ファイルが作られます。</li>
+      <li><strong>欠けは無いか。</strong>あれば、その区間の値が抜けていることを念頭に読みます。</li>
+      <li><strong>警告の文と、モード、フェイルセーフの変化。</strong>（<a href="ch09-commander-safety.html#s9-3">第9章の9-3節</a>）</li>
+      <li><strong>制御は目標に追従しているか。</strong>（<a href="ch11-controllers.html#s9-2">第11章の9-2節</a>）追従しているのに飛び方が変なら、目標か推定を疑います。</li>
+      <li><strong>追従していなければ、モーターは飽和していないか。</strong>（<a href="ch12-outputs.html#s8-3">第12章の8-3節</a>）</li>
+      <li><strong>推定とセンサは確かか。</strong>（<a href="ch08-estimation.html#s9-2">第8章の9-2節</a>）</li>
+      <li><strong>振動は大きくないか。</strong>（6-3節）</li>
+    </ol>
+    <p>症状から入るときは、表13-6のトピックを時間の軸をそろえて並べます。</p>
+    <div class="table-wrap"><table>
+      <caption>表13-6 症状と、並べるトピック</caption>
+      <thead><tr><th>症状</th><th>並べるトピック</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>姿勢が目標に付いてこない</td><td><code>vehicle_rates_setpoint</code> と <code>vehicle_angular_velocity</code></td><td><a href="ch11-controllers.html#s9-2">第11章の9-2節</a></td></tr>
+        <tr><td>モードが勝手に変わった</td><td><code>vehicle_status</code> と <code>failsafe_flags</code></td><td><a href="ch09-commander-safety.html#s9-3">第9章の9-3節</a></td></tr>
+        <tr><td>ミッションや帰還の飛び方が想定と違う</td><td><code>position_setpoint_triplet</code> と <code>vehicle_local_position</code></td><td><a href="ch10-navigation-modes.html#s8-3">第10章の8-3節</a></td></tr>
+        <tr><td>推定が切り替わった</td><td>切り替わった時刻の前後の <code>estimator_status</code>（test ratio）と <code>vehicle_imu_status</code></td><td><a href="ch08-estimation.html#s5-3">第8章の5-3節</a></td></tr>
+        <tr><td>モーターが上限に張り付く</td><td><code>actuator_motors</code> と <code>control_allocator_status</code></td><td><a href="ch12-outputs.html#s8-3">第12章の8-3節</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="s6-2">6-2. 記録の間隔に注意する</h3>
+    <p>定義の既定の <code>SDLOG_PROFILE</code>（1）では、実機の記録の頻度は、トピックによって大きく違います（表13-7）。どれも「最大でこの頻度」です。</p>
+    <div class="table-wrap"><table>
+      <caption>表13-7 実機の既定のプロファイルでの記録の頻度</caption>
+      <thead><tr><th>頻度の上限</th><th>トピック</th></tr></thead>
+      <tbody>
+        <tr><td>間引かない</td><td><code>vehicle_status</code>、<code>failsafe_flags</code>、<code>sensor_combined</code></td></tr>
+        <tr><td>50 Hz</td><td><code>vehicle_angular_velocity</code>、<code>vehicle_rates_setpoint</code></td></tr>
+        <tr><td>20 Hz</td><td><code>vehicle_attitude</code>、<code>vehicle_attitude_setpoint</code></td></tr>
+        <tr><td>10 Hz</td><td><code>vehicle_local_position</code>、<code>actuator_motors</code>、<code>actuator_outputs</code>、<code>vehicle_gps_position</code></td></tr>
+        <tr><td>5 Hz</td><td><code>trajectory_setpoint</code>、<code>estimator_status</code>、<code>control_allocator_status</code>、<code>rate_ctrl_status</code>、<code>battery_status</code></td></tr>
+        <tr><td>1 Hz</td><td><code>vehicle_imu_status</code>、<code>sensor_gps</code>、<code>estimator_sensor_bias</code></td></tr>
+        <tr><td>0.5 Hz</td><td><code>rtl_status</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>記録の頻度の半分より速い揺れは、正しく写りません。たとえば 10 Hz の記録では、5 Hz より速い揺れが、崩れた形や別の遅い揺れとして写ります。ログに無い、または滑らかに見えるからといって、機体がそのとおりに動いたとは限りません。角速度の速い振れを調べるときや、ゲインを調整するときは、High rate を足した 17 にします。</p>
+
+    <h3 id="s6-3">6-3. 振動とジャイロの FFT</h3>
+    <p>振動は、ジャイロや加速度の信号を FFT（信号を周波数ごとの強さに分ける計算）にかけると、どの周波数にあるかが分かります。Flight Review では、次の順に見ます。</p>
+    <ol>
+      <li><strong>Raw Acceleration</strong>: ホバー中に、z の線が x や y の線に触れるようなら、振動が大きすぎます。</li>
+      <li><strong>Acceleration Power Spectral Density</strong>: 数 Hz より上に黄色の帯があれば、その周波数に振動があります。</li>
+      <li><strong>Actuator Controls FFT</strong>: High rate のプロファイルが要ります。20 Hz より下の山だけなら良好です。50 Hz などに山があれば、振動が制御の出力にまで通っています。</li>
+    </ol>
+    <p>直すときは、まず機体（プロペラ、緩んだ脚、部品の取り付け）を確かめ、次にフィルタを調整します（<a href="ch07-sensors.html#s5-1">第7章の5節</a>、<a href="ch11-controllers.html#s5-3">第11章の5-3節</a>）。グラフの全体が黄色くなるような大きな振動があれば、飛ばさずに直します。</p>
+    <div class="component">
+      <h3 id="c-fft">gyro_fft</h3>
+      <dl class="spec">
+        <dt>役割</dt><dd>飛行中に、ジャイロの信号から振動の山を探す</dd>
+        <dt class="in">入力</dt><dd><code>sensor_gyro_fifo</code> か <code>sensor_gyro</code>（<code>sensor_selection</code> で選ばれているジャイロ）、<code>vehicle_imu_status</code></dd>
+        <dt class="out">出力</dt><dd><code>sensor_gyro_fft</code>（軸ごとに最大3つの山の周波数と、そのはっきりさを表す SNR〈Signal-to-Noise Ratio、雑音に対する信号の強さ〉）</dd>
+        <dt>主なパラメータ</dt><dd><code>IMU_GYRO_FFT_EN</code>（定義の既定は 0。SITL は 1）、<code>IMU_GYRO_FFT_MIN</code> と <code>IMU_GYRO_FFT_MAX</code>（探す範囲。定義の既定は 30〜150 Hz）</dd>
+        <dt>ソースコード</dt><dd><code>src/modules/gyro_fft/</code></dd>
+        <dt>主なクラス</dt><dd><code>GyroFFT</code>（<code>ModuleBase</code>、<code>ModuleParams</code>、<code>px4::ScheduledWorkItem</code> を継承）</dd>
+        <dt>インターフェース</dt><dd>uORB の入出力は入力・出力の欄</dd>
+        <dt>読み始める関数</dt><dd><code>GyroFFT::Run()</code></dd>
+      </dl>
+    </div>
+    <p><code>sensor_gyro_fft</code> には、山の周波数 <code>peak_frequencies_x</code>、<code>_y</code>、<code>_z</code>（Hz）と、その山の SNR の <code>peak_snr_x</code>、<code>_y</code>、<code>_z</code> が入ります。ログには最大 20 Hz で残ります。探す範囲の外の振動は見つかりません。</p>
+    <p>見るときは、上昇や下降のようにモーターの出力が変わる区間を選び、周波数の線を <code>actuator_motors</code> と重ねます。モーターの出力と一緒に上下するなら、プロペラやモーターの振動を疑います。出力が変わっても一定なら、機体の部品の共振を疑います。FMUv6X と FMUv6C の標準のビルドには <code>gyro_fft</code> が入っていません。足し方は<a href="ch07-sensors.html#s5-2">第7章の5-2節</a>にあります。</p>
+    <p>もっと高い周波数を調べるには、IMU（加速度センサとジャイロをまとめた部品）の生の値を数 kHz のまま記録します。</p>
+    <ol>
+      <li><code>IMU_GYRO_RATEMAX</code> と <code>SDLOG_PROFILE</code> の今の値を控える。</li>
+      <li><code>IMU_GYRO_RATEMAX</code> を 400 にし、<code>SDLOG_PROFILE</code> を 256（ジャイロ）か 512（加速度）だけにして、再起動する。</li>
+      <li>記録したら、ログに欠けが無いかを確かめる。記録の量が多いので、良い SD カードを使う。記録されるのは1つ目の IMU の値で、飛行に使った IMU とは限らない。</li>
+      <li>2つを控えた値に戻して再起動する。</li>
+    </ol>
+    <div class="callout warn"><p class="callout-label">注意</p><p><code>IMU_GYRO_RATEMAX</code> は、角速度の制御を1秒に何回行うかも決めます。マルチコプターでは多くの基板で 800 なので、400 にしている間は回数が半分になります。制御の遅れが増え、機体の応答がふだんと変わることがあります。記録の飛行は低い高さのホバーから始め、揺れが出たらすぐに着陸してください。記録が終わったら、必ず戻してください。また、256 か 512 だけにしている間は、ふだん記録しているトピックは残りません。</p></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s7">
+    <h2 id="s7">7. 困ったときの調べ方</h2>
+    <div class="table-wrap"><table>
+      <caption>表13-8 症状と、最初に見るもの</caption>
+      <thead><tr><th>症状</th><th>最初に見るもの</th><th>よくある原因</th></tr></thead>
+      <tbody>
+        <tr><td>地上局に値が届かない、遅い</td><td><code>mavlink status</code>、<code>mavlink status streams</code></td><td>帯域の不足、stream が無い（<a href="#s2-3">2-3節</a>）</td></tr>
+        <tr><td>コマンドが効かない</td><td><code>listener vehicle_command_ack</code></td><td>断られた、宛先が違う（<a href="#s2-4">2-4節</a>）</td></tr>
+        <tr><td>ROS 2 にトピックが見えない</td><td><code>uxrce_dds_client status</code></td><td>接続していない、<code>dds_topics.yaml</code> に無い（<a href="#s3-3">3-3節</a>）</td></tr>
+        <tr><td>トピックは見えるのにデータが来ない</td><td>ROS 2 の側の QoS（送り直しなどの設定）</td><td>QoS が合わない（<a href="ch04-communication.html#s5-4">第4章の5-4節</a>）</td></tr>
+        <tr><td>ログのファイルができない</td><td><code>logger status</code></td><td>SD カードの不良や空き不足、<code>SDLOG_BACKEND</code>、<code>SDLOG_MODE</code>（<a href="#s4-2">4-2節</a>、<a href="#s4-5">4-5節</a>）</td></tr>
+        <tr><td>自作のトピックがログに無い</td><td><code>logger_topics.txt</code> の名前、<code>logged_topics.cpp</code></td><td>打ち間違い、<code>add_optional_topic()</code> と起動の順（<a href="#s4-3">4-3節</a>）</td></tr>
+        <tr><td>ログに欠けがある</td><td><code>logger status</code></td><td>遅い SD カード、記録の量（<a href="#s4-4">4-4節</a>）</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s8">
+    <h2 id="s8">8. つまずきやすい点</h2>
+    <ul>
+      <li><strong><code>mavlink stream</code> で直した頻度が、次の起動で戻っている</strong>: シェルの設定は残りません。</li>
+      <li><strong>SITL で通ったメッセージが、実機のビルドに無い</strong>: MAVLink の方言の指定が、SITL と実機で違います。</li>
+      <li><strong><code>rate_limit</code> を書かずに、100 Hz のつもりでいる</strong>: 上限は約 250 Hz です。</li>
+      <li><strong>ログの滑らかな線を見て、振動が無いと考える</strong>: 記録の頻度より速い揺れは写りません。</li>
+      <li><strong>High rate を 16 だけで指定する</strong>: ふつうの解析に使うトピックが記録されません。</li>
+      <li><strong>ログを SD カードに置いたまま、次の飛行を始める</strong>: 空きが少ないと、記録を始めるときに古いものから消えます。</li>
+      <li><strong>Offboard が途切れて Position になったら、そのまま手動で飛べると考える</strong>: スティックで操縦できていても、モードのスイッチか地上局でモードを切り替えておかないと、通信が戻ったときに Offboard に戻ります（<a href="#s3-3">3-3節</a>）。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="summary">
+    <h2 id="summary">まとめ</h2>
+    <ul>
+      <li>機体の外へ出る主な道は、<code>mavlink</code>、<code>uxrce_dds_client</code>、<code>logger</code> の3つで、内容と頻度の決め方が違います。</li>
+      <li>MAVLink の送信は stream という部品ごとのクラスが行い、受信は <code>handle_message()</code> で振り分けます。</li>
+      <li>ROS 2 に出すトピックは <code>dds_topics.yaml</code> で決まり、変えるにはビルドが要ります。</li>
+      <li>ログに記録するトピックと間隔は <code>SDLOG_PROFILE</code> と <code>logger_topics.txt</code> で決まります。粗い記録では、速い動きは分かりません。</li>
+      <li>原因を調べるときは、まずログが最後まで残っているかと、欠けの有無を見ます。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="glossary">
+    <h2 id="glossary">用語集</h2>
+    <dl class="glossary">
+      <dt>stream</dt>
+      <dd><span class="origin">元の語: stream〈流れ〉</span><br><code>mavlink</code> の中で、1種類のメッセージを決まった間隔で送る部品。</dd>
+      <dt>方言</dt>
+      <dd><span class="origin">元の語: dialect〈方言〉</span><br>ビルドに含める MAVLink のメッセージの定義の集まり。</dd>
+      <dt>セッション</dt>
+      <dd><span class="origin">元の語: session〈会合の1回分〉</span><br><code>uxrce_dds_client</code> とエージェントの接続の、始まりから切れるまで。</dd>
+      <dt>ULog</dt>
+      <dd><span class="origin">元の語: ULog〈PX4 のログ形式の名前〉</span><br>トピックの定義とデータを1つのファイルに入れる形式。拡張子は <code>.ulg</code>。</dd>
+      <dt>欠け</dt>
+      <dd><span class="origin">元の語: dropout〈抜け落ち〉</span><br>バッファに入らず、ログに記録できなかった区間。</dd>
+      <dt>プロファイル</dt>
+      <dd><span class="origin">元の語: profile〈特徴の一覧〉</span><br>記録するトピックと間隔の組。<code>SDLOG_PROFILE</code> で選ぶ。</dd>
+    </dl>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="sources">
+    <h2 id="sources">出典</h2>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <ul class="sources">
+      <li>公式の文書（v1.18）: <a href="https://docs.px4.io/v1.18/en/mavlink/streaming_messages">Streaming MAVLink Messages</a>、<a href="https://docs.px4.io/v1.18/en/mavlink/receiving_messages">Receiving MAVLink Messages</a>、<a href="https://docs.px4.io/v1.18/en/mavlink/adding_messages">Adding MAVLink Messages</a>、<a href="https://docs.px4.io/v1.18/en/middleware/uxrce_dds">uXRCE-DDS</a>、<a href="https://docs.px4.io/v1.18/en/concept/system_startup">System Startup</a>、<a href="https://docs.px4.io/v1.18/en/dev_log/logging">Logging</a>、<a href="https://docs.px4.io/v1.18/en/dev_log/ulog_file_format">ULog File Format</a>、<a href="https://docs.px4.io/v1.18/en/getting_started/flight_reporting">Flight Reporting</a>、<a href="https://docs.px4.io/v1.18/en/log/flight_log_analysis">Flight Log Analysis</a>、<a href="https://docs.px4.io/v1.18/en/log/flight_review">Log Analysis using Flight Review</a>、<a href="https://docs.px4.io/v1.18/en/log/plotjuggler_log_analysis">Log Analysis using PlotJuggler</a>、<a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4-Autopilot v1.18.0 Release Notes</a></li>
+      <li>MAVLink（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mavlink">mavlink/</a></li>
+      <li>uXRCE-DDS（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/uxrce_dds_client">uxrce_dds_client/</a></li>
+      <li>ログと解析（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/logger">logger/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/gyro_fft">gyro_fft/</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/SensorGyroFft.msg">SensorGyroFft.msg</a></li>
+      <li>起動と基板の設定（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rcS">rcS</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rc.logging">rc.logging</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rc.mc_defaults">rc.mc_defaults</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/rcS">SITL の rcS</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/px4-rc.mavlink">px4-rc.mavlink</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/platforms/nuttx/init">platforms/nuttx/init/</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/default.px4board">fmu-v6x の default.px4board</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6c/default.px4board">fmu-v6c の default.px4board</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/sitl/default.px4board">SITL の default.px4board</a></li>
+      <li>そのほかのソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/failsafe/failsafe.cpp">failsafe.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/offboardCheck.cpp">offboardCheck.cpp</a></li>
+    </ul>
+  </section>
+
+  <nav class="pager" aria-label="章の移動">
+    <a class="prev" href="ch12-outputs.html">← 12. 特集: 出力</a>
+    <a href="../index.html">目次</a>
+    <span class="next">次: 第14章 テストと検証（作成中）</span>
+  </nav>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+</div></footer>
+</body>
+</html>

@@ -397,7 +397,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
     <p>ROS 2 から見たトピック名は、向きによって変わります。PX4 が送るものは <code>/fmu/out/</code>、PX4 が受け取るものは <code>/fmu/in/</code> で始まります。</p>
 
     <h3 id="s5-2">5-2. ROS 2 に見えるトピック</h3>
-    <p>すべての uORB トピックが ROS 2 に見えるわけではありません。対象は、ソースコードの <code>src/modules/uxrce_dds_client/dds_topics.yaml</code> に書かれています。<code>publications</code> が PX4 から送るもの、<code>subscriptions</code> が PX4 が受け取るものです。送るトピックには頻度の上限も書かれていて、たとえば <code>vehicle_attitude</code> は 50 Hz、<code>vehicle_status</code> は 5 Hz です。書かなければ 100 Hz になります。一覧に無いトピックを使いたいときは、このファイルに書き足して、ファームウェアをビルドし直します。</p>
+    <p>すべての uORB トピックが ROS 2 に見えるわけではありません。対象は、ソースコードの <code>src/modules/uxrce_dds_client/dds_topics.yaml</code> に書かれています。<code>publications</code> が PX4 から送るもの、<code>subscriptions</code> が PX4 が受け取るものです。送るトピックには頻度の上限も書かれていて、たとえば <code>vehicle_attitude</code> は 50 Hz、<code>vehicle_status</code> は 5 Hz です。書かなければ、上限は約 250 Hz です（<a href="ch13-comms-logging.html#s3-2">第13章の3-2節</a>）。一覧に無いトピックを使いたいときは、このファイルに書き足して、ファームウェアをビルドし直します。</p>
     <p>PX4 へのコマンドは、<code>/fmu/in/vehicle_command</code> に publish するか、<code>/fmu/vehicle_command</code> というサービスを呼んで送ります。サービスなら、結果を受け取れます。</p>
     <p>値の座標系は、定義に別の説明が無い限り、PX4 と同じ FRD と NED です。ROS 2 の一般的なプログラムは FLU と ENU を使うので、変換が要ります（第0章の7-2節）。トピック名に <code>_v4</code> のような版が付くものもあります（第3章の4節）。</p>
 
