@@ -108,7 +108,7 @@
           <text class="t-s" x="280" y="438">ビルドや uORB が用意するもの</text>
         </svg>
       </div>
-      <figcaption>図3-1 .msg から Run() までの流れ（簡略化した図。濃い枠は自分で書くもの、淡い枠はビルドや uORB が用意するもの）</figcaption>
+      <figcaption>図3-1 .msg から Run() までの流れ（簡略化した図。濃い枠は自分で書くもの、薄い枠はビルドや uORB が用意するもの）</figcaption>
     </figure>
     <p>上の段はビルドのとき、下の段は実行中の流れです。ワークキューで動くモジュールは、「このトピックが更新されたら <code>Run()</code> を動かす」と登録しておきます。<code>publish()</code> が呼ばれると通知が届き、<code>Run()</code> がワークキューで動いて、<code>copy()</code> などで値を読みます。上の段から下へ伸びる線は、下の3つの箱がどれも、ビルドで作られた構造体や情報を使うことを表します。</p>
   </section>
@@ -373,7 +373,7 @@ private:
           <text class="t-s" x="360" y="328">1回だけ起きる（1〜3、6）</text>
         </svg>
       </div>
-      <figcaption>図3-2 ワークキューで動くモジュールの起動から停止まで（<code>src/examples/work_item</code> をもとに簡略化した図。濃い枠は更新のたびに繰り返す部分、淡い枠は1回だけ行う部分）</figcaption>
+      <figcaption>図3-2 ワークキューで動くモジュールの起動から停止まで（<code>src/examples/work_item</code> をもとに簡略化した図。濃い枠は更新のたびに繰り返す部分、薄い枠は1回だけ行う部分）</figcaption>
     </figure>
     <p><code>start</code> を打つと、<code>task_spawn()</code> がモジュールのインスタンスを作り、<code>init()</code> がきっかけのトピックを登録します。図の <code>task_id_is_work_queue</code> は、専用のタスクではなくワークキューで動くことを示す印です。ここまでが起動です。あとは、トピックが更新されるたびに <code>Run()</code> が動きます。<code>stop</code> を打つと、次に動いた <code>Run()</code> が <code>should_exit()</code> で気づき、予約を取り消して終わります。</p>
     <p>モジュールの処理を調べるときは、<code>Run()</code> から読み始めます。どのモジュールの <code>Run()</code> も、だいたい次の順に書かれています。</p>
@@ -456,7 +456,7 @@ perf_end(_loop_perf);     // Run() の最後で</code></pre>
           <text class="t-m" x="685" y="208" text-anchor="middle">&lt;モジュール名&gt; status</text>
         </svg>
       </div>
-      <figcaption>図3-3 シェルを開く3つの方法（濃い枠は PX4 の側、淡い枠は人が操作する側）</figcaption>
+      <figcaption>図3-3 シェルを開く3つの方法（濃い枠は PX4 の側、薄い枠は人が操作する側）</figcaption>
     </figure>
     <p>ふだんは <strong>MAVLink コンソール</strong> を使います。QGroundControl の Analyze 画面にあり、無線でつないだ機体でも使えます。PC の端末から <code>Tools/mavlink_shell.py</code> でつなぐこともできます。</p>
     <p>基板が起動しないときは、<strong>System Console</strong> を使います。基板のデバッグ用の UART に、USB と UART の変換ケーブルなどで PC をつなぐ方法です。UART（Universal Asynchronous Receiver/Transmitter）は、2本の信号線でデータを1ビットずつ送り合うシリアル通信の回路です。QGroundControl とつながる前の、起動の途中のログをその場で見られるのは、この方法だけです。起動が終わった基板なら、あとから <code>dmesg</code> でも見られます（6-2節）。</p>

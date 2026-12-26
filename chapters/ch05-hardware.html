@@ -116,7 +116,7 @@
           <text class="t-s" x="280" y="478">マイコン（PX4 のプログラムが動く）</text>
         </svg>
       </div>
-      <figcaption>図5-1 フライトコントローラの基板の部品（FMUv6X を簡略化した図。濃い枠はマイコン、淡い枠は部品。矢印はデータが流れる向き）</figcaption>
+      <figcaption>図5-1 フライトコントローラの基板の部品（FMUv6X を簡略化した図。濃い枠はマイコン、薄い枠は部品。矢印はデータが流れる向き）</figcaption>
     </figure>
     <p>左側の IMU、気圧計、磁気センサ、電源の入力は、測った値を FMU に送ります。右側の IO は、モーターなどへの出力の一部と、RC の入力を受け持ちます。FRAM と EEPROM は、電源を切っても消えない小さなメモリです（2-4節）。下の外部のポートには、GNSS やテレメトリ無線などをつなぎます。</p>
   </section>
@@ -220,7 +220,7 @@
           <text class="t-s" x="280" y="352">FMU の中で動くモジュール</text>
         </svg>
       </div>
-      <figcaption>図5-3 3つの IMU のつなぎ方（FMUv6X を簡略化した図。濃い枠は FMU で動くモジュール、淡い枠は部品）</figcaption>
+      <figcaption>図5-3 3つの IMU のつなぎ方（FMUv6X を簡略化した図。濃い枠は FMU で動くモジュール、薄い枠は部品）</figcaption>
     </figure>
     <p>IMU ごとにある通知線（DRDY。data ready）は、新しい値ができたことを FMU に知らせる信号線です。FMU は、この信号を受けて値を読みます。<code>sensors</code> は IMU ごとに値をまとめ、<code>ekf2</code> は IMU ごとに推定をして、最も信頼できるものを選びます。詳しくは第7章（センサ系）と第8章（状態推定）で説明します。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>IMU が複数載っていても、すべてを使って推定するとは限りません。STM32F7、STM32H7、i.MX RT の基板では、最大3つの推定を同時に動かします。性能の低い STM32F4 の基板では、IMU を1つ選んで、推定も1つだけ動かします。手元の基板の設定は、<code>param show SENS_IMU_MODE</code> と <code>param show EKF2_MULTI_IMU</code> で分かります。</p></div>

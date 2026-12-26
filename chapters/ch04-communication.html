@@ -120,7 +120,7 @@
           <text class="t-s" x="280" y="436">PX4 の中（担当するモジュール名）</text>
         </svg>
       </div>
-      <figcaption>図4-1 PX4 と周りの機器の接続（簡略化した図。矢印の上がプロトコル、下が接続。濃い枠は PX4 の中で通信を受け持つモジュール、淡い枠は外の機器）</figcaption>
+      <figcaption>図4-1 PX4 と周りの機器の接続（簡略化した図。矢印の上がプロトコル、下が接続。濃い枠は PX4 の中で通信を受け持つモジュール、薄い枠は外の機器）</figcaption>
     </figure>
     <p>たとえば地上局とは、UART（テレメトリ無線を間に挟む場合も含む）、UDP、USB のどれでつないでも、MAVLink で通信します。UDP（User Datagram Protocol）は、Wi-Fi や Ethernet で使う、届いたかを確かめずにデータを送る方式です。コンパニオンコンピュータとは、MAVLink と uXRCE-DDS のどちらでも通信できます。中央に書いたモジュールの中身は、第12章（出力）と第13章（通信とログ）で読みます。</p>
   </section>
@@ -392,7 +392,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
 
         </svg>
       </div>
-      <figcaption>図4-3 uXRCE-DDS の流れ（簡略化した図。濃い枠は PX4 の中、淡い枠はコンパニオンコンピュータの側）</figcaption>
+      <figcaption>図4-3 uXRCE-DDS の流れ（簡略化した図。濃い枠は PX4 の中、薄い枠はコンパニオンコンピュータの側）</figcaption>
     </figure>
     <p>ROS 2 から見たトピック名は、向きによって変わります。PX4 が送るものは <code>/fmu/out/</code>、PX4 が受け取るものは <code>/fmu/in/</code> で始まります。</p>
 
