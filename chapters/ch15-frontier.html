@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>15. 開発の最前線へ — PX4の教科書</title>
+<meta name="description" content="Offboard モード、ROS 2 の外部モード、自作のモジュールの3つの方法で PX4 に機能を加え、変更を PX4 に提案するまでを、v1.18 のソースに沿って説明します。">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<header class="masthead"><div class="wrap">
+  <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 第3部 実践</p>
+  <h1><span class="chapter-no">第15章</span>開発の最前線へ</h1>
+  <dl class="meta">
+    <div><dt>読む時間の目安</dt><dd>約45分</dd></div>
+    <div><dt>前提</dt><dd>第1部、第9章、第11章、第13章、第14章、C++ のクラスと継承</dd></div>
+    <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
+  </dl>
+</div></header>
+
+<main><div class="wrap">
+
+  <p class="lead">前の章と間章で、変更の確かめ方と、飛ばす前に守る法律を扱いました。最後のこの章では、自分の機能を PX4 に加える方法と、その変更を PX4 に提案する方法を扱います。フライトコントローラの外から動かす Offboard モード、ROS 2 で作る外部モード、PX4 の中に作るモジュールの順に進み、途切れたときや応答が止まったときに機体がどう動くかを、あわせて確かめます。</p>
+  <p class="name-hint">名前の手がかり: offboard は「機体に載っていない」という意味の語で、ここでは機体の PX4 の外から目標を送ることを指します。コンパニオンコンピュータは機体に載っていますが、フライトコントローラの外にあるので、そこから送る場合も Offboard と呼びます。</p>
+
+  <nav class="toc" aria-labelledby="toc-h">
+    <h2 id="toc-h">この章の目次</h2>
+    <ol start="0">
+      <li><a href="#s0">この章で分かるようになること</a></li>
+      <li><a href="#s1">全体像: 機能を加える3つの場所</a></li>
+      <li><a href="#s2">Offboard モード: 外から目標を送る</a></li>
+      <li><a href="#s3">ROS 2 で動かしてみる（SITL）</a></li>
+      <li><a href="#s4">ROS 2 の外部モード</a></li>
+      <li><a href="#s5">PX4 の中にモジュールを作る</a></li>
+      <li><a href="#s6">実機で外から動かす前に</a></li>
+      <li><a href="#s7">変更を PX4 に提案する</a></li>
+      <li><a href="#s8">次に進む道</a></li>
+      <li><a href="#s9">つまずきやすい点</a></li>
+      <li><a href="#summary">まとめ</a></li>
+      <li><a href="#glossary">用語集</a></li>
+      <li><a href="#sources">出典</a></li>
+    </ol>
+  </nav>
+
+  <section class="chapter-section" aria-labelledby="s0">
+    <h2 id="s0">0. この章で分かるようになること</h2>
+    <ol>
+      <li>やりたいことに合う拡張の方法（外から動かす、ROS 2 の外部モード、PX4 の中のモジュール）を、理由を付けて選べる。</li>
+      <li>SITL で Offboard の例を動かし、合図が途切れたときと、操縦者が引き継ぐときの動きを説明できる。</li>
+      <li>外部モードの登録から実行までの流れと、応答が止まったときの動きを説明できる。</li>
+      <li>見本を写して自作のモジュールをビルドに入れ、動かせる。</li>
+      <li>変更を PX4 に提案する手順を説明できる。</li>
+    </ol>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s1">
+    <h2 id="s1">1. 全体像: 機能を加える3つの場所</h2>
+    <p>自分の機能を加える場所は、大きく3つあります。フライトコントローラの外のプログラムから目標値を送る Offboard モード、ROS 2 のプログラムを PX4 の飛行モードの1つにする外部モード、PX4 そのものに足すモジュールです（図15-1）。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 430" role="img" aria-label="機体の外かコンパニオンコンピュータの側に、目標を送るプログラムと外部モードがあり、フライトコントローラの中の Offboard モードと commander につながる。フライトコントローラの中には自作のモジュールもある。3つとも uORB を通して制御器と出力へつながる">
+          <defs>
+            <marker id="ah151" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box-sub" x="20" y="20" width="260" height="390" rx="8"/>
+          <text class="t-s" x="150" y="44" text-anchor="middle">機体の外か、コンパニオンコンピュータ</text>
+          <rect class="box-sub" x="340" y="20" width="440" height="390" rx="8"/>
+          <text class="t-s" x="560" y="44" text-anchor="middle">フライトコントローラ（PX4）</text>
+
+          <rect class="box" x="40" y="70" width="220" height="56" rx="8"/>
+          <text class="t-b" x="150" y="94" text-anchor="middle">目標を送るプログラム</text>
+          <text class="t-s" x="150" y="114" text-anchor="middle">MAVSDK か ROS 2</text>
+          <rect class="box" x="40" y="150" width="220" height="56" rx="8"/>
+          <text class="t-b" x="150" y="174" text-anchor="middle">外部モード</text>
+          <text class="t-s" x="150" y="194" text-anchor="middle">ROS 2 とライブラリ</text>
+
+          <rect class="box" x="370" y="70" width="200" height="56" rx="8"/>
+          <text class="t-b" x="470" y="104" text-anchor="middle">Offboard モード</text>
+          <rect class="box" x="370" y="150" width="200" height="56" rx="8"/>
+          <text class="t-b" x="470" y="174" text-anchor="middle">commander</text>
+          <text class="t-s" x="470" y="194" text-anchor="middle">外部モードを登録する</text>
+          <rect class="box" x="370" y="230" width="200" height="56" rx="8"/>
+          <text class="t-b" x="470" y="264" text-anchor="middle">自作のモジュール</text>
+
+          <rect class="box" x="640" y="70" width="120" height="216" rx="8"/>
+          <text class="t-b" x="700" y="182" text-anchor="middle">uORB</text>
+          <rect class="box" x="600" y="340" width="160" height="56" rx="8"/>
+          <text class="t-b" x="680" y="364" text-anchor="middle">制御器・出力</text>
+          <text class="t-s" x="680" y="384" text-anchor="middle">第11・12章</text>
+
+          <line class="line" x1="260" y1="98" x2="370" y2="98" marker-end="url(#ah151)"/>
+          <line class="line" x1="260" y1="178" x2="370" y2="178" marker-end="url(#ah151)"/>
+          <line class="line" x1="570" y1="98" x2="640" y2="98" marker-end="url(#ah151)"/>
+          <line class="line" x1="570" y1="178" x2="640" y2="178" marker-end="url(#ah151)"/>
+          <line class="line" x1="570" y1="258" x2="640" y2="258" marker-end="url(#ah151)"/>
+          <line class="line" x1="700" y1="286" x2="700" y2="340" marker-end="url(#ah151)"/>
+        </svg>
+      </div>
+      <figcaption>図15-1 機能を加える3つの場所</figcaption>
+    </figure>
+    <p>薄い大きな枠はプログラムが動く場所、濃い枠はプログラムや部品です。目標を送るプログラムと外部モードは、フライトコントローラの外で動き、通信で PX4 とやり取りします。外部モードは、まず commander に登録し、目標値は uORB のトピックとして制御器に届きます。自作のモジュールは、PX4 の中で uORB を直接読み書きします。</p>
+    <div class="table-wrap"><table>
+      <caption>表15-1 3つの方法の比較</caption>
+      <thead><tr><th>方法</th><th>動く場所</th><th>送るもの・作るもの</th><th>プログラムが止まると</th><th>向く場面</th></tr></thead>
+      <tbody>
+        <tr><td>Offboard</td><td>コンパニオンコンピュータか地上の PC</td><td>目標値を送り続ける</td><td>Offboard の途切れのフェイルセーフ（<a href="#s2-3">2-3節</a>）</td><td>手早く試す。MAVSDK で簡単な指令を送る</td></tr>
+        <tr><td>外部モード</td><td>コンパニオンコンピュータ（ROS 2）</td><td>名前の付いた飛行モード</td><td>帰還か、置き換えた元のモード（<a href="#s4-3">4-3節</a>）</td><td>ROS 2 で新しい飛び方を作り、製品として使う</td></tr>
+        <tr><td>モジュール</td><td>フライトコントローラ</td><td>C++ のモジュール</td><td>PX4 そのものの不具合になる（機体ごと落ちるおそれがある）</td><td>速い周期や厳しいタイミング、コンパニオンコンピュータの無い機体、ドライバ</td></tr>
+      </tbody>
+    </table></div>
+    <p>新しい飛行モードを足したいときは、まず外部モードを検討します。外部モードのプログラムが落ちても PX4 は動き続けて、内部のモードに切り替えられるためです。次のどれかに当たるときは、PX4 の中に作ります。</p>
+    <ul>
+      <li>コンパニオンコンピュータが無い。</li>
+      <li>厳しいタイミングや、速い周期が要る。</li>
+      <li>帰還（Return）のような、安全の要になるモードである。</li>
+      <li>何かの理由で ROS を使えない。</li>
+    </ul>
+    <p>コンパニオンコンピュータのプログラムは、MAVSDK（MAVLink で機体とやり取りするライブラリ）でも、ROS 2（ロボット用のソフトウェア基盤）でも書けます。MAVSDK は覚えやすく、API（プログラムから呼び出す窓口）も安定しています。地上局からの操作や、量の少ない指令に向きます。ROS 2 を選ぶのは、遅れを小さくしたい場合や、量の多いデータ、既存のライブラリを使う場合です。</p>
+    <p>制御器の計算を変えたいだけなら<a href="ch11-controllers.html#s8">第11章の8節</a>、手動や自律のモードの目標値の作り方（FlightTask）を変えたいなら<a href="ch10-navigation-modes.html#s7">第10章の7節</a>を見てください。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s2">
+    <h2 id="s2">2. Offboard モード: 外から目標を送る</h2>
+
+    <h3 id="s2-1">2-1. 2つのものを送る</h3>
+    <p>Offboard モードでは、外のプログラムが2つのものを送り続けます。プログラムが生きていることを示す合図と、目標値です。MAVLink（機体と地上局などの通信の約束）では、目標値のメッセージが合図を兼ねます。ROS 2 では分かれていて、合図は <code>OffboardControlMode</code>、目標値は <code>TrajectorySetpoint</code> などの別のトピックです（表15-2）。</p>
+    <div class="table-wrap"><table>
+      <caption>表15-2 送り方ごとの、合図と目標値</caption>
+      <thead><tr><th>送り方</th><th>合図</th><th>目標値</th><th>送れる目標の種類</th></tr></thead>
+      <tbody>
+        <tr><td>MAVLink</td><td>目標値のメッセージそのもの</td><td><code>SET_POSITION_TARGET_LOCAL_NED</code>、<code>SET_POSITION_TARGET_GLOBAL_INT</code></td><td>位置、速度、加速度</td></tr>
+        <tr><td>MAVLink</td><td>目標値のメッセージそのもの</td><td><code>SET_ATTITUDE_TARGET</code></td><td>姿勢か角速度と、推力</td></tr>
+        <tr><td>ROS 2</td><td><code>OffboardControlMode</code></td><td><code>TrajectorySetpoint</code></td><td>位置、速度、加速度</td></tr>
+        <tr><td>ROS 2</td><td><code>OffboardControlMode</code></td><td><code>VehicleAttitudeSetpoint</code></td><td>姿勢と推力</td></tr>
+        <tr><td>ROS 2</td><td><code>OffboardControlMode</code></td><td><code>VehicleRatesSetpoint</code></td><td>角速度と推力</td></tr>
+        <tr><td>ROS 2</td><td><code>OffboardControlMode</code></td><td><code>VehicleThrustSetpoint</code> と <code>VehicleTorqueSetpoint</code></td><td>推力とトルク</td></tr>
+        <tr><td>ROS 2</td><td><code>OffboardControlMode</code></td><td><code>ActuatorMotors</code> と <code>ActuatorServos</code></td><td>モーターとサーボを直接動かす値</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>OffboardControlMode</code> のどの項目を true にすると、どの制御器が働くかは、<a href="ch11-controllers.html#s1-2">第11章の表11-3</a>にまとめています。この章の説明は、マルチコプターを中心にします。固定翼とローバーでは使える目標が違うので、公式の Offboard Mode のページを見てください。</p>
+    <p><code>TrajectorySetpoint</code> の座標系は NED（北・東・下）で、単位は位置が m、速度が m/s、<code>yaw</code>（機首の向き）が rad（-π〜π）です。</p>
+    <p>制御しない項目には、0 ではなく NaN（数でないことを表す値）を入れます。速度で飛ばすつもりで <code>position</code> を 0 のまま送ると、「原点へ行け」という位置の指令にもなります。<code>OffboardControlMode</code> で <code>velocity</code> だけを true にしていても同じで、機体は原点へ引き戻され、原点の高さまで降りようとします。</p>
+    <p>位置で飛ばすときは、速度と加速度が 0 のままでも飛べます。位置の指令に上乗せする分が 0 という意味になるためです。公式の例も、<code>position</code> と <code>yaw</code> だけを入れて、ほかは 0 のまま送っています。</p>
+    <p>マルチコプターが地上から Offboard で離陸するときは、目標値の時刻が 1 秒以内の新しいものである必要があります。合図だけでなく、目標値も続けて送ります。</p>
+
+    <h3 id="s2-2">2-2. Offboard に入る条件</h3>
+    <p>commander が Offboard の合図があるとみなすのは、次の両方がそろうときです。</p>
+    <ul>
+      <li>最新の <code>offboard_control_mode</code> の項目が、どれか1つは true である。</li>
+      <li>その時刻が、<code>COM_OF_LOSS_T</code>（定義の既定は 1 秒）以内である。</li>
+    </ul>
+    <p>さらに、送る目標に応じて推定が有効である必要があります。位置なら水平方向の位置の推定、速度なら水平方向の速度の推定、姿勢と加速度なら姿勢の推定です。飛行中にこの推定が使えなくなった場合も、合図が途切れたのと同じ扱いになります。</p>
+    <p>合図が無いと Offboard を選んでもアームできず、飛行中は切り替えられません。そのため、切り替えやアームの前から送り始めます。送る頻度は 2 Hz より速くします（公式の例は 10 Hz）。公式の例は 10 回送ってから切り替えます。余裕を持たせるためと考えられます。</p>
+
+    <h3 id="s2-3">2-3. 途切れたときの動き</h3>
+    <p>飛行中に合図が途切れると、<code>COM_OBL_RC_ACT</code> で選んだ動作になります。値は 0: Position、1: Altitude、2: Stabilized、3: 帰還（Return）、4: 着陸（Land）、5: Hold、6: 飛行の終了（Terminate）、7: ディスアームで、定義の既定は 0 です。0〜2 は手動で操縦するモードなので、手動操縦の入力（送信機やジョイスティック）が無いと成り立ちません。その場合の動きを、図15-2 に示します。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 380" role="img" aria-label="Offboard の合図が古くなると、COM_OBL_RC_ACT が手動のモードかで分かれる。手動のモードでなければ選んだ動作になる。手動のモードなら、手動操縦の入力があればそのモード、無ければ NAV_RCL_ACT の動作になる">
+          <defs>
+            <marker id="ah152" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="60" y="20" width="360" height="50" rx="8"/>
+          <text class="t-b" x="240" y="50" text-anchor="middle">合図が COM_OF_LOSS_T より古い</text>
+          <rect class="box-sub" x="60" y="110" width="360" height="56" rx="8"/>
+          <text class="t-b" x="240" y="134" text-anchor="middle">COM_OBL_RC_ACT は手動のモードか</text>
+          <text class="t-s" x="240" y="155" text-anchor="middle">手動のモードは 0・1・2</text>
+          <rect class="box-sub" x="60" y="206" width="360" height="56" rx="8"/>
+          <text class="t-b" x="240" y="240" text-anchor="middle">手動操縦の入力はあるか</text>
+          <rect class="box" x="60" y="302" width="360" height="56" rx="8"/>
+          <text class="t-b" x="240" y="336" text-anchor="middle">選んだ手動のモード</text>
+
+          <rect class="box" x="520" y="102" width="260" height="72" rx="8"/>
+          <text class="t-b" x="650" y="126" text-anchor="middle">選んだ動作</text>
+          <text class="t-s" x="650" y="146" text-anchor="middle">3 帰還、4 着陸、5 Hold、</text>
+          <text class="t-s" x="650" y="164" text-anchor="middle">6 飛行の終了、7 ディスアーム</text>
+          <rect class="box" x="520" y="206" width="260" height="56" rx="8"/>
+          <text class="t-b" x="650" y="230" text-anchor="middle">NAV_RCL_ACT の動作</text>
+          <text class="t-s" x="650" y="250" text-anchor="middle">定義の既定は帰還</text>
+
+          <line class="line" x1="240" y1="70" x2="240" y2="110" marker-end="url(#ah152)"/>
+          <line class="line" x1="240" y1="166" x2="240" y2="206" marker-end="url(#ah152)"/>
+          <line class="line" x1="240" y1="262" x2="240" y2="302" marker-end="url(#ah152)"/>
+          <line class="line" x1="420" y1="138" x2="520" y2="138" marker-end="url(#ah152)"/>
+          <line class="line" x1="420" y1="234" x2="520" y2="234" marker-end="url(#ah152)"/>
+          <text class="t-s" x="256" y="192">はい</text>
+          <text class="t-s" x="256" y="288">ある</text>
+          <text class="t-s" x="470" y="130" text-anchor="middle">いいえ</text>
+          <text class="t-s" x="470" y="226" text-anchor="middle">ない</text>
+        </svg>
+      </div>
+      <figcaption>図15-2 Offboard の合図が途切れたときの動作</figcaption>
+    </figure>
+    <p>上から順にたどります。薄い枠は分かれ目、濃い枠は出来事と動作です。3〜7 を選んだ場合は、手動操縦の入力の有無では分かれません。帰還、着陸、Hold に必要な推定が無いときは、実行できる動作に下がります（<a href="ch09-commander-safety.html#s5-2">第9章の5-2節</a>）。あわせて、次の点を押さえます。</p>
+    <ul>
+      <li>Position に必要な推定が無ければ Altitude に、それも使えなければ Stabilized に下がります。</li>
+      <li><code>NAV_RCL_ACT</code> は、手動操縦の入力が途切れたときの動作を選ぶパラメータです。値は 1: Hold、2: 帰還、3: 着陸、5: 飛行の終了、6: ディスアーム、7: Hold（フェイルセーフにしない）で、図15-2 の置き換えでは 7 は Hold になります。</li>
+      <li><code>COM_OBL_RC_ACT</code> の 6 と 7、<code>NAV_RCL_ACT</code> の 5 と 6 は、飛行中に働くと機体が落ちます。選ばないでください。</li>
+    </ul>
+    <p>図15-2 とは別に、Offboard の間に手動操縦の入力が途切れると、それだけでもフェイルセーフが働き、<code>NAV_RCL_ACT</code> の動作になります（7 の場合は何もしません）。合図も途切れているときは、2つのうち重いほうの動作になります。たとえば <code>COM_OBL_RC_ACT</code> を Hold にしていても、<code>NAV_RCL_ACT</code> が帰還なら帰還します。</p>
+    <p>このフェイルセーフは、手動操縦の入力が無いままアームした場合は、一度入力がつながるまで働きません。はじめから操縦の入力なしで飛ばすときは、<code>COM_RC_IN_MODE</code> を 4（手動操縦の入力を使わない）にするか、<code>COM_RCL_EXCEPT</code>（入力の途切れを無視するモードを選ぶパラメータ）で Offboard を指定します。どちらの場合も、地上局でモードを変えるなど、代わりに引き継ぐ手段を決めておきます。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>見張られているのは合図だけです。目標値を作る処理が止まっても、合図が届き続ければフェイルセーフは働かず、機体は最後の目標で飛び続けます（<a href="ch11-controllers.html#s4-6">第11章の4-6節</a>）。</p><p>通信が戻って合図がまた届くと、モードの指定を変えていなければ Offboard に戻ります（<a href="ch13-comms-logging.html#s3-3">第13章の3-3節</a>）。引き継ぐときは、モードのスイッチか地上局でモードを切り替えます。</p></div>
+
+    <h3 id="s2-4">2-4. 操縦者が引き継ぐ方法</h3>
+    <p>確実なのは、送信機のモードのスイッチを切り替えるか、地上局でモードを変えることです。スイッチは、位置が変わったときだけ働きます。はじめから Position の位置にあるときは、いったん別の位置に動かしてから戻します。</p>
+    <p>マルチコプター（VTOL がマルチコプターとして飛んでいる間を含む）では、アーム中に Offboard で飛んでいるとき、スティックを素早く動かすと Position に切り替わります。Position が使えないときは Altitude になります。しきい値は <code>MAN_OVERRIDE_SPD</code>（定義の既定は 1.0、負の値で無効）です。v1.18 で判定の方法とパラメータが変わりました（<a href="ch09-commander-safety.html#s2-3">第9章の2-3節</a>）。固定翼とローバーでは、スティックでは引き継げません。</p>
+    <p>飛ばす前に、モードのスイッチに Position などの手動のモードを割り当て、その場で切り替わるかを確かめてください。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s3">
+    <h2 id="s3">3. ROS 2 で動かしてみる（SITL）</h2>
+
+    <h3 id="s3-1">3-1. 用意するもの</h3>
+    <p>公式が支えている組み合わせは、Ubuntu 22.04 と ROS 2 Humble です。ROS 2 の導入は、公式の ROS 2 User Guide の手順で行います。SITL（PC の上で PX4 を動かすシミュレーション）のほかに、表15-3 の部品を使います。</p>
+    <div class="table-wrap"><table>
+      <caption>表15-3 使う部品と、版の合わせ方</caption>
+      <thead><tr><th>部品</th><th>役割</th><th>版</th></tr></thead>
+      <tbody>
+        <tr><td>PX4（SITL）</td><td>機体の代わりになる PX4</td><td>v1.18.0</td></tr>
+        <tr><td>Micro XRCE-DDS Agent</td><td>PX4 と ROS 2 の間でトピックを受け渡すプログラム（エージェント）。この受け渡しの仕組みが uXRCE-DDS です</td><td>Humble では 2.4.2（<a href="ch04-communication.html#s5-5">第4章の5-5節</a>）</td></tr>
+        <tr><td><code>px4_msgs</code></td><td>PX4 のメッセージを ROS 2 で使うための定義</td><td>タグ <code>v1.18.0</code></td></tr>
+        <tr><td><code>px4_ros_com</code></td><td>Offboard の例のプログラム</td><td>公式の手順は <code>main</code></td></tr>
+        <tr><td>QGroundControl</td><td>地上局</td><td>—</td></tr>
+      </tbody>
+    </table></div>
+    <p>公式の手順の <code>git clone</code> は <code>main</code> を取ります。<code>px4_msgs</code> は、次のように版を指定してください。</p>
+    <p class="code-label">ROS 2 のワークスペースの <code>src</code> で実行</p>
+    <pre><code>git clone -b v1.18.0 https://github.com/PX4/px4_msgs.git
+git clone https://github.com/PX4/px4_ros_com.git</code></pre>
+    <p>公式の Offboard の例は、Ubuntu 20.04、ROS 2 Foxy、PX4 v1.14 の組み合わせで確かめたと書かれています。v1.18 で確かめたという記述は無いので、動かないときは版の違いも疑ってください。</p>
+
+    <h3 id="s3-2">3-2. 動かす手順</h3>
+    <div class="callout warn"><p class="callout-label">注意</p><p>この例は、<strong>自動でアームします</strong>。SITL の中だけで動かしてください。実機では、プログラムを起動しただけでプロペラが回るおそれがあります。</p><p>地上局や送信機をつながなければアームしない、とは考えないでください。公式の文書はそう説明していますが、v1.18.0 で地上局がアームの条件になるのは、<code>NAV_DLL_ACT</code>（地上局との通信が途切れたときの動作）が 0 より大きいときだけです。定義の既定は 0 なので、多くの実機ではこの条件は働きません。実機で使うときは、例からアームする部分を外し、アームは人が行うことを勧めます。</p></div>
+    <ol>
+      <li>PX4 のフォルダで、<code>make px4_sitl gz_x500</code> を実行します。</li>
+      <li>別の端末で、<code>MicroXRCEAgent udp4 -p 8888</code> を実行します。SITL の PX4 は、起動すると自動でエージェントにつなぎます。</li>
+      <li>QGroundControl を起動してつなぎます。<code>gz_x500</code> は <code>NAV_DLL_ACT</code> が 2 なので、地上局が無いとアームできません。</li>
+      <li>別の端末でワークスペースを作り、3-1節の2つを <code>src</code> に取得します。ワークスペースの直下で、<code>source /opt/ros/humble/setup.bash</code> と <code>colcon build</code> を実行します。</li>
+      <li><code>source install/local_setup.bash</code> を実行してから、<code>ros2 run px4_ros_com offboard_control</code> を実行します。</li>
+    </ol>
+    <p>期待する結果は、機体がアームし、高さ 5 m まで上がって、その場で待つことです（想定の動きです）。PX4 のシェルで、次のコマンドを使って確かめます。</p>
+    <p class="code-label">PX4 のシェル（<code>pxh&gt;</code>）で実行</p>
+    <pre><code>listener offboard_control_mode
+commander status</code></pre>
+    <p>終えるときは、先に地上局で Land に切り替え、着陸してディスアームしたら、すぐに例のプログラムを止めます。ディスアームすると、指定のモードは Offboard に戻ります。例が動いたままもう一度アームすると、機体はまた高さ 5 m まで上がります。</p>
+    <p>次に、途切れの動きも SITL で見ておきます。もう一度飛ばし、飛行中に例を <code>Ctrl+C</code> で止めます。<code>COM_OBL_RC_ACT</code> が定義の既定の Position でも、SITL で手動操縦の入力（地上局のジョイスティックなど）を使っていなければ、図15-2 のとおり <code>NAV_RCL_ACT</code> の動作になります。定義の既定では帰還です。帰還の途中で例を起動し直すと、合図が戻るので、機体は帰還をやめて Offboard に戻ります。起動し直すのは、着陸してディスアームしてからにします。</p>
+
+    <h3 id="s3-3">3-3. 例のコードを読む</h3>
+    <p>例の中心は、100 ms ごとに呼ばれる次の処理です。</p>
+    <p class="code-label">抜粋: 公式の文書 <code>docs/en/ros2/offboard_control.md</code>（v1.18.0、CC BY 4.0）</p>
+    <pre><code>auto timer_callback = [this]() -&gt; void {
+
+	if (offboard_setpoint_counter_ == 10) {
+		// Change to Offboard mode after 10 setpoints
+		this-&gt;publish_vehicle_command(VehicleCommand::VEHICLE_CMD_DO_SET_MODE, 1, 6);
+
+		// Arm the vehicle
+		this-&gt;arm();
+	}
+
+	// OffboardControlMode needs to be paired with TrajectorySetpoint
+	publish_offboard_control_mode();
+	publish_trajectory_setpoint();
+
+	// stop the counter after reaching 11
+	if (offboard_setpoint_counter_ &lt; 11) {
+		offboard_setpoint_counter_++;
+	}
+};
+timer_ = this-&gt;create_wall_timer(100ms, timer_callback);</code></pre>
+    <ul>
+      <li>合図と目標値を、同じ場所から毎回送っています。自分のプログラムでは、目標値を作れなくなったら合図も止まる作りにします。</li>
+      <li>10 回送ってから、Offboard への切り替えとアームを頼んでいます。</li>
+      <li><code>VEHICLE_CMD_DO_SET_MODE</code> の 1 は「PX4 独自のモード番号で指定する」という意味で、6 がその番号での Offboard です。切り替えを頼むのは1回だけなので、地上局でモードを変えると、例は Offboard に戻しません。</li>
+      <li><code>publish_trajectory_setpoint()</code> が送る目標は <code>position</code> が (0, 0, -5) です。NED の z は下向きなので、-5 は高さ 5 m です。</li>
+    </ul>
+
+    <h3 id="s3-4">3-4. 座標系の変換を1か所にまとめて試す</h3>
+    <p>ROS 2 は、地面の座標系に ENU（東・北・上）を使います。<a href="ch00-introduction.html#s7-2">第0章の7-2節</a>で述べたとおり、変換は関数にまとめて、送る直前の1か所だけで呼びます。次は、説明のための例です。</p>
+    <p class="code-label">例（この教科書のコード。C++）</p>
+    <pre><code>// 地面の座標系: ENU（東・北・上）の値を NED（北・東・下）に直す
+std::array&lt;float, 3&gt; enu_to_ned(const std::array&lt;float, 3&gt; &amp;v)
+{
+	return {v[1], v[0], -v[2]};
+}
+
+// 方位（rad）: ENU は東が 0 で反時計回りが正、NED は北が 0 で時計回りが正
+float yaw_enu_to_ned(float yaw_enu)
+{
+	const float yaw = static_cast&lt;float&gt;(M_PI_2) - yaw_enu;
+	return std::atan2(std::sin(yaw), std::cos(yaw));  // -π〜π に直す
+}</code></pre>
+    <p>方位は、0 の向きと回る向きの両方が違います。この2つの関数には、表15-4 の値を入れて確かめます。1つの軸だけに値を入れると、軸の入れ替えの誤りと符号の誤りが、別々に見つかります。</p>
+    <div class="table-wrap"><table>
+      <caption>表15-4 試す値</caption>
+      <thead><tr><th>意味</th><th>入力（ENU）</th><th>期待する出力（NED）</th></tr></thead>
+      <tbody>
+        <tr><td>東へ 1 m</td><td>(1, 0, 0)</td><td>(0, 1, 0)</td></tr>
+        <tr><td>北へ 1 m</td><td>(0, 1, 0)</td><td>(1, 0, 0)</td></tr>
+        <tr><td>上へ 5 m</td><td>(0, 0, 5)</td><td>(0, 0, -5)</td></tr>
+        <tr><td>東向き</td><td>方位 0</td><td>π/2</td></tr>
+        <tr><td>北向き</td><td>方位 π/2</td><td>0</td></tr>
+        <tr><td>南西向き（-π〜π に直るか）</td><td>方位 -3π/4</td><td>-3π/4</td></tr>
+      </tbody>
+    </table></div>
+    <p>公式のライブラリ <code>px4_ros_com</code> の <code>frame_transforms</code> も使えます。関数の確かめが済んだら、SITL で、北へだけ動く目標と、東へだけ動く目標を1つずつ送り、地図で向きを確かめます。</p>
+
+    <h3 id="s3-5">3-5. MAVSDK で動かす</h3>
+    <p>同じことは、MAVSDK を使っても書けます。メッセージの組み立ては、ライブラリが受け持ちます。次は、PX4 の自動試験にある、Offboard で指定の位置へ飛ばす関数です。周りのクラスは試験のためのものなので、読むのは <code>set_position_ned()</code> と <code>start()</code> の2行だけで十分です。</p>
+    <p class="code-label">抜粋: <code>test/mavsdk_tests/autopilot_tester.cpp</code>（v1.18.0）</p>
+    <pre><code>void AutopilotTester::offboard_goto(const Offboard::PositionNedYaw &amp;target, float acceptance_radius_m,
+				    std::chrono::seconds timeout_duration)
+{
+	_offboard-&gt;set_position_ned(target);
+	REQUIRE(_offboard-&gt;start() == Offboard::Result::Success);
+	CHECK(poll_condition_with_timeout(
+	[ = ]() { return estimated_position_close_to(target, acceptance_radius_m); }, timeout_duration));
+	std::cout &lt;&lt; time_str() &lt;&lt; "Target position reached" &lt;&lt; std::endl;
+}</code></pre>
+    <p>先に <code>set_position_ned()</code> で目標を渡してから、<code>start()</code> を呼んでいます。SITL の PX4 は、MAVLink を UDP（ネットワークでデータを送る方式の1つ）の 14540 番へ送ってくるので、プログラムはこのポートで待ち受けます。</p>
+
+    <h3 id="s3-6">3-6. 複数の機体</h3>
+    <p>SITL で2台以上を動かすと、2台目以降のトピック名の先頭に、<code>px4_1</code> のような名前空間が付きます。アームや切り替えの指令（<code>VehicleCommand</code>）は、<code>target_system</code> を相手の機体の <code>MAV_SYS_ID</code>（2台目なら 2）に合わせないと無視されます。3-3節の例は 1 に固定しています。エージェントは1つで足ります。詳しい手順は、公式の Multi-Vehicle Simulation with ROS 2 のページを見てください。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s4">
+    <h2 id="s4">4. ROS 2 の外部モード</h2>
+
+    <h3 id="s4-1">4-1. Offboard との違い</h3>
+    <p>外部モードは、ROS 2 のプログラムを PX4 の飛行モードとして登録する仕組みです。Offboard と比べると、次の点が違います。</p>
+    <ul>
+      <li>名前の付いたモードとして、QGroundControl に表示され、選べる。</li>
+      <li>アームの点検とフェイルセーフに組み込まれる。</li>
+      <li>送れる目標の種類が決まっている。</li>
+      <li>複数のプログラムが同時に動けて、機体を動かすのはそのうち1つだけになる。</li>
+      <li>帰還（Return）のような内部のモードを置き換えられる。</li>
+    </ul>
+    <p>プログラムは、PX4 ROS 2 Interface Library というライブラリで書きます。C++ のライブラリで、Python からも使えます。v1.18 の文書では、この仕組みの一部はまだ実験的です。使う目標の種類によっては、後の版で変わる可能性があります。</p>
+
+    <h3 id="s4-2">4-2. モードを書いて登録する</h3>
+    <p>モードは、<code>px4_ros2::ModeBase</code> を継承して書きます。次は、公式の文書にある、スティックの入力を角速度の目標にするモードです。</p>
+    <p class="code-label">抜粋: 公式の文書 <code>docs/en/ros2/px4_ros2_control_interface.md</code>（v1.18.0、CC BY 4.0。<code>// ...</code> は省略）</p>
+    <pre><code>class MyMode : public px4_ros2::ModeBase // [1]
+{
+public:
+  explicit MyMode(rclcpp::Node &amp; node)
+  : ModeBase(node, Settings{"My Mode"}) // [2]
+  {
+    // [3]
+    _manual_control_input = std::make_shared&lt;px4_ros2::ManualControlInput&gt;(*this);
+    _rates_setpoint = std::make_shared&lt;px4_ros2::RatesSetpointType&gt;(*this);
+  }
+
+  // ...
+
+  void updateSetpoint(const rclcpp::Duration &amp; dt) override
+  {
+    // [4]
+    const Eigen::Vector3f thrust_sp{0.F, 0.F, -_manual_control_input-&gt;throttle()};
+    const Eigen::Vector3f rates_sp{
+      _manual_control_input-&gt;roll() * 150.F * M_PI / 180.F,
+      -_manual_control_input-&gt;pitch() * 150.F * M_PI / 180.F,
+      _manual_control_input-&gt;yaw() * 100.F * M_PI / 180.F
+    };
+    _rates_setpoint-&gt;update(rates_sp, thrust_sp);
+  }
+
+  // ...
+};</code></pre>
+    <ul>
+      <li><code>Settings</code> に渡した名前が、地上局に表示されます。</li>
+      <li>コンストラクタで、使う入力や目標の種類の部品を作ります。部品を作ると、それに必要な条件（ここでは手動操縦の入力があること）の多くは、自動で付きます。</li>
+      <li><code>updateSetpoint()</code> は、このモードが選ばれている間だけ、繰り返し呼ばれます。</li>
+      <li>モードのオブジェクトを作ったら、<code>doRegister()</code> を呼びます。失敗すると <code>false</code> が返ります。</li>
+    </ul>
+    <p>登録してから実行するまでのやり取りは、図15-3 のようになります。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 390" role="img" aria-label="外部モードのプログラムと commander のやり取り。プログラムが登録を要求し、PX4 が番号を返す。PX4 は 300 ミリ秒ごとに確認を求め、プログラムが返答する。モードが選ばれたら、プログラムが目標を送る">
+          <defs>
+            <marker id="ah153" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="60" y="20" width="240" height="50" rx="8"/>
+          <text class="t-b" x="180" y="50" text-anchor="middle">外部モードのプログラム</text>
+          <rect class="box" x="500" y="20" width="240" height="50" rx="8"/>
+          <text class="t-b" x="620" y="50" text-anchor="middle">PX4（commander）</text>
+          <line class="line" x1="180" y1="70" x2="180" y2="375"/>
+          <line class="line" x1="620" y1="70" x2="620" y2="375"/>
+
+          <line class="line" x1="180" y1="110" x2="620" y2="110" marker-end="url(#ah153)"/>
+          <text class="t-s" x="400" y="102" text-anchor="middle">登録の要求（ディスアーム中）</text>
+          <line class="line" x1="620" y1="155" x2="180" y2="155" marker-end="url(#ah153)"/>
+          <text class="t-s" x="400" y="147" text-anchor="middle">番号を返す</text>
+          <line class="line" x1="620" y1="210" x2="180" y2="210" marker-end="url(#ah153)"/>
+          <text class="t-s" x="400" y="202" text-anchor="middle">確認の要求（300 ms ごと）</text>
+          <line class="line" x1="180" y1="255" x2="620" y2="255" marker-end="url(#ah153)"/>
+          <text class="t-s" x="400" y="247" text-anchor="middle">返答（アームしてよいか、必要な条件）</text>
+          <line class="line" x1="620" y1="310" x2="180" y2="310" marker-end="url(#ah153)"/>
+          <text class="t-s" x="400" y="302" text-anchor="middle">モードが選ばれた</text>
+          <line class="line" x1="180" y1="355" x2="620" y2="355" marker-end="url(#ah153)"/>
+          <text class="t-s" x="400" y="347" text-anchor="middle">目標を送る（uORB から制御器へ）</text>
+        </svg>
+      </div>
+      <figcaption>図15-3 外部モードの登録から実行まで</figcaption>
+    </figure>
+    <p>縦線は時間の流れで、上から下へ進みます。矢印は、送る側から受ける側へ向けています。確認の要求と返答は、モードが選ばれていない間も含めて、登録している間ずっと繰り返します。</p>
+    <p>動かすには、ライブラリを同じワークスペースの <code>src</code> に取得します。取得する版は、下の「版の合わせ方」を見て選びます。</p>
+    <p class="code-label">ROS 2 のワークスペースの <code>src</code> で実行</p>
+    <pre><code>git clone --recursive -b &lt;v1.18 に対応するブランチかタグ&gt; https://github.com/Auterion/px4-ros2-interface-lib.git</code></pre>
+    <p>ワークスペースの直下で <code>colcon build</code> と <code>source install/setup.bash</code> を実行します。PX4 の SITL、エージェント、QGroundControl を動かしてから、公式の例 <code>ros2 run example_mode_manual_cpp example_mode_manual</code> を実行します。モードの一覧を動的に更新するために、QGroundControl は Daily 版を使うように書かれています。登録できると、PX4 のシェルの <code>commander status</code> に、次の行が出ます（想定の表示例）。</p>
+    <pre><code>INFO  [commander] External Mode 1: nav_state: 23, name: My Manual Mode</code></pre>
+    <p>この例は手動の操縦で動くモードなので、選んで飛ばすには、ジョイスティックなどの手動操縦の入力が必要です。</p>
+    <div class="callout point"><p class="callout-label">版の合わせ方</p><p>公式の手順は、PX4、<code>px4_msgs</code>、ライブラリのすべてに <code>main</code> を使うと説明しています。これは <code>main</code> の PX4 と組み合わせるときの話です。v1.18.0 の PX4 と使うときは、ライブラリの README にある対応の表（Compatibility with PX4）で、v1.18 に対応するブランチかタグを確かめて選んでください。公式のリリースの手順では、ライブラリにも <code>release/1.18</code> のブランチを作ることになっています。</p></div>
+    <p>登録は、ディスアーム中に行います。アーム中の登録は、<code>COM_MODE_ARM_CHK</code>（定義の既定は無効）を有効にしないと断られます。外部モードは 8 つまでです。</p>
+    <p>モードを順に動かしたいときは、モードエグゼキュータ（<code>ModeExecutorBase</code>）を使います。たとえば、離陸して、自作のモードを実行して、帰還する、という流れを書けます。操縦者が送信機や地上局でモードを替えると、エグゼキュータの流れから外れます。フェイルセーフが働いた場合も外れますが、フェイルセーフが解除されると、エグゼキュータがまた動きます。</p>
+    <p>内部のモードを置き換えることもできます。帰還（Return）を置き換えると、フェイルセーフで帰還が選ばれたときも、外部モードが動きます。外部モードの応答が無ければ、内部の帰還が動きます。1節で、帰還のようなモードは PX4 の中に作ると述べましたが、置き換えなら、内部の帰還が控えとして残ります。</p>
+
+    <h3 id="s4-3">4-3. 応答が止まったときの動き</h3>
+    <p>PX4 は、300 ms ごとに外部モードへ確認を送ります。返答が続けて4回無いと、応答なしとみなします。1 秒あまりです。登録した直後で、まだ一度も返答が無い間は、もっと長く（3 秒ほど）待ちます。応答なしになったときの動きは、表15-5 のとおりです。</p>
+    <div class="table-wrap"><table>
+      <caption>表15-5 応答が無くなったときの動き</caption>
+      <thead><tr><th>状態</th><th>動き</th></tr></thead>
+      <tbody>
+        <tr><td>アーム前で、そのモードを選んでいない</td><td>モードが登録から外れる</td></tr>
+        <tr><td>アーム前で、そのモードを選んでいる</td><td>アームできない</td></tr>
+        <tr><td>飛行中に、そのモードで飛んでいる</td><td>帰還する。帰還できないときの下げ方は<a href="ch09-commander-safety.html#s5-2">第9章の5-2節</a></td></tr>
+        <tr><td>内部のモードを置き換えたモードで飛んでいる</td><td>元の内部のモードに切り替わる</td></tr>
+      </tbody>
+    </table></div>
+    <p>モードの登録の解除は、ディスアーム中に処理されます。選んでいるモードの登録を解除すると、Hold になります。定義の既定では、飛行中にプログラムを終了しても登録の解除は処理されず、応答が無くなった場合と同じ扱いになります。</p>
+    <p>v1.18.0 のソースでは、通信の途切れなどで応答なしになり、同じプログラムからの返答がまた届くと、モードの指定を変えていなければ、機体は帰還をやめて外部モードに戻ります。応答なしの判定が 4 回になると、返答が届いても戻りません。落ちたプログラムを飛行中に起動し直した場合は、定義の既定ではアーム中の登録が断られるので、外部モードには戻りません。引き継ぐときは、返答が戻るかどうかを待たず、モードのスイッチか地上局でモードを切り替えてください。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>見張られているのは、確認への返答だけです。返答は続けているのに目標を送らなくなった、という状態は、この見張りでは分かりません。v1.18 のメッセージの定義 <code>SetpointConfig</code> には、目標が来ないときにフェイルセーフにする時間の項目（<code>timeout_ms</code>）がありますが、v1.18.0 の commander には、この値を使う処理がありません。これを当てにしないでください。自分のプログラムの側で、目標を作れなくなったらモードを終える処理を入れます。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>多くの外部モードでは、スティックを素早く動かしても Position に切り替わりません。v1.18.0 のソースでは、この引き継ぎが働くのは、自律のモードと Offboard で飛んでいるときです。外部モードが自律のモードとして扱われるのは、目標の種類が <code>PositionTriplet</code>（navigator が出すのと同じ、前・今・次の行き先の組）のときだけです。4-2節の例のように、角速度や位置の目標を直接送るモードでは働きません。引き継ぎはモードのスイッチで行い、実機に進む前に SITL で確かめてください。</p></div>
+
+    <h3 id="s4-4">4-4. そのほかの入口</h3>
+    <p>ライブラリには、VIO（カメラと慣性センサで位置を求める方法）などで ROS 2 の側が求めた位置を EKF2（PX4 の状態推定）に渡す Navigation Interface と、ROS 2 の側で経由点を順に飛ぶ仕組みもあります。どちらも実験的な機能です。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s5">
+    <h2 id="s5">5. PX4 の中にモジュールを作る</h2>
+
+    <h3 id="s5-1">5-1. 見本を写す</h3>
+    <p>モジュールは、見本を写して作ると早く始められます。骨組みの読み方は<a href="ch03-uorb-modules.html#s5">第3章の5節</a>のとおりです。ここでは <code>src/examples/work_item</code> を <code>src/modules/my_module</code> に写し、名前を替えます。見本は SITL の標準のビルドに入っているので、写す前に <code>work_item_example start</code> で動きを見ておけます。クラスは <code>WorkItemExample</code> で、<code>ModuleBase</code>、<code>ModuleParams</code>、<code>px4::ScheduledWorkItem</code> を継承しています。替える所は表15-6 のとおりです。</p>
+    <div class="table-wrap"><table>
+      <caption>表15-6 見本を写したあとに替える所</caption>
+      <thead><tr><th>ファイル</th><th>元</th><th>替えたあと</th></tr></thead>
+      <tbody>
+        <tr><td><code>CMakeLists.txt</code> の <code>MODULE</code></td><td><code>examples__work_item</code></td><td><code>modules__my_module</code></td></tr>
+        <tr><td><code>CMakeLists.txt</code> の <code>MAIN</code></td><td><code>work_item_example</code></td><td><code>my_module</code></td></tr>
+        <tr><td><code>CMakeLists.txt</code> の <code>SRCS</code> と、ファイル名、<code>#include</code></td><td><code>WorkItemExample.cpp</code>、<code>.hpp</code></td><td><code>MyModule.cpp</code>、<code>.hpp</code></td></tr>
+        <tr><td><code>Kconfig</code> の名前</td><td><code>EXAMPLES_WORK_ITEM</code></td><td><code>MODULES_MY_MODULE</code></td></tr>
+        <tr><td><code>Kconfig</code> の、選ぶ画面に出る名前</td><td><code>bool "work_item"</code></td><td><code>bool "my_module"</code></td></tr>
+        <tr><td>クラス名</td><td><code>WorkItemExample</code></td><td><code>MyModule</code></td></tr>
+        <tr><td>シェルから呼ばれる関数</td><td><code>work_item_example_main</code></td><td><code>my_module_main</code></td></tr>
+        <tr><td><code>print_usage()</code> の中の名前</td><td><code>work_item_example</code></td><td><code>my_module</code></td></tr>
+      </tbody>
+    </table></div>
+    <p><code>Kconfig</code> の名前は、<code>MODULES_</code> のあとにフォルダ名を大文字で続けます。ビルドの仕組みは、この名前からフォルダを探すためです。<code>src/modules/Kconfig</code> は各フォルダの <code>Kconfig</code> をまとめて読むので、フォルダを足すだけで見つかります。見本も SITL のビルドに残るので、クラス名と関数名は、見本と重ならない名前にします。</p>
+    <p>次に、SITL の設定 <code>boards/px4/sitl/default.px4board</code> に次の行を足すか、<code>make px4_sitl_default boardconfig</code> の画面でモジュールを選びます。</p>
+    <pre><code>CONFIG_MODULES_MY_MODULE=y</code></pre>
+    <p><code>make px4_sitl gz_x500</code> でビルドして起動し、PX4 のシェルで動かします。</p>
+    <p class="code-label">PX4 のシェル（<code>pxh&gt;</code>）で実行</p>
+    <pre><code>my_module start
+my_module status
+my_module stop</code></pre>
+    <p><code>start</code> に成功しても、何も表示されません。<code>status</code> には、見本が持つ2つの perf カウンタ（処理時間や、呼ばれる間隔を測る仕組み）が表示されます。次は想定の表示例で、数値は環境で変わります。</p>
+    <pre><code>my_module: cycle: 2500 events, 12500us elapsed, 5.00us avg, min 3us max 40us 1.200us rms
+my_module: interval: 2500 events, 4000.00us avg, min 3900us max 4100us 20.000us rms</code></pre>
+
+    <h3 id="s5-2">5-2. 自分の処理に替える</h3>
+    <p>見本は、<code>sensor_accel</code> トピックが届くたびに <code>Run()</code> を実行し、<code>orb_test</code> というトピックを publish します。宣言は次の部分です。</p>
+    <p class="code-label">抜粋: <code>src/examples/work_item/WorkItemExample.hpp</code>（v1.18.0）</p>
+    <pre><code>	// Publications
+	uORB::Publication&lt;orb_test_s&gt; _orb_test_pub{ORB_ID(orb_test)};
+
+	// Subscriptions
+	uORB::SubscriptionCallbackWorkItem _sensor_accel_sub{this, ORB_ID(sensor_accel)};        // subscription that schedules WorkItemExample when updated
+	uORB::SubscriptionInterval         _parameter_update_sub{ORB_ID(parameter_update), 1_s}; // subscription limited to 1 Hz updates
+	uORB::Subscription                 _vehicle_status_sub{ORB_ID(vehicle_status)};          // regular subscription for additional data</code></pre>
+    <p>自分の処理に合わせて、表15-7 の所を直します。</p>
+    <div class="table-wrap"><table>
+      <caption>表15-7 変えたいことと、直す所</caption>
+      <thead><tr><th>変えたいこと</th><th>直す所</th><th>注意</th></tr></thead>
+      <tbody>
+        <tr><td>動くきっかけのトピック</td><td><code>SubscriptionCallbackWorkItem</code> の宣言</td><td><code>init()</code> で <code>registerCallback()</code> した相手が届くと <code>Run()</code> が動く</td></tr>
+        <tr><td>一定の周期で動かす</td><td><code>init()</code> で <code>ScheduleOnInterval()</code></td><td>見本のコメントの数値は、引数の <code>5000_us</code> と合っていない。値はコードの側を見る</td></tr>
+        <tr><td>ワークキュー（処理を順番に実行するスレッド）</td><td>コンストラクタの <code>test1</code></td><td>用途に合うものを選ぶ（<a href="ch03-uorb-modules.html#s5-2">第3章の5-2節</a>）</td></tr>
+        <tr><td>出すトピック</td><td><code>Publication</code> の宣言と <code>Run()</code></td><td>自分のトピックにする。ほかのモジュールが出しているトピックに書くと、読む側はどちらの値か区別できない</td></tr>
+        <tr><td>パラメータ</td><td><code>module.yaml</code> と <code>MODULE_CONFIG</code></td><td><a href="ch06-parameters.html#s8">第6章の8節</a></td></tr>
+        <tr><td>処理時間を測る</td><td>perf カウンタ</td><td><a href="ch03-uorb-modules.html#s5-4">第3章の5-4節</a></td></tr>
+      </tbody>
+    </table></div>
+    <p>新しいトピックを足すには<a href="ch03-uorb-modules.html#s2">第3章の2節</a>、ROS 2 に出すには<a href="ch13-comms-logging.html#s3-4">第13章の3-4節</a>、ログに残すには<a href="ch13-comms-logging.html#s4-3">第13章の4-3節</a>を見てください。</p>
+
+    <h3 id="s5-3">5-3. 起動させる</h3>
+    <p>起動のたびに動かすには、起動スクリプトに足します（<a href="ch02-architecture.html#s7">第2章の7節</a>）。試す間は、SD カードの <code>etc/extras.txt</code> に書くのが手軽です。モジュールがビルドに入っていないなどの理由でコマンドが失敗すると、起動が途中で止まることがあります。失敗しても構わないコマンドは、次のように <code>set +e</code> と <code>set -e</code> で挟みます。</p>
+    <pre><code>set +e
+my_module start
+set -e</code></pre>
+    <p>実機で使うときは、その基板の <code>.px4board</code> にも設定の行が必要です（<a href="ch02-architecture.html#s8-2">第2章の8-2節</a>）。</p>
+
+    <h3 id="s5-4">5-4. PX4 の外にフォルダを置く</h3>
+    <p>会社の独自のモジュールのように、PX4 のリポジトリに混ぜたくないコードは、別のフォルダに置いてビルドできます。これを out-of-tree のモジュールと呼びます。フォルダは、次の形にします。</p>
+    <pre><code>my_external/
+└── src/
+    ├── CMakeLists.txt        # ビルドするモジュールの一覧
+    └── modules/
+        └── my_module/        # モジュール本体</code></pre>
+    <p class="code-label"><code>my_external/src/CMakeLists.txt</code></p>
+    <pre><code>set(config_module_list_external
+    modules/my_module
+    PARENT_SCOPE
+    )</code></pre>
+    <p><code>modules/my_module/CMakeLists.txt</code> の <code>px4_add_module()</code> の中には、<code>EXTERNAL</code> という1行を足します。PX4 の中のモジュールとは、名前が重ならないようにします。5-1節で作った <code>my_module</code> を外へ移すときは、<code>src/modules/my_module</code> と、<code>default.px4board</code> に足した行を取り除きます。公式の手順は、ビルドのフォルダがまだ無いことを前提にしています。前にビルドしていれば <code>build/px4_sitl_default</code> を削除してから、次のように実行します。</p>
+    <pre><code>make px4_sitl EXTERNAL_MODULES_LOCATION=&lt;my_external の絶対パス&gt;</code></pre>
+    <p>この形にすると、PX4 の版を上げやすくなります。その代わり、PX4 の内部の API が変わったときは、自分で直します。</p>
+
+    <h3 id="s5-5">5-5. 確かめる</h3>
+    <p>できたモジュールは、<a href="ch14-testing.html#s9">第14章の9節</a>の表で、変えたものに合う試し方を選んで確かめます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s6">
+    <h2 id="s6">6. 実機で外から動かす前に</h2>
+
+    <h3 id="s6-1">6-1. コンパニオンコンピュータをつなぐ</h3>
+    <p>フライトコントローラに Ethernet の端子があれば、公式の文書は Ethernet を勧めています（設定は公式の Ethernet Setup のページ）。シリアルでつなぐ場合は、TELEM2 ポートを使うのが基本です。配線の前に、次の3点を確かめます。</p>
+    <ul>
+      <li>Pixhawk のシリアルの信号は 3.3 V で、5 V にも耐えます。信号が 1.8 V の計算機を直接つなぐと壊れることがあるので、電圧を変換する部品を挟みます。</li>
+      <li>TELEM2 の +5V の線は、USB の変換基板につなぐときはつなぎません。</li>
+      <li>計算機の電源は、フライトコントローラから取らず、別に用意します。</li>
+    </ul>
+    <p>つないだら、使う通信に合わせて表15-8 のように設定し、再起動します。公式の文書は、TELEM2 は最初から MAVLink を使う設定だと説明していますが、v1.18.0 の <code>MAV_1_CONFIG</code> の定義の既定は無効です。値を見て設定してください（<a href="ch04-communication.html#s2-2">第4章の2-2節</a>）。</p>
+    <div class="table-wrap"><table>
+      <caption>表15-8 TELEM2 の設定</caption>
+      <thead><tr><th>使い方</th><th>設定</th><th>確かめるコマンド</th></tr></thead>
+      <tbody>
+        <tr><td>MAVLink で使う</td><td><code>MAV_1_CONFIG</code> = TELEM2。通信速度は <code>SER_TEL2_BAUD</code> と相手を合わせる</td><td><code>mavlink status</code></td></tr>
+        <tr><td>ROS 2 で使う</td><td><code>MAV_1_CONFIG</code> = 0、<code>UXRCE_DDS_CFG</code> = TELEM2、<code>SER_TEL2_BAUD</code> = 921600</td><td><code>uxrce_dds_client status</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="s6-2">6-2. 飛ばす前の確認</h3>
+    <p>外から動かす機能は、次の順で確かめることを勧めます。</p>
+    <ol>
+      <li>SITL で、実機と同じプログラム、同じ PX4 の版、同じ設定で飛ばします。途中でプログラムを止めて、<a href="#s2-3">2-3節</a>や<a href="#s4-3">4-3節</a>のとおりに動くかを見ます。</li>
+      <li>途切れたときの動作（<code>COM_OBL_RC_ACT</code>、<code>NAV_RCL_ACT</code>）を決めて設定します。</li>
+      <li>手動のモードを送信機のスイッチに割り当て、引き継ぐ人を決めます。</li>
+      <li>プロペラを外して、指令の向きと符号を確かめます。</li>
+      <li>アームは人が行います。合図と目標が届いている Offboard でアームすると、すぐに離陸することがあります。アームの前に、指定のモードと、外のプログラムが動いているかを確かめます。着陸してディスアームしたあとも、指定のモードは Offboard に戻るので、機体に近づく前にプログラムを止めます。</li>
+      <li>低く短い飛行で、まずプログラムを止める試験をしてから、範囲を広げます。</li>
+    </ol>
+    <p>飛行試験の進め方は<a href="ch14-testing.html#s8">第14章の8節</a>、飛ばす前に守る法律は<a href="flight-law.html">間章</a>を見てください。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s7">
+    <h2 id="s7">7. 変更を PX4 に提案する</h2>
+
+    <h3 id="s7-1">7-1. 流れ</h3>
+    <ol>
+      <li>大きい変更は、作り込む前にフォーラムか GitHub の Issue で相談することを勧めます。</li>
+      <li>リポジトリをフォーク（自分のアカウントに複製）して、<code>main</code> から作業用のブランチを作ります。新しい機能が入るのは <code>main</code> で、リリースのブランチに入るのは不具合の修正です。この教科書は v1.18.0 を読んできたので、<code>main</code> では中身が変わっている所があります。</li>
+      <li>コードを直し、<code>make format</code> で書式をそろえ、<code>make tests</code> で単体テストを通します（<a href="ch14-testing.html#s5-2">第14章の5-2節</a>）。</li>
+      <li><code>type(scope): 説明</code> の形の題でコミットします。<code>type</code> は変更の種類、<code>scope</code> は影響する部分です。たとえば <code>feat(ekf2): add height fusion timeout</code> です。<code>git commit -s</code> で、署名の行（<code>Signed-off-by:</code>）を付けます。名前とメールアドレスは公開の履歴に残るので、何を載せるかを先に確かめてください。</li>
+      <li>push して pull request（変更を取り込んでもらう依頼）を出します。題もコミットと同じ形にします。コミットをまとめて取り込む場合は、この題が <code>main</code> のコミットの題になります。本文には、何を解決するか、どう試したかを書き、ログへのリンクを付けます。</li>
+      <li>CI（変更を出すたびに自動で走るビルドと試験）を通し、レビューを受けます。レビューする人は、承認の前に、テストかテストの証拠があるかを確かめます。<code>main</code> が進んだら、rebase（自分のコミットを最新の <code>main</code> の上に積み直す操作）で追いつきます。PX4 は、履歴を一直線に保つことを目指しています。</li>
+    </ol>
+    <div class="table-wrap"><table>
+      <caption>表15-9 変更の種類ごとに求められる試験</caption>
+      <thead><tr><th>変更の種類</th><th>求められるもの（できる範囲で）</th></tr></thead>
+      <tbody>
+        <tr><td>新しい機能</td><td>単体テストか結合テスト。SITL で試せないハードウェアの変更は、机上の試験か飛行の証拠</td></tr>
+        <tr><td>不具合の修正</td><td>再発を防ぐテスト。自動にできないときは、直ったことを示す飛行ログと、元の不具合を再現する手順</td></tr>
+      </tbody>
+    </table></div>
+    <p>提出するコードは、BSD 3-Clause ライセンスになり、利用にほかの制約を加えることはできません。ほかから写したコードは、元の条件を確かめてください。</p>
+
+    <h3 id="s7-2">7-2. コードのほかの入口</h3>
+    <p>コードを書かなくても、表15-10 の入口から参加できます。</p>
+    <div class="table-wrap"><table>
+      <caption>表15-10 参加の入口</caption>
+      <thead><tr><th>入口</th><th>使う場面</th></tr></thead>
+      <tbody>
+        <tr><td>文書の直し</td><td>各ページの下の Edit on GitHub から直します。直すのは英語版で、翻訳は Crowdin という翻訳の仕組みで扱います</td></tr>
+        <tr><td>GitHub の Issues</td><td>不具合の報告。再現できるだけの説明と、Flight Review（ログを解析する公式の Web サービス）に上げたログを付けます</td></tr>
+        <tr><td>フォーラム <code>discuss.px4.io</code></td><td>質問は、まずここへ</td></tr>
+        <tr><td>Discord</td><td>フォーラムで数日返事が無いときに、フォーラムの投稿へのリンクを付けて</td></tr>
+        <tr><td>週次の通話</td><td>水曜 17:00 CET（中央ヨーロッパの時刻）に Discord で開かれ、誰でも参加できます。時刻と招待の URL は変わることがあるので、公式のページで確かめてください</td></tr>
+      </tbody>
+    </table></div>
+    <p>最初の一歩には、読んでいて見つけた文書の誤りを直すことを勧めます。</p>
+
+    <h3 id="s7-3">7-3. 変更が版になるまで</h3>
+    <p>版は、<code>main</code> から <code>release/X.Y</code> というブランチを作るところから始まり、表の段階を順に進みます。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">リリースの段階と、入るもの</caption>
+      <thead><tr><th>段階</th><th>入るもの</th></tr></thead>
+      <tbody>
+        <tr><td>alpha</td><td>不具合と、前より悪くなった点の修正</td></tr>
+        <tr><td>beta</td><td>alpha と同じ</td></tr>
+        <tr><td>rc（リリース候補）</td><td>凍結。投票で認められたものを除いて、何も入らない</td></tr>
+        <tr><td>安定版</td><td>以降の小さな版に向けて、不具合などの修正</td></tr>
+      </tbody>
+    </table></div>
+    <p>周期の目標は約6か月で、努力目標です。安定版の公開と次の版の番号は、週次の通話の投票で決まります。新しい機能はリリースのブランチに入らないので、<code>main</code> に入った機能が安定版に載るのは、次の版からです。自分の製品には安定版を使い、版を上げるときはリリースノートの Upgrade Guide を読んでください。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s8">
+    <h2 id="s8">8. 次に進む道</h2>
+    <div class="table-wrap"><table>
+      <caption>表15-11 目指すことと、次に読むもの・試すもの</caption>
+      <thead><tr><th>目指すこと</th><th>次に読む・試すもの</th></tr></thead>
+      <tbody>
+        <tr><td>ROS 2 で自律飛行を作る</td><td>外部モード（<a href="#s4">4節</a>）、Navigation Interface</td></tr>
+        <tr><td>制御器や推定を改良する</td><td><a href="ch08-estimation.html">第8章</a>、<a href="ch11-controllers.html">第11章</a>、単体テストと replay（<a href="ch14-testing.html#s7">第14章の7節</a>）</td></tr>
+        <tr><td>新しい機体、基板、センサに対応させる</td><td><a href="ch05-hardware.html">第5章</a>、<a href="ch07-sensors.html">第7章</a>、<a href="ch12-outputs.html">第12章</a>、公式の porting guide</td></tr>
+        <tr><td>PX4 の開発に加わる</td><td><a href="#s7">7節</a></td></tr>
+      </tbody>
+    </table></div>
+    <p>ニューラルネットワークで制御する道もあります。<code>mc_nn_control</code> は自分で学習させたネットワークを組み込むための見本で、<code>mc_raptor</code> は、追加の学習なしでいろいろなクアッドコプターに合わせる制御器です（v1.18 で追加）。どちらも実験的で、標準のビルドには入っていません。働くと、第11章の制御器から出力の割り当てまでを置き換え、外部モードと同じ登録の仕組みで飛行モードになります。<code>mc_raptor</code> の公式の SITL の手順には、地上局の通信が途切れたときの動作を止める <code>NAV_DLL_ACT</code> = 0 と、着陸後の自動のディスアームを止める <code>COM_DISARM_LAND</code> = -1 が含まれます。そのまま実機の設定にしないでください。</p>
+    <p>この教科書はここで終わりです。ここまでで、PX4 のモジュールがどうつながり、どこを変えれば何が変わるかを追えるようになりました。最初の一歩には、3節の例を SITL で動かし、途中で止めて何が起きるかを見ることを勧めます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s9">
+    <h2 id="s9">9. つまずきやすい点</h2>
+    <ul>
+      <li><strong>例を動かしてもアームしない</strong>: 地上局がつながっていないか、合図が届いていないことが考えられます。<code>listener offboard_control_mode</code> で、合図が届いているかを見ます。</li>
+      <li><strong>トピックは見えるのに、値が来ない</strong>: QoS（送り直しなどの設定）の不一致（<a href="ch04-communication.html#s5-4">第4章の5-4節</a>）や、版の付いたトピック名（<a href="ch03-uorb-modules.html#s4">第3章の4節</a>）を確かめます。</li>
+      <li><strong><code>px4_msgs</code> を <code>main</code> のまま v1.18.0 の PX4 と使う</strong>: メッセージの定義が食い違うことがあります。</li>
+      <li><strong>上昇させるつもりで、z に正の値を入れる</strong>: NED では下がる指令です。</li>
+      <li><strong>自作のモジュールがコマンドに無い</strong>: <code>.px4board</code> への追加と、<code>MAIN</code> の名前を確かめます。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="summary">
+    <h2 id="summary">まとめ</h2>
+    <ul>
+      <li>新しい飛行モードは、まず外部モードを検討します。速い周期、安全の要、コンパニオンコンピュータの無い機体では、PX4 の中に作ります。</li>
+      <li>Offboard は、合図と目標値を送り続けます。見張られるのは合図で、途切れたときの動作は <code>COM_OBL_RC_ACT</code> と、手動操縦の入力の有無で決まります。</li>
+      <li>外部モードは、確認への返答が止まると、帰還するか、置き換えた元のモードに戻ります。目標が途切れたことは、この見張りでは分かりません。</li>
+      <li>自作のモジュールは、見本を写して名前を替え、<code>.px4board</code> で選んでビルドします。</li>
+      <li>実機の前に、SITL で途切れさせる試験をし、引き継ぎの手段を決めます。</li>
+      <li>PX4 への提案は、<code>main</code> から作業し、テストとログを添えて pull request を出します。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="glossary">
+    <h2 id="glossary">用語集</h2>
+    <dl class="glossary">
+      <dt>Offboard モード</dt>
+      <dd><span class="origin">元の語: offboard〈機体に載っていない〉</span><br>外のプログラムが送る目標値に従って飛ぶモードです。</dd>
+      <dt>外部モード</dt>
+      <dd><span class="origin">元の語: external mode〈外にあるモード〉</span><br>ROS 2 のプログラムが登録して、PX4 の飛行モードの1つになるものです。</dd>
+      <dt>モードエグゼキュータ</dt>
+      <dd><span class="origin">元の語: mode executor〈モードを実行するもの〉</span><br>複数のモードを順に動かす部品です。</dd>
+      <dt>setpoint</dt>
+      <dd><span class="origin">元の語: setpoint〈設定点〉</span><br>制御器に与える目標値です。</dd>
+      <dt>out-of-tree</dt>
+      <dd><span class="origin">元の語: out of tree〈ソースの木の外〉</span><br>PX4 のソースのフォルダの外に置いて、ビルドに加えるモジュールのことです。</dd>
+      <dt>pull request</dt>
+      <dd><span class="origin">元の語: pull request〈取り込みの依頼〉</span><br>自分の変更を、元のリポジトリに取り込んでもらう依頼です。</dd>
+      <dt>フォーク</dt>
+      <dd><span class="origin">元の語: fork〈枝分かれ〉</span><br>ほかの人のリポジトリを、自分のアカウントに複製したものです。</dd>
+    </dl>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="sources">
+    <h2 id="sources">出典</h2>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。2つの公式の文書からの抜粋は CC BY 4.0、ソースからの抜粋は BSD 3-Clause です。</p>
+    <ul class="sources">
+      <li><a href="https://docs.px4.io/v1.18/en/flight_modes/offboard">PX4 Guide (v1.18): Offboard Mode (Generic/All Frames)</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/offboard_control">PX4 Guide (v1.18): ROS 2 Offboard Control Example</a>（抜粋）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/user_guide">PX4 Guide (v1.18): ROS 2 User Guide</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/multi_vehicle">PX4 Guide (v1.18): Multi-Vehicle Simulation with ROS 2</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/">PX4 Guide (v1.18): ROS 2</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/px4_ros2_control_interface">PX4 Guide (v1.18): PX4 ROS 2 Control Interface</a>（抜粋）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/px4_ros2_navigation_interface">PX4 Guide (v1.18): PX4 ROS 2 Navigation Interface</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/px4_ros2_waypoint_missions">PX4 Guide (v1.18): PX4 ROS 2 Waypoint Missions</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/concept/flight_modes">PX4 Guide (v1.18): Flight Modes (Developers)</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/concept/system_startup">PX4 Guide (v1.18): System Startup</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/robotics/mavsdk">PX4 Guide (v1.18): MAVSDK</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/middleware/uxrce_dds">PX4 Guide (v1.18): uXRCE-DDS</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/advanced/out_of_tree_modules">PX4 Guide (v1.18): External Modules (Out-of-Tree)</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/companion_computer/pixhawk_companion">PX4 Guide (v1.18): Using a Companion Computer with Pixhawk Controllers</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/companion_computer/pixhawk_rpi">PX4 Guide (v1.18): Raspberry Pi Companion with Pixhawk</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/advanced_config/ethernet_setup">PX4 Guide (v1.18): PX4 Ethernet Setup</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/contribute/code">PX4 Guide (v1.18): Source Code Management</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/contribute/docs">PX4 Guide (v1.18): Contributing to Documentation</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/contribute/support">PX4 Guide (v1.18): Support</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/contribute/dev_call">PX4 Guide (v1.18): Weekly Community Q&amp;A Call</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/releases/release_process">PX4 Guide (v1.18): Release Process</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4 Guide (v1.18): PX4-Autopilot v1.18.0 Release Notes</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/neural_networks/">PX4 Guide (v1.18): Neural Network Control</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/neural_networks/raptor">PX4 Guide (v1.18): RAPTOR</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/hardware/porting_guide">PX4 Guide (v1.18): Flight Controller Porting Guide</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/CONTRIBUTING.md">PX4-Autopilot: CONTRIBUTING.md</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/versioned/TrajectorySetpoint.msg">PX4-Autopilot: TrajectorySetpoint.msg</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/versioned/SetpointConfig.msg">PX4-Autopilot: SetpointConfig.msg</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/offboardCheck.cpp">PX4-Autopilot: offboardCheck.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/rcAndDataLinkCheck.cpp">PX4-Autopilot: rcAndDataLinkCheck.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/externalChecks.cpp">PX4-Autopilot: externalChecks.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/externalChecks.hpp">PX4-Autopilot: externalChecks.hpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/ModeManagement.cpp">PX4-Autopilot: ModeManagement.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/ModeUtil/control_mode.cpp">PX4-Autopilot: control_mode.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/ModeUtil/setpoint_types.cpp">PX4-Autopilot: setpoint_types.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/Commander.cpp">PX4-Autopilot: Commander.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/failsafe/failsafe.cpp">PX4-Autopilot: failsafe.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/failsafe/framework.cpp">PX4-Autopilot: framework.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/commander_params.yaml">PX4-Autopilot: commander_params.yaml</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/px4_custom_mode.h">PX4-Autopilot: px4_custom_mode.h</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/manual_control/manual_control_params.yaml">PX4-Autopilot: manual_control_params.yaml</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_pos_control/MulticopterPositionControl.cpp">PX4-Autopilot: MulticopterPositionControl.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_pos_control/PositionControl/PositionControl.cpp">PX4-Autopilot: PositionControl.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/module.yaml">PX4-Autopilot: mavlink/module.yaml</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/test/mavsdk_tests/autopilot_tester.cpp">PX4-Autopilot: autopilot_tester.cpp</a>（抜粋）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/rcS">PX4-Autopilot: init.d-posix/rcS</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/px4-rc.mavlink">PX4-Autopilot: px4-rc.mavlink</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/airframes/4001_gz_x500">PX4-Autopilot: 4001_gz_x500</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/examples/work_item/WorkItemExample.hpp">PX4-Autopilot: WorkItemExample.hpp</a>（抜粋）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/examples/work_item/WorkItemExample.cpp">PX4-Autopilot: WorkItemExample.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/examples/work_item/CMakeLists.txt">PX4-Autopilot: work_item/CMakeLists.txt</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/examples/work_item/Kconfig">PX4-Autopilot: work_item/Kconfig</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/cmake/kconfig.cmake">PX4-Autopilot: kconfig.cmake</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/Kconfig">PX4-Autopilot: src/modules/Kconfig</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/CMakeLists.txt">PX4-Autopilot: CMakeLists.txt</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/sitl/default.px4board">PX4-Autopilot: sitl/default.px4board</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/module_base.cpp">PX4-Autopilot: module_base.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/perf/perf_counter.cpp">PX4-Autopilot: perf_counter.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_nn_control/mc_nn_control.cpp">PX4-Autopilot: mc_nn_control.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_raptor/mc_raptor.cpp">PX4-Autopilot: mc_raptor.cpp</a></li>
+    </ul>
+  </section>
+
+  <nav class="pager" aria-label="章の移動">
+    <a class="prev" href="flight-law.html">← 間章. 飛ばす前に確かめる法律</a>
+    <a href="../index.html">目次</a>
+    <span class="next">次: なし</span>
+  </nav>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+</div></footer>
+</body>
+</html>

@@ -592,7 +592,7 @@ public:
       <li><code>NAV_RCL_ACT</code> の 7（Hold。フェイルセーフにしない）は、手動のモードで飛行中に入力が途切れたら、ふつうのモードの切り替えとして Hold にします。自律のモードと Offboard では、途切れを無視します。</li>
       <li>特定のモードでだけ、途切れを無視することもできます。手動操縦の入力は <code>COM_RCL_EXCEPT</code>、地上局との通信は <code>COM_DLL_EXCEPT</code> で、そのモードを指定します。地上局との通信の途切れは、ディスアーム中と、着陸（Land、精密着陸）の間も無視されます。</li>
       <li>手動操縦の入力が無いままアームした場合、一度入力がつながるまでは、途切れたとはみなしません。</li>
-      <li>Offboard の信号が途切れ、手動操縦の入力も無いときは、手動のモードの代わりに <code>NAV_RCL_ACT</code> の動作になります（詳しくは第15章）。</li>
+      <li>Offboard の信号が途切れ、手動操縦の入力も無いときは、手動のモードの代わりに <code>NAV_RCL_ACT</code> の動作になります（詳しくは<a href="ch15-frontier.html#s2-3">第15章の2-3節</a>）。</li>
       <li>表に無いものもあります。モーターの故障は <code>COM_ACT_FAIL_ACT</code>、パラシュートの異常は <code>COM_PARACHUTE</code>、VTOL が固定翼で飛べなくなった場合（quad-chute）は <code>COM_QC_ACT</code> で動作を選びます。ただし、この動作が行われるのは、Mission、Hold、Takeoff、VTOL Takeoff で飛んでいるときだけです。Position や Stabilized などでは、機体がマルチコプターに変わるだけで、モードは変わりません（<a href="ch11-controllers.html#s7-2">第11章の7-2節</a>）。</li>
     </ul>
 
