@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14. テストと検証 — PX4の教科書</title>
+<meta name="description" content="単体テスト、SITL、基板の上のシミュレーション、飛行試験で何を確かめられるかと、故障の起こし方、ログによる比較を、PX4 v1.18 のソースに沿って説明します。">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<header class="masthead"><div class="wrap">
+  <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 第3部 実践</p>
+  <h1><span class="chapter-no">第14章</span>テストと検証</h1>
+  <dl class="meta">
+    <div><dt>読む時間の目安</dt><dd>約50分</dd></div>
+    <div><dt>前提</dt><dd>第1部、第9章、第13章、C++ のクラスと継承</dd></div>
+    <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
+  </dl>
+</div></header>
+
+<main><div class="wrap">
+
+  <p class="lead">PX4 のコードや設定を変えたら、狙いどおりに動き、ほかの動きも壊していないことを、飛ばす前に確かめます。この章は第3部の最初の章として、PC の上の小さな試験から実機の飛行試験までを順にたどります。第2部で読んだコンポーネントを変えるときに、どの確かめ方を選び、結果をどう比べるかを扱います。</p>
+  <p class="name-hint">名前の手がかり: SITL や HITL の in the loop は、「輪の中に入れる」という意味です。PX4 の出力で機体が動き、その結果のセンサの値が PX4 に戻ります。この輪の中に、本物のソフトウェアや基板を入れて試します。</p>
+
+  <nav class="toc" aria-labelledby="toc-h">
+    <h2 id="toc-h">この章の目次</h2>
+    <ol start="0">
+      <li><a href="#s0">この章で分かるようになること</a></li>
+      <li><a href="#s1">全体像: 早い段階で見つけ、次の段階へ渡す</a></li>
+      <li><a href="#s2">単体テスト</a></li>
+      <li><a href="#s3">SITL で試す</a></li>
+      <li><a href="#s4">故障を起こして、フェイルセーフを試す</a></li>
+      <li><a href="#s5">自動の飛行試験と CI</a></li>
+      <li><a href="#s6">基板の上で試す</a></li>
+      <li><a href="#s7">飛行ログで EKF2 の計算をやり直す（replay）</a></li>
+      <li><a href="#s8">飛行試験</a></li>
+      <li><a href="#s9">変えたものから、試し方を選ぶ</a></li>
+      <li><a href="#s10">困ったときの調べ方</a></li>
+      <li><a href="#s11">つまずきやすい点</a></li>
+      <li><a href="#summary">まとめ</a></li>
+      <li><a href="#glossary">用語集</a></li>
+      <li><a href="#sources">出典</a></li>
+    </ol>
+  </nav>
+
+  <section class="chapter-section" aria-labelledby="s0">
+    <h2 id="s0">0. この章で分かるようになること</h2>
+    <ol>
+      <li>単体テスト、SITL、基板の上のシミュレーション、飛行試験のそれぞれで、何を確かめられ、何は確かめられないかを説明できる。</li>
+      <li>変えた場所に合う確かめ方を選べる。</li>
+      <li>小さい単体テストを書いて、<code>make tests</code> で動かせる。</li>
+      <li>SITL で故障を起こし、フェイルセーフの動きを確かめられる。</li>
+      <li>飛行試験を、止める条件を先に決めて易しいものから順に進め、ログで変更の前後を比べられる。</li>
+    </ol>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s1">
+    <h2 id="s1">1. 全体像: 早い段階で見つけ、次の段階へ渡す</h2>
+    <p>変更を確かめる場所は、4つの段階に分けて考えられます。単体テストは、変えた計算だけを PC で動かします。SITL（PC の上で PX4 を動かすシミュレーション）は、PX4 のほぼ全体を PC で動かします。基板の上のシミュレーションは、本物のフライトコントローラで PX4 を動かし、機体の動きだけを計算で作ります。飛行試験は実機を飛ばします（図14-1）。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 370" role="img" aria-label="左から右へ、単体テスト、SITL、基板の上のシミュレーション、飛行試験と進むほど、本物になるものが、変えた計算、PX4 のほぼ全体、マイコンと NuttX、センサとモーターと機体と風の順に増える。飛行試験のログから、単体テストと SITL へ戻る">
+          <defs>
+            <marker id="ah141" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="20" y="20" width="160" height="80" rx="8"/>
+          <text class="t-b" x="100" y="56" text-anchor="middle">単体テスト</text>
+          <text class="t-s" x="100" y="80" text-anchor="middle">PC</text>
+          <rect class="box" x="220" y="20" width="160" height="80" rx="8"/>
+          <text class="t-b" x="300" y="56" text-anchor="middle">SITL</text>
+          <text class="t-s" x="300" y="80" text-anchor="middle">PC</text>
+          <rect class="box" x="420" y="20" width="160" height="80" rx="8"/>
+          <text class="t-b" x="500" y="44" text-anchor="middle">基板の上の</text>
+          <text class="t-b" x="500" y="66" text-anchor="middle">シミュレーション</text>
+          <text class="t-s" x="500" y="87" text-anchor="middle">机の上の基板</text>
+          <rect class="box" x="620" y="20" width="160" height="80" rx="8"/>
+          <text class="t-b" x="700" y="56" text-anchor="middle">飛行試験</text>
+          <text class="t-s" x="700" y="80" text-anchor="middle">実機</text>
+          <line class="line" x1="180" y1="60" x2="220" y2="60" marker-end="url(#ah141)"/>
+          <line class="line" x1="380" y1="60" x2="420" y2="60" marker-end="url(#ah141)"/>
+          <line class="line" x1="580" y1="60" x2="620" y2="60" marker-end="url(#ah141)"/>
+
+          <rect class="box-sub" x="20" y="116" width="160" height="28" rx="6"/>
+          <text class="t-s" x="100" y="135" text-anchor="middle">変えた計算</text>
+          <rect class="box-sub" x="220" y="116" width="160" height="28" rx="6"/>
+          <text class="t-s" x="300" y="135" text-anchor="middle">変えた計算</text>
+          <rect class="box-sub" x="220" y="150" width="160" height="28" rx="6"/>
+          <text class="t-s" x="300" y="169" text-anchor="middle">PX4 のほぼ全体</text>
+          <rect class="box-sub" x="420" y="116" width="160" height="28" rx="6"/>
+          <text class="t-s" x="500" y="135" text-anchor="middle">変えた計算</text>
+          <rect class="box-sub" x="420" y="150" width="160" height="28" rx="6"/>
+          <text class="t-s" x="500" y="169" text-anchor="middle">PX4 のほぼ全体</text>
+          <rect class="box-sub" x="420" y="184" width="160" height="28" rx="6"/>
+          <text class="t-s" x="500" y="203" text-anchor="middle">マイコンと NuttX</text>
+          <rect class="box-sub" x="620" y="116" width="160" height="28" rx="6"/>
+          <text class="t-s" x="700" y="135" text-anchor="middle">変えた計算</text>
+          <rect class="box-sub" x="620" y="150" width="160" height="28" rx="6"/>
+          <text class="t-s" x="700" y="169" text-anchor="middle">PX4 のほぼ全体</text>
+          <rect class="box-sub" x="620" y="184" width="160" height="28" rx="6"/>
+          <text class="t-s" x="700" y="203" text-anchor="middle">マイコンと NuttX</text>
+          <rect class="box-sub" x="620" y="218" width="160" height="44" rx="6"/>
+          <text class="t-s" x="700" y="236" text-anchor="middle">センサ・モーター・</text>
+          <text class="t-s" x="700" y="253" text-anchor="middle">機体・風</text>
+
+          <rect class="box" x="320" y="305" width="160" height="50" rx="8"/>
+          <text class="t-b" x="400" y="335" text-anchor="middle">飛行のログ</text>
+          <path class="line" d="M700,262 L700,330 L480,330" marker-end="url(#ah141)"/>
+          <path class="line" d="M320,330 L100,330 L100,144" marker-end="url(#ah141)"/>
+          <path class="line" d="M300,330 L300,178" marker-end="url(#ah141)"/>
+          <text class="t-s" x="200" y="348" text-anchor="middle">手前の段階の試験に足す</text>
+        </svg>
+      </div>
+      <figcaption>図14-1 確かめる段階と、本物になるもの</figcaption>
+    </figure>
+    <p>図14-1は左から右へ読みます。濃い枠は段階と動かす場所、その下の薄い枠はその段階で本物になるものです。右へ進むと本物が1つずつ増えます。下の「飛行のログ」を通る線は、飛行で見つけた問題を、単体テストや SITL の試験に足して戻す流れです。</p>
+    <p>段階ごとに確かめられることと、確かめられないことは違います（表14-1）。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-1 段階ごとに、確かめられることと、確かめられないこと</caption>
+      <thead><tr><th>段階</th><th>動く場所</th><th>本物のもの</th><th>作り物のもの</th><th>見つけやすい問題</th><th>見つからない問題</th></tr></thead>
+      <tbody>
+        <tr><td>単体テスト</td><td>PC</td><td>変えた計算</td><td>入力の値と時刻</td><td>式や条件の分け方の誤り</td><td>モジュールのつなぎの誤り、時間に間に合わないこと</td></tr>
+        <tr><td>SITL</td><td>PC</td><td>PX4 のほぼ全体</td><td>センサ、モーター、機体の動き。OS は PC のもの</td><td>モジュールのつなぎ、モード、フェイルセーフの誤り</td><td>基板の CPU やメモリの不足、ドライバの不具合、振動</td></tr>
+        <tr><td>基板の上のシミュレーション</td><td>机の上の基板</td><td>PX4 とマイコン、NuttX</td><td>センサ、モーター、機体の動き</td><td>起動の失敗、CPU やメモリの不足、モジュールの入れ忘れ</td><td>実際のセンサと出力の不具合、振動、風の影響</td></tr>
+        <tr><td>飛行試験</td><td>実機</td><td>すべて</td><td>なし</td><td>振動、調整の不足、取り付けや配線の問題</td><td>その日の飛行で起きなかった条件の問題</td></tr>
+      </tbody>
+    </table></div>
+    <p>右へ進むほど本物に近くなりますが、時間がかかり、失敗したときの損害も大きくなります。そのため、手前の段階で見つけられる問題は、手前で見つけます。なかでも SITL は、機体を壊す心配がなく、手早く繰り返せるので、飛ばす前の試験の中心になります。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s2">
+    <h2 id="s2">2. 単体テスト</h2>
+    <p>単体テストは、コードの小さな部分に入力を与え、返ってきた値が期待どおりかを自動で比べるプログラムです。PX4 では GTest（Google Test。C++ 用のテストの枠組み）を使います。</p>
+
+    <h3 id="s2-1">2-1. 3つの種類</h3>
+    <p>テストが何を必要とするかで、書き方を選びます（表14-2）。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-2 単体テストの3つの種類</caption>
+      <thead><tr><th>種類</th><th>向く対象</th><th>登録のしかた</th><th>テストの名前</th></tr></thead>
+      <tbody>
+        <tr><td>GTest（unit）</td><td>計算だけのコード。uORB やパラメータを使わない</td><td><code>px4_add_unit_gtest()</code></td><td><code>unit-</code> で始まる</td></tr>
+        <tr><td>GTest（functional）</td><td>uORB やパラメータを使うコード</td><td><code>px4_add_functional_gtest()</code></td><td><code>functional-</code> で始まる</td></tr>
+        <tr><td>SITL の単体テスト</td><td>ドライバや時刻など、PX4 の全体が要るもの</td><td><code>src/systemcmds/tests</code> に <code>test_〇〇.cpp</code> を足して登録する</td><td><code>sitl-</code> で始まる</td></tr>
+      </tbody>
+    </table></div>
+    <p>SITL の単体テストは、遅くて原因も調べにくいので、GTest で書けるものは GTest にします。GTest の2つを登録する関数は、<code>cmake/px4_add_gtest.cmake</code> にあります。</p>
+
+    <h3 id="s2-2">2-2. 小さいテストを読む</h3>
+    <p>最も小さい例は、角速度の制御の計算（<code>RateControl</code>、<a href="ch11-controllers.html#s2">第11章の2節</a>）のテストです。回転していない機体に、回転しない目標を与えたら、トルクの指令も 0 になることを確かめます。</p>
+    <p class="code-label">抜粋: <code>src/lib/rate_control/rate_control_test.cpp</code>（v1.18.0）</p>
+    <pre><code>#include &lt;gtest/gtest.h&gt;
+#include &lt;lib/rate_control/rate_control.hpp&gt;
+
+using namespace matrix;
+
+TEST(RateControlTest, AllZeroCase)
+{
+	RateControl rate_control;
+	Vector3f torque = rate_control.update(Vector3f(), Vector3f(), Vector3f(), 0.f, false);
+	EXPECT_EQ(torque, Vector3f());
+}</code></pre>
+    <p><code>TEST()</code> の1つ目の引数はテストのまとまりの名前、2つ目はテストの名前です。中身は順に、準備、調べたい関数の呼び出し、<code>EXPECT_EQ</code> による結果の比較です。ファイルを置いただけでは、テストは動きません。同じフォルダの <code>CMakeLists.txt</code> に登録します。</p>
+    <p class="code-label">抜粋: <code>src/lib/rate_control/CMakeLists.txt</code>（v1.18.0）</p>
+    <pre><code>px4_add_unit_gtest(SRC rate_control_test.cpp LINKLIBS RateControl)</code></pre>
+    <p><code>SRC</code> がテストのファイル、<code>LINKLIBS</code> がテストと一緒に結び付けるライブラリ（調べるコード）です。</p>
+    <p>時間の流れが関係するテストもあります。次は EKF2 のテストの1つで、GPS の受信を失うと何が起きるかを確かめます。</p>
+    <p class="code-label">抜粋: <code>src/modules/ekf2/test/test_EKF_gps.cpp</code>（v1.18.0）</p>
+    <pre><code>TEST_F(EkfGpsTest, gpsFixLoss)
+{
+	// GIVEN:EKF that fuses GPS
+	EXPECT_TRUE(_ekf_wrapper.isIntendingGpsFusion());
+
+	// WHEN: the fix is loss
+	_sensor_simulator._gps.setFixType(0);
+
+	// THEN: after dead-reconing for a couple of seconds, the local position gets invalidated
+	_sensor_simulator.runSeconds(6);
+	EXPECT_TRUE(_ekf-&gt;control_status_flags().inertial_dead_reckoning);
+	EXPECT_FALSE(_ekf-&gt;isLocalHorizontalPositionValid());
+
+	// The control logic takes a bit more time to deactivate the GNSS fusion completely
+	_sensor_simulator.runSeconds(5);
+	EXPECT_FALSE(_ekf_wrapper.isIntendingGpsFusion());
+}</code></pre>
+    <p><code>// GIVEN</code>（前提）、<code>// WHEN</code>（起こすこと）、<code>// THEN</code>（期待する結果）の順に書かれています。<code>TEST_F()</code> は、用意をまとめたクラス（<code>EkfGpsTest</code>）を使うテストです。このクラスは、作ったセンサの値を EKF2 に与えます。<code>runSeconds(6)</code> はテストの中の時刻を6秒進めるので、実際に6秒待つのではありません。GPS を失うと dead reckoning（推測航法。観測で直せず、予測だけで進む状態。<a href="ch08-estimation.html#s4-6">第8章の4-6節</a>）の印が立ち、水平の位置が有効でなくなることを確かめています。</p>
+
+    <h3 id="s2-3">2-3. 書いて動かす</h3>
+    <p>自分のテストを足すには、次の順に進みます。</p>
+    <ol>
+      <li>調べたいコードと同じフォルダに、<code>〇〇Test.cpp</code> のようなファイルを作る。上の例のように <code>TEST()</code> を書く。</li>
+      <li>そのフォルダの <code>CMakeLists.txt</code> に <code>px4_add_unit_gtest()</code> を足す。</li>
+      <li><code>make tests</code> で動かす。</li>
+    </ol>
+    <p class="code-label">PC の端末での実行（PX4 のソースの一番上のフォルダで）</p>
+    <pre><code>make tests
+make tests TESTFILTER=unit
+make tests TESTFILTER=rate_control</code></pre>
+    <p><code>make tests</code> は、<code>build/px4_sitl_test</code> にビルドして、すべてのテストを動かします。SITL の単体テストも、ファズテスト（大量の入力を作って、異常が出ないかを探すテスト）の少数の入力も含みます。ビルドには、PC で PX4 をビルドできる環境が要ります（3-1節）。</p>
+    <p><code>TESTFILTER</code> に正規表現を指定すると、名前が合うテストだけを動かします。単体テスト（unit）の名前は、ファイル名から拡張子と <code>Test</code> を除き、先頭に <code>unit-</code> を付けたものです。小文字の <code>test</code> は除かれないので、<code>rate_control_test.cpp</code> の名前は <code>unit-rate_control_test</code> です。</p>
+
+    <h3 id="s2-4">2-4. 試しやすいコードにする</h3>
+    <p>試しやすいコードは、計算だけを別のクラスに切り出してあります。時刻の間隔 <code>dt</code> と入力は引数で受け取り、uORB とパラメータはモジュールの側で扱います。<code>RateControl</code>（<code>update()</code> が <code>dt</code> を引数で受けます）や <code>AttitudeControl</code>、<a href="ch08-estimation.html#s3-2">第8章の3-2節</a>の EKF のライブラリがこの形です。そのため、PX4 を起動せずに、変えた計算だけを試せます。</p>
+    <p>不具合を直すときは、テストを1つ足します。直す前は失敗し、直したあとは通るテストがあれば、同じ不具合の再発を見つけられます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s3">
+    <h2 id="s3">3. SITL で試す</h2>
+    <p>SITL では、PX4 の起動の流れもモードもフェイルセーフも、PC の上で実際に動きます。変えたコードを基板に書き込む前に、何度でも試せます。</p>
+
+    <h3 id="s3-1">3-1. 用意する環境</h3>
+    <p>PX4 の開発チームが対応している OS は、Ubuntu 24.04 と 22.04、Windows 10 と 11 の WSL2（Windows Subsystem for Linux。Windows の中で Linux を動かす仕組みで、ここでは PX4 のビルドと SITL を動かすのに使います）、macOS です。Ubuntu では、<code>Tools/setup/ubuntu.sh</code> で必要な道具を入れます。PX4 を変えずに試すだけなら、ビルドは要りません。配布されている <code>.deb</code> のパッケージかコンテナを使えます。コンテナのタグは、試したい PX4 の版に合わせます。</p>
+    <p>WSL2 では、次の2つに気を付けます。</p>
+    <ul>
+      <li>ソースは、WSL の中のファイルシステム（<code>cd ~</code> で移る場所）に置きます。外に置くと、非常に遅くなったり、権限のエラーが出たりします。</li>
+      <li>WSL2 は、USB の機器に直接は触れません。ただし v1.18 からは、WSL の端末の <code>upload</code> ターゲットで、基板にファームウェアを書き込めます（Windows 側の Python を使い、Windows の COM ポート経由で書き込みます）。</li>
+    </ul>
+
+    <h3 id="s3-2">3-2. Gazebo と SIH を使い分ける</h3>
+    <p>機体の動きを計算するシミュレータは、開発チームが保守している Gazebo と SIH（PX4 の中のモジュールが動きを計算する方式）から選びます。</p>
+    <p class="code-label">PC の端末での実行</p>
+    <pre><code>make px4_sitl gz_x500
+make px4_sitl_sih sihsim_quadx</code></pre>
+    <div class="table-wrap"><table>
+      <caption>表14-3 Gazebo と SIH の違い</caption>
+      <thead><tr><th>観点</th><th>Gazebo</th><th>SIH</th></tr></thead>
+      <tbody>
+        <tr><td>機体の動きを計算するもの</td><td>外部のシミュレータ</td><td>PX4 の中のモジュール</td></tr>
+        <tr><td>PX4 の中の受け持ち</td><td><code>GZBridge</code>（<code>gz_bridge</code> モジュール）</td><td><code>Sih</code>（<code>simulator_sih</code> モジュール）</td></tr>
+        <tr><td>画面</td><td>3D の画面がある（消せる）</td><td>専用の画面は無い。QGroundControl の地図で動きを見る</td></tr>
+        <tr><td>使えるセンサ</td><td>基本のセンサに加えて、カメラや LiDAR なども</td><td>IMU、GPS、気圧計、地磁気、対気速度など。カメラや LiDAR は無い</td></tr>
+        <tr><td>向く試験</td><td>障害物を避ける、画像を使うなど、周りの環境が要るもの</td><td>制御やモードを、手早く繰り返して試すもの</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>Sih</code> も <code>GZBridge</code> も、<code>ModuleBase</code> と <code>ModuleParams</code> を継承した、ふつうのモジュールです。違いは動かし方で、<code>Sih</code> は専用のタスクで計算を繰り返し、<code>GZBridge</code> は <code>px4::ScheduledWorkItem</code> も継承してワークキューで動きます。SIH で公式に安定（stable）とされる機体は <code>sihsim_quadx</code> だけで、ほかの機体は実験的（experimental）です。6発機の名前は <code>sihsim_hex</code> です（公式の文書にある <code>sihsim_hexa</code> では動きません）。</p>
+    <p>SITL で SIH が動く流れは、<code>Sih::lockstep_loop()</code> から読みます。この関数は、模擬の時刻を1周期進めるたびに <code>sensor_step()</code> を呼びます。<code>sensor_step()</code> は、モーターへの出力（<code>actuator_outputs_sim</code>）を読み、機体にかかる力と動きを計算して、加速度と角速度を作ります。ほかのモジュールの処理が終わるのを待ってから、次の周期へ進みます（最初の出力が届くまでは待ちません）。</p>
+    <p>機体の質量や慣性は、<code>SIH_MASS</code> や <code>SIH_IXX</code> などのパラメータで変えられます。自分の機体の値を入れると、ゲインのおおよその見当が付きます。ただし、SITL は実機の振動や、センサと出力の遅れをそのまま再現しないので、実機のゲインを SITL だけで決めてはいけません。</p>
+    <p>SIH は速さも変えられます。次の例は、2倍の速さで動かします。</p>
+    <p class="code-label">PC の端末での実行</p>
+    <pre><code>PX4_SIM_SPEED_FACTOR=2 make px4_sitl_sih sihsim_quadx</code></pre>
+
+    <h3 id="s3-3">3-3. 起動の流れと、設定が残ること</h3>
+    <p><code>make</code> でビルドすると、<code>px4</code> の実行ファイルが起動します。<code>px4</code> は起動スクリプトの <code>init.d-posix/rcS</code> を実行します。このスクリプトは、機体の設定（airframe）を読み込み、環境変数の <code>PX4_PARAM_*</code> でパラメータを書き換えてから、シミュレータと各モジュールを順に起動します（起動の流れは<a href="ch02-architecture.html#s7">第2章の7節</a>）。起動のしかたは、環境変数で変えられます（表14-4）。<code>変数=値 make …</code> の形で書きます。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-4 主な環境変数</caption>
+      <thead><tr><th>環境変数</th><th>働き</th></tr></thead>
+      <tbody>
+        <tr><td><code>PX4_SIM_SPEED_FACTOR</code></td><td>シミュレーションの速さの倍率。あわせて、通信や操縦入力の途切れを判定する時間も、倍率に合わせて書き換える</td></tr>
+        <tr><td><code>PX4_PARAM_〇〇</code></td><td>パラメータ <code>〇〇</code> を、機体の設定のあとで書き換える</td></tr>
+        <tr><td><code>HEADLESS</code></td><td>空でなければ、PX4 が Gazebo を起動するときに画面を出さない</td></tr>
+        <tr><td><code>PX4_GZ_WORLD</code></td><td>Gazebo で読み込む世界（地形や物の配置）。Gazebo がすでに動いていれば、その世界に入る</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><p class="callout-label">注意</p>
+      <ul>
+        <li><code>PX4_PARAM_*</code> は <code>param set</code> で書くので、変数を外して起動し直しても値が残ります。<code>PX4_SIM_SPEED_FACTOR</code> を指定すると、<code>COM_DL_LOSS_T</code>、<code>COM_RC_LOSS_T</code>、<code>COM_OF_LOSS_T</code> も同じように書き換わり、残ります。</li>
+        <li>前の試験の値が残ったまま次の試験をすると、結果を読み違えます。すべて既定に戻すには、SITL のシェル（<code>pxh&gt;</code>）で <code>param reset_all</code> と <code>param save</code> を実行してから、起動し直します。公式の文書は <code>make clean</code> でも戻ると説明していますが、v1.18.0 の <code>make clean</code> が消すのはビルドの生成物で、起動後に作られるパラメータのファイル（<code>rootfs</code> の <code>parameters.bson</code>）は対象に入っていません。</li>
+        <li>機体を切り替えて起動すると、センサの校正などを除いて、パラメータは既定に戻ります。</li>
+      </ul>
+    </div>
+    <p>SITL の起動スクリプトは、試験をしやすくするために、いくつかの既定を実機と変えています（表14-5）。そのため、SITL で働いたフェイルセーフが、実機でも働くとは限りません。実機のパラメータの値を SITL で試すときは、この差を確かめてください。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-5 SITL が変えている主な既定値</caption>
+      <thead><tr><th>パラメータ</th><th>定義の既定</th><th>SITL</th><th>試験への影響</th></tr></thead>
+      <tbody>
+        <tr><td><code>SDLOG_MODE</code></td><td>0</td><td>1</td><td>起動からログが残る</td></tr>
+        <tr><td><code>SDLOG_PROFILE</code></td><td>1</td><td>131</td><td>EKF2 の replay（7節）に使うトピックなども残る</td></tr>
+        <tr><td><code>COM_LOW_BAT_ACT</code></td><td>0（警告だけ）</td><td>3</td><td>低電圧で帰還や着陸が働く（<a href="ch09-commander-safety.html#s6-6">第9章の6-6節</a>）</td></tr>
+        <tr><td><code>SYS_FAILURE_EN</code></td><td>0</td><td>1</td><td>故障を起こすコマンドが使える（4節）</td></tr>
+        <tr><td><code>IMU_GYRO_FFT_EN</code></td><td>0（FMUv6X と v6C の起動スクリプトは 1）</td><td>1</td><td>SITL ではジャイロの FFT（<code>gyro_fft</code>）が動く。FMUv6X と v6C では、値は 1 でも、標準のビルドに <code>gyro_fft</code> が無いので動かない</td></tr>
+        <tr><td><code>MC_AT_EN</code></td><td>0（FMUv6X と v6C の起動スクリプトは 1）</td><td>1</td><td>マルチコプターの自動調整が使える。FMUv6X と v6C でも同じ</td></tr>
+        <tr><td><code>COM_CPU_MAX</code></td><td>95</td><td>-1</td><td>CPU 使用率の点検をしない</td></tr>
+        <tr><td><code>NAV_DLL_ACT</code></td><td>0（何もしない）</td><td><code>gz_x500</code> は 2（帰還）、<code>sihsim_quadx</code> は 0 のまま</td><td>地上局との通信が切れたときの動きが、機体で違う</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="s3-4">3-4. 真値と比べる</h3>
+    <p>シミュレータは、本当の位置や姿勢（<code>vehicle_local_position_groundtruth</code>、<code>vehicle_attitude_groundtruth</code> など）も publish し、SITL では既定でログに残ります。実機では得られない「推定のずれ」を直接見られます。推定を変えたときは推定値と真値を、制御を変えたときは目標と真値を重ねて比べます。推定が真値からずれているのに、制御がその推定に追従しているなら、直すのは推定の側です。</p>
+
+    <h3 id="s3-5">3-5. SITL では分からないこと</h3>
+    <ul>
+      <li><strong>計算が間に合うか、スタックが足りるか。</strong>SITL の時間は、基板の時間とは違います（<a href="ch02-architecture.html#s4-3">第2章の4-3節</a>）。スタックも、64 ビットの PC では、指定の2倍に余裕を足して確保します。</li>
+      <li><strong>センサや出力のドライバ。</strong>SITL では、<code>pwm_out</code>、DShot、IO は動きません（<a href="ch12-outputs.html#s5-5">第12章の5-5節</a>）。</li>
+      <li><strong>振動。</strong>SIH のセンサの雑音は白色雑音（どの周波数も同じくらい含む雑音）で、モーターの回転に合わせた振動は入りません。</li>
+      <li><strong>無線の遅れと途切れ。</strong>SITL の通信は PC の中の接続なので、実機の無線の帯域の狭さや途切れは現れません。</li>
+      <li><strong>基板のビルドに入っているモジュール。</strong>SITL には、<code>gyro_fft</code> や <code>local_position_estimator</code> のように、FMUv6X と v6C の標準のビルドには無いモジュールも入っています（<a href="ch05-hardware.html#s6">第5章の6節</a>）。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s4">
+    <h2 id="s4">4. 故障を起こして、フェイルセーフを試す</h2>
+    <p>フェイルセーフは、ふだんの飛行では働きません。SITL なら、故障をわざと起こして、働くかどうかを確かめられます。</p>
+
+    <h3 id="s4-1">4-1. 何を試すか</h3>
+    <p>どの条件で何が起きるはずかを、先に書き出します。もとにするのは、<a href="ch09-commander-safety.html#s6-5">第9章の6-5節</a>の表と機体のパラメータです。そのあとで故障を起こし、書き出したとおりになるかを見ます。起こす故障は1回に1つにします。結果は、QGroundControl の通知、<code>commander status</code> の表示、ログの <code>vehicle_status</code> と <code>failsafe_flags</code> で見ます（<a href="ch09-commander-safety.html#s9-3">第9章の9-3節</a>）。</p>
+
+    <h3 id="s4-2">4-2. failure コマンド</h3>
+    <p>SITL のシェルでは、<code>failure</code> コマンドで故障を起こせます。<code>ok</code> を指定すると戻ります。</p>
+    <p class="code-label">SITL のシェル（<code>pxh&gt;</code>）での実行</p>
+    <pre><code>failure gps off
+failure gps ok</code></pre>
+    <p>指定した内容は <code>vehicle_command</code> になり、管理のモジュール <code>failure_injection_manager</code>（クラスは <code>FailureInjectionManager</code>）が受け取って、<code>failure_injection</code> トピックで知らせます。このトピックを読む部品だけが、動きを変えます（図14-2）。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 190" role="img" aria-label="failure コマンドは管理のモジュールが受け付けて、failure_injection トピックを出す。そのトピックを読む部品は動きが変わり、読まない部品は何も変わらない">
+          <defs>
+            <marker id="ah142" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="10" y="30" width="150" height="60" rx="8"/>
+          <text class="t-m" x="85" y="58" text-anchor="middle">failure</text>
+          <text class="t-s" x="85" y="78" text-anchor="middle">コマンド</text>
+          <rect class="box" x="200" y="30" width="200" height="60" rx="8"/>
+          <text class="t-s" x="300" y="54" text-anchor="middle">管理のモジュール</text>
+          <text class="t-m" x="300" y="76" text-anchor="middle">受け付けて知らせる</text>
+          <rect class="box-sub" x="440" y="30" width="150" height="60" rx="8"/>
+          <text class="t-m" x="515" y="55" text-anchor="middle">failure_</text>
+          <text class="t-m" x="515" y="74" text-anchor="middle">injection</text>
+          <rect class="box" x="630" y="20" width="160" height="60" rx="8"/>
+          <text class="t-b" x="710" y="46" text-anchor="middle">読む部品</text>
+          <text class="t-s" x="710" y="68" text-anchor="middle">動きが変わる</text>
+          <rect class="box" x="630" y="110" width="160" height="60" rx="8"/>
+          <text class="t-b" x="710" y="136" text-anchor="middle">読まない部品</text>
+          <text class="t-s" x="710" y="158" text-anchor="middle">何も変わらない</text>
+          <line class="line" x1="160" y1="60" x2="200" y2="60" marker-end="url(#ah142)"/>
+          <line class="line" x1="400" y1="60" x2="440" y2="60" marker-end="url(#ah142)"/>
+          <path class="line" d="M590,60 L610,60 L610,50 L630,50" marker-end="url(#ah142)"/>
+          <path class="line" d="M300,90 L300,140 L85,140 L85,90" marker-end="url(#ah142)"/>
+          <text class="t-s" x="192" y="160" text-anchor="middle">受け付けたと返す</text>
+        </svg>
+      </div>
+      <figcaption>図14-2 故障の指示がたどる道。受け付けたと返っても、読む部品が無ければ何も起きない</figcaption>
+    </figure>
+    <p>図14-2は左から右へ読みます。濃い枠は指示や処理をする部分、薄い枠は知らせに使うトピックです。下の線は、コマンドを打った側への返事です。返事は、読む部品があるかどうかを見ずに返ります。</p>
+    <p>v1.18.0 の SITL で実際に効く組み合わせは限られます（表14-6）。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-6 v1.18.0 の SITL で failure が効く組み合わせ</caption>
+      <thead><tr><th>故障（部品と種類）</th><th>Gazebo（<code>gz_x500</code> など）</th><th>SIH</th><th>補足</th></tr></thead>
+      <tbody>
+        <tr><td><code>gps</code>（<code>off</code>、<code>stuck</code>、<code>wrong</code>）</td><td>効かない</td><td>効く</td><td></td></tr>
+        <tr><td><code>battery off</code></td><td>効く</td><td>効く</td><td>模擬の電池の電圧を空の値にする</td></tr>
+        <tr><td><code>motor off</code></td><td>効く（条件あり）</td><td>効く（条件あり）</td><td><code>CA_FAILURE_MODE</code> が 1 のときだけ。定義の既定の 0 では何も起きない。モーターは止まるが、故障の判定は別なので、既定の設定では割り当ては変わらない（<a href="ch12-outputs.html#s2-6">第12章の2-6節</a>）</td></tr>
+        <tr><td><code>gyro</code>、<code>accel</code>、<code>mag</code>、<code>baro</code>（<code>off</code>、<code>stuck</code>）、<code>vio off</code></td><td>効かない</td><td>効かない</td><td>MAVLink で PX4 につなぐ Gazebo Classic などでは効く</td></tr>
+        <tr><td><code>airspeed</code>（<code>off</code>、<code>stuck</code>、<code>wrong</code>）</td><td><code>gz_rc_cessna</code> と <code>gz_standard_vtol</code> で効く</td><td>効かない</td><td>対気速度を <code>sensor_airspeed_sim</code> が作る機体で効く</td></tr>
+        <tr><td><code>motor</code>（<code>stuck</code>、<code>wrong</code>）</td><td>効かない</td><td>効かない</td><td></td></tr>
+      </tbody>
+    </table></div>
+    <p>番号を <code>-i</code> で指定しないと、同じ種類のすべてが対象になります。モーターを1つだけ止めるときは、<code>failure motor off -i 1</code> のように必ず番号を付けます。番号を付けないと、すべてのモーターが止まります。止めたモーターは <code>failure motor ok -i 1</code> で戻ります。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>表14-6で「効かない」とした組み合わせでも、コマンドは受け付けられたと返ります。「何も起きなかったから耐えた」と読まないでください。<code>listener</code> で、狙ったトピックが止まったか、値が変わったかを必ず確かめます。たとえば <code>failure gps off</code> が効いていれば、<code>listener sensor_gps</code> の <code>timestamp</code> は進みません。</p></div>
+    <p>起こした故障は、<code>ok</code> を送るか PX4 を起動し直すまで残ります。ディスアームしても消えません。</p>
+
+    <h3 id="s4-3">4-3. failure のほかの起こし方</h3>
+    <p>パラメータや操作で起こせる故障もあります（表14-7）。表は、マルチコプターの <code>gz_x500</code> と <code>sihsim_quadx</code> を飛ばしている状態を想定しています。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-7 failure を使わない起こし方</caption>
+      <thead><tr><th>起こしたいこと</th><th>起こし方</th><th>戻し方</th><th>起きるはずの動き</th></tr></thead>
+      <tbody>
+        <tr><td>GPS を失う（Gazebo）</td><td><code>param set SIM_GPS_USED 0</code>（4 未満で fix が無くなる。飛行中に変えても、次に届く GPS の値から効く）</td><td><code>param set SIM_GPS_USED 10</code></td><td>約5秒（<code>EKF2_NOAID_TOUT</code> の定義の既定）たって水平位置の推定が無効になると、Position は Altitude に下がり、Mission は水平位置を保たずに降下する（<a href="ch09-commander-safety.html#s5-2">第9章の5-2節</a>）。推定が回復すると、指定のモードに戻る</td></tr>
+        <tr><td>電池が減る</td><td>アームする前に <code>param set SIM_BAT_MIN_PCT 0</code>。アーム中だけ、<code>SIM_BAT_DRAIN</code>（既定 60 秒）で 100% から減る</td><td><code>param set SIM_BAT_MIN_PCT 50</code>。<code>SIM_BAT_DRAIN</code> を変えたら 60 に戻す。模擬の残量は、ディスアームすると 100% に戻る</td><td>SITL の <code>COM_LOW_BAT_ACT</code> は 3 なので、残量の段階に応じて帰還か着陸（<a href="ch09-commander-safety.html#s6-6">第9章の6-6節</a>）。60 秒のままだと、帰還の段階から着陸の段階まで約1秒しかなく、帰還の前の待ち時間（5 秒）の間に着陸に変わる。帰還も見るなら、先に <code>SIM_BAT_DRAIN</code> を 600 などに長くする。アーム中は警告の段階が下がらないので、帰還や着陸は続く</td></tr>
+        <tr><td>地上局との通信が切れる</td><td><code>sihsim_quadx</code> は先に <code>param set NAV_DLL_ACT 2</code>。QGroundControl を閉じる</td><td>QGroundControl を開き直し、モードを切り替える。試験のあとは <code>NAV_DLL_ACT</code> を元の値に戻す</td><td><code>COM_DL_LOSS_T</code>（定義の既定 10 秒）のあと、アーム中なら、待ってから帰還する（<a href="ch09-commander-safety.html#s6-2">第9章の6-2節</a>）。着陸のモードの間は働かない。通信が戻っても帰還は続く（<a href="ch09-commander-safety.html#s6-4">第9章の6-4節</a>）</td></tr>
+        <tr><td>操縦入力が途切れる</td><td>仮想スティックかジョイスティックをつないでからアームし、飛行中に止める</td><td>入力を戻し、モードの切り替えかスティックで操縦を引き継ぐ</td><td><code>COM_RC_LOSS_T</code>（定義の既定 0.5 秒）のあと、<code>NAV_RCL_ACT</code>（定義の既定 2）で、待ってから帰還する。定義の既定では、Mission などの自律のモードでも働く。入力が無いままアームした場合は、一度つながるまで働かない。信号が戻っても帰還は続く</td></tr>
+        <tr><td>Offboard の目標が途切れる</td><td>目標を送るプログラムを止める（<a href="ch13-comms-logging.html#s3-3">第13章の3-3節</a>）</td><td>プログラムを再開する</td><td><code>COM_OF_LOSS_T</code>（定義の既定 1 秒）のあと、手動操縦の入力があれば Position（<code>COM_OBL_RC_ACT</code> の定義の既定）。入力が無ければ <code>NAV_RCL_ACT</code> の動作。モードを切り替えていなければ、再開すると Offboard に戻る</td></tr>
+        <tr><td>風（SIH）</td><td><code>param set SIH_WIND_N 5</code>、<code>SIH_WIND_E</code>（m/s）</td><td>0 に戻す</td><td>Position なら、機体を傾けて流されないようにする。風のフェイルセーフは定義の既定では無効</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>PX4_SIM_SPEED_FACTOR</code> を指定すると、途切れを判定する時間が書き換わります。地上局との通信は 10 秒、操縦入力と Offboard は 1 秒に、倍率を掛けた値です。QGroundControl の仮想スティックを使って飛ばしているときに QGroundControl を閉じると、操縦入力も同時に途切れます。表の値はパラメータとして残るので、試験が終わったら戻します。</p>
+
+    <h3 id="s4-4">4-4. 実機では使わない</h3>
+    <div class="callout warn"><p class="callout-label">注意</p><p><code>SYS_FAILURE_EN</code> の定義の既定は 0（無効）で、パラメータの説明は、故障注入は墜落を招きやすいと警告しています。飛ばす機体では 0 のままにします。実機のフェイルセーフは、8節の飛行試験の手順で、送信機の電源を切るなどの方法で確かめます。</p></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s5">
+    <h2 id="s5">5. 自動の飛行試験と CI</h2>
+    <p>ここまでは手で確かめる方法でした。同じ試験をプログラムに任せると、変更のたびに何度でも繰り返せます。</p>
+
+    <h3 id="s5-1">5-1. MAVSDK で書く試験</h3>
+    <p>PX4 は、MAVSDK（<a href="ch01-overview.html#s5-3">第1章の5-3節</a>）を使って、SITL の機体を MAVLink で飛ばす試験を持っています。次は、離陸して着陸するだけの試験です。</p>
+    <p class="code-label">抜粋: <code>test/mavsdk_tests/test_multicopter_mission.cpp</code>（v1.18.0）</p>
+    <pre><code>TEST_CASE("Takeoff and Land", "[multicopter][vtol]")
+{
+	AutopilotTester tester;
+	tester.connect(connection_url);
+	tester.wait_until_ready();
+	tester.arm();
+	tester.takeoff();
+	tester.wait_until_hovering();
+	tester.land();
+	std::chrono::seconds until_disarmed_timeout = std::chrono::seconds(180);
+	tester.wait_until_disarmed(until_disarmed_timeout);
+}</code></pre>
+    <p><code>AutopilotTester</code> は、機体の操作と、状態が変わるのを待つ処理をまとめたクラスです。つないで準備ができるのを待ってからアームし、離陸してホバー（空中で同じ場所にとどまること）に入るのを待ちます。そのあと着陸させ、ディスアームを待ちます。どれかが時間内に起きなければ、試験は失敗します。</p>
+    <p>動かすには、Gazebo Classic と MAVSDK の C++ のライブラリが要ります。3-1節の <code>ubuntu.sh</code> が入れるのは新しい Gazebo で、Gazebo Classic は入りません。公式の文書に入れ替えの手順があるのは Ubuntu 22.04 だけです。この試験の手順は Linux と macOS を対象にしていて、Windows は対象外です。</p>
+    <p class="code-label">PC の端末での実行</p>
+    <pre><code>DONT_RUN=1 make px4_sitl gazebo-classic mavsdk_tests
+test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --speed-factor 10</code></pre>
+    <p>ソースの <code>test</code> フォルダには、ほかに次があります。</p>
+    <ul>
+      <li><code>ros_tests</code>: PX4 ROS 2 Interface Library を使う外部モードなどの試験の設定。<code>test/ros_test_runner.py</code> で動かします。</li>
+      <li><code>fuzztest</code>: ファズテストの道具（Google FuzzTest）を取り込む場所。テストのファイル自体は、調べるコードの隣に置きます。</li>
+    </ul>
+
+    <h3 id="s5-2">5-2. CI</h3>
+    <p>CI（Continuous Integration。変更を出すたびに、ビルドと試験を自動で実行する仕組み）は、PX4 では GitHub に出した変更（pull request）に対して動きます。主な確認は表14-8です。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-8 PX4 の CI の主な確認と、手元で同じことをするコマンド</caption>
+      <thead><tr><th>ワークフロー</th><th>確かめること</th><th>手元のコマンド</th></tr></thead>
+      <tbody>
+        <tr><td><code>checks.yml</code></td><td>書式、単体テスト、モジュールの設定と文書の生成</td><td><code>make check_format</code>、<code>make tests</code>、<code>make validate_module_configs</code></td></tr>
+        <tr><td><code>clang-tidy.yml</code></td><td>静的な点検（コードを実行せずに、問題になりそうな書き方を探す）</td><td><code>make clang-tidy</code></td></tr>
+        <tr><td><code>build_all_targets.yml</code></td><td>全部の基板向けのビルド</td><td>自分の基板だけなら <code>make &lt;基板&gt;_default</code></td></tr>
+        <tr><td><code>sitl_tests.yml</code></td><td>Gazebo Classic の <code>iris</code> で MAVSDK の試験（v1.18.0 では VTOL は止めてある）</td><td>5-1節のコマンド</td></tr>
+        <tr><td><code>ros_integration_tests.yml</code></td><td>ROS 2 と組み合わせた試験（<code>iris</code>）</td><td><code>test/ros_test_runner.py</code></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>CI が全部通っても、NuttX の基板では一度も起動していません（ビルドするだけです）。飛行の試験はマルチコプターの1機種だけです。固定翼、VTOL、Gazebo（新しい版）、SIH の飛行は自動では確かめられていないので、変えた人が自分で試します。変更の出し方は第15章（開発の最前線へ）で扱います。</p></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s6">
+    <h2 id="s6">6. 基板の上で試す</h2>
+    <p>CI は、基板向けのファームウェアをビルドしますが、基板で動かしてはいません。ここからは、本物のマイコンで動かして確かめる方法を扱います。</p>
+
+    <h3 id="s6-1">6-1. SIH を基板で動かす</h3>
+    <p>基板の上の SIH では、本物のマイコンと NuttX で、起動、CPU の使用率、メモリ、モジュールの有無を、機体を飛ばさずに確かめられます。ただし、実物のセンサのドライバと、FMU の端子に出力する <code>pwm_out</code> と <code>dshot</code> は動かず、代わりにシミュレータが CPU を使います。CPU の使用率は実機と同じにはなりません。基板の上でシミュレーションをするかどうかは、<code>SYS_HITL</code> で決まります（表14-9）。変えたら再起動が要ります。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-9 この章で使う SYS_HITL の値</caption>
+      <thead><tr><th><code>SYS_HITL</code></th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>0（定義の既定）</td><td>シミュレーションを使わない（実機）</td></tr>
+        <tr><td>1</td><td>HITL（PC で動くシミュレータが機体の動きを計算する）</td></tr>
+        <tr><td>2</td><td>SIH（基板の中で機体の動きを計算する）</td></tr>
+      </tbody>
+    </table></div>
+    <p>HITL は、コミュニティが保守していて、今の版で動くとは限りません。対応する機体の設定は 1001（クアッド）と 1002（標準の VTOL）で、PC の側は Gazebo Classic か jMAVSim です（1002 は Gazebo Classic だけ）。そのため、この章は SIH を中心に説明します。</p>
+    <p>SIH は、ビルドに入っている基板でだけ使えます。<code>px4_fmu-v6c_default</code> には入っています。<code>px4_fmu-v6x_default</code> には入っておらず、<code>px4_fmu-v6x_multicopter</code> には入っています。QGroundControl の MAVLink Console で <code>param find SIH_MASS</code> を実行し、見つかれば入っています。<code>not found</code> と出れば、入っていません。</p>
+    <div class="callout warn"><p class="callout-label">注意: 出力がつながったまま SYS_HITL だけを変えない</p>
+      <p>公式のシミュレーションの文書には、シミュレーション中はモーターなどの出力が止まるという説明があります。しかし v1.18.0 のソースには、<code>SYS_HITL</code> の値を見て出力を止める処理がありません。出力が止まるのは、起動スクリプトが <code>pwm_out</code> と <code>dshot</code> を起動しないからです。IO の端子（MAIN）を受け持つ <code>px4io</code> と、CAN の <code>uavcan</code> は、<code>SYS_HITL</code> に関係なく起動します。そのため、実機用に設定した機体で <code>SYS_HITL</code> だけを変えてアームすると、IO や CAN につないだモーターに指令が届くおそれがあります。アームしていなくても、モーターの動作確認（<a href="ch12-outputs.html#s6-3">第12章の6-3節</a>）をすると、同じことが起こりえます（どちらもソースを読んだ推定です）。次を守ってください。</p>
+      <ol>
+        <li>プロペラを外し、ESC の動力の電池をつながない。</li>
+        <li><code>SYS_HITL</code> を手で変えず、SIH の機体の設定（<code>SYS_AUTOSTART</code> が 1100）を選ぶ。</li>
+        <li>給電は USB だけにする。</li>
+      </ol>
+    </div>
+    <p>手順は次のとおりです。コマンドは、QGroundControl の MAVLink Console（<a href="ch03-uorb-modules.html#s6-1">第3章の6-1節</a>）で実行します。機体を切り替えてパラメータを初期値に戻すには、<code>SYS_AUTOSTART</code> と一緒に <code>SYS_AUTOCONFIG</code> を 1 にします。<code>SYS_AUTOSTART</code> だけを変えても、出力の割り当ては前の機体のまま残ります。<code>param set</code> の値は少し遅れて自動で保存されるので、再起動の前に <code>param save</code> で保存します。保存の前に再起動すると、片方の値だけが変わることがあります。</p>
+    <ol>
+      <li>今のパラメータを、QGroundControl のパラメータの画面の「Save to file」でファイルに保存する。<code>SYS_AUTOSTART</code> の今の値も控える。初期値に戻ると、調整した値が消えるためです。</li>
+      <li>プロペラと動力の電池を外し、USB だけでつなぐ。</li>
+      <li>次を実行する。起動すると、センサの校正などを除くパラメータが初期値に戻り、1100 の設定が読み込まれます。1100 は <code>SYS_HITL</code> を 2 にし、<code>UAVCAN_ENABLE</code> を 0 にします。
+        <pre><code>param set SYS_AUTOSTART 1100
+param set SYS_AUTOCONFIG 1
+param save
+reboot</code></pre></li>
+      <li><code>param show PWM_MAIN_FUNC*</code> で出力の割り当てがすべて 0（未割り当て）であることと、<code>param show UAVCAN_ENABLE</code> で 0 であることを確かめてから、シミュレーションの中で飛ばす。IO の無い基板では、<code>PWM_MAIN_FUNC</code> は1つも表示されない（使うドライバが動いていないため）。0 でないものがあれば、アームしない。<code>top</code>、<code>work_queue status</code>、<code>perf</code> で、CPU の使用率や処理にかかる時間を見る（<a href="ch03-uorb-modules.html#s6-3">第3章の6-3節</a>、<a href="ch05-hardware.html#s5-6">第5章の5-6節</a>）。</li>
+      <li>終わったら、控えた番号で機体を選び直す。<code>param set SYS_AUTOSTART &lt;元の番号&gt;</code>、<code>param set SYS_AUTOCONFIG 1</code>、<code>param save</code>、<code>reboot</code> の順に実行する。起動したら、保存したファイルを「Load from file」で読み込み、もう一度再起動する。再起動で新しく現れるパラメータもあるので、同じファイルをもう一度読み込み、値が変わったら再起動する。</li>
+      <li>プロペラを付ける前に、次を確かめる。<code>SYS_HITL</code> が 0 である。機体を手で傾けると、姿勢の表示が動く（センサの値が本物である）。GPS を積む機体なら、<code>listener sensor_gps</code> で値が届く。出力の割り当て、キルスイッチやモードのスイッチの割り当てが、保存する前と同じである。</li>
+    </ol>
+    <p>1100 の設定は、起動のたびに <code>SYS_HITL</code> を 2 に書きます。<code>SYS_HITL</code> だけを 0 にしても、次の起動で元に戻ります。</p>
+
+    <h3 id="s6-2">6-2. 机の上の基板の試験</h3>
+    <p><code>Tools/bench_test</code> の px4bench は、v1.18 で加わった試験の道具です。USB でつないだ基板で、起動の繰り返し、パラメータやミッションの保存、SD カード、通信を自動で確かめ、CI が基板で起動しない分を補います。中の <code>boot_health</code> は、版の前と後で uORB の頻度を比べられます。試験の一覧には、SIH で飛ばすためにアームするものもあります。この試験は、パラメータを初期値に戻さずに機体の設定だけを 1100 に替えるので、出力の割り当ては前のまま残ります。出力に何もつながっていない基板で実行してください。終わったあとも、<code>UAVCAN_ENABLE</code> と <code>GPS_1_CONFIG</code> は 0 に書き換わったままです。機体で使う基板なら、先にパラメータをファイルに保存し、試験のあとに読み込みます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s7">
+    <h2 id="s7">7. 飛行ログで EKF2 の計算をやり直す（replay）</h2>
+    <p>replay は、実機で取ったセンサの値を、変えた EKF2 やパラメータにもう一度与える方法です。飛ばさずに、前後を比べられます。やり直すのは推定だけです。推定が変わっても、記録された機体の動きは変わりません。</p>
+
+    <h3 id="s7-1">7-1. 飛ばす前の記録の設定</h3>
+    <p>replay に使うログは、飛ばす前に次を設定して記録します。どれも、変えたら再起動が要ります。</p>
+    <ul>
+      <li><code>SDLOG_MODE</code> を 1 にする（起動から記録する）。</li>
+      <li><code>SDLOG_PROFILE</code> に 2（EKF2 の replay 用の組）を足す。実機の定義の既定 1 なら 3 にする。2 を足さないと、<code>ekf2_timestamps</code> が残らず、気圧、地磁気、GPS も間引いて記録されます。</li>
+      <li>EKF2 を1つにする。<code>EKF2_MULTI_IMU</code> と <code>EKF2_MULTI_MAG</code> を 0、<code>SENS_IMU_MODE</code> と <code>SENS_MAG_MODE</code> を 1 にする。複数の EKF2（<a href="ch08-estimation.html#s5-1">第8章の5-1節</a>）の記録は replay できません。FMUv6X と v6C は、起動スクリプトの既定が複数です。</li>
+    </ul>
+    <div class="callout warn"><p class="callout-label">注意</p><p>EKF2 を1つにすると、IMU が故障したときに別の EKF2 へ切り替えられなくなります。変える前の値を控えておき、ログを取り終わったら戻してください。1つのままで、ふだんの飛行をしないでください。</p></div>
+
+    <h3 id="s7-2">7-2. 手順</h3>
+    <p>手順は次のとおりです。まず、PC に <code>pyulog</code>（ULog を読む Python の道具）を入れます（<code>pip install --user pyulog</code>）。続いて次を実行します。</p>
+    <p class="code-label">PC の端末での実行（<code>&lt;ログの絶対パス&gt;</code> は使うファイルに置き換える）</p>
+    <pre><code>export replay=&lt;ログの絶対パス&gt;
+export replay_mode=ekf2
+make px4_sitl none</code></pre>
+    <p>結果のログは、<code>build/px4_sitl_default_replay/rootfs/log/</code> の下に、名前に <code>_replayed</code> が付いて作られます。終わったら次を実行します。忘れると、次の <code>make</code> も replay 用になります。</p>
+    <p class="code-label">PC の端末での実行</p>
+    <pre><code>unset replay; unset replay_mode</code></pre>
+    <p>パラメータを変えて比べるには、<code>build/px4_sitl_default_replay/rootfs/replay_params.txt</code> に「名前 値」の形で書きます。このファイルが無ければ、ログから EKF2 のパラメータを取り出して作られます。別のログに替えるときは、このファイルを消してください。残っていると作り直されず、前のログの値が効きます。</p>
+    <p>最初の1回は何も変えずに回し、元のログの推定と近い結果になることを確かめます。そのあと値やコードを変えて回し、前後を比べます。元のログと replay のログの同じトピックを PlotJuggler で重ね、位置や速度と、test ratio（観測と推定の食い違いの大きさを表す値。<a href="ch08-estimation.html#s9-2">第8章の9-2節</a>）を見ます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s8">
+    <h2 id="s8">8. 飛行試験</h2>
+
+    <h3 id="s8-1">8-1. 飛ばす前に決めること</h3>
+    <p>実機を飛ばす前に、次を決めて紙に書き出します。</p>
+    <ul>
+      <li><strong>目的と成功の条件。</strong>何を変え、何が良くなれば成功かを決めます。</li>
+      <li><strong>中止の条件。</strong>振れが大きくなる、目標から離れていく、警告が出る、通信が不安定になる、など。</li>
+      <li><strong>中止の操作。</strong>だれが、どのスイッチで、どのモードに切り替えるかを決めます。</li>
+      <li><strong>役割。</strong>安全パイロット（送信機を持ち、機体だけを見て、いつでも手動に切り替える人）と、地上局の画面を見る人を分けます。</li>
+    </ul>
+    <p>場所と装備も決めます。公式の初飛行の案内は、飛行の法規を確認するように求めています。場所には、100 m 以内に人がおらず、ぶつけてはいけない物も無い開けた所を挙げています。機体は常に目で追います。開発者向けの推奨の装備には、安全パイロット用の送信機、保護メガネ、危険の大きい試験で使うテザー（機体をつなぎ留めるひも。マルチコプター用）があります。</p>
+    <p>飛行中に中止の条件に当たったら、決めた操作で手動のモードに切り替え、着陸させます。ただし、角速度や姿勢の制御を変えた試験では、Stabilized でも変えた計算が働くので、モードを切り替えても振れは収まりません。低い高度で試し、振れ始めたらすぐに着陸させます。機体を制御できなくなり、立て直せないときは、人や物の無い場所に、できるだけ早く墜落させます。飛び去って被害が広がるのを防ぐためです。着陸したら、ログを確かめてから次の飛行をします。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>キルスイッチは、全部のモーターをすぐに止める最後の手段です。飛行中なら機体は落ちます。5秒以内にスイッチを戻すと、モーターはまた回ります。5秒を超えると、ディスアームします。定義の既定では、どのスイッチにも割り当てられていません。飛ばす前に割り当て、プロペラを外して動きを確かめます（<a href="ch09-commander-safety.html#s2-2">第9章の2-2節</a>）。</p></div>
+
+    <h3 id="s8-2">8-2. 易しいものから順に</h3>
+    <p>次の順に進めます。1回の飛行で変えるのは1つだけにし、ログを見て問題が無いときだけ次へ進みます。</p>
+    <ol>
+      <li>変更する前の状態で基準の飛行をし、ログを残す。これが比べる元になります。</li>
+      <li>変更を入れ、プロペラを外した状態で、アーム、モードの切り替え、出力の向きを確かめる。変更を入れるたびに行います。</li>
+      <li>低い高度で短くホバーし、着陸してログを見る。</li>
+      <li>手動のモードを、Stabilized、Altitude、Position の順に試す。</li>
+      <li>自律のモード（Mission、Return）を試す。</li>
+      <li>変えた機能そのものと、端の条件（速い動き、風、少ない電池）を試す。</li>
+      <li>フェイルセーフを試す。</li>
+    </ol>
+    <p>制御のゲインや出力の割り当てを変えたときは、Position から始めず、変えた段を直接使う手動のモードで確かめます。自律のモードや Position は外側の制御も重なるので、原因を分けにくいためです（<a href="ch11-controllers.html#s1-2">第11章の1-2節</a>）。</p>
+
+    <h3 id="s8-3">8-3. 公式のテストカード</h3>
+    <p>テストカードは、決まった手順の飛行試験です。PX4 の試験チームがリリースのときに行い、大きな変更の提案でも使います。マルチコプターの主なものは表14-10です。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-10 マルチコプターの主なテストカード</caption>
+      <thead><tr><th>カード</th><th>目的</th><th>主な確認項目</th></tr></thead>
+      <tbody>
+        <tr><td>MC_01 手動のモード</td><td>手動系のモードが期待どおりに動くか</td><td>Stabilized、Altitude、Position の応答と保持。Position で着陸し、接地から2秒以内に自動でディスアームする。着地で跳ねない。どのモードでも振れない</td></tr>
+        <tr><td>MC_02 自律</td><td>Mission や Return などの自律のモード</td><td>5〜6分の経路、途中の高度の変化、帰還で終わること</td></tr>
+        <tr><td>MC_03 自動と手動の混在</td><td>モードの切り替え</td><td>Position と Mission の行き来、スティックを動かしての Position への切り替え</td></tr>
+        <tr><td>MC_04 フェイルセーフ</td><td>RC、地上局との通信、電池の残量のフェイルセーフ</td><td>送信機の電源やテレメトリを切ったとき、電池が減ったときに、帰還や着陸が働く</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>MC_04 は、送信機や通信を実際に切ります。カードは、次の設定で飛ばすことを前提にしています。</p>
+      <ul>
+        <li>RC が途切れたら帰還する。</li>
+        <li>地上局との通信が 10 秒途切れたら帰還する。</li>
+        <li>電池が減ったら帰還する。残量の段階は 25%（警告）、20%（フェイルセーフ）、15%（緊急）。</li>
+      </ul>
+      <p>定義の既定のままでは、このとおりに動きません。たとえば <code>NAV_DLL_ACT</code> は 0 なので、通信が途切れても何もしません。飛ばす前に、実機の値を <code>param show</code> で確かめてカードに合わせ、同じ設定を SITL で試します。送信機や通信を戻しても帰還は続くので、モードを切り替えるなどして操縦を引き継ぎます（<a href="ch09-commander-safety.html#s6-3">第9章の6-3節</a>、<a href="ch09-commander-safety.html#s6-4">第9章の6-4節</a>）。</p></div>
+
+    <h3 id="s8-4">8-4. ログで前後を比べる</h3>
+    <p>同じ機体、同じ重さ、近い風の条件で、同じ動きをした2つのログを比べます（表14-11）。読み方は、各章の節にあります。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-11 ログで前後を比べる項目</caption>
+      <thead><tr><th>見ること</th><th>良い変化</th><th>悪い変化のしるし</th></tr></thead>
+      <tbody>
+        <tr><td>追従（<a href="ch11-controllers.html#s9-2">第11章の9-2節</a>）</td><td>目標と推定のずれや遅れが小さくなる</td><td>ずれや遅れが大きくなる、振れが出る</td></tr>
+        <tr><td>出力（<a href="ch12-outputs.html#s8-3">第12章の8-3節</a>）</td><td>モーターが上限や下限に張り付く時間が減る</td><td>飽和が増える、出力の振れが増える</td></tr>
+        <tr><td>推定（<a href="ch08-estimation.html#s9-2">第8章の9-2節</a>）</td><td>test ratio が小さく安定する</td><td>test ratio が大きくなる、推定が切り替わる</td></tr>
+        <tr><td>振動（<a href="ch13-comms-logging.html#s6-3">第13章の6-3節</a>）</td><td>FFT の山が小さくなる</td><td>新しい山が出る、大きくなる</td></tr>
+        <tr><td>CPU（<code>cpuload</code>、<a href="ch05-hardware.html#s5-6">第5章の5-6節</a>）</td><td>余裕が変わらない、または増える</td><td>使用率が上がる</td></tr>
+        <tr><td>警告と欠け（<a href="ch13-comms-logging.html#s6-1">第13章の6-1節</a>）</td><td>新しい警告や欠けが無い</td><td>新しい警告、欠けが増える</td></tr>
+      </tbody>
+    </table></div>
+    <p>1回の飛行の差は風でも出るので、同じ試験を何回か繰り返します。変更を提案するときは、変えたこと、試験の内容、ログのリンクを添えます。公式は、提案に試験の情報と飛行ログを添えることを求めています。ログには飛行した場所も含まれるので、公開してよいかを先に確かめてください（<a href="ch01-overview.html#s5-7">第1章の5-7節</a>）。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s9">
+    <h2 id="s9">9. 変えたものから、試し方を選ぶ</h2>
+    <p>この章のまとめとして、変えた場所ごとの確かめ方を表14-12に示します。</p>
+    <div class="table-wrap"><table>
+      <caption>表14-12 変えたものと、試し方</caption>
+      <thead><tr><th>変えたもの</th><th>単体テスト</th><th>SITL</th><th>基板の上</th><th>飛行</th></tr></thead>
+      <tbody>
+        <tr><td>計算だけのクラス（ゲインの式など）</td><td>直す前に失敗し、直したあとに通るテストを足す</td><td>使っているモードで、目標への追従を見る</td><td>処理時間が変わるなら、CPU を測る</td><td>変えた段を使う手動のモードから</td></tr>
+        <tr><td>制御器や推定のモジュール</td><td>切り出した計算を試す。EKF2 は <code>src/modules/ekf2/test</code></td><td>真値と比べる。推定は replay も使う</td><td>CPU 使用率と処理時間を見る</td><td>基準の飛行と比べる</td></tr>
+        <tr><td>フェイルセーフやモード</td><td><code>failsafe_test.cpp</code> などに条件を足す</td><td>4節の方法で故障を起こす</td><td>起動と CPU を確かめる</td><td>MC_04 などのテストカード</td></tr>
+        <tr><td>センサや出力のドライバ</td><td>値の変換など、切り出せる計算だけ</td><td>確かめられない</td><td><code>listener</code> や <code>uorb top</code> で値と頻度。出力は、プロペラを外して <code>actuator_test</code>（<a href="ch12-outputs.html#s6-3">第12章の6-3節</a>）</td><td>プロペラを外した実機の確認のあと、低い高度のホバーから</td></tr>
+        <tr><td>起動スクリプトやビルドの設定</td><td>対象外</td><td>SITL 用は起動して確かめる。NuttX 用は確かめられない</td><td>起動、モジュールの有無、<code>top</code></td><td>アームとモードの確認から</td></tr>
+        <tr><td>パラメータだけ</td><td>不要</td><td>その値で動かす。実機のゲインを SITL だけで決めない</td><td>CPU に関わる値なら測る</td><td>1つずつ変える</td></tr>
+        <tr><td>通信（MAVLink や ROS 2）</td><td>値の変換などを試す</td><td>QGroundControl や ROS 2 をつないで、<code>mavlink status</code> と <code>listener</code> で見る</td><td>実際の無線やシリアルで、帯域と遅れを見る</td><td>地上で確かめてから</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s10">
+    <h2 id="s10">10. 困ったときの調べ方</h2>
+    <div class="table-wrap"><table>
+      <caption>表14-13 症状と、最初に見るもの</caption>
+      <thead><tr><th>症状</th><th>最初に見るもの</th><th>よくある原因</th></tr></thead>
+      <tbody>
+        <tr><td>前の試験と結果が違う</td><td><code>param show -c</code></td><td>前の試験のパラメータが残っている（<a href="#s3-3">3-3節</a>）</td></tr>
+        <tr><td><code>failure</code> を打っても何も起きない</td><td><code>listener</code> で狙ったトピック</td><td>効かない組み合わせ（<a href="#s4-2">4-2節</a>）</td></tr>
+        <tr><td>テストが見つからない</td><td>フォルダの <code>CMakeLists.txt</code></td><td>登録していない、<code>TESTFILTER</code> の名前が違う（<a href="#s2-3">2-3節</a>）</td></tr>
+        <tr><td><code>make</code> が replay を始める</td><td>環境変数 <code>replay</code></td><td><code>unset</code> していない（<a href="#s7-2">7-2節</a>）</td></tr>
+        <tr><td>SIH の機体を選んだのに、基板でセンサの値が来ない</td><td>ビルドの対象の名前</td><td>ビルドに SIH が無い（<a href="#s6-1">6-1節</a>）</td></tr>
+        <tr><td>基板の試験のあと、機体の様子がおかしい</td><td><code>SYS_HITL</code>、パラメータ</td><td>戻し忘れ（<a href="#s6-1">6-1節</a>）</td></tr>
+        <tr><td>SITL で動くのに、基板で動かない</td><td><code>top</code>、モジュールの状態の表示</td><td>モジュールが入っていない、CPU やスタックの不足（<a href="#s3-5">3-5節</a>）</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s11">
+    <h2 id="s11">11. つまずきやすい点</h2>
+    <ul>
+      <li><strong>ファイルを足したのに、テストが動かない</strong>: <code>CMakeLists.txt</code> への登録を忘れています。</li>
+      <li><strong>SITL で働いたので、実機でも働くと考える</strong>: SITL は起動スクリプトが一部の既定を変えています。実機のパラメータで確かめます。</li>
+      <li><strong>環境変数を外せば元の値に戻ると考える</strong>: <code>PX4_PARAM_*</code> の値は保存されて残ります。</li>
+      <li><strong>受け付けられた故障は起きたと考える</strong>: 効かない組み合わせもあります。トピックを見て確かめます。</li>
+      <li><strong>モーター番号を省いて <code>failure motor off</code> を打つ</strong>: すべてのモーターが止まります。</li>
+      <li><strong><code>SYS_HITL</code> だけを 0 にして、元の機体に戻ったと考える</strong>: SIH の機体の設定のままなので、次の起動で 2 に戻ります。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="summary">
+    <h2 id="summary">まとめ</h2>
+    <ul>
+      <li>単体テスト、SITL、基板の上のシミュレーション、飛行試験の順に、本物になるものが増えます。手前で見つけられる問題は、手前で見つけます。</li>
+      <li>計算だけのコードは、<code>px4_add_unit_gtest()</code> で登録すれば、PX4 を起動せずに試せます。</li>
+      <li>SITL は起動スクリプトが一部の既定を変えています。<code>PX4_PARAM_*</code> の値は残ります。</li>
+      <li>故障注入は、受け付けられても効かない組み合わせがあります。トピックを見て、起きたことを確かめます。</li>
+      <li>基板で SIH を使うときは、プロペラと動力の電池を外します。機体の設定ごと切り替え、終わったら元に戻します。</li>
+      <li>飛行試験では、中止の条件と操作を先に決めます。易しいものから順に進め、ログで前後を比べます。</li>
+    </ul>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="glossary">
+    <h2 id="glossary">用語集</h2>
+    <dl class="glossary">
+      <dt>単体テスト</dt>
+      <dd><span class="origin">元の語: unit test〈単位の試験〉</span><br>コードの小さな部分に入力を与え、結果を自動で期待値と比べる試験です。</dd>
+      <dt>SITL・HITL・SIH</dt>
+      <dd><span class="origin">元の語: Software In the Loop、Hardware-in-the-Loop、Simulation-In-Hardware</span><br>シミュレーションの方式です。SITL は PX4 を PC で、HITL は本物の基板で動かします。SIH は機体の動きを PX4 の中のモジュールが計算します。</dd>
+      <dt>真値</dt>
+      <dd><span class="origin">元の語: ground truth〈地面で確かめた事実〉</span><br>シミュレータが持っている本当の位置や姿勢です。推定値と比べます。</dd>
+      <dt>故障注入</dt>
+      <dd><span class="origin">元の語: failure injection〈故障を入れる〉</span><br>試験のために、センサや電池などの故障をわざと起こすことです。</dd>
+      <dt>replay</dt>
+      <dd><span class="origin">元の語: replay〈もう一度再生する〉</span><br>ログに記録した入力を、もう一度モジュールに与えて計算し直すことです。</dd>
+      <dt>CI</dt>
+      <dd><span class="origin">元の語: Continuous Integration〈継続的な統合〉</span><br>変更を出すたびに、ビルドと試験を自動で実行する仕組みです。</dd>
+      <dt>テストカード</dt>
+      <dd><span class="origin">元の語: test card</span><br>飛行試験で、何をして何を確かめるかを決めた手順書です。</dd>
+      <dt>テザー</dt>
+      <dd><span class="origin">元の語: tether〈つなぎ縄〉</span><br>危険の大きい試験で、機体をつなぎ留めるひもです。</dd>
+    </dl>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="sources">
+    <h2 id="sources">出典</h2>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <ul class="sources">
+      <li><a href="https://docs.px4.io/v1.18/en/test_and_ci/unit_tests">PX4 Guide (v1.18): Unit Tests</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/test_and_ci/fuzz_tests">PX4 Guide (v1.18): Fuzz Tests</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/test_and_ci/integration_testing_mavsdk">PX4 Guide (v1.18): Integration Testing using MAVSDK</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/test_and_ci/integration_testing_px4_ros2_interface">PX4 Guide (v1.18): Integration Testing for the PX4 ROS 2 Interface Library</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/test_and_ci/bench_testing">PX4 Guide (v1.18): Hardware Bench Testing (px4bench)</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/test_and_ci/test_flights">PX4 Guide (v1.18): Test Flights</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/test_cards/mc_01_manual_modes">PX4 Guide (v1.18): MC_01 Manual Modes</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/test_cards/mc_02_full_autonomous">PX4 Guide (v1.18): MC_02 Full Autonomous</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/test_cards/mc_03_auto_manual_mix">PX4 Guide (v1.18): MC_03 Auto Manual Mix</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/test_cards/mc_04_failsafe_testing">PX4 Guide (v1.18): MC_04 Failsafe Testing</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/dev_setup/dev_env">PX4 Guide (v1.18): Setting up a Developer Environment</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/dev_setup/dev_env_windows_wsl">PX4 Guide (v1.18): Windows Development Environment (WSL2-Based)</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/dev_setup/config_initial">PX4 Guide (v1.18): Initial Setup &amp; Configuration</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/simulation/">PX4 Guide (v1.18): Simulation</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/simulation/px4_sitl_prebuilt_packages">PX4 Guide (v1.18): Pre-built SITL Packages</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/simulation/failsafes">PX4 Guide (v1.18): Simulate Failsafes</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/simulation/hitl">PX4 Guide (v1.18): Hardware in the Loop Simulation</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/sim_sih/">PX4 Guide (v1.18): SIH Simulation</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/sim_sih/hardware">PX4 Guide (v1.18): SIH on Flight Controller Hardware</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/debug/failure_injection">PX4 Guide (v1.18): System Failure Injection</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/debug/system_wide_replay">PX4 Guide (v1.18): System-wide Replay</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/advanced_config/tuning_the_ecl_ekf">PX4 Guide (v1.18): Using PX4's Navigation Filter (EKF2)</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/advanced_config/parameters">PX4 Guide (v1.18): Finding/Updating Parameters</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/flying/first_flight_guidelines">PX4 Guide (v1.18): First Flight Guidelines</a></li>
+      <li><a href="https://docs.px4.io/v1.18/en/config/safety">PX4 Guide (v1.18): Safety (Failsafe) Configuration</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rate_control/rate_control_test.cpp">PX4-Autopilot: rate_control_test.cpp</a>（抜粋）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rate_control/CMakeLists.txt">PX4-Autopilot: rate_control/CMakeLists.txt</a>（抜粋）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/ekf2/test/test_EKF_gps.cpp">PX4-Autopilot: test_EKF_gps.cpp</a>（抜粋）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/test/mavsdk_tests/test_multicopter_mission.cpp">PX4-Autopilot: test_multicopter_mission.cpp</a>（抜粋）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/cmake/px4_add_gtest.cmake">PX4-Autopilot: px4_add_gtest.cmake</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/rcS">PX4-Autopilot: init.d-posix/rcS</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/rc.replay">PX4-Autopilot: init.d-posix/rc.replay</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rcS">PX4-Autopilot: init.d/rcS</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/airframes/1100_rc_quad_x_sih.hil">PX4-Autopilot: 1100_rc_quad_x_sih.hil</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/param/param.cpp">PX4-Autopilot: param.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/failure_injection_manager/FailureTable.cpp">PX4-Autopilot: FailureTable.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/simulation/simulator_sih/sih.cpp">PX4-Autopilot: sih.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/simulation/gz_bridge/GZBridge.cpp">PX4-Autopilot: GZBridge.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/.github/workflows">PX4-Autopilot: .github/workflows</a></li>
+    </ul>
+  </section>
+
+  <nav class="pager" aria-label="章の移動">
+    <a class="prev" href="ch13-comms-logging.html">← 13. 特集: 通信とログ</a>
+    <a href="../index.html">目次</a>
+    <span class="next">次: 第15章 開発の最前線へ（作成中）</span>
+  </nav>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+</div></footer>
+</body>
+</html>

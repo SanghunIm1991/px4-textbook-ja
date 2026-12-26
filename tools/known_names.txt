@@ -17,3 +17,5 @@ ch13 mavlink_rcv_if0 実行時に番号が付くスレッド名（mavlink_receiv
 ch13 my_topic 説明用の架空の例
 ch13 ulog_messages pyulog のコマンド（docs/en/log/flight_log_analysis.md にある）
 ch13 v6x_mavlink ビルドの名前 px4_fmu-v6x_mavlink-dev の一部（boards/px4/fmu-v6x/mavlink-dev.px4board）
+ch14 ros_integration_tests ワークフローの名前（.github/workflows/ros_integration_tests.yml）
+ch14 sihsim_hex 機体の設定の名前（init.d-posix/airframes/10044_sihsim_hex）

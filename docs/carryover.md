@@ -24,21 +24,6 @@
 <div class="callout warn"><p class="callout-label">注意</p><p>公式の文書の多くのページには、「古い可能性がある」という注記があり、最新版は main の文書にあります。コミュニティの運営の細部（会議の時刻、Discord の招待の URL など）は、特に変わりやすい情報です。この教科書の記述は、v1.18 の文書の時点のものとして読み、実際に参加する前に最新のページを確かめてください。</p></div>
 ```
 
-## 第14章へ: 開発用の PC の環境、シミュレータの接続と細部（第1章の4-2節・5-6節）
-
-```html
-<p>開発に使う PC の環境は、公式のセットアップの文書が、Ubuntu、Windows（WSL。Windows Subsystem for Linux。Windows の上で Linux を動かす仕組み）、macOS について用意されています。Arch Linux、CentOS Linux、Windows の仮想マシン、Windows の Cygwin は、コミュニティが支える環境として載っています。WSL2 は、もともとシリアルや USB（Universal Serial Bus。基板と PC をつなぐ、汎用の接続）の機器に直接触れられません。v1.18 からは、WSL のコマンドラインでビルドの upload ターゲットを使うと、Windows 側の Python を経由して USB で書き込めます。QGroundControl の画面から書き込むときは、WSL の中の Linux 版ではなく Windows 版の QGroundControl を使います。ビルドの手順そのものは、第14章（テストと検証）の準備として触れます。</p>
-<p>新しい飛行のコードを、いきなり実機で試す開発者はいません。PX4 の開発では、シミュレーションを3つの形で使い分けます。1つ目の SITL（Software In the Loop）は、フライトスタック（PX4 の飛行制御のソフトウェア）を PC の上で動かす形です。シミュレータと同じ PC でも、同じネットワークの別の PC でも構いません。2つ目の HITL（Hardware-in-the-Loop）は、実際の基板の上で PX4 を動かし、モーターなどの出力は止めたまま、内部のソフトウェアは通常どおり動かす形です。3つ目の SIH（Simulation-In-Hardware）は、物理のシミュレーションを PX4 の内部の C++ のモジュールとして動かす形で、外部の依存がありません。基板の上でも <code>SYS_HITL=2</code> で動かせます。</p>
-<p>v1.18 の公式の文書は、コアのチームが支えるシミュレータとして、Gazebo と SIH を挙げています。Gazebo は新しいプロジェクトの既定の選択肢で、4発・VTOL（標準・テイルシッター・チルトローター）・固定翼・ローバーが使えます。Ubuntu 22.04 で使える唯一の Gazebo の版ですが、macOS の Apple Silicon では不安定と書かれています。SIH は既定でヘッドレス（画面なし）で動き、macOS の Apple Silicon でも動きます。Gazebo Classic（旧版）は、コミュニティが支える位置づけに下げられ、コアのチームが今後は保守しないと書かれています。FlightGear や jMAVSim もコミュニティが支えるシミュレータです。</p>
-<p>接続の仕方も整理しておきます。大半の外部のシミュレータは、Simulator MAVLink API を使い、<code>HIL_SENSOR</code>、<code>HIL_GPS</code> などのメッセージでセンサの値を PX4 へ送り、<code>HIL_ACTUATOR_CONTROLS</code> で出力を受け取ります。Gazebo は専用の Gazebo API で接続し、MAVLink を必要としません。SIH は PX4 の内部で uORB を通してデータをやりとりし、MAVLink のシミュレータ API は使いません。既定のポートは、地上局（QGroundControl）が UDP の 14550 番、オフボード API（MAVSDK や MAVROS）が UDP の 14540 番、シミュレータが TCP の 4560 番です。SITL はシミュレータとロックステップ（互いの時刻を合わせて交互に進めること）で動くので、環境変数 <code>PX4_SIM_SPEED_FACTOR</code> で、実時間より速くも遅くも動かせます。シミュレーションを使った試験の進め方は、第14章（テストと検証）で扱います。</p>
-```
-
-## 第14章へ: Flight Review の項目（第1章の5-7節。ログの設定は第13章に書いた）
-
-```html
-<p>記録したログを調べる道具として、公式の文書は3つを挙げています。1つ目は Flight Review（<code>logs.px4.io</code>）で、ログをアップロードすると、飛行モードの区間を背景の色で示したグラフ、目標と推定の追従、振動のスペクトル、アクチュエータの出力、GPS の精度とノイズの指標、推定器の健全性の旗、ログの欠けの有無などを一覧できる、オンラインのサービスです。公式の文書は、グラフは「見れば分かる」ことを意図しているが、読みこなすには経験が要る、と書いています。2つ目は pyulog のスクリプト群、3つ目は PlotJuggler です。第14章（テストと検証）で、これらを使ったログからの原因の切り分け方を扱います。</p>
-```
-
 ## 第15章へ: MAVSDK の言語とポート、uXRCE-DDS の版と QoS（第1章の5-3・5-4節。第4章に同じ説明があれば使わない）
 
 ```html
