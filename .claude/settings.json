@@ -11,6 +11,18 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3.13 -I \"$CLAUDE_PROJECT_DIR/tools/reread_workflow.py\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

@@ -6,7 +6,8 @@
   - 略語: 新しく説明する略語と、説明する節（無ければ「なし」と、説明済みの語）
   - 外部: 読んでよいと承認を得た URL（無ければ「なし」）
 review では、レビュー役に渡す「自信が低い点・解釈」の一覧を work/points_chNN.md から読む。
-書くもの: work/request_chNN.md か work/review_request_chNN.md。値が足りない・【 】が残るときは、書かずに止まる。
+書くもの: write は work/request_chNN.md。review は2つで、先に渡す work/review_first_chNN.md（通読だけ）と、
+通読の返答のあとに同じレビュー役へ渡す work/review_request_chNN.md。値が足りない・【 】が残るときは、書かずに止まる。
 --self-test  作り物の設計で、両方の依頼文ができることと、値の抜けで止まることを確かめる
 """
 import os
@@ -69,6 +70,17 @@ def build(kind, number, design, points):
     return re.sub(r"【([^】]*)】", lambda m: fill[m.group(1)], template)  # 1回で置き換えるので、設計の中の【 】には触れない
 
 
+def stages(text):
+    """レビューの依頼文を、ひな形の区切りの線で (通読, 点検) に分ける。通読の側に、決まりとソースの場所を見せない。"""
+    parts = text.split("\n---\n")
+    if len(parts) != 2:
+        raise ValueError(f"レビューのひな形の、2つの依頼を分ける線が {len(parts) - 1} 本（1本にする）")
+    first, second = (part.strip() + "\n" for part in parts)
+    if shown := [w for w in ("px4-src", "writing-rules", "CLAUDE.md", "points_ch", "claims_ch") if w in first]:
+        raise ValueError(f"通読の依頼に、決まりやソースの場所が見えている: {shown}")
+    return first, second
+
+
 def self_test():
     tail = f"\n{HEADING}\n- 前提: 第4章\n- クラス: Logger\n- 略語: なし\n- 外部: なし\n"
     text = build("write", 13, "章の目的: 甲【乙】" + tail, "")
@@ -77,6 +89,14 @@ def self_test():
     last = build("write", 15, "甲" + tail, "")
     assert "次: なし" in last and '<a class="prev" href="flight-law.html">← 間章. ' in last and "chapters\\ch14-testing.html" in last
     assert "https://example.com/ だけで" in build("review", 13, "甲" + tail.replace("外部: なし", "外部: https://example.com/"), "a. 点")
+    first, second = stages(build("review", 13, "甲" + tail, "a. 点"))
+    assert "ch13-" in first and "a. 点" not in first and "a. 点" in second and "px4-src" in second
+    for broken in ("甲", "甲\n---\n乙\n---\n丙", "px4-src を読む\n---\n乙"):
+        try:
+            stages(broken)
+        except ValueError:
+            continue
+        raise AssertionError(f"分け方の誤りで止まらない: {broken}")
     for kind, number, design, points in [("write", 13, "甲", ""), ("write", 13, "甲" + tail.replace("- 略語: なし\n", ""), ""),
                                          ("write", 99, "甲" + tail, ""), ("review", 13, "甲" + tail, "")]:
         try:
@@ -95,12 +115,14 @@ def main():
     kind, number = sys.argv[1], int(sys.argv[2])
     try:
         text = build(kind, number, read("work", f"design_ch{number:02d}.md"), read("work", f"points_ch{number:02d}.md") if kind == "review" else "")
+        files = {"request": text} if kind == "write" else dict(zip(("review_first", "review_request"), stages(text)))
     except (ValueError, FileNotFoundError) as e:
         sys.exit(f"書いていない: {e}")
-    out = os.path.join("work", f"{'request' if kind == 'write' else 'review_request'}_ch{number:02d}.md")
-    with open(os.path.join(ROOT, out), "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-    print(f"{out}（{len(text)} 字）")
+    for name, part in files.items():
+        out = os.path.join("work", f"{name}_ch{number:02d}.md")
+        with open(os.path.join(ROOT, out), "w", encoding="utf-8", newline="\n") as f:
+            f.write(part)
+        print(f"{out}（{len(part)} 字）")
 
 
 if __name__ == "__main__":
