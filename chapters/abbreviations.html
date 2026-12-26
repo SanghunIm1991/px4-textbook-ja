@@ -75,7 +75,7 @@
       <thead><tr><th>略語</th><th>正式名称</th><th>説明</th><th>説明している節</th></tr></thead>
       <tbody>
         <tr id="abbr-cbrk"><th scope="row">CBRK</th><td>circuit breaker</td><td>安全の確認や警告を無効にするパラメータのグループ。名前が <code>CBRK_</code> で始まる。</td><td><a href="ch06-parameters.html#s10-2">第6章の10-2節</a></td></tr>
-        <tr id="abbr-dips"><th scope="row">DIPS</th><td>公式の資料で未確認</td><td>国土交通省のドローン情報基盤システム。機体の登録、許可や承認の申請、飛行計画の通報に使う。</td><td><a href="flight-law.html#s3-1">間章の3-1節</a></td></tr>
+        <tr id="abbr-dips"><th scope="row">DIPS</th><td>Drone/UAS Information Platform System（略語との対応は<a href="#src-dips">出典の注</a>を参照）</td><td>国土交通省のドローン情報基盤システム。機体の登録、許可や承認の申請、飛行計画の通報に使う。</td><td><a href="flight-law.html#s3-1">間章の3-1節</a></td></tr>
         <tr id="abbr-ekf2"><th scope="row">EKF2</th><td>Extended Kalman Filter（「2」の意味は公式に説明なし）</td><td>センサの値を組み合わせて、姿勢、速度、位置を推定する PX4 のモジュール。</td><td><a href="ch02-architecture.html#s6-1">第2章の6-1節</a></td></tr>
         <tr id="abbr-enu"><th scope="row">ENU</th><td>east north up</td><td>x が東、y が北、z が上を向く座標系。ROS が使う。</td><td><a href="ch00-introduction.html#s7-2">第0章の7-2節</a></td></tr>
         <tr id="abbr-fc"><th scope="row">FC</th><td>flight controller</td><td>PX4 が動く基板。フライトコントローラの略で、図の中でだけ使う。</td><td><a href="ch04-communication.html#s1">第4章の1節</a></td></tr>
@@ -299,6 +299,7 @@
       <li><a href="https://www.mathworks.com/help/matlab/ref/fft.html">MATLAB: fft（fast Fourier transform (FFT)）</a></li>
       <li><a href="https://ardupilot.org/copter/docs/common-ppm-encoder.html">ArduPilot: PPM Encoder（pulse position modulation）</a></li>
       <li><a href="https://wiki.st.com/stm32mcu/wiki/Getting_started_with_UART">ST: Getting started with UART（transmission (TX)、reception (RX)）</a></li>
+      <li id="src-dips"><a href="https://www.mlit.go.jp/koku/koku_ua_dips.html">国土交通省: ドローン情報基盤システム（Drone/UAS Information Platform System）</a>。見出しにこの英語名があり、同じページのお知らせが、このシステムを「以下、DIPS2.0」と略しています。略語と英語名を直接並べた記述は無いので、この2か所から DIPS の正式名称と判断しました。</li>
     </ul>
   </section>
 
