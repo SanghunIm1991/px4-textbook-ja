@@ -29,4 +29,4 @@ PX4 のソースコードを読んだ経験は要りません。
 
 ## ライセンス
 
-文章と図は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、コードは MIT License です。PX4 のソースコードからの抜粋は、PX4 の BSD 3-Clause License に従います。範囲は [LICENSE](LICENSE) に書いています。
+文章と図は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、コードは MIT License です。PX4 のソースコードからの抜粋は、PX4 の BSD 3-Clause License に、PX4 の公式の文書からの抜粋は CC BY 4.0 に従います。範囲は [LICENSE](LICENSE) に書いています。

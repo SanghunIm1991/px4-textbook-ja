@@ -2,7 +2,7 @@
 # 互いに依存しない点検を同時に動かし、結果を1つにまとめて出す。使い方: bash tools/check_all.sh <chapters/ のページ> [...]
 # 動かすもの: 書式と文体（check_chapter.py）、HTML（static-checks.sh）、全ページのリンク、略語集との照合、tools/ の自己点検。
 # 全文は work/check-<名前>.txt。画面には、点検は全文を（60行を超えたら先頭だけと全文の場所を）、自己点検は最後の1行を出す。
-# 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。指摘があるだけなら 0。
+# 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。リンク切れも 1。ほかの指摘があるだけなら 0。
 # 含まないもの: --seams と --compare（書き直しの前の控えが要る）、--expand、--shared、図の描画。別に行う。
 set -u -o pipefail
 [ $# -ge 1 ] || { echo "使い方: bash tools/check_all.sh <chapters/ のページ> [...]"; exit 2; }
@@ -35,7 +35,9 @@ for name in "${names[@]}"; do
     *) lines=$(wc -l < "$out"); echo "== $name（終了コード $code、$lines 行）"; head -n 60 "$out"
        [ "$lines" -le 60 ] || echo "  続きがある。全文を読む: $out"
        # 指摘ありの終了コードは道具ごとに違うので、結果の行が出ているかで見分ける
-       grep -qE '指摘|問題 [0-9]+ 件' "$out" && ! grep -qE 'Traceback|使い方:' "$out" || { echo "  動いていない: $name（全文 $out）"; bad=1; } ;;
+       grep -qE '指摘|問題 [0-9]+ 件' "$out" && ! grep -qE 'Traceback|使い方:' "$out" || { echo "  動いていない: $name（全文 $out）"; bad=1; }
+       # リンク切れは候補でなく確かな誤りなので、終了コードでも知らせる
+       [ "$name" != links ] || [ "$code" = 0 ] || { echo "  リンクに問題がある（全文 $out）"; bad=1; } ;;
   esac
 done
 exit $bad
