@@ -1,0 +1,82 @@
+"""点検の結果を、最後にコミットした版の結果と比べ、増えた指摘だけを出す。使い方: py -3.13 -I tools/new_notes.py <今の結果> <前の結果>
+
+tools/check_all.sh が呼ぶ。結果は「== ページ名」の行で始まるかたまりの並び（check_chapter.py と static-checks.sh の形）。
+行番号の違いは無視し、同じ文の指摘は個数で比べる。前からある指摘は件数だけを出す。
+隠さないもの: 前の結果に無いページの指摘（全部を出す）、切れたリンクと、無いパス・節（前からあっても出す）。
+見ていないこと: 前からある指摘が正しいか。全文は <今の結果> のファイルで読む。
+--self-test  作り物の結果で、増えた指摘を落とさないことを確かめる
+"""
+import collections
+import os
+import re
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
+ALWAYS = re.compile(r"リンク|が無い: |存在しない|動いていない|Traceback")
+COUNT = re.compile(r"^\s*(?:-- 数えた)?指摘[: ]")
+
+
+def text_of(data):
+    """static-checks.sh は長い行をバイトの数で切るので、行の終わりの壊れた文字を「�」にして読む。"""
+    return data.decode("utf-8", errors="replace").replace("\r\n", "\n")
+
+
+def blocks(text):
+    """{ページ名: [行, ...]} を返す。最初の見出しより前の行は "" に入れる。"""
+    found, name = {"": []}, ""
+    for line in text.splitlines():
+        if m := re.match(r"== (?:\S*/)?([\w.-]+\.html)", line):
+            name = m[1]
+        found.setdefault(name, []).append(line)
+    return found
+
+
+def key(line):
+    """行番号を除いた、比べるための形を返す。"""
+    return re.sub(r"^(\s*(?:[^\s\d:]+: )?)\d+行:?|(?<=\]) \d+:", r"\1", line).strip()
+
+
+def fresh(new, old):
+    """表示する行の一覧を返す。"""
+    before, out = blocks(old), []
+    for name, lines in blocks(new).items():
+        if name not in before or not name:
+            out += lines + ([f"  （{name} は比べる版が無いか、変わっていない。全部を出した）"] if name else [])
+            continue
+        left, known, added = collections.Counter(map(key, before[name][1:])), 0, 0
+        out.append(lines[0])
+        for line in lines[1:]:
+            if COUNT.match(line) or not line.strip():
+                continue
+            if left[key(line)] > 0:
+                left[key(line)] -= 1
+                known += 1
+                if not ALWAYS.search(line):
+                    continue
+            else:
+                added += 1
+            out.append(line)
+        out.append(f"  指摘: 増えた {added} 件、前からある {known} 件")
+    return out
+
+
+def self_test():
+    old = "== a.html: 本文 1 字\n  文体: 5行 甲\n  文体: 9行 乙\n  章の中のリンク切れ: #x\n  指摘 3 件\n== chapters/b.html\n[位置（要確認）] 3: 丙\n-- 数えた指摘: 1 件"
+    new = "== a.html: 本文 2 字\n  文体: 6行 甲\n  文体: 7行 甲\n  丁 8行\n  章の中のリンク切れ: #x\n  指摘 4 件\n== chapters/b.html\n[位置（要確認）] 4: 丙\n[位置（要確認）] 5: 戊\n-- 数えた指摘: 2 件\n== c.html: 本文 1 字\n  文体: 1行 甲\n  指摘 1 件"
+    got = fresh(new, old)
+    want = ["== a.html: 本文 2 字", "  文体: 7行 甲", "  丁 8行", "  章の中のリンク切れ: #x", "  指摘: 増えた 2 件、前からある 2 件", "== chapters/b.html",
+            "[位置（要確認）] 5: 戊", "  指摘: 増えた 1 件、前からある 1 件", "== c.html: 本文 1 字", "  文体: 1行 甲", "  指摘 1 件", "  （c.html は比べる版が無いか、変わっていない。全部を出した）"]
+    broken = fresh(new, "Traceback (most recent call last):")  # 前の版の点検が壊れたら、何も隠さない
+    if text_of("甲乙".encode()[:-1] + b"\r\n") != "甲�\n" or got != want or [x for x in new.splitlines() if x not in broken]:
+        sys.exit("自己点検: 失敗\n" + "\n".join(got))
+    print("自己点検: 成功（増えた指摘を落とさず、前の結果が無いときは全部を出す）")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+    elif len(sys.argv) == 3 and all(os.path.isfile(a) for a in sys.argv[1:]):
+        print("\n".join(fresh(*(text_of(open(a, "rb").read()) for a in sys.argv[1:]))))
+    else:
+        sys.exit(__doc__)

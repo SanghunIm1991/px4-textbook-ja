@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 互いに依存しない点検を同時に動かし、結果を1つにまとめて出す。使い方: bash tools/check_all.sh <chapters/ のページ> [...]
 # 動かすもの: 書式と文体（check_chapter.py）、HTML（static-checks.sh）、全ページのリンク、略語集との照合、tools/ の自己点検。
-# 全文は work/check-<名前>.txt。画面には、点検は全文を（60行を超えたら先頭だけと全文の場所を）、自己点検は最後の1行を出す。
+# 全文は work/check-<名前>.txt。画面には、点検は60行まで（超えたら全文の場所も）、自己点検は最後の1行を出す。
+# 書式と文体・HTML は、最後にコミットした版と比べて増えた指摘だけを出し、前からある指摘は件数にする（tools/new_notes.py）。変えていないページと新しいページは全部を出す。
 # 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。リンク切れも 1。ほかの指摘があるだけなら 0。
 # 含まないもの: --seams と --compare（書き直しの前の控えが要る）、--expand、--shared、図の描画。別に行う。
 set -u -o pipefail
@@ -18,11 +19,26 @@ start() {  # start <名前> <コマンド...>
   names+=("$name")
   { "$@" > "work/check-$name.txt" 2>&1; echo $? > "work/check-$name.code"; } &
 }
+base() {  # 直しのあるページの、最後にコミットした版を同じ道具で点検する。結果は work/base-<名前>.txt
+  local page old=()
+  mkdir -p work/base
+  for page in "$@"; do
+    git diff --quiet HEAD -- "$page" 2>/dev/null || git show "HEAD:$page" > "work/base/$(basename "$page")" 2>/dev/null || continue
+    git diff --quiet HEAD -- "$page" 2>/dev/null || old+=("work/base/$(basename "$page")")
+  done
+  : > work/base-page.txt
+  [ ${#old[@]} = 0 ] || py -3.13 -I tools/check_chapter.py "${old[@]}" > work/base-page.txt 2>&1 &
+  for page in "$@"; do
+    { : > "work/base-html-$(basename "$page" .html).txt"
+      [[ " ${old[*]-} " != *" work/base/$(basename "$page") "* ]] || bash "$static" "work/base/$(basename "$page")" > "work/base-html-$(basename "$page" .html).txt" 2>&1; } &
+  done
+}
 start page py -3.13 -I tools/check_chapter.py "$@"
 for page in "$@"; do start "html-$(basename "$page" .html)" bash "$static" "$page"; done  # 1回に1ページしか見ない道具なので分ける
+base "$@"
 start links py -3.13 -I tools/check_links.py
 start abbr py -3.13 -I tools/check_chapter.py --abbr
-for tool in check_chapter check_links connect_chapter build_request apply_review apply_edits guard_write check_done; do
+for tool in check_chapter check_links connect_chapter build_request apply_review apply_edits guard_write check_done new_notes; do
   start "self-$tool" py -3.13 -I "tools/$tool.py" --self-test
 done
 wait
@@ -32,8 +48,11 @@ for name in "${names[@]}"; do
   case "$name" in
     self-*) last=$(tail -n 1 "$out"); echo "$name: $last"
             { [ "$code" = 0 ] && [[ "$last" == *成功* ]]; } || { echo "  動いていないか、失敗（終了コード $code、全文 $out）"; bad=1; } ;;
-    *) lines=$(wc -l < "$out"); echo "== $name（終了コード $code、$lines 行）"; head -n 60 "$out"
-       [ "$lines" -le 60 ] || echo "  続きがある。全文を読む: $out"
+    *) shown="$out"
+       case "$name" in page|html-*) shown="work/check-$name-new.txt"
+         py -3.13 -I tools/new_notes.py "$out" "work/base-$name.txt" > "$shown" || { echo "  比べられなかったので全部を出す"; shown="$out"; } ;; esac
+       lines=$(wc -l < "$shown"); echo "== $name（終了コード $code、全文 $out）"; head -n 60 "$shown"
+       [ "$lines" -le 60 ] || echo "  続きがある。読む: $shown"
        # 指摘ありの終了コードは道具ごとに違うので、結果の行が出ているかで見分ける
        grep -qE '指摘|問題 [0-9]+ 件' "$out" && ! grep -qE 'Traceback|使い方:' "$out" || { echo "  動いていない: $name（全文 $out）"; bad=1; }
        # リンク切れは候補でなく確かな誤りなので、終了コードでも知らせる

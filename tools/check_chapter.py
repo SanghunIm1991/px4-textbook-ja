@@ -1,6 +1,6 @@
 """章の HTML を点検する（章は変えない。--shared・--compare・--seams は、結果を work/<章>-<種類>.txt に上書きで残す）。使い方: py -3.13 -I tools/check_chapter.py chapters/ch04-communication.html [...]
 
-見るもの: 避ける語、文体の候補、項目の箱の形（前の説明、「拡張する場所」の名前）、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
+見るもの: 避ける語、文体の候補、項目の箱の形（前の説明、「拡張する場所」の名前）、濃い枠と薄い枠の意味が書いていない図、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
 「要確認」は誤りとは限らない（MAVLink の規格の名前など、px4-src に無くて正しいものもある）。
 指摘が 0 件でも、次は見ていない: 名前の意味・既定値・使い方、下線の無い名前、外部の URL が開けるか、
 「3・4節」のように並べた参照（最後の節だけを、そのページ自身の節として照らす）。
@@ -51,8 +51,14 @@ SPELLING = [
     ("センサ", r"センサー"), ("パラメータ", r"パラメーター"), ("コンピュータ", r"コンピューター"),
     ("コントローラ", r"コントローラー"), ("フェイルセーフ", r"フェールセーフ"), ("ジオフェンス", r"ジェオフェンス"),
     ("しきい値", r"閾値"), ("たとえば", r"例えば"), ("割り当て", r"(?:出力|制御|舵|モーター?)(?:への|の)配分"),
-    ("クォータニオン", r"四元数"),
+    ("クォータニオン", r"四元数"), ("薄い", r"淡[いく]"),
 ]
+# 濃い枠と薄い枠の意味を書かなくてよいと決めた図（docs/writing-rules.md の「図の枠の濃淡」の例外）: 理由
+SHADE_OK = {
+    ("ch02", "図2-2"): "薄い枠は1つだけで、箱に「トピック」と書いてある",
+    ("ch09", "図9-1"): "本文が、大きな箱と中の小さな箱を位置で説明している",
+    ("tips", "図1"): "薄い枠は始めと終わりの向き、濃い枠は番号付きの回転だと、箱の文字で分かる",
+}
 WORK = os.path.join(ROOT, "work")
 PART, FOLD = 12000, 200  # 分けるファイルの大きさと、折り返す幅（文字数）。Read で1回に読める大きさにする
 WIDE = 40  # --shared の語がこの行数を超えて出たら、広すぎて読み切れないとみなす
@@ -100,6 +106,26 @@ def box_notes(raw):
         for field in re.findall(r"<dt>拡張する場所</dt>\s*<dd>(.*?)</dd>", m.group(), flags=re.S):
             if "<code>" not in field:
                 notes.append(f"要確認: {line}行 箱「{name}」の「拡張する場所」に、触る関数・クラス・ファイルの名前が無い")
+    return notes
+
+
+def shade_notes(raw, page):
+    """濃い枠（box）と薄い枠（box-sub）の両方があるのに、凡例も「濃い」「薄い」の説明も無い図の候補を返す。説明が正しいかは見ない。
+    凡例は幅40未満の box か box-sub の四角、説明は図の中と、そのすぐ後の2段落で探す。"""
+    notes = []
+    for m in re.finditer(r"<figure.*?</figure>", raw, flags=re.S):
+        boxes = [(set(c[1].split()), w) for r in re.findall(r"<rect[^>]*>", m.group())
+                 if (c := re.search(r'class="([^"]*)"', r)) and (w := re.search(r'\bwidth="([\d.]+)"', r))]
+        if not all(any(c in names for names, _ in boxes) for c in ("box", "box-sub")):
+            continue
+        near = "".join(re.findall(r"<p[ >].*?</p>", raw[m.end():], flags=re.S)[:2])
+        told = re.search(r"濃い|薄い", m.group() + near) or any(float(w[1]) < 40 and names & {"box", "box-sub"} for names, w in boxes)
+        name = (re.findall(r"<figcaption[^>]*>\s*(図\d+(?:-\d+)?)", m.group()) or ["番号の無い図"])[0]
+        line = raw.count("\n", 0, m.start()) + 1
+        if told and (page, name) in SHADE_OK:
+            notes.append(f"SHADE_OK の {name} は要らない（濃淡の説明がある）")
+        elif not told and (page, name) not in SHADE_OK:
+            notes.append(f"要確認: {line}行 {name} に、濃い枠と薄い枠の意味が書いていない（箱の文字か位置の説明で分かる図は、理由を付けて SHADE_OK に足す）")
     return notes
 
 
@@ -232,7 +258,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
     for i, line in enumerate(no_footer.split("\n"), 1):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
 
-    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw)
+    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + shade_notes(raw, page_key(path))
     names, skipped = names_in(raw)
     missing, confirmed = sorted(names & absent), known.get(num, set())
     notes += [f"要確認: px4-src に無い名前 {n}" for n in missing if n not in confirmed]
@@ -538,6 +564,14 @@ def self_test(src_files, own_files):
     got = box_notes("<p>説明</p>\n" + box.format("甲", "<code>A</code>（2節）") + "<h3>1-1. 題</h3>\n" + box.format("乙", "<code>B</code>") + "<p>説明</p>\n" + box.format("丙", "2節"))
     if len(got) != 2 or "5行 箱「乙」が見出し" not in got[0] or "箱「丙」の「拡張する場所」" not in got[1]:
         missed.append(f"項目の箱 {got}")
+    figure = '<figure><svg><rect class="box" width="150"/><rect class="{1}" width="{2}"/></svg><figcaption>{0} 題</figcaption></figure>\n<p>{3}</p>\n<p>乙</p>\n<p>薄い</p>\n'
+    got = shade_notes(figure.format("図9-1", "box-sub", 150, "甲") + figure.format("図9-2", "box-sub", 150, "甲") + figure.format("図9-3", "box-sub", 14, "甲")
+                      + figure.format("図9-4", "box-sub", 150, "濃い枠は甲") + figure.format("図9-5", "box", 150, "甲"), "ch09")
+    stale = shade_notes(figure.format("図9-1", "box-sub", 150, "濃い枠は甲"), "ch09")
+    if len(got) != 1 or "5行 図9-2" not in got[0] or len(stale) != 1 or "要らない" not in stale[0]:
+        missed.append(f"図の濃淡 {got} {stale}")
+    if [len(spelling_notes(t)) for t in ("<p>淡い枠</p>", "<p>薄い枠</p>")] != [1, 0]:
+        missed.append("表記「淡い」")
     if missed or extra:
         sys.exit(f"自己点検: 失敗。見つけられなかった: {missed}、誤って指摘した: {extra}")
     print(f"自己点検: 成功（{len(expect)} 種類の誤りを見つけ、ほかは指摘しない。壊れた一覧で止まる）")
