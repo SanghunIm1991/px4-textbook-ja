@@ -415,7 +415,7 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
         <dt>主なクラス</dt><dd><code>PWMOut</code>（<code>ModuleBase</code>、<code>OutputModuleInterface</code> を継承）</dd>
         <dt>インターフェース</dt><dd><code>updateOutputs()</code> が、値（パルスの幅）を端子に書く</dd>
         <dt>読み始める関数</dt><dd><code>PWMOut::Run()</code></dd>
-        <dt>拡張する場所</dt><dd>新しい出力のドライバを作るときの手本（7節）</dd>
+        <dt>拡張する場所</dt><dd>新しい出力のドライバを作るときは、<code>PWMOut</code> を手本に <code>OutputModuleInterface</code> を継承する（7節）</dd>
       </dl>
     </div>
     <p>端子はタイマの組に分かれていて、同じ組の端子は、同じ方式と同じ周波数になります。組ごとの <code>PWM_AUX_TIMn</code> か <code>PWM_MAIN_TIMn</code>（n は 0 から数える組の番号。どちらになるかは1節）で選びます。</p>
@@ -437,7 +437,7 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
     </ul>
 
     <h3 id="s5-2">5-2. DShot: dshot</h3>
-    <p>ESC が DShot に対応していれば、FMU の端子では、<code>pwm_out</code> の代わりに <code>dshot</code> を使えます。指令を数値で送るデジタルの方式で、対応する ESC からは回転数などの返信も受け取れます。</p>
+    <p>ESC が DShot に対応していれば、FMU の端子のうち DShot を使えるもの（第4章の8節）では、<code>pwm_out</code> の代わりに <code>dshot</code> を使えます。指令を数値で送るデジタルの方式で、対応する ESC からは回転数などの返信も受け取れます。</p>
     <div class="component">
       <h3 id="c-dshot">dshot</h3>
       <dl class="spec">

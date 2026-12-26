@@ -217,7 +217,7 @@ public:
         <dt>ソースコード</dt><dd><code>src/modules/sensors</code></dd>
         <dt>インターフェース</dt><dd>名前が <code>Vehicle</code> で始まるクラスは、<code>Start()</code> で動き始め、入力のトピックが更新されると <code>Run()</code> が呼ばれる</dd>
         <dt>読み始める関数</dt><dd><code>Sensors::Run()</code>。センサごとの処理は、それぞれのクラスの <code>Run()</code></dd>
-        <dt>拡張する場所</dt><dd>新しいセンサはドライバの側に足す（2-5節）。校正やフィルタの処理は、センサの種類ごとのクラスで変える（3-2節）</dd>
+        <dt>拡張する場所</dt><dd>新しいセンサはドライバの側に足す（2-5節）。校正やフィルタの処理は、<code>VehicleIMU</code> や <code>VehicleAngularVelocity</code> など、センサの種類ごとのクラスで変える（3-2節）</dd>
       </dl>
     </div>
 

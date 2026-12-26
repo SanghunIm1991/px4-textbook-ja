@@ -503,7 +503,7 @@ NavigatorMode::run(bool active)
     <h2 id="s5">5. ジオフェンス</h2>
 
     <h3 id="s5-1">5-1. 2種類のジオフェンス</h3>
-    <p>ジオフェンスは、機体が飛んでよい範囲の境界です。設定しておくと、操縦の誤りなどで範囲の外に出たときに、機体が自分で気づきます。ただし、気づくのは外に出てからです（5-2節）。</p>
+    <p>ジオフェンスは、機体が飛んでよい範囲や、入ってはいけない範囲を決める境界です。設定しておくと、操縦の誤りなどで境界を越えたときに、機体が自分で気づきます。ただし、気づくのは越えてからです（5-2節）。</p>
     <div class="component">
       <h3 id="c-geofence">Geofence（navigator の中）</h3>
       <dl class="spec">
@@ -544,7 +544,7 @@ NavigatorMode::run(bool active)
     <h2 id="s6">6. 目標値を作る: flight_mode_manager と FlightTask</h2>
 
     <h3 id="s6-1">6-1. flight_mode_manager</h3>
-    <p><code>navigator</code> が決めるのは行き先で、そこまでの細かい動き方は決めません。Position のような手動のモードでは、行き先そのものがありません。どちらの場合も、位置の制御（第11章）が追いかけられる目標値を作るのが <code>flight_mode_manager</code> です。</p>
+    <p><code>navigator</code> が決めるのは行き先で、そこまでの細かい動き方は決めません。Position のような手動のモードでは、行き先そのものがありません。マルチコプターでは、どちらの場合も、位置の制御（第11章）が追いかけられる目標値を作るのが <code>flight_mode_manager</code> です。</p>
     <div class="component">
       <h3 id="c-fmm">flight_mode_manager</h3>
       <dl class="spec">

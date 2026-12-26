@@ -622,7 +622,7 @@ public:
 
   <section class="chapter-section" aria-labelledby="s7">
     <h2 id="s7">7. 故障の検知: FailureDetector</h2>
-    <p>フェイルセーフを働かせるには、まず異常に気づく必要があります。機体が大きく傾いた、指令した高度より大きく落ちた、といった飛び方の異常に気づくのが <code>FailureDetector</code> です。</p>
+    <p>電池の残りや通信の途切れだけでなく、機体の飛び方そのものにも異常は現れます。それを見つけるのが <code>FailureDetector</code> です。既定では働かない検知や、見つけても警告を出すだけの場合があるので、このあとの条件を確かめてください。</p>
     <div class="component">
       <h3 id="c-fd">FailureDetector（commander の中）</h3>
       <dl class="spec">

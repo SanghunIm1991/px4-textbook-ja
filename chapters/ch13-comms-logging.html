@@ -124,7 +124,7 @@
         <dt>主なクラス</dt><dd><code>Mavlink</code>（<code>ModuleParams</code> を継承。<code>ModuleBase</code> は継承せず、起動と停止の関数を自分で持つ。送信を受け持つ）、<code>MavlinkReceiver</code>（<code>ModuleParams</code> を継承。受信）、<code>MavlinkStream</code>（<code>ListNode&lt;MavlinkStream *&gt;</code> を継承。送るメッセージ1種類ごとに派生クラスがある）</dd>
         <dt>インターフェース</dt><dd><code>MavlinkStream</code> の派生クラスは <code>get_name()</code>、<code>get_id()</code>、<code>get_size()</code>、<code>send()</code> を実装する。uORB の入出力は入力・出力の欄</dd>
         <dt>読み始める関数</dt><dd><code>Mavlink::task_main()</code>（送信）、<code>MavlinkReceiver::run()</code>（受信）</dd>
-        <dt>拡張する場所</dt><dd>送るメッセージと受けるメッセージの追加（2-5節）</dd>
+        <dt>拡張する場所</dt><dd>送るメッセージは <code>MavlinkStream</code> の派生クラス、受けるメッセージは <code>MavlinkReceiver</code> に足す（2-5節）</dd>
       </dl>
     </div>
     <p>1つのインスタンスは、送信のタスクと受信のスレッドの2つで動きます。<code>top</code> では、インスタンス0なら <code>mavlink_if0</code> と <code>mavlink_rcv_if0</code> という名前で見えます。</p>
@@ -258,7 +258,7 @@ mavlink status streams</code></pre>
     <h2 id="s3">3. ROS 2 との橋渡し: uxrce_dds_client</h2>
 
     <h3 id="s3-1">3-1. 役割と流れ</h3>
-    <p>ROS 2 のプログラムに、uORB のトピックを ROS 2 のトピックとして見せるのが <code>uxrce_dds_client</code> です。MAVLink のメッセージに詰め替えないので、PX4 の中のモジュールが使うものと同じ項目を読み書きできます。</p>
+    <p>ROS 2 のプログラムに、uORB のトピックを ROS 2 のトピックとして見せるのが <code>uxrce_dds_client</code> です。扱うのは、決まった一覧にあるトピックです（3-2節）。MAVLink のメッセージに詰め替えないので、それらは PX4 の中のモジュールが使うものと同じ項目でやり取りできます。</p>
     <div class="component">
       <h3 id="c-uxrce">uxrce_dds_client</h3>
       <dl class="spec">
@@ -556,6 +556,7 @@ vehicle_angular_velocity 0</code></pre>
       <li><strong>Actuator Controls FFT</strong>: High rate のプロファイルが要ります。20 Hz より下の山だけなら良好です。50 Hz などに山があれば、振動が制御の出力にまで通っています。</li>
     </ol>
     <p>直すときは、まず機体（プロペラ、緩んだ脚、部品の取り付け）を確かめ、次にフィルタを調整します（<a href="ch07-sensors.html#s5-1">第7章の5節</a>、<a href="ch11-controllers.html#s5-3">第11章の5-3節</a>）。グラフの全体が黄色くなるような大きな振動があれば、飛ばさずに直します。</p>
+    <p>ここまでは、着陸したあとにログで調べる方法です。飛行中に機体の上で同じ計算をするのが <code>gyro_fft</code> です。</p>
     <div class="component">
       <h3 id="c-fft">gyro_fft</h3>
       <dl class="spec">
