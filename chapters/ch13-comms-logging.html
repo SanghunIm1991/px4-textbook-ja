@@ -112,6 +112,7 @@
     <h2 id="s2">2. MAVLink の送受信: mavlink</h2>
 
     <h3 id="s2-1">2-1. 役割と2つの流れ</h3>
+    <p>地上局に機体の状態が映るのも、地上局からミッションを送れるのも、MAVLink でやり取りしているからです。uORB は機体の中のしくみなので、外へ送るときと外から受け取るときに、MAVLink のメッセージとの間で値を詰め替える役が要ります。それが <code>mavlink</code> です。</p>
     <div class="component">
       <h3 id="c-mavlink">mavlink</h3>
       <dl class="spec">
@@ -257,6 +258,7 @@ mavlink status streams</code></pre>
     <h2 id="s3">3. ROS 2 との橋渡し: uxrce_dds_client</h2>
 
     <h3 id="s3-1">3-1. 役割と流れ</h3>
+    <p>ROS 2 のプログラムに、uORB のトピックを ROS 2 のトピックとして見せるのが <code>uxrce_dds_client</code> です。MAVLink のメッセージに詰め替えないので、PX4 の中のモジュールが使うものと同じ項目を読み書きできます。</p>
     <div class="component">
       <h3 id="c-uxrce">uxrce_dds_client</h3>
       <dl class="spec">
@@ -336,6 +338,7 @@ mavlink status streams</code></pre>
     <h2 id="s4">4. ログの記録: logger</h2>
 
     <h3 id="s4-1">4-1. 役割と流れ</h3>
+    <p>飛行中に起きたことを、あとから記憶や画面の表示だけでたどるのは困難です。モジュールが出したトピックを時刻と一緒に残しておけば、着陸したあとで原因を調べられます。それを行うのが <code>logger</code> です。</p>
     <div class="component">
       <h3 id="c-logger">logger</h3>
       <dl class="spec">

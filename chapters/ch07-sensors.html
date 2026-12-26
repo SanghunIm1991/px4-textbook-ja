@@ -205,6 +205,7 @@ public:
     <h2 id="s3">3. sensors モジュール</h2>
 
     <h3 id="s3-1">3-1. 役割と入出力</h3>
+    <p>ドライバが出した値には、センサごとのずれやノイズが残っています。推定や制御が、センサの違いを気にせずに値を使えるように、その間で値を整えるのが <code>sensors</code> です。</p>
     <div class="component">
       <h3 id="c-sensors">sensors</h3>
       <dl class="spec">

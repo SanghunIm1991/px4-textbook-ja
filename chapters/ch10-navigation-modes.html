@@ -127,6 +127,7 @@
     <h2 id="s2">2. 自律飛行の行き先を決める: navigator</h2>
 
     <h3 id="s2-1">2-1. 役割と構成</h3>
+    <p>ミッション、帰還、離陸、着陸では、操縦者がスティックで行き先を示しません。代わりに、次にどこへ向かうかを決めるのが <code>navigator</code> です。</p>
     <div class="component">
       <h3 id="c-navigator">navigator</h3>
       <dl class="spec">
@@ -272,6 +273,7 @@ NavigatorMode::run(bool active)
     <h2 id="s3">3. ミッション</h2>
 
     <h3 id="s3-1">3-1. 地上局から機体まで</h3>
+    <p>ミッションは、離陸、経由点、着陸などの項目を順に並べたものです。地上局で作って機体に送っておくと、機体が項目を1つずつ実行します。ここでは、まず機体に届くまでを見ます。</p>
     <div class="component">
       <h3 id="c-mission">Mission（navigator の中）</h3>
       <dl class="spec">
@@ -290,6 +292,7 @@ NavigatorMode::run(bool active)
     <p>項目の保存場所は2つあり、交互に使います。新しいミッションは、使っていないほうに書き込みます。全項目を受け取ってから、使う場所を切り替え、<code>mission</code> トピックを publish します。このため、転送が途中で切れても、前のミッションが残ります。ジオフェンスとラリーポイント（帰還先の候補として置く点）も、同じ手順で送ります。</p>
 
     <h3 id="s3-2">3-2. 保存する場所: dataman</h3>
+    <p>受け取った項目は、実行するときまで機体の中に置いておく必要があります。ジオフェンスやラリーポイントも同じです。その保存と読み書きを一手に受け持つのが <code>dataman</code> です。</p>
     <div class="component">
       <h3 id="c-dataman">dataman</h3>
       <dl class="spec">
@@ -366,6 +369,7 @@ NavigatorMode::run(bool active)
     <h2 id="s4">4. 帰還: RTL</h2>
 
     <h3 id="s4-1">4-1. 役割と構成</h3>
+    <p>通信が途切れたとき、電池が残り少ないとき、操縦者が帰還を指示したときなど、機体を安全な場所へ戻したい場面はいくつもあります。そのときに、どこへ、どの経路で戻るかを決めるのが <code>RTL</code> です。</p>
     <div class="component">
       <h3 id="c-rtl">RTL（navigator の中）</h3>
       <dl class="spec">
@@ -499,6 +503,7 @@ NavigatorMode::run(bool active)
     <h2 id="s5">5. ジオフェンス</h2>
 
     <h3 id="s5-1">5-1. 2種類のジオフェンス</h3>
+    <p>ジオフェンスは、機体が飛んでよい範囲の境界です。設定しておくと、操縦の誤りなどで範囲の外に出たときに、機体が自分で気づきます。ただし、気づくのは外に出てからです（5-2節）。</p>
     <div class="component">
       <h3 id="c-geofence">Geofence（navigator の中）</h3>
       <dl class="spec">
@@ -539,6 +544,7 @@ NavigatorMode::run(bool active)
     <h2 id="s6">6. 目標値を作る: flight_mode_manager と FlightTask</h2>
 
     <h3 id="s6-1">6-1. flight_mode_manager</h3>
+    <p><code>navigator</code> が決めるのは行き先で、そこまでの細かい動き方は決めません。Position のような手動のモードでは、行き先そのものがありません。どちらの場合も、位置の制御（第11章）が追いかけられる目標値を作るのが <code>flight_mode_manager</code> です。</p>
     <div class="component">
       <h3 id="c-fmm">flight_mode_manager</h3>
       <dl class="spec">

@@ -193,6 +193,7 @@
     <h2 id="s3">3. ekf2 モジュール</h2>
 
     <h3 id="s3-1">3-1. 役割と入出力</h3>
+    <p>IMU の値だけで姿勢や位置を計算し続けると、誤差がたまっていきます。ほかのセンサの値でこの誤差を直す計算（2節）を、実際に行うのが <code>ekf2</code> です。</p>
     <div class="component">
       <h3 id="c-ekf2">ekf2</h3>
       <dl class="spec">
@@ -380,6 +381,7 @@ public:
     <p>公式の文書では、推定を1つだけ動かすのが既定の動作とされています。しかし、STM32F7、STM32H7、i.MX RT の基板では、起動スクリプトが <code>EKF2_MULTI_IMU</code> を 3、<code>SENS_IMU_MODE</code> を 0 に変えます（第7章の7-1節）。このため、IMU が3つある FMUv6X では3つ、2つの FMUv6C では2つが動きます。これをさらに基板の側で戻している例は、第6章の4-5節で見ました。</p>
 
     <h3 id="s5-2">5-2. 選び方</h3>
+    <p>複数の EKF2 は、それぞれが姿勢や位置を出すので、答えも複数になります。制御器に渡すのは、そのうちの1つだけです。どれを渡すかを決め、調子が悪くなったら別の EKF2 に切り替えるのが <code>EKF2Selector</code> です。</p>
     <div class="component">
       <h3 id="c-selector">EKF2Selector（ekf2 の中）</h3>
       <dl class="spec">

@@ -187,6 +187,7 @@
     <h2 id="s2">2. 角速度の制御: mc_rate_control</h2>
 
     <h3 id="s2-1">2-1. 役割と構成</h3>
+    <p>機体を傾けるときも水平に保つときも、まず機体の回る速さを思いどおりに変えられなければなりません。それを受け持つのが、いちばん内側の <code>mc_rate_control</code> です。この段がうまく働かないと外側の段も乱れるので、手で調整するときはここから始めます（5-2節）。</p>
     <div class="component">
       <h3 id="c-rate">mc_rate_control</h3>
       <dl class="spec">
@@ -262,6 +263,7 @@
     <h2 id="s3">3. 姿勢の制御: mc_att_control</h2>
 
     <h3 id="s3-1">3-1. 役割と構成</h3>
+    <p>マルチコプターは、機体を傾けて水平に動きます。目標の傾きに素早く合わせられ、行き過ぎもしないことが、位置の制御の土台になります。その傾きと機首の向きを合わせるのが <code>mc_att_control</code> です。</p>
     <div class="component">
       <h3 id="c-att">mc_att_control</h3>
       <dl class="spec">
@@ -305,6 +307,7 @@
     <h2 id="s4">4. 位置と速度の制御: mc_pos_control</h2>
 
     <h3 id="s4-1">4-1. 役割と構成</h3>
+    <p>Position モードやミッションでは、目標は「ここへ」「この速さで」という形で届きます。マルチコプターが動くには、これを「どれだけ傾き、どれだけ押すか」に直さなければなりません。それを行うのが <code>mc_pos_control</code> です。</p>
     <div class="component">
       <h3 id="c-pos">mc_pos_control</h3>
       <dl class="spec">

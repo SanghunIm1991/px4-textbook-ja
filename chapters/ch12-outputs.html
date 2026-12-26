@@ -142,6 +142,7 @@
     <h2 id="s2">2. 割り当て: control_allocator</h2>
 
     <h3 id="s2-1">2-1. 役割と流れ</h3>
+    <p>制御器が出すのは、機体全体としてのトルクと推力です。同じトルクを出すのにも、モーターが4つの機体と6つの機体では、回し方が違います。その違いを引き受けるのが <code>control_allocator</code> です。</p>
     <div class="component">
       <h3 id="c-ca">control_allocator</h3>
       <dl class="spec">
@@ -316,6 +317,7 @@
     <h2 id="s4">4. 出力の共通部分: MixingOutput</h2>
 
     <h3 id="s4-1">4-1. 役割と構成</h3>
+    <p><code>control_allocator</code> が出す -1〜1 の値は、そのままでは ESC に送れません。端子ごとの範囲に直し、アームしていないときは止める値にする処理が要ります。どのドライバにも要る処理なので、<code>MixingOutput</code> という共通の部品にまとめてあります。</p>
     <div class="component">
       <h3 id="c-mix">MixingOutput（mixer_module）</h3>
       <dl class="spec">
@@ -401,6 +403,7 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
     <h2 id="s5">5. 出力のドライバ</h2>
 
     <h3 id="s5-1">5-1. PWM と OneShot: pwm_out</h3>
+    <p>PWM は、ほとんどの ESC が受け取れる信号で、サーボにも使います。FMU につながった端子から、この信号を出すのが <code>pwm_out</code> です。</p>
     <div class="component">
       <h3 id="c-pwm">pwm_out</h3>
       <dl class="spec">
@@ -434,6 +437,7 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
     </ul>
 
     <h3 id="s5-2">5-2. DShot: dshot</h3>
+    <p>ESC が DShot に対応していれば、FMU の端子では、<code>pwm_out</code> の代わりに <code>dshot</code> を使えます。指令を数値で送るデジタルの方式で、対応する ESC からは回転数などの返信も受け取れます。</p>
     <div class="component">
       <h3 id="c-dshot">dshot</h3>
       <dl class="spec">
@@ -457,6 +461,7 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
     </ul>
 
     <h3 id="s5-3">5-3. IO のプロセッサ: px4io</h3>
+    <p>Pixhawk 系の基板の多くには、FMU のほかに IO というマイコンが載っています（第5章の2-1節）。そのような基板で MAIN と書かれた端子は、FMU ではなく IO につながっています。そこへ値を届けるのが <code>px4io</code> です。</p>
     <div class="component">
       <h3 id="c-px4io">px4io</h3>
       <dl class="spec">
@@ -482,6 +487,7 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
     <p><code>px4io</code> は、アーム中は出力のパラメータを読み直しません。アーム中に変えた <code>DIS</code> や <code>FAIL</code> などは、ディスアームするまで IO の端子に反映されません。ほかのドライバは、アーム中でも読み直します。<code>pwm_out</code> の <code>MIN</code> や <code>MAX</code> を飛行中に変えると、モーターの出力がすぐに変わるので、出力のパラメータはディスアーム中に変えます。</p>
 
     <h3 id="s5-4">5-4. DroneCAN: uavcan</h3>
+    <p>CAN につないだ ESC は、端子ごとのパルスではなく、CAN のメッセージで指令を受け取ります。1組の線に複数の機器をつなげ、長いケーブルでも安定するのが利点です（第4章の7節）。その指令を送るのが <code>uavcan</code> です。</p>
     <div class="component">
       <h3 id="c-uavcan">uavcan（出力の部分）</h3>
       <dl class="spec">
