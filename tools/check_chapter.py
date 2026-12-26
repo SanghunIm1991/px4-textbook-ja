@@ -1,6 +1,6 @@
 """章の HTML を点検する（章は変えない。--shared・--compare・--seams は、結果を work/<章>-<種類>.txt に上書きで残す）。使い方: py -3.13 -I tools/check_chapter.py chapters/ch04-communication.html [...]
 
-見るもの: 避ける語、文体の候補、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
+見るもの: 避ける語、文体の候補、項目の箱の形（前の説明、「拡張する場所」の名前）、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
 「要確認」は誤りとは限らない（MAVLink の規格の名前など、px4-src に無くて正しいものもある）。
 指摘が 0 件でも、次は見ていない: 名前の意味・既定値・使い方、下線の無い名前、外部の URL が開けるか、
 「3・4節」のように並べた参照（最後の節だけを、そのページ自身の節として照らす）。
@@ -86,6 +86,20 @@ def style_notes(raw):
                 notes.append(f"文体: {i}行 読点で細切れ「{sentence.strip()[:40]}」")
     if len(phrase) > SOURCE_MAX:
         notes.append(f"文体: 「{SOURCE_PHRASE}」が {len(phrase)} 回（{'、'.join(phrase)}行）")
+    return notes
+
+
+def box_notes(raw):
+    """項目の箱の決まり（docs/writing-rules.md の「1つの章の構成」の6）のうち、形で分かるものの候補を返す。説明の中身は見ない。"""
+    notes = []
+    for m in re.finditer(r'<div class="component">.*?</div>', raw, flags=re.S):
+        line = raw.count("\n", 0, m.start()) + 1
+        name = html.unescape(re.sub(r"<[^>]+>", "", "".join(re.findall(r"<h\d[^>]*>(.*?)</h\d>", m.group(), flags=re.S)[:1])))
+        if re.search(r"</h\d>\s*$", raw[:m.start()]):
+            notes.append(f"要確認: {line}行 箱「{name}」が見出しのすぐ下にある（何のための部品かの説明が、箱の前に要る）")
+        for field in re.findall(r"<dt>拡張する場所</dt>\s*<dd>(.*?)</dd>", m.group(), flags=re.S):
+            if "<code>" not in field:
+                notes.append(f"要確認: {line}行 箱「{name}」の「拡張する場所」に、触る関数・クラス・ファイルの名前が無い")
     return notes
 
 
@@ -218,7 +232,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
     for i, line in enumerate(no_footer.split("\n"), 1):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
 
-    notes += style_notes(raw) + spelling_notes(raw)
+    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw)
     names, skipped = names_in(raw)
     missing, confirmed = sorted(names & absent), known.get(num, set())
     notes += [f"要確認: px4-src に無い名前 {n}" for n in missing if n not in confirmed]
@@ -520,6 +534,10 @@ def self_test(src_files, own_files):
         missed.append("理由の無い行で止まる")
     except SystemExit:
         pass
+    box = '<div class="component">\n<h3>{0}</h3><dl><dt>拡張する場所</dt><dd>{1}</dd></dl></div>\n'
+    got = box_notes("<p>説明</p>\n" + box.format("甲", "<code>A</code>（2節）") + "<h3>1-1. 題</h3>\n" + box.format("乙", "<code>B</code>") + "<p>説明</p>\n" + box.format("丙", "2節"))
+    if len(got) != 2 or "5行 箱「乙」が見出し" not in got[0] or "箱「丙」の「拡張する場所」" not in got[1]:
+        missed.append(f"項目の箱 {got}")
     if missed or extra:
         sys.exit(f"自己点検: 失敗。見つけられなかった: {missed}、誤って指摘した: {extra}")
     print(f"自己点検: 成功（{len(expect)} 種類の誤りを見つけ、ほかは指摘しない。壊れた一覧で止まる）")

@@ -22,7 +22,7 @@ start page py -3.13 -I tools/check_chapter.py "$@"
 for page in "$@"; do start "html-$(basename "$page" .html)" bash "$static" "$page"; done  # 1回に1ページしか見ない道具なので分ける
 start links py -3.13 -I tools/check_links.py
 start abbr py -3.13 -I tools/check_chapter.py --abbr
-for tool in check_chapter check_links connect_chapter build_request apply_review guard_write check_done; do
+for tool in check_chapter check_links connect_chapter build_request apply_review apply_edits guard_write check_done; do
   start "self-$tool" py -3.13 -I "tools/$tool.py" --self-test
 done
 wait
