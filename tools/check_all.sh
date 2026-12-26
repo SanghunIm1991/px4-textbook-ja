@@ -19,6 +19,9 @@ start() {  # start <名前> <コマンド...>
   names+=("$name")
   { "$@" > "work/check-$name.txt" 2>&1; echo $? > "work/check-$name.code"; } &
 }
+alive() {  # 前の版の点検が壊れていたら、比べずに全部を出させる印を書く
+  grep -q '指摘' "$1" && ! grep -qE 'Traceback|使い方:' "$1" || echo "前の版の点検が動いていない" >> "$1"
+}
 base() {  # 直しのあるページの、最後にコミットした版を同じ道具で点検する。結果は work/base-<名前>.txt
   local page old=()
   mkdir -p work/base
@@ -27,10 +30,11 @@ base() {  # 直しのあるページの、最後にコミットした版を同�
     git diff --quiet HEAD -- "$page" 2>/dev/null || old+=("work/base/$(basename "$page")")
   done
   : > work/base-page.txt
-  [ ${#old[@]} = 0 ] || py -3.13 -I tools/check_chapter.py "${old[@]}" > work/base-page.txt 2>&1 &
+  [ ${#old[@]} = 0 ] || { py -3.13 -I tools/check_chapter.py "${old[@]}" > work/base-page.txt 2>&1; alive work/base-page.txt; } &
   for page in "$@"; do
     { : > "work/base-html-$(basename "$page" .html).txt"
-      [[ " ${old[*]-} " != *" work/base/$(basename "$page") "* ]] || bash "$static" "work/base/$(basename "$page")" > "work/base-html-$(basename "$page" .html).txt" 2>&1; } &
+      [[ " ${old[*]-} " != *" work/base/$(basename "$page") "* ]] || bash "$static" "work/base/$(basename "$page")" > "work/base-html-$(basename "$page" .html).txt" 2>&1
+      [[ " ${old[*]-} " != *" work/base/$(basename "$page") "* ]] || alive "work/base-html-$(basename "$page" .html).txt"; } &
   done
 }
 start page py -3.13 -I tools/check_chapter.py "$@"

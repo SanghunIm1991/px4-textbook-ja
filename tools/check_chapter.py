@@ -111,15 +111,16 @@ def box_notes(raw):
 
 def shade_notes(raw, page):
     """濃い枠（box）と薄い枠（box-sub）の両方があるのに、凡例も「濃い」「薄い」の説明も無い図の候補を返す。説明が正しいかは見ない。
-    凡例は幅40未満の box か box-sub の四角、説明は図の中と、そのすぐ後の2段落で探す。"""
+    凡例は幅40未満の box と box-sub の四角の組、説明は図の中と、そのすぐ後（次の見出しか図の手前まで）の2段落で探す。"""
     notes = []
     for m in re.finditer(r"<figure.*?</figure>", raw, flags=re.S):
         boxes = [(set(c[1].split()), w) for r in re.findall(r"<rect[^>]*>", m.group())
-                 if (c := re.search(r'class="([^"]*)"', r)) and (w := re.search(r'\bwidth="([\d.]+)"', r))]
+                 if (c := re.search(r'class="([^"]*)"', r)) and (w := re.search(r'(?<![-\w])width="([\d.]+)"', r))]
         if not all(any(c in names for names, _ in boxes) for c in ("box", "box-sub")):
             continue
-        near = "".join(re.findall(r"<p[ >].*?</p>", raw[m.end():], flags=re.S)[:2])
-        told = re.search(r"濃い|薄い", m.group() + near) or any(float(w[1]) < 40 and names & {"box", "box-sub"} for names, w in boxes)
+        near = "".join(re.findall(r"<p[ >].*?</p>", re.split(r"<h[23][ >]|<figure", raw[m.end():], maxsplit=1)[0], flags=re.S)[:2])
+        small = set().union(*(names for names, w in boxes if float(w[1]) < 40))
+        told = re.search(r"濃い|薄い", m.group() + near) or {"box", "box-sub"} <= small
         name = (re.findall(r"<figcaption[^>]*>\s*(図\d+(?:-\d+)?)", m.group()) or ["番号の無い図"])[0]
         line = raw.count("\n", 0, m.start()) + 1
         if told and (page, name) in SHADE_OK:
@@ -564,11 +565,13 @@ def self_test(src_files, own_files):
     got = box_notes("<p>説明</p>\n" + box.format("甲", "<code>A</code>（2節）") + "<h3>1-1. 題</h3>\n" + box.format("乙", "<code>B</code>") + "<p>説明</p>\n" + box.format("丙", "2節"))
     if len(got) != 2 or "5行 箱「乙」が見出し" not in got[0] or "箱「丙」の「拡張する場所」" not in got[1]:
         missed.append(f"項目の箱 {got}")
-    figure = '<figure><svg><rect class="box" width="150"/><rect class="{1}" width="{2}"/></svg><figcaption>{0} 題</figcaption></figure>\n<p>{3}</p>\n<p>乙</p>\n<p>薄い</p>\n'
-    got = shade_notes(figure.format("図9-1", "box-sub", 150, "甲") + figure.format("図9-2", "box-sub", 150, "甲") + figure.format("図9-3", "box-sub", 14, "甲")
-                      + figure.format("図9-4", "box-sub", 150, "濃い枠は甲") + figure.format("図9-5", "box", 150, "甲"), "ch09")
-    stale = shade_notes(figure.format("図9-1", "box-sub", 150, "濃い枠は甲"), "ch09")
-    if len(got) != 1 or "5行 図9-2" not in got[0] or len(stale) != 1 or "要らない" not in stale[0]:
+    figure = '<figure><svg><rect class="box" stroke-width="2" width="150"/>{4}<rect class="{1}" width="{2}"/></svg><figcaption>{0} 題</figcaption></figure>\n<p>{3}</p>\n<p>乙</p>\n<p>薄い</p>\n'
+    fig = lambda *a: figure.format(*a, '<rect class="box" width="14"/>' if a[2] == 14 else "")
+    got = shade_notes(fig("図9-1", "box-sub", 150, "甲") + fig("図9-2", "box-sub", 150, "甲") + fig("図9-3", "box-sub", 14, "甲")
+                      + fig("図9-4", "box-sub", 150, "濃い枠は甲") + fig("図9-5", "box", 150, "甲"), "ch09")
+    apart = shade_notes(fig("図9-6", "box-sub", 30, "</p><h3>次</h3><p>濃い枠"), "ch09")
+    stale = shade_notes(fig("図9-1", "box-sub", 150, "濃い枠は甲"), "ch09")
+    if len(got) != 1 or "5行 図9-2" not in got[0] or len(apart) != 1 or len(stale) != 1 or "要らない" not in stale[0]:
         missed.append(f"図の濃淡 {got} {stale}")
     if [len(spelling_notes(t)) for t in ("<p>淡い枠</p>", "<p>薄い枠</p>")] != [1, 0]:
         missed.append("表記「淡い」")

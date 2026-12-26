@@ -86,8 +86,8 @@ def plan(edits, texts):
                 problems.append(f"{n}: {path} の最後の行に改行が無い")
             elif not add.strip():
                 problems.append(f"{n}: 追記が空")
-            elif add.replace("\n", nl) in new[path]:
-                problems.append(f"{n}: 同じ追記が {path} に既にある: {add[:60]}")
+            elif add.replace("\n", nl) in new[path] or path == LOG and (set(add.splitlines()) - {""}) & set(new[path].splitlines()):
+                problems.append(f"{n}: 同じ追記（QA表では、そのうちの1行でも）が {path} に既にある: {add[:60]}")
             elif path == LOG and (bad := [r for r in add.splitlines() if not ROW.fullmatch(r)]):
                 problems.append(f"{n}: QA表の行の形（日付と、合わせて4つの欄）ではない: {bad[0][:60]}")
             else:
@@ -115,6 +115,7 @@ def self_test():
     for edit, word in [(("a.html", "甲", "乙"), "2 か所"), (("a.html", "丁", "乙"), "0 か所"), (("a.html", "", "乙"), "0 か所"), (("a.html", "甲甲", "甲甲"), "同じ"),
                        (("../c.md", "甲", "乙"), "追跡"), ((LOG, "| a |", "| z |"), "追記だけ"), ((LOG, None, "| 2026-01-01 | a | b |\n"), "4つの欄"),
                        ((LOG, None, "| 2026-01-01 | a \\| b | c |\n"), "4つの欄"), ((LOG, None, "| 2026-01-01 | a | b | c |\n"), "既にある"),
+                       ((LOG, None, "| 2026-01-02 | d | e | f |\n| 2026-01-01 | a | b | c |\n"), "既にある"),
                        (("b.md", None, "x\n"), "改行が無い"), (("a.html", None, "\n"), "空")]:
         got, problems = plan([edit], texts)
         if len(problems) != 1 or word not in problems[0] or got != texts:
