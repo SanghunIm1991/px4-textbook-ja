@@ -204,7 +204,7 @@
         <dt>主なクラス</dt><dd><code>EKF2</code>（<code>ModuleParams</code> と <code>ScheduledWorkItem</code> を継承。uORB とパラメータを受け持つ）、<code>Ekf</code>（<code>EstimatorInterface</code> を継承。推定の計算を受け持つ）</dd>
         <dt>インターフェース</dt><dd>uORB の入力と出力。<code>Ekf</code> には、<code>setIMUData()</code>、<code>setGpsData()</code> などで値を渡し、<code>update()</code> で計算させる</dd>
         <dt>読み始める関数</dt><dd><code>EKF2::Run()</code>（IMU の値が届くと呼ばれる）</dd>
-        <dt>拡張する場所</dt><dd>8節</dd>
+        <dt>拡張する場所</dt><dd>新しい種類の観測は、<code>EKF/aid_sources/</code> に取り込みの処理を書き、<code>Ekf::controlFusionModes()</code> から呼ぶ（8節）</dd>
       </dl>
     </div>
     <p>出力の名前は、EKF2 の動かし方で変わります。コンストラクタで、複数動かすときは <code>estimator_attitude</code> などを、1つだけのときは <code>vehicle_attitude</code> などを選んでいます。</p>

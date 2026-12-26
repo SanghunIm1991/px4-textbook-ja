@@ -128,6 +128,7 @@
     <p>受信機の方式や、受信が途切れたときの受信機の動き、入力の元を選ぶ <code>COM_RC_IN_MODE</code> の値は、第4章の6節で扱いました。ここでは、受け取った値がその先でどう使われるかを追います。</p>
 
     <h3 id="s2-1">2-1. 入力をまとめる</h3>
+    <p>操縦の入力は、1つとは限りません。RC の送信機と、地上局につないだジョイスティックの両方から届くこともあります。その中から使う入力を決め、スティックやスイッチの操作を commander への要求に直すのが <code>manual_control</code> です。</p>
     <div class="component">
       <h3 id="c-manual">manual_control</h3>
       <dl class="spec">
@@ -137,7 +138,6 @@
         <dt>主なパラメータ</dt><dd><code>COM_RC_IN_MODE</code>、<code>COM_RC_LOSS_T</code>、<code>MAN_*</code>、<code>COM_FLTMODE1</code> から <code>COM_FLTMODE6</code></dd>
         <dt>ソースコード</dt><dd><code>src/modules/manual_control</code></dd>
         <dt>主なクラス</dt><dd><code>ManualControl</code>（<code>ModuleBase</code>、<code>ModuleParams</code>、<code>ScheduledWorkItem</code> を継承）、<code>ManualControlSelector</code>（入力の選択）</dd>
-        <dt>インターフェース</dt><dd>uORB の入力と出力</dd>
         <dt>読み始める関数</dt><dd><code>ManualControl::processInput()</code>。選ぶ条件は <code>ManualControlSelector::isInputValid()</code></dd>
         <dt>拡張する場所</dt><dd>スティックの操作は <code>processStickArming()</code>、スイッチは <code>processSwitches()</code></dd>
       </dl>
@@ -180,6 +180,7 @@
   <section class="chapter-section" aria-labelledby="s3">
     <h2 id="s3">3. 司令塔: commander</h2>
     <h3 id="s3-1">3-1. 役割と構成</h3>
+    <p>commander は、判断のすべてを1つのクラスには書いていません。アームの点検、フェイルセーフ、故障の検知は、それぞれ別のクラスに任せています。ここでは全体を動かす本体を見て、4節から7節で判断を1つずつ見ます。</p>
     <div class="component">
       <h3 id="c-commander">commander</h3>
       <dl class="spec">
@@ -191,7 +192,7 @@
         <dt>主なクラス</dt><dd><code>Commander</code>（<code>ModuleBase</code> と <code>ModuleParams</code> を継承）。部品として <code>HealthAndArmingChecks</code>、<code>Failsafe</code>、<code>UserModeIntention</code>、<code>FailureDetector</code> などを持つ</dd>
         <dt>インターフェース</dt><dd>uORB の入力と出力、シェルの <code>commander</code> コマンド</dd>
         <dt>読み始める関数</dt><dd><code>Commander::run()</code></dd>
-        <dt>拡張する場所</dt><dd>8節</dd>
+        <dt>拡張する場所</dt><dd>アームの点検は <code>HealthAndArmingChecks/checks/</code>、フェイルセーフは <code>Failsafe::checkStateAndMode()</code>（8節）</dd>
       </dl>
     </div>
     <p>commander は、ワークキューではなく専用のタスクで動きます。ワークキューで動くモジュールは <code>Run()</code> が呼ばれますが、commander では、ループを自分で回す <code>run()</code> から読み始めます。処理する指令が残っていなければ、約 10 ms 待ってから次の回に進みます（第2章）。</p>
@@ -309,6 +310,7 @@
     <p>シェルの <code>commander arm -f</code> は、スロットルの位置と点検を省いてアームします（校正中は拒否されます）。点検の仕組みを調べる開発のときに使いますが、点検が止めようとしていた異常を抱えたまま、モーターが回ることになります。プロペラを付けた実機では使わないでください。地上局などの外部からの指令では、強制の指定を付けても点検は省かれません。</p>
 
     <h3 id="s4-3">4-3. 点検の部品: HealthAndArmingCheckBase</h3>
+    <p>図9-2の最後の判定で使う点検は、センサ、電池、位置の推定など、多くの項目に分かれています。それらを順に調べて結果をまとめるのが、<code>HealthAndArmingChecks</code> です。アームしたあとも点検を続け、その結果はフェイルセーフ（6節）の判断にも使われます。</p>
     <div class="component">
       <h3 id="c-checks">HealthAndArmingChecks（commander の中）</h3>
       <dl class="spec">
@@ -463,6 +465,7 @@ public:
   <section class="chapter-section" aria-labelledby="s6">
     <h2 id="s6">6. フェイルセーフ: Failsafe</h2>
     <h3 id="s6-1">6-1. 役割と考え方</h3>
+    <p>飛行中の異常は、1つずつ起きるとは限りません。たとえば、操縦の入力が途切れている間に、電池の残りが少なくなることもあります。異常ごとに決めた動作が食い違うときに、どれを実行するかを決めるのが <code>Failsafe</code> です。</p>
     <div class="component">
       <h3 id="c-failsafe">Failsafe（commander の中）</h3>
       <dl class="spec">
@@ -619,6 +622,7 @@ public:
 
   <section class="chapter-section" aria-labelledby="s7">
     <h2 id="s7">7. 故障の検知: FailureDetector</h2>
+    <p>フェイルセーフを働かせるには、まず異常に気づく必要があります。機体が大きく傾いた、指令した高度より大きく落ちた、といった飛び方の異常に気づくのが <code>FailureDetector</code> です。</p>
     <div class="component">
       <h3 id="c-fd">FailureDetector（commander の中）</h3>
       <dl class="spec">
