@@ -381,7 +381,7 @@ def not_abbr(lines):
     for line in lines:
         words = line.split("#")[0].split()
         if words:
-            if not re.fullmatch(r"ch\d\d|tips", words[0]) or not line.partition("#")[2].strip():
+            if not re.fullmatch(r"ch\d\d|tips|flight-law", words[0]) or not line.partition("#")[2].strip():
                 sys.exit(f"not_abbr.txt の書式が違う: {line.strip()}")
             found.setdefault(words[0], set()).update(words[1:])
     return found
