@@ -217,9 +217,10 @@
     <p>自分の機体のスクリプトや <code>config.txt</code> に設定を書くときも、<code>param set-default</code> を使います。<code>param set</code> で書くと、QGroundControl で値を変えても、起動のたびに元へ戻されてしまいます。</p>
 
     <h3 id="s4-3">4-3. 機体の種類を変えるとき</h3>
-    <p>機体の種類は <code>SYS_AUTOSTART</code> で選びます。ただし、これを変えて切り替わるのは③だけで、前の機体で調整した④の値は残ります。前の機体のゲインで新しい機体を飛ばすのは危険です。<code>SYS_AUTOCONFIG</code> も 1 にして再起動し、④を消してください。シェルでは次のようにします。</p>
+    <p>機体の種類は <code>SYS_AUTOSTART</code> で選びます。ただし、これを変えて切り替わるのは③だけで、前の機体で調整した④の値は残ります。前の機体のゲインで新しい機体を飛ばすのは危険です。<code>SYS_AUTOCONFIG</code> も 1 にして再起動し、④を消してください。シェルでは次のようにします。<code>param set</code> の値は少し遅れて自動で保存されるので、再起動の前に <code>param save</code> で保存します。</p>
     <pre><code>param set SYS_AUTOSTART 4001
 param set SYS_AUTOCONFIG 1
+param save
 reboot</code></pre>
     <p><code>SYS_AUTOCONFIG</code> は、消し終わると自動で 0 に戻ります。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p><code>SYS_AUTOCONFIG</code> で④を消しても、センサの校正（<code>CAL_*</code>）と温度の補正（<code>TC_*</code>）、飛行の記録は残ります。送信機の校正（<code>RC*</code>）は消えるので、やり直してください。公式の説明には残ると書かれていますが、v1.18.0 の起動スクリプトでは消えます。</p></div>
