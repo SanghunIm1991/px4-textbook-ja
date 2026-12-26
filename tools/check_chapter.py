@@ -1,4 +1,4 @@
-"""章の HTML を点検する（読み取りだけ）。使い方: py -3.13 -I tools/check_chapter.py chapters/ch04-communication.html [...]
+"""章の HTML を点検する（章は変えない。--shared・--compare・--seams は、結果を work/<章>-<種類>.txt に上書きで残す）。使い方: py -3.13 -I tools/check_chapter.py chapters/ch04-communication.html [...]
 
 見るもの: 避ける語、文体の候補、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
 「要確認」は誤りとは限らない（MAVLink の規格の名前など、px4-src に無くて正しいものもある）。
@@ -8,7 +8,8 @@
 確かめ済みの名前は tools/known_names.txt に章ごとに書く。その章では件数だけを表示する。
 --shared <章の番号か tips> [語 ...]  ほかの章と Tips集との食い違いを探す材料を出す（判断は人が読んで行う）。その章への予告、
              その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
-             1行は1回だけ出し、名前しか無い行と出典は、行番号だけにまとめる。語は狭いものを選ぶ。名前も語も出ない食い違い（言い換えた説明など）は出ない
+             全文はファイルに書き、画面には要約だけを出す。40行を超えて出る語があれば「未完了」として終了コード 1 で終わるので、狭い語に替えて、全部の語を1回にまとめて出し直す。
+             1行は1回だけ出し、名前しか無い行と出典には（短い行・出典）の印を付ける。名前も語も出ない食い違い（言い換えた説明など）は出ない
 --compare <前の章> <後の章>  書き直しの前後で、名前・数値・リンク・節の番号・図の違いを出す（違いが誤りとは限らない。消えた条件や意味の変化は出ない）
 --seams <前の章> <後の章>  変わった段落（> の行）を、前後の段落と並べて出す。つなぎ目（「そのため」「この」が何を受けるか）を読むため。
              離れた節どうしの言い方のずれは出ない。図の中の文字と、リンク先だけの変更も出ない（--compare で見る）
@@ -18,10 +19,12 @@
 「文体」の指摘は候補で、正しい文も出る。0 件でも自然な日本語とは言えないので、通読の代わりにしない。
 --self-test  わざと誤りを入れた章で、誤りを見つけること、正しいものを指摘しないことを確かめる
 """
+import contextlib
 import difflib
 import errno
 import glob
 import html
+import io
 import os
 import posixpath
 import re
@@ -48,13 +51,16 @@ SPELLING = [
     ("センサ", r"センサー"), ("パラメータ", r"パラメーター"), ("コンピュータ", r"コンピューター"),
     ("コントローラ", r"コントローラー"), ("フェイルセーフ", r"フェールセーフ"), ("ジオフェンス", r"ジェオフェンス"),
     ("しきい値", r"閾値"), ("たとえば", r"例えば"), ("割り当て", r"(?:出力|制御|舵|モーター?)(?:への|の)配分"),
+    ("クォータニオン", r"四元数"),
 ]
+WORK = os.path.join(ROOT, "work")
+WIDE = 40  # --shared の語がこの行数を超えて出たら、広すぎて読み切れないとみなす
 SOURCE_PHRASE, SOURCE_MAX = "公式の文書は", 2  # 1章でこの数を超えたら、繰り返しとして知らせる
 
 
 def spelling_notes(raw):
-    """表記の揺れの候補を返す。図の文字と代替文も見る。コードと抜粋は見ない。"""
-    raw = re.sub(r"<head>.*?</head>|<pre.*?</pre>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
+    """表記の揺れの候補を返す。図の文字と代替文も見る。コードと抜粋、用語集の「元の語」（由来の説明に別の訳を書く）は見ない。"""
+    raw = re.sub(r'<head>.*?</head>|<pre.*?</pre>|<span class="origin">.*?</span>', lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
     notes = []
     for i, line in enumerate(raw.split("\n"), 1):
         line = re.sub(r"<code>.*?</code>", "", line)
@@ -270,7 +276,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
 
 
 def shared(target, words):
-    """ほかの章と Tips集との食い違いを探す材料を表示し、[(ページ, 行番号, 抜き出し)] を返す。target は章の番号（文字列）か tips。"""
+    """ほかの章と Tips集との食い違いを探す材料を表示し、([(ページ, 行番号, 抜き出し)], 広すぎる語の一覧) を返す。target は章の番号（文字列）か tips。"""
     key, title = ("tips", "Tips集") if target == "tips" else (f"ch{int(target):02d}", f"第{int(target)}章")
     files = sorted(glob.glob(os.path.join(ROOT, "chapters", "ch*.html"))) + [os.path.join(ROOT, "chapters", "tips.html")]
     pages = {os.path.basename(f).split("-")[0].removesuffix(".html"): read(f) for f in files}
@@ -280,11 +286,11 @@ def shared(target, words):
         print(f"{title}はまだ無い。予告と、指定した語だけを出す")
 
     rules = [title] + [re.escape(w) for w in words] + [rf"(?<!\w){re.escape(n)}(?!\w)" for n in sorted(own_names)]
-    hits, texts, places = dict.fromkeys(words, 0), 0, 0
+    hits, texts, places, lines = dict.fromkeys(words, 0), 0, 0, []
     for n, raw in pages.items():
         body = re.sub(r"<head>.*?</head>|<footer.*?</footer>|<nav.*?</nav>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
         sources = body.count("\n", 0, at) + 1 if (at := body.find('<h2 id="sources"')) >= 0 else None
-        rows, only = [], []
+        rows, short = [], 0
         for i, line in enumerate(body.split("\n"), 1):
             plain = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " " if "<t" in line else "", line))).strip()
             spans = sorted((max(0, m.start() - 60), m.end() + 60) for rule in rules for m in re.finditer(rule, plain))
@@ -302,18 +308,38 @@ def shared(target, words):
             found.append((n, i, text))
             rest = re.sub(r"[A-Za-z_][\w./:*]*|[\s、。（）()→←<>\[\]{};,&=|~-]", "", plain)
             if (sources and i >= sources) or not re.search(r"\d", rest) and len(rest) <= 10:
-                only.append(str(i))
+                short += 1
+                rows.append(f"  {n}:{i} （短い行・出典）{text}")
             else:
                 rows.append(f"  {n}:{i} {text}")
-        if rows or only:
-            print(f"# {n}（{len(rows)}行）" + (f" 名前だけの行・出典: {'、'.join(only)}" if only else ""))
-            print("\n".join(rows) if rows else "  （読む行なし）")
-        texts, places = texts + len(rows), places + len(only)
-    for word, count in hits.items():
-        if count > 40:
-            print(f"語「{word}」は {count} 行に出る。広すぎるので、もっと狭い語に替えて出し直す")
-    print(f"読む行 {texts}、名前だけの行・出典（場所だけ） {places}")
-    return found
+        if rows:
+            lines += [f"# {n}（{len(rows)}行）"] + rows
+        texts, places = texts + len(rows) - short, places + short
+    wide = [w for w, count in hits.items() if count > WIDE]
+    print("未完了: 語が広すぎる。狭い語に替えて出し直す: " + "、".join(f"{w}（{hits[w]}行）" for w in wide) if wide else "語の広さ: 問題なし")
+    print(f"読む行 {texts}、短い行・出典 {places}")
+    print("\n".join(lines))
+    return found, wide
+
+
+def saved(kind, page, func, brief=False):
+    """func の表示を work/<章>-<種類>.txt にも残し、func の返り値を返す。brief なら、画面には見出しより前の要約だけを出す。"""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        result = func()
+    text = out.getvalue()
+    os.makedirs(WORK, exist_ok=True)
+    path = os.path.join(WORK, f"{page}-{kind}.txt")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    print(re.split(r"^# ", text, maxsplit=1, flags=re.M)[0] if brief else text, end="")
+    print(f"全文: work/{os.path.basename(path)}（{text.count(chr(10))}行。要約だけで済ませず、全部の行を読む）" if brief else f"控え: work/{os.path.basename(path)}")
+    return result
+
+
+def page_key(path):
+    """ファイル名から、ch13 や tips のような短い名前を返す。"""
+    return re.match(r"ch\d\d|[^.]+", os.path.basename(path))[0]
 
 
 # 略語集の候補から、どの章でも外す語（製品・会社・OS の名前、型番、単位だけ。章の主題になりうる語は入れない）。ほかの語は tools/not_abbr.txt に章ごとに書く
@@ -387,7 +413,7 @@ def self_test(src_files, own_files):
 <p>ユーザー <code>ZZZ_NO_SUCH</code> <code>ZZZ_KNOWN</code> <code>SYS_AUTOSTART</code> <code>zzz_no_topic</code> <code>sensor_gyro</code>
 <code>ZZZ_NO*_STAR</code> <code>CAL_GYRO*_PRIO</code> <code>EKF2_EN_BOOT</code> <svg><text>ZZZ_IN_SVG</text></svg> 1節 9-9節 第98章の1節 Tips集の1節 Tips集の97節</p>
 <p>これが意味することは明快。値を出版する。異常の旗と信号の喪失と全球位置とモードの意図。表99-1と表99-2と第9章の表9-7を見る。演習は置かない。公式の文書は甲。公式の文書は乙。公式の文書は丙。</p>
-<p>速さが、仕様どおりか、振動とずれが、大きくないか。機体、電池、法規制、手順は扱わない。</p><pre>戸籍</pre><p>モータとモーター、出力の配分と力の配分、<code>センサー</code>とセンサ</p><svg aria-label="テールシッター"><text>チルトロータ</text></svg><table><caption>表99-1 例</caption></table>
+<p>速さが、仕様どおりか、振動とずれが、大きくないか。機体、電池、法規制、手順は扱わない。</p><pre>戸籍</pre><p>モータとモーター、出力の配分と力の配分、<code>センサー</code>とセンサ</p><svg aria-label="テールシッター"><text>チルトロータ</text></svg>四元数<span class="origin">元の語: quaternion〈四元数〉</span><table><caption>表99-1 例</caption></table>
 <a href="#none"></a><a href="#s1"></a><a href="no-such.html"></a><a href="tips.html#s1"></a><a href="tips.html#s97"></a><a href="../index.html"></a>
 <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/no/such.c"></a><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/LICENSE"></a>
 <a href="https://docs.px4.io/v1.18/en/no/such"></a><a href="https://docs.px4.io/v1.18/en/msg_docs/NoSuchMsg"></a>
@@ -395,7 +421,7 @@ def self_test(src_files, own_files):
     expect = ["避ける語「ユーザー」", "無い名前 ZZZ_NO_SUCH", "ZZZ_STALE は要らない", "無い名前 zzz_no_topic", "無い名前 ZZZ_NO*_STAR",
               "無い名前 EKF2_EN_BOOT", "無い名前 ZZZ_IN_SVG", "出典のパスが無い: no/such.c",
               "出典の文書が無い: no/such", "出典のメッセージが無い: msg_docs/NoSuchMsg", "章の中のリンク切れ: #none",
-              "直訳調・飾り「これが意味することは", "無理な和訳「", "異常の旗と", "号の喪失と", "全球位置と", "モードの意図", "表の題が無い: 表99-2", "取り決め・作業の報告「", "「公式の文書は」が 3 回", "読点で細切れ「速さが", "表記「モータ」1か所", "表記「出力の配分」1か所", "表記「テールシッター」1か所", "表記「ロータ」1か所",
+              "直訳調・飾り「これが意味することは", "無理な和訳「", "異常の旗と", "号の喪失と", "全球位置と", "モードの意図", "表の題が無い: 表99-2", "取り決め・作業の報告「", "「公式の文書は」が 3 回", "読点で細切れ「速さが", "表記「モータ」1か所", "表記「出力の配分」1か所", "表記「テールシッター」1か所", "表記「ロータ」1か所", "表記「四元数」1か所",
               "相対リンクの先が無い: no-such.html", "節が無い 9-9節", "節が無い 97節", "相対リンクの先に節が無い: tips.html#s97", "まだ無い章の節への参照: 第98章の1節"]
     known = known_names(["# 注釈", "", "ch99 ZZZ_KNOWN 例", "ch99 ZZZ_STALE 例", "ch98 ZZZ_NO_SUCH ほかの章の登録は効かない"])
     with tempfile.TemporaryDirectory() as folder:
@@ -417,8 +443,23 @@ def self_test(src_files, own_files):
     got = seams("<p>甲</p>\n<p>乙</p>\n<p>丙</p>\n<p>丁</p>\n<p>戊</p>", "<p>甲</p>\n<p>新</p>\n<p>乙</p>\n<p>丙</p>\n<p>戊</p>")
     if got != [("甲", ["新"], "乙"), ("丙", [], "戊")] or seams("<p>甲</p>", "<p>甲</p>\r\n"):
         missed.append(f"つなぎ目 {got}")
-    if {n for n, _, _ in shared("tips", [])} & {"tips"} or not any(n == "ch00" for n, _, _ in shared("tips", ["クォータニオン"])) or not any(n == "tips" for n, _, _ in shared("0", ["ジンバルロック"])):
+    screen = io.StringIO()
+    with contextlib.redirect_stdout(screen):
+        plain, narrow, gimbal, broad = shared("tips", []), shared("tips", ["クォータニオン"]), shared("0", ["ジンバルロック"]), shared("tips", ["PX4"])
+    if {n for n, _, _ in plain[0]} & {"tips"} or not any(n == "ch00" for n, _, _ in narrow[0]) or not any(n == "tips" for n, _, _ in gimbal[0]):
         missed.append("ほかの章との照合（tips）")
+    if narrow[1] or broad[1] != ["PX4"] or "未完了: 語が広すぎる。狭い語に替えて出し直す: PX4（" not in screen.getvalue():
+        missed.append(f"広すぎる語 {narrow[1]} {broad[1]}")
+    global WORK
+    keep = WORK
+    with tempfile.TemporaryDirectory() as WORK, contextlib.redirect_stdout(io.StringIO()) as screen:
+        value = saved("shared", "ch99", lambda: print("要約\n# ch00（1行）\n  本文") or 7, brief=True)
+        kept = read(os.path.join(WORK, "ch99-shared.txt"))
+    WORK = keep
+    if value != 7 or kept != "要約\n# ch00（1行）\n  本文\n" or "本文" in screen.getvalue() or "要約" not in screen.getvalue():
+        missed.append("結果の控え")
+    if [page_key(p) for p in ("chapters/ch13-comms-logging.html", "chapters/tips.html")] != ["ch13", "tips"]:
+        missed.append("控えの名前")
     row = '<tr id="abbr-{0}"><th scope="row">{1}</th><td><a href="a.html#{2}">x</a></td></tr>'
     got = abbr_notes('<a href="#abbr-aa">AA</a>' + row.format("aa", "AA", "s1") + row.format("bb", "BB", "s1") + row.format("cc", "CC", "s1"),
                      {"a.html": '<main><h2 id="s1">x</h2>AA PX4<h2 id="s2">y</h2>BB（Bad Bit）DDD GGG aa AA_X <code>FFF</code><pre>EEE</pre>'}, {"a": {"GGG", "HHH"}, "ch98": {"III"}})
@@ -449,13 +490,14 @@ def main():
     options = {a for a in sys.argv[1:] if a.startswith("--")}
     targets = [a for a in sys.argv[1:] if a not in options]
     if options == {"--shared"} and targets and (targets[0].isdigit() or targets[0] == "tips"):
-        shared(targets[0], targets[1:])
-        sys.exit()
+        page = "tips" if targets[0] == "tips" else f"ch{int(targets[0]):02d}"
+        _, wide = saved("shared", page, lambda: shared(targets[0], targets[1:]), brief=True)
+        sys.exit(1 if wide else 0)
     if options == {"--compare"} and len(targets) == 2:
-        compare(read(targets[0]), read(targets[1]))
+        saved("compare", page_key(targets[1]), lambda: compare(read(targets[0]), read(targets[1])))
         sys.exit()
     if options == {"--seams"} and len(targets) == 2:
-        seams(read(targets[0]), read(targets[1]))
+        saved("seams", page_key(targets[1]), lambda: seams(read(targets[0]), read(targets[1])))
         sys.exit()
     if options in ({"--abbr"}, {"--expand"}) and not targets:
         pages = {os.path.basename(f): read(f) for f in sorted(glob.glob(os.path.join(ROOT, "chapters", "*.html"))) if "abbreviations" not in f}
