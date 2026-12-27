@@ -1,0 +1,20 @@
+# 用語と公式ページの対応表。1行に「用語<タブ>URL」。tools/term_links.py が読む。URL が - の行は、その語にリンクを付けない（別の語の一部を除くため）。
+# URL は、px4-src/docs/en（v1.18 の公式の文書）に載っているもの。ArduPilot だけは、Tips集の出典と同じもの。
+QGroundControl	https://qgroundcontrol.com
+MAVLink	https://mavlink.io/en/
+ROS 2	https://www.ros.org/
+MAVSDK	https://mavsdk.mavlink.io/main/en/
+Pixhawk	https://pixhawk.org/
+DroneCAN	https://dronecan.github.io/
+Flight Review	https://logs.px4.io/
+PlotJuggler	https://github.com/PlotJuggler/PlotJuggler
+pyulog	https://github.com/PX4/pyulog
+Gazebo	https://gazebosim.org/home
+NuttX	https://nuttx.apache.org/
+Dronecode Foundation	https://dronecode.org/
+ArduPilot	https://ardupilot.org/ardupilot/
+MAVLink Inspector	-
+MAVLink コンソール	-
+Gazebo Classic	-
+フォーラム	https://discuss.px4.io/
+Maintainer Role	https://docs.px4.io/v1.18/en/contribute/maintainers

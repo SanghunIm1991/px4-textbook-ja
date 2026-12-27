@@ -42,7 +42,7 @@ for page in "$@"; do start "html-$(basename "$page" .html)" bash "$static" "$pag
 base "$@"
 start links py -3.13 -I tools/check_links.py
 start abbr py -3.13 -I tools/check_chapter.py --abbr
-for tool in check_chapter check_links connect_chapter build_request apply_review apply_edits guard_write check_done new_notes render_figures; do
+for tool in check_chapter check_links connect_chapter build_request apply_review apply_edits guard_write check_done new_notes render_figures term_links; do
   start "self-$tool" py -3.13 -I "tools/$tool.py" --self-test
 done
 wait
