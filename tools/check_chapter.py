@@ -410,7 +410,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
 def shared(target, words):
     """ほかの章と Tips集との食い違いを探す材料を表示し、([(ページ, 行番号, 抜き出し)], 広すぎる語の一覧) を返す。target は章の番号（文字列）か tips。"""
     key, title = ("tips", "Tips集") if target == "tips" else (f"ch{int(target):02d}", f"第{int(target)}章")
-    files = sorted(glob.glob(os.path.join(ROOT, "chapters", "ch*.html"))) + [os.path.join(ROOT, "chapters", n) for n in ("flight-law.html", "tips.html")]
+    files = sorted(glob.glob(os.path.join(ROOT, "chapters", "ch*.html"))) + [os.path.join(ROOT, "chapters", n) for n in ("flight-law.html", "parts-assembly.html", "tips.html") if os.path.exists(os.path.join(ROOT, "chapters", n))]
     pages = {page_key(f): read(f) for f in files}
     found = []
     own_names = names_in(pages.pop(key))[0] if key in pages else set()
@@ -512,7 +512,7 @@ def not_abbr(lines):
     for line in lines:
         words = line.split("#")[0].split()
         if words:
-            if not re.fullmatch(r"ch\d\d|tips|flight-law", words[0]) or not line.partition("#")[2].strip():
+            if not re.fullmatch(r"ch\d\d|tips|flight-law|parts-assembly", words[0]) or not line.partition("#")[2].strip():
                 sys.exit(f"not_abbr.txt の書式が違う: {line.strip()}")
             found.setdefault(words[0], set()).update(words[1:])
     return found

@@ -48,6 +48,7 @@ GitHub Pages で公開する、PX4 の日本語の教科書。演習は置かな
 | ch14-testing.html | 14. テストと検証 |
 | ch15-frontier.html | 15. 開発の最前線へ |
 | flight-law.html | 間章（実機編1）. 飛ばす前に確かめる法律（第15章の後。章の番号は付けない） |
+| parts-assembly.html | 間章（実機編2）. 部品を選んで組み立てる |
 
 ## 進め方（本文には書かない）
 
