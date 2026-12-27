@@ -6,6 +6,49 @@
 <title>4. 通信規格 — PX4の教科書</title>
 <meta name="description" content="シリアルポートの割り当て、MAVLink とその署名、uXRCE-DDS と ROS 2、RC 入力、DroneCAN、ESC への指令を、v1.18 の文書とソースコードに沿って説明し、機器をつないで設定し、つながらない原因を調べられるようにする章。">
 <link rel="stylesheet" href="../assets/style.css">
+<style>
+/* 図4-2: 20 秒で1周（1 秒 = 5%）。0〜5 秒は位置の値だけで、2.9 秒に1つ欠ける。5〜9 秒は離陸の依頼が 6.6 秒に欠けて、返事が来ない。
+   9〜13 秒は送り直しと返事、13.5〜17 秒に離陸。横は地上局と機体の距離、縦は高さ。止まった図は、返事が届いた時点に、届いて消えた依頼の札も並べた絵。 */
+.msg-now{fill:none;stroke:var(--accent);stroke-width:4;opacity:0}
+.msg-link{fill:none;stroke-dasharray:5 5}
+.msg-dot{fill:var(--ink)}
+.msg-cross{fill:none;stroke:var(--ink);stroke-width:3}
+.msg-frame{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+.msg-radio{transform-origin:150px 274px}
+.msg-lost-value,.msg-lost-request,.msg-no-reply,.msg-height{opacity:0}
+@media screen and (prefers-reduced-motion:no-preference){
+  .play-switch:checked ~ .diagram .msg-now-1{animation:msg-now-1 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-now-2{animation:msg-now-2 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-now-3{animation:msg-now-3 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-now-4{animation:msg-now-4 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-dot-1{animation:msg-dot-1 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-dot-2{animation:msg-dot-2 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-dot-3{animation:msg-dot-3 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-lost-value{animation:msg-lost-value 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-lost-request{animation:msg-lost-request 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-no-reply{animation:msg-no-reply 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-request{animation:msg-request 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-reply{animation:msg-reply 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-drone{animation:msg-drone 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-radio{animation:msg-radio 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-height{animation:msg-height 20s linear infinite}
+}
+@keyframes msg-dot-1{0.00%{transform:translateX(52px);opacity:1}12.49%{transform:translateX(-410px);opacity:1}12.50%{transform:translateX(52px);opacity:1}24.99%{transform:translateX(-410px);opacity:1}25.00%{transform:translateX(52px);opacity:1}37.49%{transform:translateX(-410px);opacity:1}37.50%{transform:translateX(52px);opacity:1}49.99%{transform:translateX(-410px);opacity:1}50.00%{transform:translateX(52px);opacity:1}62.49%{transform:translateX(-410px);opacity:1}62.50%{transform:translateX(52px);opacity:1}74.99%{transform:translateX(-410px);opacity:1}75.00%{transform:translateX(52px);opacity:1}87.49%{transform:translateX(-410px);opacity:1}87.50%{transform:translateX(52px);opacity:1}100.00%{transform:translateX(-410px);opacity:1}}
+@keyframes msg-dot-2{0.00%{transform:translateX(52px);opacity:1}8.32%{transform:translateX(-256px);opacity:1}8.33%{transform:translateX(206px);opacity:1}14.61%{transform:translateX(-26px);opacity:1}14.62%{transform:translateX(-26px);opacity:0}20.82%{transform:translateX(-256px);opacity:0}20.83%{transform:translateX(206px);opacity:1}33.32%{transform:translateX(-256px);opacity:1}33.33%{transform:translateX(206px);opacity:1}45.82%{transform:translateX(-256px);opacity:1}45.83%{transform:translateX(206px);opacity:1}58.32%{transform:translateX(-256px);opacity:1}58.33%{transform:translateX(206px);opacity:1}70.82%{transform:translateX(-256px);opacity:1}70.83%{transform:translateX(206px);opacity:1}83.32%{transform:translateX(-256px);opacity:1}83.33%{transform:translateX(206px);opacity:1}95.82%{transform:translateX(-256px);opacity:1}95.83%{transform:translateX(206px);opacity:1}100.00%{transform:translateX(52px);opacity:1}}
+@keyframes msg-dot-3{0.00%{transform:translateX(52px);opacity:1}4.16%{transform:translateX(-102px);opacity:1}4.17%{transform:translateX(360px);opacity:1}16.66%{transform:translateX(-102px);opacity:1}16.67%{transform:translateX(360px);opacity:1}29.16%{transform:translateX(-102px);opacity:1}29.17%{transform:translateX(360px);opacity:1}41.66%{transform:translateX(-102px);opacity:1}41.67%{transform:translateX(360px);opacity:1}54.16%{transform:translateX(-102px);opacity:1}54.17%{transform:translateX(360px);opacity:1}66.66%{transform:translateX(-102px);opacity:1}66.67%{transform:translateX(360px);opacity:1}79.16%{transform:translateX(-102px);opacity:1}79.17%{transform:translateX(360px);opacity:1}91.66%{transform:translateX(-102px);opacity:1}91.67%{transform:translateX(360px);opacity:1}100.00%{transform:translateX(52px);opacity:1}}
+@keyframes msg-now-1{0.00%,24.99%{opacity:1}25.00%,100%{opacity:0}}
+@keyframes msg-now-2{0%,24.99%{opacity:0}25.00%,44.99%{opacity:1}45.00%,100%{opacity:0}}
+@keyframes msg-now-3{0%,44.99%{opacity:0}45.00%,64.99%{opacity:1}65.00%,100%{opacity:0}}
+@keyframes msg-now-4{0%,64.99%{opacity:0}65.00%,100.00%{opacity:1}}
+@keyframes msg-lost-value{0%,14.60%{opacity:0}14.61%,24.99%{opacity:1}25.00%,100%{opacity:0}}
+@keyframes msg-lost-request{0%,32.99%{opacity:0}33.00%,44.99%{opacity:1}45.00%,100%{opacity:0}}
+@keyframes msg-no-reply{0%,36.99%{opacity:0}37.00%,44.99%{opacity:1}45.00%,100%{opacity:0}}
+@keyframes msg-height{0%,84.99%{opacity:0}85.00%,97.99%{opacity:1}98.00%,100%{opacity:0}}
+@keyframes msg-request{0%,24.99%{opacity:0;transform:translateX(-285px)}25.00%{opacity:1;transform:translateX(-285px)}33.00%{opacity:1;transform:translateX(-145px)}44.98%{opacity:1;transform:translateX(-145px)}44.99%{opacity:0;transform:translateX(-285px)}45.00%{opacity:1;transform:translateX(-285px)}54.00%,54.99%{opacity:1;transform:translateX(0)}55.00%,100%{opacity:0;transform:translateX(0)}}
+@keyframes msg-reply{0%,54.99%{opacity:0;transform:translateX(285px)}55.00%{opacity:1;transform:translateX(285px)}62.50%,64.99%{opacity:1;transform:translateX(0)}65.00%,100%{opacity:0;transform:translateX(0)}}
+@keyframes msg-drone{0%{opacity:0;transform:translateY(0)}1%{opacity:1}67.50%{transform:translateY(0);animation-timing-function:ease-in-out}85.00%,98.00%{opacity:1;transform:translateY(-90px)}100%{opacity:0;transform:translateY(-90px)}}
+@keyframes msg-radio{0%{opacity:0;transform:rotate(0)}1%{opacity:1}67.50%{transform:rotate(0);animation-timing-function:ease-in-out}85.00%,98.00%{opacity:1;transform:rotate(-10deg)}100%{opacity:0;transform:rotate(-10deg)}}
+</style>
 </head>
 <body>
 <header class="masthead"><div class="wrap">
@@ -176,8 +219,83 @@
       <li><strong>何度もやり取りして、確実に届ける</strong>: パラメータの読み書き、ミッションの転送、ファイルの転送です。欠けた部分は送り直します。目的ごとに手順が決まっていて、MAVLink ではこれをマイクロサービスと呼びます。</li>
     </ul>
 
+    <figure>
+      <input class="play-switch" type="checkbox" id="play42" autocomplete="off" checked><label class="play-label" for="play42">図を動かす（太い枠がいまの段階。✕ は、途中で欠けたメッセージ）</label>
+      <div class="diagram">
+        <svg viewBox="0 0 800 270" role="img" aria-label="地上局と、地上にいるアーム済みの機体が、無線でメッセージをやり取りする図。機体は位置の値を送り続け、1つ欠けても次が来る。地上局が送った離陸の依頼（COMMAND_LONG）が途中で欠けると、返事が来ないので、同じ依頼を送り直す。届くと、機体は COMMAND_ACK で受け付けたと返し、そのあと離陸する">
+          <defs>
+            <marker id="ah42radio" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="20" y="10" width="175" height="48" rx="8"/>
+          <text class="t-b" x="107" y="30" text-anchor="middle">値を送り続ける</text>
+          <text class="t-s" x="107" y="49" text-anchor="middle">欠けても送り直さない</text>
+          <rect class="msg-now msg-now-1" x="20" y="10" width="175" height="48" rx="8"/>
+          <rect class="box" x="215" y="10" width="175" height="48" rx="8"/>
+          <text class="t-b" x="302" y="30" text-anchor="middle">コマンドが欠ける</text>
+          <text class="t-s" x="302" y="49" text-anchor="middle">返事を待つ</text>
+          <rect class="msg-now msg-now-2" x="215" y="10" width="175" height="48" rx="8"/>
+          <rect class="box" x="410" y="10" width="175" height="48" rx="8"/>
+          <text class="t-b" x="497" y="30" text-anchor="middle">送り直す</text>
+          <text class="t-s" x="497" y="49" text-anchor="middle">COMMAND_ACK が返る</text>
+          <rect class="msg-now msg-now-3" x="410" y="10" width="175" height="48" rx="8"/>
+          <rect class="box" x="605" y="10" width="175" height="48" rx="8"/>
+          <text class="t-b" x="692" y="30" text-anchor="middle">離陸する</text>
+          <text class="t-s" x="692" y="49" text-anchor="middle">受け付けたあとに動く</text>
+          <rect class="msg-now msg-now-4" x="605" y="10" width="175" height="48" rx="8"/>
+          <line class="line" x1="195" y1="34" x2="215" y2="34" marker-end="url(#ah42radio)"/>
+          <line class="line" x1="390" y1="34" x2="410" y2="34" marker-end="url(#ah42radio)"/>
+          <line class="line" x1="585" y1="34" x2="605" y2="34" marker-end="url(#ah42radio)"/>
+
+          <g transform="translate(0 -70)">
+          <line class="line" x1="20" y1="300" x2="780" y2="300"/>
+          <rect class="box" x="40" y="252" width="110" height="48" rx="6"/>
+          <text class="t-b" x="95" y="281" text-anchor="middle">地上局</text>
+          <text class="t-s" x="380" y="322" text-anchor="middle">← 位置の値（GLOBAL_POSITION_INT）</text>
+
+          <g class="msg-radio">
+            <path class="line msg-link" d="M150,274 H612"/>
+            <circle class="msg-dot msg-dot-1" cx="560" cy="274" r="5"/>
+            <circle class="msg-dot msg-dot-2" cx="406" cy="274" r="5"/>
+            <circle class="msg-dot msg-dot-3" cx="252" cy="274" r="5"/>
+          </g>
+          <g class="msg-lost-value">
+            <path class="msg-cross" d="M371,265 L389,283 M389,265 L371,283"/>
+            <text class="t-s" x="380" y="250" text-anchor="middle">1つ欠けても、次が来る</text>
+          </g>
+
+          <g class="msg-request">
+            <rect class="box" x="450" y="226" width="150" height="36" rx="6"/>
+            <text class="t-s" x="525" y="241" text-anchor="middle">離陸の依頼 →</text>
+            <text class="t-m" x="525" y="256" text-anchor="middle">COMMAND_LONG</text>
+          </g>
+          <path class="msg-cross msg-lost-request" d="M446,235 L464,253 M464,235 L446,253"/>
+          <text class="t-s msg-no-reply" x="95" y="238" text-anchor="middle">返事が来ない</text>
+          <g class="msg-reply">
+            <rect class="box" x="165" y="226" width="150" height="36" rx="6"/>
+            <text class="t-s" x="240" y="241" text-anchor="middle">← 受け付けた</text>
+            <text class="t-m" x="240" y="256" text-anchor="middle">COMMAND_ACK</text>
+          </g>
+
+          <g class="msg-drone">
+            <path class="msg-frame" d="M652,288 L646,300 M668,288 L674,300 M634,278 H686 M634,278 V272 M686,278 V272 M620,272 H648 M672,272 H700"/>
+            <rect class="box" x="646" y="276" width="28" height="13" rx="4"/>
+            <text class="t-b" x="712" y="286">機体</text>
+          </g>
+          <g class="msg-height">
+            <line class="line" x1="660" y1="300" x2="660" y2="216" marker-end="url(#ah42radio)"/>
+            <text class="t-s" x="672" y="254">2.5 m</text>
+            <text class="t-m" x="672" y="272">MIS_TAKEOFF_ALT</text>
+          </g>
+          </g>
+        </svg>
+      </div>
+      <figcaption>図4-2 送り続ける値と、返事を待つコマンド（無線でつないだ機体を横から見た模式図。時間は実際の長さではなく、飛び方の物理の計算はしていない）</figcaption>
+    </figure>
+    <p>図4-2は、地上にいるアーム済みの機体に、地上局から離陸を頼む様子です。位置の値は、1つ欠けても次の値が来るので、送り直しません。離陸の依頼は、途中で欠けると返事が来ないので、地上局が同じ依頼を送り直します。</p>
+    <p>離陸の依頼への <code>COMMAND_ACK</code> は、依頼を受け付けたかどうかの返事で、離陸が終わった知らせではありません。離陸したかどうかは、そのあとに届く位置の値で確かめます。高さを指定しない依頼なら、機体は <code>MIS_TAKEOFF_ALT</code>（既定 2.5 m）の高さまで上がって止まります。</p>
+
     <h3 id="s3-2">3-2. パケットの構造</h3>
-    <p>メッセージは、1つずつパケットに入れて送られます。PX4 が標準で使う MAVLink 2 のパケットを、図4-2 に示します。自分で解析するプログラムを書くことは少ないものの、通信の記録を見て、誰が何を送ったかを調べるときに役立ちます。</p>
+    <p>メッセージは、1つずつパケットに入れて送られます。PX4 が標準で使う MAVLink 2 のパケットを、図4-3 に示します。自分で解析するプログラムを書くことは少ないものの、通信の記録を見て、誰が何を送ったかを調べるときに役立ちます。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 190" role="img" aria-label="MAVLink 2 のパケットの構造。左から、開始の印、長さ、非互換フラグ、互換フラグ、連番、システム ID、コンポーネント ID、メッセージ ID（3バイト）で合計10バイトのヘッダ。続いて0から255バイトのペイロード、2バイトのチェックサム、署名を付ける場合のみ13バイトの署名。">
@@ -230,7 +348,7 @@
           <text class="t-s" x="430" y="162">長さが変わる欄、または付かないことがある欄</text>
         </svg>
       </div>
-      <figcaption>図4-2 MAVLink 2 のパケット（欄の名前は略称。意味は次の表のとおり）</figcaption>
+      <figcaption>図4-3 MAVLink 2 のパケット（欄の名前は略称。意味は次の表のとおり）</figcaption>
     </figure>
     <div class="table-wrap"><table>
       <caption class="sr-only">MAVLink 2 のヘッダの欄</caption>
@@ -392,7 +510,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
 
         </svg>
       </div>
-      <figcaption>図4-3 uXRCE-DDS の流れ（簡略化した図。濃い枠は PX4 の中、薄い枠はコンパニオンコンピュータの側）</figcaption>
+      <figcaption>図4-4 uXRCE-DDS の流れ（簡略化した図。濃い枠は PX4 の中、薄い枠はコンパニオンコンピュータの側）</figcaption>
     </figure>
     <p>ROS 2 から見たトピック名は、向きによって変わります。PX4 が送るものは <code>/fmu/out/</code>、PX4 が受け取るものは <code>/fmu/in/</code> で始まります。</p>
 
