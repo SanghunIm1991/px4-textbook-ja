@@ -23,7 +23,7 @@
   .play-switch:checked ~ .diagram .rtl-signal{animation:rtl-signal 1.25s linear infinite}
   .play-switch:checked ~ .diagram .rtl-signal-2{animation-delay:-.42s}
   .play-switch:checked ~ .diagram .rtl-signal-3{animation-delay:-.83s}
-  .play-switch:checked ~ .diagram .rtl-cut{animation:rtl-cut 20s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-cut,.play-switch:checked ~ .diagram .rtl-after{animation:rtl-cut 20s linear infinite}
   .play-switch:checked ~ .diagram .rtl-now-1{animation:rtl-now-1 20s linear infinite}
   .play-switch:checked ~ .diagram .rtl-now-2{animation:rtl-now-2 20s linear infinite}
   .play-switch:checked ~ .diagram .rtl-now-3{animation:rtl-now-3 20s linear infinite}
@@ -468,7 +468,7 @@ NavigatorMode::run(bool active)
     <h3 id="s4-3">4-3. どの高さで帰るか</h3>
     <p>帰還の高さは、原則として、帰還先の地点から <code>RTL_RETURN_ALT</code> だけ上です。定義の既定は 60 m で、マルチコプターの起動スクリプトは 30 m、固定翼は 100 m にしています。今の高さがそれより高ければ、下げずにその高さで帰ります。図10-3は、マルチコプターを手動で飛ばしている間に操縦の入力が途切れ、既定の設定で帰還する例です。</p>
     <figure>
-      <input class="play-switch" type="checkbox" id="play103" autocomplete="off" checked><label class="play-label" for="play103">図を動かす（帰還は早送り）</label>
+      <input class="play-switch" type="checkbox" id="play103" autocomplete="off" checked><label class="play-label" for="play103">図を動かす（太い枠がいまの段階。帰還は早送り）</label>
       <div class="diagram">
         <svg viewBox="0 0 800 400" role="img" aria-label="手動で飛ばしている機体を横から見た図。送信機からの操縦の入力が途切れると、0.5 秒で途切れと判定し、Hold でその場に 5 秒とどまる。そのあと帰還を始め、RTL_RETURN_ALT の高さまで上昇し、水平に帰還先の上まで移動し、降下して着陸する">
           <defs>
@@ -508,7 +508,7 @@ NavigatorMode::run(bool active)
           <text class="t-s" x="230" y="295">待つ設定のとき止まる</text>
           <text class="t-m" x="720" y="118" text-anchor="middle">RTL_RETURN_ALT</text>
           <text class="t-s" x="720" y="137" text-anchor="middle">帰還先からの高さ</text>
-          <text class="t-s" x="620" y="318" text-anchor="middle">現在地</text>
+          <text class="t-s rtl-after" x="620" y="318" text-anchor="middle">途切れたときの位置</text>
           <text class="t-s" x="180" y="382" text-anchor="middle">帰還先（ホームなど）</text>
 
           <rect class="box-sub" x="40" y="322" width="90" height="38" rx="6"/>
@@ -516,7 +516,7 @@ NavigatorMode::run(bool active)
           <path class="line rtl-link" d="M130,335 L590,282"/>
           <g class="rtl-signals"><circle class="rtl-signal" cx="130" cy="335" r="5"/><circle class="rtl-signal rtl-signal-2" cx="130" cy="335" r="5"/><circle class="rtl-signal rtl-signal-3" cx="130" cy="335" r="5"/></g>
           <path class="rtl-cut" d="M431,290 L449,308 M449,290 L431,308"/>
-          <text class="t-s" x="450" y="338" text-anchor="middle">手動操縦の入力が途切れる</text>
+          <text class="t-s rtl-after" x="450" y="338" text-anchor="middle">手動操縦の入力が途切れる</text>
 
           <g class="rtl-drone"><g class="rtl-tilt">
             <path class="rtl-leg" d="M612,284 L606,296 M628,284 L634,296"/>
@@ -527,7 +527,7 @@ NavigatorMode::run(bool active)
       </div>
       <figcaption>図10-3 手動操縦の入力が途切れてから、帰還して着陸するまで（マルチコプターを横から見た模式図。飛び方の物理の計算はしていない）</figcaption>
     </figure>
-    <p>図10-3の上の段は、PX4 が帰還を始めるまでの流れです。入力の途切れを判定したら、すぐには帰らず、Hold でその場に 5 秒とどまります（<a href="ch09-commander-safety.html#s6-2">第9章の6-2節</a>）。帰還が始まると、番号の順に飛びます。地上局との通信だけが途切れた場合は、既定では帰還しません（<code>NAV_DLL_ACT</code> が 0）。</p>
+    <p>図10-3の上の段は、PX4 が帰還を始めるまでの流れです。入力の途切れを判定したら、すぐには帰らず、Hold でその場に 5 秒とどまります（<a href="ch09-commander-safety.html#s6-2">第9章の6-2節</a>）。帰還が始まると、番号の順に飛びます。地上局との通信だけが途切れた場合は、定義の既定では帰還しません（<code>NAV_DLL_ACT</code> が 0）。SITL の <code>gz_x500</code> は 2 なので、帰還します（<a href="ch14-testing.html#s3-3">第14章の3-3節</a>）。</p>
     <p><code>RTL_RETURN_ALT</code> と書いた矢印は飛行の経路ではなく、帰還先の地点から測った高さを表します。</p>
     <p>マルチコプターが帰還先の近くにいる場合は、高く上がる必要がないので、低い高さになります。<code>computeReturnAltitude()</code> は、<code>RTL_CONE_ANG</code>（既定 45 度）が 0 より大きいとき、次のように決めます。</p>
     <ul>

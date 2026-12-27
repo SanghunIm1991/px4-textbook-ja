@@ -22,7 +22,7 @@ GitHub Pages で公開する、PX4 の日本語の教科書。演習は置かな
 
 - 事実の確かめ方: 事実は docs.px4.io の v1.18 の文書と、GitHub の PX4/PX4-Autopilot のタグ v1.18.0 のソースで確かめる。main にしかない話は「開発中（main）」と明記する。
 - 字体はシステムの字体だけ（外部の字体・ライブラリ・CDN を読み込まない）。
-- 図はインラインの SVG。箱は格子に並べ、矢印は縦横の直線だけ（プロペラの回る向きを示す弧は例外。図0-2・図12-2）。色は CSS のトークン（var(--...)）。mermaid は使わない。
+- 図はインラインの SVG。箱は格子に並べ、矢印は縦横の直線だけ（例外は、プロペラの回る向きを示す弧〈図0-2・図12-2〉と、電波を示す破線〈図10-3〉）。色は CSS のトークン（var(--...)）。mermaid は使わない。
 - 章の間の移動は、各章の末尾の「前へ・目次・次へ」のリンクと index.html の目次だけ（JavaScript を使わない）。
 - 置き場所: `index.html`、`chapters/chNN-<名前>.html`、付録の `chapters/abbreviations.html`（略語集）と `chapters/tips.html`（Tips集。置き場所は 2026-12-21 にユーザーが決めた）、`assets/style.css`。ひな形は `docs/chapter-template.html`。公開後はファイル名を変えない。
 

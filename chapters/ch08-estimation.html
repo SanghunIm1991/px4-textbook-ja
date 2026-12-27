@@ -17,7 +17,7 @@
 @media screen and (prefers-reduced-motion:no-preference){
   .play-switch:checked ~ .diagram .late-drone{animation:late-drone 14s linear infinite}
   .play-switch:checked ~ .diagram .late-value{animation:late-value 14s linear infinite}
-  .play-switch:checked ~ .diagram .late-past{animation:late-past 14s linear infinite}
+
   .play-switch:checked ~ .diagram .late-core{animation:late-core 14s linear infinite}
   .play-switch:checked ~ .diagram .late-predict{animation:late-predict 14s linear infinite}
   .play-switch:checked ~ .diagram .late-now-1{animation:late-now-1 14s linear infinite}
@@ -27,7 +27,7 @@
 }
 @keyframes late-drone{0%{transform:translateX(-400px)}57.14%,100%{transform:translateX(0)}}
 @keyframes late-value{0%,31.42%{opacity:0;transform:translateY(-20px)}34%,100%{opacity:1;transform:translateY(0)}}
-@keyframes late-past{0%,57.13%{stroke-width:2}57.14%,71.42%{stroke-width:4.5}71.43%,100%{stroke-width:2}}
+
 @keyframes late-core{0%,57.13%{opacity:0}57.14%,100%{opacity:1}}
 @keyframes late-predict{0%,71.42%{opacity:0}71.43%,100%{opacity:1}}
 @keyframes late-now-1{0%,31.42%{opacity:1}31.43%,100%{opacity:0}}
@@ -293,7 +293,7 @@ public:
     <p>センサの値は、測った時刻より遅れて届き、遅れの長さはセンサごとに違います。そこで EKF2 は、本体の計算を、現在より少し過去の時点で行います。届いた値はバッファにためておき、計算の時点がその値の測定時刻に達したら使います。どれだけ過去にするかは <code>EKF2_DELAY_MAX</code>（既定は 200 ms）で決まります。</p>
     <p>制御器が必要とするのは、いまの姿勢や位置です。output predictor（ソースコードの <code>OutputPredictor</code> クラス）は、過去の時点の推定結果から、ためてある IMU の値を使って現在まで進めた値を作ります。本体の計算との差は、少しずつ詰めます。詰める速さは <code>EKF2_TAU_VEL</code> と <code>EKF2_TAU_POS</code> で決まります（図8-3）。</p>
     <figure>
-      <input class="play-switch" type="checkbox" id="play83" autocomplete="off" checked><label class="play-label" for="play83">図を動かす（実際の約40倍の時間をかけ、200 ms の時点で止めて見せる）</label>
+      <input class="play-switch" type="checkbox" id="play83" autocomplete="off" checked><label class="play-label" for="play83">図を動かす（太い枠がいまの段階。実際の約40倍の時間をかけ、200 ms の時点で止めて見せる）</label>
       <div class="diagram">
         <svg viewBox="0 0 800 340" role="img" aria-label="右へ 10 m/s で飛ぶ機体を横から見て、1つの GNSS の値を追った図。地点 P で測った値は、約 110 ミリ秒後、機体が 1.1 m 先へ進んだときに届き、バッファで待つ。測ってから 200 ミリ秒後、機体が 2 m 先にいるとき、EKF の本体は P にいた時点を計算していて、届いていた値で推定を直す。output predictor は、その結果を IMU の値で 2 m 先の現在まで進める">
           <defs>
@@ -355,7 +355,7 @@ public:
       </div>
       <figcaption>図8-3 過去の時点で推定し、現在まで進める（10 m/s で飛ぶ機体を横から見た模式図。飛び方の物理の計算はしていない）</figcaption>
     </figure>
-    <p>図8-3は、1つの GNSS の値を追ったものです。上の段が時間、下の絵が位置を表します。値は地点 P で測りましたが、届くのは約 110 ms 後で、そのとき機体は 1.1 m 先にいます。本体は 200 ms 前の時点を計算しているので、測ってから 200 ms たつと、計算の時点が、P にいた時刻に追いつきます。そこで、バッファにためておいた値を使い、P での推定を直します。output predictor は、その結果に IMU の値から求めた 2 m 分の動きを加え、いまの位置を出します。</p>
+    <p>図8-3は、1つの GNSS の値を追ったものです。上の段が時間、下の絵が位置を表します。値は地点 P で測りましたが、届くのは約 110 ms 後で、そのとき機体は 1.1 m 先にいます。本体は 200 ms 前の時点を計算しているので、測ってから 200 ms たつと、計算の時点が、P にいた時刻に追いつきます。そこで、バッファにためておいた値を使い、P での推定を直します。output predictor は、その結果に IMU の値から求めた 2 m 分の動きを加え、いまの位置を出します。GNSS の値を待たずに計算を続けていて、直した分は、少しずつ現在の値に反映します。</p>
     <p>図の 110 ms は、GNSS の遅れを表す <code>SENS_GPS0_DELAY</code> の既定値です。受信機のドライバが測定の時刻を自分で入れる場合、この値は使いません。ほかの観測の遅れは <code>EKF2_*_DELAY</code> で設定します。既定は、対気速度が 100 ms、オプティカルフローが 20 ms、距離センサが 5 ms で、気圧計、磁気センサ、外部の画像などからの値は 0 です。<code>EKF2_*_DELAY</code> と <code>EKF2_DELAY_MAX</code> は、変えたら再起動が必要です。</p>
   </section>
 
