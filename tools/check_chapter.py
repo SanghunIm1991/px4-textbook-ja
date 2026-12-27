@@ -210,6 +210,37 @@ def compare(old, new):
     return result
 
 
+def references(old, new, name, pages):
+    """消えた見出しがあれば、その章を指すほかのページの文を、足したリンクには行き先の見出しと、行き先に無い英字の語を表示する。
+    ([ほかのページの文], [(リンク, 見出し, 無い語)]) を返す。中身が合うかは見ないので、読んで決める。pages は {ファイル名: HTML}。"""
+    plain = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", s))).strip()
+    drop = lambda s: re.sub(r"<svg.*?</svg>|<nav.*?</nav>|<footer.*?</footer>|<head>.*?</head>", "", s, flags=re.S)
+    heads = lambda s: {re.sub(r"^[\d-]+\. *", "", plain(h)) for h in re.findall(r"<h[23][^>]*>(.*?)</h[23]>", s, flags=re.S)}
+    sentences = lambda s: [x for line in drop(s).split("\n") for x in re.split(r"(?<=。)", line) if x.strip()]
+    gone, inbound, targets = sorted(heads(old) - heads(new)), [], []
+    if gone:
+        number = re.match(r"ch(\d\d)", name)
+        word = f"第{int(number[1])}章" if number else "Tips集" if name.startswith("tips") else None
+        for page, raw in pages.items():
+            if page != name:
+                inbound += [f"{page}: {plain(s)}" for s in sentences(raw) if name in s or (word and word in plain(s))]
+        print(f"消えた見出し {gone}。この章を指すほかのページの文 {len(inbound)}（移した内容を指していないかを読む）")
+        print("".join(f"  {s}\n" for s in inbound), end="")
+    before = set(re.findall(r'href="([^"]+)"', old))
+    for s in sentences(new):
+        for link in re.findall(r'href="((?:[\w-]+\.html)?#s[\d-]+)"', s):
+            page, _, anchor = link.partition("#")
+            raw = new if page in ("", name) else pages.get(page, "")
+            head = re.search(rf'<h([23])[^>]* id="{anchor}"[^>]*>(.*?)</h\1>(.*)', raw, flags=re.S)
+            if link in before or not head or plain(s) in heads(new):
+                continue
+            section = head[2] + re.split(rf"<h[2-{head[1]}][ >]", head[3])[0]
+            absent = sorted(x for x in set(re.findall(r"(?<![A-Za-z0-9_])[A-Z][A-Z0-9_]{2,}(?![A-Za-z0-9_])", plain(s))) if x not in plain(section))
+            targets.append((link, plain(head[2]), absent))
+            print(f"足した参照 {link}「{plain(head[2])}」、行き先に無い語 {absent}: {plain(s)}")
+    return inbound, targets
+
+
 def seams(old, new):
     """変わった段落を前後の段落と並べて表示し、[(前の段落, [変わった段落], 次の段落)] を返す。消しただけの所は、変わった段落が空。"""
     def blocks(raw):
@@ -582,6 +613,12 @@ def self_test(src_files, own_files):
     if narrow[1] or broad[1] != ["PX4"] or "未完了: 語が広すぎる。狭い語に替えて出し直す: PX4（" not in screen.getvalue():
         missed.append(f"広すぎる語 {narrow[1]} {broad[1]}")
     global WORK
+    with contextlib.redirect_stdout(io.StringIO()):
+        moved = references('<h2 id="s1">1. 甲</h2><h2 id="s2">2. 乙</h2>', '<h2 id="s1">1. 乙</h2>\n<p>XYZ と ABC（<a href="tips.html#s3">3節</a>）。</p>', "ch98-x.html",
+                           {"ch98-x.html": "第98章", "ch97-y.html": "<p>丙。詳しくは第98章で扱います。第9章。</p>", "tips.html": '<h2 id="s3">3. 丁</h2><p>ABC</p><h2 id="s4">4. 戊</h2><p>XYZ</p>'})
+        still = references('<h2 id="s1">1. 甲</h2>', '<h2 id="s2">2. 甲</h2>', "ch98-x.html", {"ch97-y.html": "<p>第98章</p>"})
+    if moved != (["ch97-y.html: 詳しくは第98章で扱います。"], [("tips.html#s3", "3. 丁", ["XYZ"])]) or still != ([], []):
+        missed.append(f"移した節を指す文と、足した参照 {moved} {still}")
     keep = WORK
     with tempfile.TemporaryDirectory() as WORK, contextlib.redirect_stdout(io.StringIO()) as screen:
         value = saved("shared", "ch99", lambda: print("要約\n# ch00（1行）\n  本文") or 7, brief=True)
@@ -664,7 +701,8 @@ def main():
         _, wide = saved("shared", page, lambda: shared(targets[0], targets[1:]), brief=True)
         sys.exit(1 if wide else 0)
     if options == {"--compare"} and len(targets) == 2:
-        saved("compare", page_key(targets[1]), lambda: compare(read(targets[0]), read(targets[1])))
+        saved("compare", page_key(targets[1]), lambda: (compare(read(targets[0]), read(targets[1])), references(
+            read(targets[0]), read(targets[1]), os.path.basename(targets[1]), {os.path.basename(f): read(f) for f in sorted(glob.glob(os.path.join(ROOT, "chapters", "*.html")))})))
         sys.exit()
     if options == {"--seams"} and len(targets) == 2:
         saved("seams", page_key(targets[1]), lambda: seams(read(targets[0]), read(targets[1])))

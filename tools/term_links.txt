@@ -1,4 +1,4 @@
-# 用語と公式ページの対応表。1行に「用語<タブ>URL」。tools/term_links.py が読む。URL が - の行は、その語にリンクを付けない（別の語の一部を除くため）。
+# 用語と公式ページの対応表。1行に「用語<タブ>URL」。tools/term_links.py が読む。URL が - の行は、その語にリンクを付けない（別の語の一部を除くため）。URL が + の行は、語の一部に付いたリンクを今のままでよいと確かめたもの（「要確認」に出さない）。
 # URL は、px4-src/docs/en（v1.18 の公式の文書）に載っているもの。ArduPilot は Tips集の出典と同じもの、Maintainer Role は公式の文書のページ（contribute/maintainers.md）の公開 URL。
 QGroundControl	https://qgroundcontrol.com
 MAVLink	https://mavlink.io/en/
@@ -34,3 +34,9 @@ Simulation with ROS 2	-
 MAVLink Console	-
 MAVLink signing key accepted	-
 MAVLink Common Message Set	-
+MAVLink 1	+
+MAVLink 2	+
+ROS 2 Foxy	+
+ROS 2 Humble	+
+Pixhawk Standard	+
+ArduPilot Development Team	+
