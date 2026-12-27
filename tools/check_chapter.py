@@ -6,6 +6,8 @@
 「3・4節」のように並べた参照（最後の節だけを、そのページ自身の節として照らす）。
 照合しなかった <code> は件数を表示する（--list を付けると中身も表示する）。
 確かめ済みの名前は tools/known_names.txt に章ごとに書く。その章では件数だけを表示する。
+「SITL の既定」の指摘は、本文が既定を書いた段落に、SITL の起動スクリプト（SITL_FILES）が値を変えるパラメータがあり、「定義の既定」・SITL・起動スクリプトのどれとも書いていないときに出る候補。
+             直さないと決めたものは tools/known_defaults.txt に章ごとに理由を付けて書く（その章のそのパラメータは、以後出ない）。別の段落で既定を書いた文、実機の基板ごとの上書き、機体の形（CA_）は見ない
 --shared <章の番号か tips> [語 ...]  ほかの章と Tips集との食い違いを探す材料を出す（判断は人が読んで行う）。その章への予告、
              その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
              全文はファイルに書き、画面には要約だけを出す。読むのは、長い行を折り返して分けた work/<章>-shared-1.txt から順の全部。40行を超えて出る語があれば「未完了」として終了コード 1 で終わるので、狭い語に替えて、全部の語を1回にまとめて出し直す。
@@ -22,6 +24,7 @@
 import contextlib
 import difflib
 import errno
+import functools
 import glob
 import html
 import io
@@ -37,6 +40,10 @@ sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "px4-src")
 KNOWN = os.path.join(ROOT, "tools", "known_names.txt")
+KNOWN_DEFAULTS = os.path.join(ROOT, "tools", "known_defaults.txt")
+# 読者が使う SITL の機体で読み込まれる起動スクリプト: 指摘に出す呼び名
+SITL_FILES = {"init.d-posix/rcS": "SITL", "init.d-posix/px4-rc.simulator": "SITL", "init.d/rc.mc_defaults": "マルチコプター",
+              "init.d-posix/airframes/4001_gz_x500": "gz_x500", "init.d-posix/airframes/10040_sihsim_quadx": "sihsim_quadx"}
 AVOID = ["飛行コントローラ", "ユーザー", "Claude", "貼ってほしい", "教えてほしい", "確かめられなかった", "確認できなかった"]
 
 # docs/writing-rules.md の「日本語と用語」「本文に書くこと・書かないこと」のうち、決まった形で拾えるもの
@@ -131,6 +138,39 @@ def shade_notes(raw, page):
     return notes
 
 
+@functools.lru_cache
+def sitl_defaults():
+    """SITL の起動スクリプトが変える既定値を、{パラメータ: {呼び名: 値}} で返す。機体の形（CA_）は機体ごとに違うのが当たり前なので除く。"""
+    result = {}
+    for path, label in SITL_FILES.items():
+        for name, value in re.findall(r"^\s*param set-default (?:-s )?(\w+) (\S+)", read(os.path.join(SRC, "ROMFS", "px4fmu_common", path)), flags=re.M):
+            if not name.startswith("CA_"):
+                result.setdefault(name, {})[label] = value
+    return result
+
+
+def default_notes(raw, changed, confirmed):
+    """既定を書いた段落のうち、SITL では値が違うことを書いていないものと、要らなくなった登録を返す。"""
+    raw = re.sub(r"<head>.*?</head>|<svg.*?</svg>|<pre.*?</pre>|<footer.*?</footer>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
+    # 表では「既定」が見出しにだけあるので、題と見出しの文字を、どの行にもあるものとして読む
+    heads = {}
+    for m in re.finditer(r"<table\b.*?</table>", raw, flags=re.S):
+        first = raw[:m.start()].count("\n") + 1
+        head = re.sub(r"<[^>]+>", "", re.split(r"<tbody|</thead>", m.group())[0])
+        heads |= {i: head for i in range(first, first + m.group().count("\n") + 1)}
+    notes, hit = [], set()
+    for i, line in enumerate(raw.split("\n"), 1):
+        text = html.unescape(re.sub(r"<[^>]+>", "", line)) + heads.get(i, "")
+        if "既定" not in text or re.search(r"定義の既定|SITL|SIH|gz_x500|sihsim|起動スクリプト", text):
+            continue
+        for name in dict.fromkeys(re.findall(r"<code>(\w+)", line)):
+            if name in changed:
+                hit.add(name)
+                if name not in confirmed:
+                    notes.append(f"要確認: SITL の既定 {i}行 {name}（" + "、".join(f"{k} は {v}" for k, v in changed[name].items()) + "）")
+    return notes + [f"known_defaults.txt の {n} は要らない（当てはまる段落が無い）" for n in sorted(confirmed - hit)]
+
+
 def compare(old, new):
     """書き直しの前後の違いを表示し、{種類: (消えたもの, 増えたもの)} を返す。"""
     def parts(raw):
@@ -213,7 +253,7 @@ def missing_names(names):
     return missing
 
 
-def known_names(lines):
+def known_names(lines, source="known_names.txt"):
     """確かめ済みの名前を、{章の番号: {名前, ...}} で返す。"""
     known = {}
     for i, line in enumerate(lines, 1):
@@ -221,7 +261,7 @@ def known_names(lines):
             continue
         m = re.fullmatch(r"ch(\d+) (\S+) (\S.*)", line)
         if not m:
-            sys.exit(f"known_names.txt の {i}行が「章 名前 理由」の形でない: {line}")
+            sys.exit(f"{source} の {i}行が「章 名前 理由」の形でない: {line}")
         known.setdefault(int(m.group(1)), set()).add(m.group(2))
     return known
 
@@ -261,6 +301,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
 
     notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + shade_notes(raw, page_key(path))
+    notes += default_notes(raw, sitl_defaults(), known_names(read(KNOWN_DEFAULTS).splitlines(), "known_defaults.txt").get(num, set()))
     names, skipped = names_in(raw)
     missing, confirmed = sorted(names & absent), known.get(num, set())
     notes += [f"要確認: px4-src に無い名前 {n}" for n in missing if n not in confirmed]
@@ -574,6 +615,13 @@ def self_test(src_files, own_files):
     stale = shade_notes(fig("図9-1", "box-sub", 150, "濃い枠は甲"), "ch09")
     if len(got) != 1 or "5行 図9-2" not in got[0] or len(apart) != 1 or len(stale) != 1 or "要らない" not in stale[0]:
         missed.append(f"図の濃淡 {got} {stale}")
+    got = default_notes("<p>既定は <code>A_B</code> が 0</p>\n<p>定義の既定は <code>A_B</code> が 0</p>\n<p>SITL の既定は <code>A_B</code></p>\n<p><code>A_B</code> を使う</p>\n"
+                        "<table><thead><tr><th>既定</th></tr></thead><tbody>\n<tr><td><code>A_B</code></td></tr></tbody></table>\n<p>既定の <code>C_D</code> と <code>E_F</code></p>",
+                        {"A_B": {"gz_x500": "2"}, "C_D": {"SITL": "1"}}, {"C_D", "G_H"})
+    if len(got) != 3 or "1行 A_B（gz_x500 は 2）" not in got[0] or "6行 A_B" not in got[1] or "G_H は要らない" not in got[2]:
+        missed.append(f"SITL の既定 {got}")
+    if sitl_defaults().get("NAV_DLL_ACT") != {"gz_x500": "2"} or not {"SITL", "マルチコプター", "sihsim_quadx"} <= {k for v in sitl_defaults().values() for k in v}:
+        missed.append("SITL の起動スクリプトの読み取り")
     if [len(spelling_notes(t)) for t in ("<p>淡い枠</p>", "<p>薄い枠</p>")] != [1, 0]:
         missed.append("表記「淡い」")
     if missed or extra:

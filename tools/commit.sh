@@ -3,12 +3,24 @@
 # 止まるとき: git add の失敗、名指ししたファイルとステージの一覧の不一致（変更の無いファイルを名指しした場合も）。
 # 止まってもステージは残る。余分なファイルは git restore --staged <ファイル> で外してから、もう一度実行する。
 # 削除と改名は、git rm・git mv を使わず作業ツリーで行い、消えたパスと新しいパスの両方を名指しする。
-# 見ていないこと: ファイルの中身。push はしない。
+# 書き終えた章（chapters/ の、コミット済みのページ）を直したときは、--compare と --seams の結果（work/<章>-compare.txt・-seams.txt）が章より新しくなければ、ステージする前に止まる。
+# 見ていないこと: ファイルの中身、比較の結果や図の画像を読んだか。push はしない。
 set -u -o pipefail
 [ $# -ge 3 ] || { echo "使い方: commit.sh \"<要約>\" \"<Co-Authored-By の行>\" <ファイル...>"; exit 2; }
 summary="$1"; trailer="$2"; shift 2
 case "$trailer" in "Co-Authored-By: "*) ;; *) echo "2つめの引数が Co-Authored-By の行でない"; exit 2 ;; esac
 cd "$(git rev-parse --show-toplevel)" || exit 1
+
+stale=0
+for file in "$@"; do
+  file="${file#./}"
+  [[ "$file" == chapters/*.html && -f "$file" ]] && git cat-file -e "HEAD:$file" 2>/dev/null || continue  # 新しい章と、消したページは比べる相手が無い
+  key=$(basename "$file" .html); [[ "$key" =~ ^ch[0-9][0-9] ]] && key="${BASH_REMATCH[0]}"
+  for kind in compare seams; do
+    [ "work/$key-$kind.txt" -nt "$file" ] || { echo "$file: 最後の直しのあとに --$kind をしていない（work/$key-$kind.txt が無いか、章より古い）"; stale=1; }
+  done
+done
+[ $stale = 0 ] || { echo "py -3.13 -I tools/check_chapter.py --compare / --seams <work/ の控え> <章> を行い、結果を読んでから、もう一度実行する"; exit 1; }
 
 git add -- "$@" || { echo "git add に失敗したので止めた"; exit 1; }
 staged=$(git -c core.quotepath=off diff --cached --name-only --no-renames | LC_ALL=C sort)

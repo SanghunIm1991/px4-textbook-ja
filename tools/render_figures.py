@@ -1,11 +1,14 @@
-"""章の図（SVG）を、画面を出さない Edge で PNG にする。使い方: py -3.13 -I tools/render_figures.py <章.html> <出力フォルダ> [--at <秒>]
+"""章の図（SVG）を、画面を出さない Edge で PNG にする。使い方: py -3.13 -I tools/render_figures.py <章.html> <出力フォルダ> [--fig <図の番号,...>] [--at <秒,...>]
 
 明るい表示と暗い表示の2枚を作る。普段のプロファイルは使わず、出力フォルダの中の空のプロファイルで動かす。
 外部への通信は、名前の解決とプロキシを止めて防ぐ。出力フォルダは、リポジトリの外（一時フォルダ）にする。1章ずつ実行する。
 確かめられるのは幅 880px の表示だけ（スマートフォンの幅は見ない）。
---at を付けると、「図を動かす」を選んだ状態にし、動き始めてからその秒数の場面で止めて描く（動きのなめらかさと、選ぶ操作は見ない）。
+--fig 8-3 を付けると、その番号の図だけを描く。
+--at 2,5,9 を付けると、動く図だけを「図を動かす」を選んだ状態にし、動き始めてからその秒数の場面で止めて、1枚の画像に上から順に並べる（動きのなめらかさと、選ぶ操作は見ない）。
+場面を止める計算は、animation-delay を単独で書いた動きにだけ合う。animation: の1行の中に開始のずれを書いた図では止まる。
 自己点検（ブラウザは起動しない）: py -3.13 -I tools/render_figures.py --self-test
 """
+import argparse
 import os
 import pathlib
 import re
@@ -20,55 +23,82 @@ DARK_RULE = "(prefers-color-scheme: dark)"
 MOTION_RULE = " and (prefers-reduced-motion:no-preference)"
 
 
-def compose(source, css, rule, at=None):
-    """図だけのページを (HTML, 図の一覧) で返す。図の数が合わない、暗い表示の指定が無い、止める図が無いときは ValueError。"""
+PLAYING = ".play-switch:checked ~ .diagram"
+
+
+def compose(source, css, rule, at=(), only=()):
+    """図だけのページを (HTML, 描く図の一覧) で返す。図の数が合わない、暗い表示の指定が無い、指定した図や動く図が無いときは ValueError。"""
     figures = re.findall(r"<figure\b[^>]*>.*?</figure>", source, flags=re.S)
     if not figures or len(figures) != source.count("<svg"):
         raise ValueError(f"図の数が合わない: figure {len(figures)}、svg {source.count('<svg')}")
     if DARK_RULE not in css:
         raise ValueError("style.css に暗い表示の指定が見つからない")
-    css += "\n" + "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", source, flags=re.S))
-    body = "".join(figures)
-    body = re.sub(r'(<input class="play-switch"[^>]*?) checked', r"\1", body)  # 最初から動く図も、--at が無ければ止めて描く
-    if at is not None:
-        body, n = re.subn(r'(<input class="play-switch")', r"\1 checked", body)
-        if not n:
+    if only:
+        numbers = {m[1]: f for f in figures if (m := re.search(r"<figcaption[^>]*>\s*図(\d+(?:-\d+)?)", f))}
+        if missing := [n for n in only if n not in numbers]:
+            raise ValueError(f"図が無い: {missing}（ある図: {list(numbers)}）")
+        figures = [numbers[n] for n in only]
+    own = "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", source, flags=re.S))
+    # 最初から動く図も、--at が無ければ止めて描く
+    figures = [re.sub(r'(<input class="play-switch"[^>]*?) checked', r"\1", f) for f in figures]
+    if at:
+        moving = [f for f in figures if 'class="play-switch"' in f]
+        if not moving:
             raise ValueError("--at で止める図が無い")
-        css = css.replace(MOTION_RULE, "")  # OS の「動きを減らす」設定でも、場面を描けるようにする
-        css += f"\n.play-switch:checked ~ .diagram *{{animation-delay:-{at}s!important;animation-play-state:paused!important}}"
-    return (f'<!doctype html><html lang="ja"><meta charset="utf-8"><style>{css.replace(DARK_RULE, rule)}</style>'
+        for value in re.findall(r"animation:([^;}]*)", own):
+            if len(re.findall(r"(?<![\w.])-?[\d.]+m?s\b", value)) > 1:
+                raise ValueError(f"animation: の中に開始のずれがあり、場面を正しく止められない。animation-delay に分ける: {value}")
+        own = own.replace(MOTION_RULE, "")  # OS の「動きを減らす」設定でも、場面を描けるようにする
+        # 図が自分で決めた開始のずれは残し、場面の秒数だけ先へ進める
+        own = re.sub(r"animation-delay:\s*(-?[\d.]+m?s)", r"animation-delay:calc(\1 - var(--scene))!important", own)
+        own += f"\n{PLAYING} *{{animation-delay:calc(0s - var(--scene))!important;animation-play-state:paused!important}}"
+        figures = [f.replace('<input class="play-switch"', '<input class="play-switch" checked') for f in moving]
+        body = "".join(f'<div style="--scene:{t:g}s"><p>{t:g} 秒</p>{f}</div>' for t in at for f in figures)
+        figures = figures * len(at)
+    else:
+        body = "".join(figures)
+    return (f'<!doctype html><html lang="ja"><meta charset="utf-8"><style>{css.replace(DARK_RULE, rule)}\n{own.replace(DARK_RULE, rule)}</style>'
             f'<body><main><div class="wrap"><section class="chapter-section">{body}</section></div></main></body></html>'), figures
 
 
 def self_test():
     css = "@media (prefers-color-scheme: dark){:root{--a:1}}"
-    still = '<figure><svg viewBox="0 0 8 1"></svg></figure>'
-    moving = '<style>@media screen and (prefers-reduced-motion:no-preference){.own{fill:red}}</style><figure><input class="play-switch" type="checkbox" checked><svg viewBox="0 0 8 1"></svg></figure>'
-    page, figures = compose(moving, css, "all", 5.0)
-    ok = [".own{fill:red}" in page, "play-switch\" checked" in page, "animation-delay:-5.0s" in page, "@media all{" in page, len(figures) == 1,
-          "animation-play-state:paused" in page, "@media screen{.own" in page,
-          "checked" not in compose(moving, css, "not all")[0], MOTION_RULE in compose(moving, css, "all")[0]]
-    for args in ((still + "<svg>", css, "all"), ("<p>", css, "all"), (still, "", "all"), (still, css, "all", 1.0)):
+    still = '<figure><svg viewBox="0 0 8 1"></svg><figcaption>図9-1 甲</figcaption></figure>'
+    style = "<style>@media screen and (prefers-reduced-motion:no-preference){.own{animation:a 2s linear infinite}.late{animation-delay:-.4s}}</style>"
+    moving = style + '<figure><input class="play-switch" type="checkbox" checked><svg viewBox="0 0 8 1"></svg><figcaption>図9-10 乙</figcaption></figure>'
+    page, figures = compose(still + moving, css, "all", [5.0, 7.5])
+    alone = compose(still + moving, css, "not all", only=["9-1"])
+    ok = {"ページの style を読む": ".own{animation:a 2s linear infinite}" in page, "選んだ状態にする": page.count('class="play-switch" checked') == 2,
+          "場面の秒数": "--scene:5s" in page and "--scene:7.5s" in page, "図のずれを残す": "animation-delay:calc(-.4s - var(--scene))!important" in page,
+          "止める": "animation-play-state:paused" in page, "暗い表示": "@media all{" in page, "動きを減らす設定を外す": "@media screen{.own" in page,
+          "動く図だけ": len(figures) == 2 and "図9-1 " not in page, "番号で選ぶ": len(alone[1]) == 1 and "図9-1 " in alone[0] and "図9-10" not in alone[0],
+          "--at が無ければ止める": "checked>" not in compose(moving, css, "not all")[0], "設定を残す": MOTION_RULE in compose(moving, css, "all")[0]}
+    for name, args in {"svg の数": (still + "<svg>", css, "all"), "図が無い": ("<p>", css, "all"), "暗い指定が無い": (still, "", "all"), "動く図が無い": (still, css, "all", [1.0]),
+                       "無い番号": (still, css, "all", (), ["9-2"]), "1行の中のずれ": (moving.replace("2s linear", "2s linear -.4s"), css, "all", [1.0])}.items():
         try:
             compose(*args)
-            ok.append(False)
+            ok[name] = False
         except ValueError:
-            ok.append(True)
-    print("自己点検: 成功" if all(ok) else f"自己点検: 失敗 {ok}")
-    sys.exit(0 if all(ok) else 1)
+            ok[name] = True
+    failed = [name for name, good in ok.items() if not good]
+    print(f"自己点検: 失敗 {failed}" if failed else f"自己点検: 成功（{len(ok)} 項目）")
+    sys.exit(1 if failed else 0)
 
 
 def main():
     if sys.argv[1:] == ["--self-test"]:
         self_test()
-    at = None
-    if len(sys.argv) == 5 and sys.argv[3] == "--at" and re.fullmatch(r"\d+(\.\d+)?", sys.argv[4]):
-        at = float(sys.argv[4])
-    elif len(sys.argv) != 3:
-        sys.exit(__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("page")
+    parser.add_argument("out")
+    parser.add_argument("--fig", type=lambda v: v.split(","), default=[])
+    parser.add_argument("--at", type=lambda v: [float(t) for t in v.split(",")], default=[])
+    args = parser.parse_args()
+    if any(not 0 <= t < 3600 for t in args.at):
+        sys.exit("--at は 0 以上の秒数にする")
     if not os.path.exists(EDGE):
         sys.exit("Edge が無い: " + EDGE)
-    page, out = sys.argv[1], os.path.abspath(sys.argv[2])
+    page, out = args.page, os.path.abspath(args.out)
     if pathlib.Path(out).resolve().is_relative_to(pathlib.Path(ROOT).resolve()):
         sys.exit("出力フォルダは、リポジトリの外（一時フォルダ）にする")
     os.makedirs(out, exist_ok=True)
@@ -77,20 +107,21 @@ def main():
     with open(os.path.join(ROOT, "assets", "style.css"), encoding="utf-8") as f:
         css = f.read()
     try:
-        figures = compose(source, css, "all", at)[1]
+        figures = compose(source, css, "all", args.at, args.fig)[1]
     except ValueError as e:
         sys.exit(str(e))
     height = 60
     for fig in figures:
         w, h = map(float, re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', fig).groups())
         height += int(h * (WIDTH - 80) / w) + 190  # 説明文の分の余裕
-    stem = pathlib.Path(page).stem + ("" if at is None else f"-at{at:g}")
+    height += 50 * len(figures) if args.at else 0  # 場面の秒数の行
+    stem = pathlib.Path(page).stem + "".join(f"-fig{n}" for n in args.fig) + ("-at" + "_".join(f"{t:g}" for t in args.at) if args.at else "")
     failed = 0
     for theme, rule in (("light", "not all"), ("dark", "all")):
         html_path = os.path.join(out, f"{stem}-{theme}.html")
         png = os.path.join(out, f"{stem}-{theme}.png")
         with open(html_path, "w", encoding="utf-8") as f:
-            f.write(compose(source, css, rule, at)[0])
+            f.write(compose(source, css, rule, args.at, args.fig)[0])
         if os.path.exists(png):
             os.remove(png)
         try:
