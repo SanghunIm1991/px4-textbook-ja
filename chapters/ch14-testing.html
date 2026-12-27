@@ -122,7 +122,7 @@
       <tbody>
         <tr><td>単体テスト</td><td>PC</td><td>変えた計算</td><td>入力の値と時刻</td><td>式や条件の分け方の誤り</td><td>モジュールのつなぎの誤り、時間に間に合わないこと</td></tr>
         <tr><td>SITL</td><td>PC</td><td>PX4 のほぼ全体</td><td>センサ、モーター、機体の動き。OS は PC のもの</td><td>モジュールのつなぎ、モード、フェイルセーフの誤り</td><td>基板の CPU やメモリの不足、ドライバの不具合、振動</td></tr>
-        <tr><td>基板の上のシミュレーション</td><td>机の上の基板</td><td>PX4 とマイコン、NuttX</td><td>センサ、モーター、機体の動き</td><td>起動の失敗、CPU やメモリの不足、モジュールの入れ忘れ</td><td>実際のセンサと出力の不具合、振動、風の影響</td></tr>
+        <tr><td>基板の上のシミュレーション</td><td>机の上の基板</td><td>PX4 とマイコン、<a class="term-link" href="https://nuttx.apache.org/">NuttX</a></td><td>センサ、モーター、機体の動き</td><td>起動の失敗、CPU やメモリの不足、モジュールの入れ忘れ</td><td>実際のセンサと出力の不具合、振動、風の影響</td></tr>
         <tr><td>飛行試験</td><td>実機</td><td>すべて</td><td>なし</td><td>振動、調整の不足、取り付けや配線の問題</td><td>その日の飛行で起きなかった条件の問題</td></tr>
       </tbody>
     </table></div>
@@ -217,7 +217,7 @@ make tests TESTFILTER=rate_control</code></pre>
     </ul>
 
     <h3 id="s3-2">3-2. Gazebo と SIH を使い分ける</h3>
-    <p>機体の動きを計算するシミュレータは、開発チームが保守している Gazebo と SIH（PX4 の中のモジュールが動きを計算する方式）から選びます。</p>
+    <p>機体の動きを計算するシミュレータは、開発チームが保守している <a class="term-link" href="https://gazebosim.org/home">Gazebo</a> と SIH（PX4 の中のモジュールが動きを計算する方式）から選びます。</p>
     <p class="code-label">PC の端末での実行</p>
     <pre><code>make px4_sitl gz_x500
 make px4_sitl_sih sihsim_quadx</code></pre>
@@ -227,7 +227,7 @@ make px4_sitl_sih sihsim_quadx</code></pre>
       <tbody>
         <tr><td>機体の動きを計算するもの</td><td>外部のシミュレータ</td><td>PX4 の中のモジュール</td></tr>
         <tr><td>PX4 の中の受け持ち</td><td><code>GZBridge</code>（<code>gz_bridge</code> モジュール）</td><td><code>Sih</code>（<code>simulator_sih</code> モジュール）</td></tr>
-        <tr><td>画面</td><td>3D の画面がある（消せる）</td><td>専用の画面は無い。QGroundControl の地図で動きを見る</td></tr>
+        <tr><td>画面</td><td>3D の画面がある（消せる）</td><td>専用の画面は無い。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の地図で動きを見る</td></tr>
         <tr><td>使えるセンサ</td><td>基本のセンサに加えて、カメラや LiDAR なども</td><td>IMU、GPS、気圧計、地磁気、対気速度など。カメラや LiDAR は無い</td></tr>
         <tr><td>向く試験</td><td>障害物を避ける、画像を使うなど、周りの環境が要るもの</td><td>制御やモードを、手早く繰り返して試すもの</td></tr>
       </tbody>
@@ -247,8 +247,8 @@ make px4_sitl_sih sihsim_quadx</code></pre>
       <tbody>
         <tr><td><code>PX4_SIM_SPEED_FACTOR</code></td><td>シミュレーションの速さの倍率。あわせて、通信や操縦入力の途切れを判定する時間も、倍率に合わせて書き換える</td></tr>
         <tr><td><code>PX4_PARAM_〇〇</code></td><td>パラメータ <code>〇〇</code> を、機体の設定のあとで書き換える</td></tr>
-        <tr><td><code>HEADLESS</code></td><td>空でなければ、PX4 が Gazebo を起動するときに画面を出さない</td></tr>
-        <tr><td><code>PX4_GZ_WORLD</code></td><td>Gazebo で読み込む世界（地形や物の配置）。Gazebo がすでに動いていれば、その世界に入る</td></tr>
+        <tr><td><code>HEADLESS</code></td><td>空でなければ、PX4 が <a class="term-link" href="https://gazebosim.org/home">Gazebo</a> を起動するときに画面を出さない</td></tr>
+        <tr><td><code>PX4_GZ_WORLD</code></td><td><a class="term-link" href="https://gazebosim.org/home">Gazebo</a> で読み込む世界（地形や物の配置）。<a class="term-link" href="https://gazebosim.org/home">Gazebo</a> がすでに動いていれば、その世界に入る</td></tr>
       </tbody>
     </table></div>
     <div class="callout warn"><p class="callout-label">注意</p>
@@ -292,7 +292,7 @@ make px4_sitl_sih sihsim_quadx</code></pre>
     <p>フェイルセーフは、ふだんの飛行では働きません。SITL なら、故障をわざと起こして、働くかどうかを確かめられます。</p>
 
     <h3 id="s4-1">4-1. 何を試すか</h3>
-    <p>どの条件で何が起きるはずかを、先に書き出します。もとにするのは、<a href="ch09-commander-safety.html#s6-5">第9章の6-5節</a>の表と機体のパラメータです。そのあとで故障を起こし、書き出したとおりになるかを見ます。起こす故障は1回に1つにします。結果は、QGroundControl の通知、<code>commander status</code> の表示、ログの <code>vehicle_status</code> と <code>failsafe_flags</code> で見ます（<a href="ch09-commander-safety.html#s9-3">第9章の9-3節</a>）。</p>
+    <p>どの条件で何が起きるはずかを、先に書き出します。もとにするのは、<a href="ch09-commander-safety.html#s6-5">第9章の6-5節</a>の表と機体のパラメータです。そのあとで故障を起こし、書き出したとおりになるかを見ます。起こす故障は1回に1つにします。結果は、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の通知、<code>commander status</code> の表示、ログの <code>vehicle_status</code> と <code>failsafe_flags</code> で見ます（<a href="ch09-commander-safety.html#s9-3">第9章の9-3節</a>）。</p>
 
     <h3 id="s4-2">4-2. failure コマンド</h3>
     <p>SITL のシェルでは、<code>failure</code> コマンドで故障を起こせます。<code>ok</code> を指定すると戻ります。</p>
@@ -339,7 +339,7 @@ failure gps ok</code></pre>
         <tr><td><code>gps</code>（<code>off</code>、<code>stuck</code>、<code>wrong</code>）</td><td>効かない</td><td>効く</td><td></td></tr>
         <tr><td><code>battery off</code></td><td>効く</td><td>効く</td><td>模擬の電池の電圧を空の値にする</td></tr>
         <tr><td><code>motor off</code></td><td>効く（条件あり）</td><td>効く（条件あり）</td><td><code>CA_FAILURE_MODE</code> が 1 のときだけ。定義の既定の 0 では何も起きない。モーターは止まるが、故障の判定は別なので、既定の設定では割り当ては変わらない（<a href="ch12-outputs.html#s2-6">第12章の2-6節</a>）</td></tr>
-        <tr><td><code>gyro</code>、<code>accel</code>、<code>mag</code>、<code>baro</code>（<code>off</code>、<code>stuck</code>）、<code>vio off</code></td><td>効かない</td><td>効かない</td><td>MAVLink で PX4 につなぐ Gazebo Classic などでは効く</td></tr>
+        <tr><td><code>gyro</code>、<code>accel</code>、<code>mag</code>、<code>baro</code>（<code>off</code>、<code>stuck</code>）、<code>vio off</code></td><td>効かない</td><td>効かない</td><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で PX4 につなぐ Gazebo Classic などでは効く</td></tr>
         <tr><td><code>airspeed</code>（<code>off</code>、<code>stuck</code>、<code>wrong</code>）</td><td><code>gz_rc_cessna</code> と <code>gz_standard_vtol</code> で効く</td><td>効かない</td><td>対気速度を <code>sensor_airspeed_sim</code> が作る機体で効く</td></tr>
         <tr><td><code>motor</code>（<code>stuck</code>、<code>wrong</code>）</td><td>効かない</td><td>効かない</td><td></td></tr>
       </tbody>
@@ -354,15 +354,15 @@ failure gps ok</code></pre>
       <caption>表14-7 failure を使わない起こし方</caption>
       <thead><tr><th>起こしたいこと</th><th>起こし方</th><th>戻し方</th><th>起きるはずの動き</th></tr></thead>
       <tbody>
-        <tr><td>GPS を失う（Gazebo）</td><td><code>param set SIM_GPS_USED 0</code>（4 未満で fix が無くなる。飛行中に変えても、次に届く GPS の値から効く）</td><td><code>param set SIM_GPS_USED 10</code></td><td>約5秒（<code>EKF2_NOAID_TOUT</code> の定義の既定）たって水平位置の推定が無効になると、Position は Altitude に下がり、Mission は水平位置を保たずに降下する（<a href="ch09-commander-safety.html#s5-2">第9章の5-2節</a>）。推定が回復すると、指定のモードに戻る</td></tr>
+        <tr><td>GPS を失う（<a class="term-link" href="https://gazebosim.org/home">Gazebo</a>）</td><td><code>param set SIM_GPS_USED 0</code>（4 未満で fix が無くなる。飛行中に変えても、次に届く GPS の値から効く）</td><td><code>param set SIM_GPS_USED 10</code></td><td>約5秒（<code>EKF2_NOAID_TOUT</code> の定義の既定）たって水平位置の推定が無効になると、Position は Altitude に下がり、Mission は水平位置を保たずに降下する（<a href="ch09-commander-safety.html#s5-2">第9章の5-2節</a>）。推定が回復すると、指定のモードに戻る</td></tr>
         <tr><td>電池が減る</td><td>アームする前に <code>param set SIM_BAT_MIN_PCT 0</code>。アーム中だけ、<code>SIM_BAT_DRAIN</code>（既定 60 秒）で 100% から減る</td><td><code>param set SIM_BAT_MIN_PCT 50</code>。<code>SIM_BAT_DRAIN</code> を変えたら 60 に戻す。模擬の残量は、ディスアームすると 100% に戻る</td><td>SITL の <code>COM_LOW_BAT_ACT</code> は 3 なので、残量の段階に応じて帰還か着陸（<a href="ch09-commander-safety.html#s6-6">第9章の6-6節</a>）。60 秒のままだと、帰還の段階から着陸の段階まで約1秒しかなく、帰還の前の待ち時間（5 秒）の間に着陸に変わる。帰還も見るなら、先に <code>SIM_BAT_DRAIN</code> を 600 などに長くする。アーム中は警告の段階が下がらないので、帰還や着陸は続く</td></tr>
-        <tr><td>地上局との通信が切れる</td><td><code>sihsim_quadx</code> は先に <code>param set NAV_DLL_ACT 2</code>。QGroundControl を閉じる</td><td>QGroundControl を開き直し、モードを切り替える。試験のあとは <code>NAV_DLL_ACT</code> を元の値に戻す</td><td><code>COM_DL_LOSS_T</code>（定義の既定 10 秒）のあと、アーム中なら、待ってから帰還する（<a href="ch09-commander-safety.html#s6-2">第9章の6-2節</a>）。着陸のモードの間は働かない。通信が戻っても帰還は続く（<a href="ch09-commander-safety.html#s6-4">第9章の6-4節</a>）</td></tr>
+        <tr><td>地上局との通信が切れる</td><td><code>sihsim_quadx</code> は先に <code>param set NAV_DLL_ACT 2</code>。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> を閉じる</td><td><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> を開き直し、モードを切り替える。試験のあとは <code>NAV_DLL_ACT</code> を元の値に戻す</td><td><code>COM_DL_LOSS_T</code>（定義の既定 10 秒）のあと、アーム中なら、待ってから帰還する（<a href="ch09-commander-safety.html#s6-2">第9章の6-2節</a>）。着陸のモードの間は働かない。通信が戻っても帰還は続く（<a href="ch09-commander-safety.html#s6-4">第9章の6-4節</a>）</td></tr>
         <tr><td>操縦入力が途切れる</td><td>仮想スティックかジョイスティックをつないでからアームし、飛行中に止める</td><td>入力を戻し、モードの切り替えかスティックで操縦を引き継ぐ</td><td><code>COM_RC_LOSS_T</code>（定義の既定 0.5 秒）のあと、<code>NAV_RCL_ACT</code>（定義の既定 2）で、待ってから帰還する。定義の既定では、Mission などの自律のモードでも働く。入力が無いままアームした場合は、一度つながるまで働かない。信号が戻っても帰還は続く</td></tr>
         <tr><td>Offboard の目標が途切れる</td><td>目標を送るプログラムを止める（<a href="ch13-comms-logging.html#s3-3">第13章の3-3節</a>）</td><td>プログラムを再開する</td><td><code>COM_OF_LOSS_T</code>（定義の既定 1 秒）のあと、手動操縦の入力があれば Position（<code>COM_OBL_RC_ACT</code> の定義の既定）。入力が無ければ <code>NAV_RCL_ACT</code> の動作。モードを切り替えていなければ、再開すると Offboard に戻る</td></tr>
         <tr><td>風（SIH）</td><td><code>param set SIH_WIND_N 5</code>、<code>SIH_WIND_E</code>（m/s）</td><td>0 に戻す</td><td>Position なら、機体を傾けて流されないようにする。風のフェイルセーフは定義の既定では無効</td></tr>
       </tbody>
     </table></div>
-    <p><code>PX4_SIM_SPEED_FACTOR</code> を指定すると、途切れを判定する時間が書き換わります。地上局との通信は 10 秒、操縦入力と Offboard は 1 秒に、倍率を掛けた値です。QGroundControl の仮想スティックを使って飛ばしているときに QGroundControl を閉じると、操縦入力も同時に途切れます。表の値はパラメータとして残るので、試験が終わったら戻します。</p>
+    <p><code>PX4_SIM_SPEED_FACTOR</code> を指定すると、途切れを判定する時間が書き換わります。地上局との通信は 10 秒、操縦入力と Offboard は 1 秒に、倍率を掛けた値です。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の仮想スティックを使って飛ばしているときに <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> を閉じると、操縦入力も同時に途切れます。表の値はパラメータとして残るので、試験が終わったら戻します。</p>
 
     <h3 id="s4-4">4-4. 実機では使わない</h3>
     <div class="callout warn"><p class="callout-label">注意</p><p><code>SYS_FAILURE_EN</code> の定義の既定は 0（無効）で、パラメータの説明は、故障注入は墜落を招きやすいと警告しています。飛ばす機体では 0 のままにします。実機のフェイルセーフは、8節の飛行試験の手順で、送信機の電源を切るなどの方法で確かめます。</p></div>
@@ -373,7 +373,7 @@ failure gps ok</code></pre>
     <p>ここまでは手で確かめる方法でした。同じ試験をプログラムに任せると、変更のたびに何度でも繰り返せます。</p>
 
     <h3 id="s5-1">5-1. MAVSDK で書く試験</h3>
-    <p>PX4 は、MAVSDK（<a href="ch01-overview.html#s5-3">第1章の5-3節</a>）を使って、SITL の機体を MAVLink で飛ばす試験を持っています。次は、離陸して着陸するだけの試験です。</p>
+    <p>PX4 は、<a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a>（<a href="ch01-overview.html#s5-3">第1章の5-3節</a>）を使って、SITL の機体を <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で飛ばす試験を持っています。次は、離陸して着陸するだけの試験です。</p>
     <p class="code-label">抜粋: <code>test/mavsdk_tests/test_multicopter_mission.cpp</code>（v1.18.0）</p>
     <pre><code>TEST_CASE("Takeoff and Land", "[multicopter][vtol]")
 {
@@ -388,13 +388,13 @@ failure gps ok</code></pre>
 	tester.wait_until_disarmed(until_disarmed_timeout);
 }</code></pre>
     <p><code>AutopilotTester</code> は、機体の操作と、状態が変わるのを待つ処理をまとめたクラスです。つないで準備ができるのを待ってからアームし、離陸してホバー（空中で同じ場所にとどまること）に入るのを待ちます。そのあと着陸させ、ディスアームを待ちます。どれかが時間内に起きなければ、試験は失敗します。</p>
-    <p>動かすには、Gazebo Classic と MAVSDK の C++ のライブラリが要ります。3-1節の <code>ubuntu.sh</code> が入れるのは新しい Gazebo で、Gazebo Classic は入りません。公式の文書に入れ替えの手順があるのは Ubuntu 22.04 だけです。この試験の手順は Linux と macOS を対象にしていて、Windows は対象外です。</p>
+    <p>動かすには、Gazebo Classic と <a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a> の C++ のライブラリが要ります。3-1節の <code>ubuntu.sh</code> が入れるのは新しい <a class="term-link" href="https://gazebosim.org/home">Gazebo</a> で、Gazebo Classic は入りません。公式の文書に入れ替えの手順があるのは Ubuntu 22.04 だけです。この試験の手順は Linux と macOS を対象にしていて、Windows は対象外です。</p>
     <p class="code-label">PC の端末での実行</p>
     <pre><code>DONT_RUN=1 make px4_sitl gazebo-classic mavsdk_tests
 test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --speed-factor 10</code></pre>
     <p>ソースの <code>test</code> フォルダには、ほかに次があります。</p>
     <ul>
-      <li><code>ros_tests</code>: PX4 ROS 2 Interface Library を使う外部モードなどの試験の設定。<code>test/ros_test_runner.py</code> で動かします。</li>
+      <li><code>ros_tests</code>: PX4 <a class="term-link" href="https://www.ros.org/">ROS 2</a> Interface Library を使う外部モードなどの試験の設定。<code>test/ros_test_runner.py</code> で動かします。</li>
       <li><code>fuzztest</code>: ファズテストの道具（Google FuzzTest）を取り込む場所。テストのファイル自体は、調べるコードの隣に置きます。</li>
     </ul>
 
@@ -407,11 +407,11 @@ test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --sp
         <tr><td><code>checks.yml</code></td><td>書式、単体テスト、モジュールの設定と文書の生成</td><td><code>make check_format</code>、<code>make tests</code>、<code>make validate_module_configs</code></td></tr>
         <tr><td><code>clang-tidy.yml</code></td><td>静的な点検（コードを実行せずに、問題になりそうな書き方を探す）</td><td><code>make clang-tidy</code></td></tr>
         <tr><td><code>build_all_targets.yml</code></td><td>全部の基板向けのビルド</td><td>自分の基板だけなら <code>make &lt;基板&gt;_default</code></td></tr>
-        <tr><td><code>sitl_tests.yml</code></td><td>Gazebo Classic の <code>iris</code> で MAVSDK の試験（v1.18.0 では VTOL は止めてある）</td><td>5-1節のコマンド</td></tr>
-        <tr><td><code>ros_integration_tests.yml</code></td><td>ROS 2 と組み合わせた試験（<code>iris</code>）</td><td><code>test/ros_test_runner.py</code></td></tr>
+        <tr><td><code>sitl_tests.yml</code></td><td>Gazebo Classic の <code>iris</code> で <a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a> の試験（v1.18.0 では VTOL は止めてある）</td><td>5-1節のコマンド</td></tr>
+        <tr><td><code>ros_integration_tests.yml</code></td><td><a class="term-link" href="https://www.ros.org/">ROS 2</a> と組み合わせた試験（<code>iris</code>）</td><td><code>test/ros_test_runner.py</code></td></tr>
       </tbody>
     </table></div>
-    <div class="callout point"><p class="callout-label">ポイント</p><p>CI が全部通っても、NuttX の基板では一度も起動していません（ビルドするだけです）。飛行の試験はマルチコプターの1機種だけです。固定翼、VTOL、Gazebo（新しい版）、SIH の飛行は自動では確かめられていないので、変えた人が自分で試します。変更の出し方は第15章（開発の最前線へ）で扱います。</p></div>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>CI が全部通っても、<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> の基板では一度も起動していません（ビルドするだけです）。飛行の試験はマルチコプターの1機種だけです。固定翼、VTOL、<a class="term-link" href="https://gazebosim.org/home">Gazebo</a>（新しい版）、SIH の飛行は自動では確かめられていないので、変えた人が自分で試します。変更の出し方は第15章（開発の最前線へ）で扱います。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
@@ -419,7 +419,7 @@ test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --sp
     <p>CI は、基板向けのファームウェアをビルドしますが、基板で動かしてはいません。ここからは、本物のマイコンで動かして確かめる方法を扱います。</p>
 
     <h3 id="s6-1">6-1. SIH を基板で動かす</h3>
-    <p>基板の上の SIH では、本物のマイコンと NuttX で、起動、CPU の使用率、メモリ、モジュールの有無を、機体を飛ばさずに確かめられます。ただし、実物のセンサのドライバと、FMU の端子に出力する <code>pwm_out</code> と <code>dshot</code> は動かず、代わりにシミュレータが CPU を使います。CPU の使用率は実機と同じにはなりません。基板の上でシミュレーションをするかどうかは、<code>SYS_HITL</code> で決まります（表14-9）。変えたら再起動が要ります。</p>
+    <p>基板の上の SIH では、本物のマイコンと <a class="term-link" href="https://nuttx.apache.org/">NuttX</a> で、起動、CPU の使用率、メモリ、モジュールの有無を、機体を飛ばさずに確かめられます。ただし、実物のセンサのドライバと、FMU の端子に出力する <code>pwm_out</code> と <code>dshot</code> は動かず、代わりにシミュレータが CPU を使います。CPU の使用率は実機と同じにはなりません。基板の上でシミュレーションをするかどうかは、<code>SYS_HITL</code> で決まります（表14-9）。変えたら再起動が要ります。</p>
     <div class="table-wrap"><table>
       <caption>表14-9 この章で使う SYS_HITL の値</caption>
       <thead><tr><th><code>SYS_HITL</code></th><th>意味</th></tr></thead>
@@ -430,7 +430,7 @@ test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --sp
       </tbody>
     </table></div>
     <p>HITL は、コミュニティが保守していて、今の版で動くとは限りません。対応する機体の設定は 1001（クアッド）と 1002（標準の VTOL）で、PC の側は Gazebo Classic か jMAVSim です（1002 は Gazebo Classic だけ）。そのため、この章は SIH を中心に説明します。</p>
-    <p>SIH は、ビルドに入っている基板でだけ使えます。<code>px4_fmu-v6c_default</code> には入っています。<code>px4_fmu-v6x_default</code> には入っておらず、<code>px4_fmu-v6x_multicopter</code> には入っています。QGroundControl の MAVLink Console で <code>param find SIH_MASS</code> を実行し、見つかれば入っています。<code>not found</code> と出れば、入っていません。</p>
+    <p>SIH は、ビルドに入っている基板でだけ使えます。<code>px4_fmu-v6c_default</code> には入っています。<code>px4_fmu-v6x_default</code> には入っておらず、<code>px4_fmu-v6x_multicopter</code> には入っています。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> Console で <code>param find SIH_MASS</code> を実行し、見つかれば入っています。<code>not found</code> と出れば、入っていません。</p>
     <div class="callout warn"><p class="callout-label">注意: 出力がつながったまま SYS_HITL だけを変えない</p>
       <p>公式のシミュレーションの文書には、シミュレーション中はモーターなどの出力が止まるという説明があります。しかし v1.18.0 のソースには、<code>SYS_HITL</code> の値を見て出力を止める処理がありません。出力が止まるのは、起動スクリプトが <code>pwm_out</code> と <code>dshot</code> を起動しないからです。IO の端子（MAIN）を受け持つ <code>px4io</code> と、CAN の <code>uavcan</code> は、<code>SYS_HITL</code> に関係なく起動します。そのため、実機用に設定した機体で <code>SYS_HITL</code> だけを変えてアームすると、IO や CAN につないだモーターに指令が届くおそれがあります。アームしていなくても、モーターの動作確認（<a href="ch12-outputs.html#s6-3">第12章の6-3節</a>）をすると、同じことが起こりえます（どちらもソースを読んだ推定です）。次を守ってください。</p>
       <ol>
@@ -439,9 +439,9 @@ test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --sp
         <li>給電は USB だけにする。</li>
       </ol>
     </div>
-    <p>手順は次のとおりです。コマンドは、QGroundControl の MAVLink Console（<a href="ch03-uorb-modules.html#s6-1">第3章の6-1節</a>）で実行します。機体を切り替えてパラメータを初期値に戻すには、<code>SYS_AUTOSTART</code> と一緒に <code>SYS_AUTOCONFIG</code> を 1 にします。<code>SYS_AUTOSTART</code> だけを変えても、出力の割り当ては前の機体のまま残ります。<code>param set</code> の値は少し遅れて自動で保存されるので、再起動の前に <code>param save</code> で保存します。保存の前に再起動すると、片方の値だけが変わることがあります。</p>
+    <p>手順は次のとおりです。コマンドは、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> Console（<a href="ch03-uorb-modules.html#s6-1">第3章の6-1節</a>）で実行します。機体を切り替えてパラメータを初期値に戻すには、<code>SYS_AUTOSTART</code> と一緒に <code>SYS_AUTOCONFIG</code> を 1 にします。<code>SYS_AUTOSTART</code> だけを変えても、出力の割り当ては前の機体のまま残ります。<code>param set</code> の値は少し遅れて自動で保存されるので、再起動の前に <code>param save</code> で保存します。保存の前に再起動すると、片方の値だけが変わることがあります。</p>
     <ol>
-      <li>今のパラメータを、QGroundControl のパラメータの画面の「Save to file」でファイルに保存する。<code>SYS_AUTOSTART</code> の今の値も控える。初期値に戻ると、調整した値が消えるためです。</li>
+      <li>今のパラメータを、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> のパラメータの画面の「Save to file」でファイルに保存する。<code>SYS_AUTOSTART</code> の今の値も控える。初期値に戻ると、調整した値が消えるためです。</li>
       <li>プロペラと動力の電池を外し、USB だけでつなぐ。</li>
       <li>次を実行する。起動すると、センサの校正などを除くパラメータが初期値に戻り、1100 の設定が読み込まれます。1100 は <code>SYS_HITL</code> を 2 にし、<code>UAVCAN_ENABLE</code> を 0 にします。
         <pre><code>param set SYS_AUTOSTART 1100
@@ -481,7 +481,7 @@ make px4_sitl none</code></pre>
     <p class="code-label">PC の端末での実行</p>
     <pre><code>unset replay; unset replay_mode</code></pre>
     <p>パラメータを変えて比べるには、<code>build/px4_sitl_default_replay/rootfs/replay_params.txt</code> に「名前 値」の形で書きます。このファイルが無ければ、ログから EKF2 のパラメータを取り出して作られます。別のログに替えるときは、このファイルを消してください。残っていると作り直されず、前のログの値が効きます。</p>
-    <p>最初の1回は何も変えずに回し、元のログの推定と近い結果になることを確かめます。そのあと値やコードを変えて回し、前後を比べます。元のログと replay のログの同じトピックを PlotJuggler で重ね、位置や速度と、test ratio（観測と推定の食い違いの大きさを表す値。<a href="ch08-estimation.html#s9-2">第8章の9-2節</a>）を見ます。</p>
+    <p>最初の1回は何も変えずに回し、元のログの推定と近い結果になることを確かめます。そのあと値やコードを変えて回し、前後を比べます。元のログと replay のログの同じトピックを <a class="term-link" href="https://github.com/PlotJuggler/PlotJuggler">PlotJuggler</a> で重ね、位置や速度と、test ratio（観測と推定の食い違いの大きさを表す値。<a href="ch08-estimation.html#s9-2">第8章の9-2節</a>）を見ます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
@@ -560,9 +560,9 @@ make px4_sitl none</code></pre>
         <tr><td>制御器や推定のモジュール</td><td>切り出した計算を試す。EKF2 は <code>src/modules/ekf2/test</code></td><td>真値と比べる。推定は replay も使う</td><td>CPU 使用率と処理時間を見る</td><td>基準の飛行と比べる</td></tr>
         <tr><td>フェイルセーフやモード</td><td><code>failsafe_test.cpp</code> などに条件を足す</td><td>4節の方法で故障を起こす</td><td>起動と CPU を確かめる</td><td>MC_04 などのテストカード</td></tr>
         <tr><td>センサや出力のドライバ</td><td>値の変換など、切り出せる計算だけ</td><td>確かめられない</td><td><code>listener</code> や <code>uorb top</code> で値と頻度。出力は、プロペラを外して <code>actuator_test</code>（<a href="ch12-outputs.html#s6-3">第12章の6-3節</a>）</td><td>プロペラを外した実機の確認のあと、低い高度のホバーから</td></tr>
-        <tr><td>起動スクリプトやビルドの設定</td><td>対象外</td><td>SITL 用は起動して確かめる。NuttX 用は確かめられない</td><td>起動、モジュールの有無、<code>top</code></td><td>アームとモードの確認から</td></tr>
+        <tr><td>起動スクリプトやビルドの設定</td><td>対象外</td><td>SITL 用は起動して確かめる。<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> 用は確かめられない</td><td>起動、モジュールの有無、<code>top</code></td><td>アームとモードの確認から</td></tr>
         <tr><td>パラメータだけ</td><td>不要</td><td>その値で動かす。実機のゲインを SITL だけで決めない</td><td>CPU に関わる値なら測る</td><td>1つずつ変える</td></tr>
-        <tr><td>通信（MAVLink や ROS 2）</td><td>値の変換などを試す</td><td>QGroundControl や ROS 2 をつないで、<code>mavlink status</code> と <code>listener</code> で見る</td><td>実際の無線やシリアルで、帯域と遅れを見る</td><td>地上で確かめてから</td></tr>
+        <tr><td>通信（<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> や <a class="term-link" href="https://www.ros.org/">ROS 2</a>）</td><td>値の変換などを試す</td><td><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> や <a class="term-link" href="https://www.ros.org/">ROS 2</a> をつないで、<code>mavlink status</code> と <code>listener</code> で見る</td><td>実際の無線やシリアルで、帯域と遅れを見る</td><td>地上で確かめてから</td></tr>
       </tbody>
     </table></div>
   </section>

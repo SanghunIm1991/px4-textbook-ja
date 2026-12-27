@@ -653,7 +653,7 @@ public:
     <ul>
       <li><strong>アームの点検を足す</strong>: <code>checks/</code> に <code>HealthAndArmingCheckBase</code> の派生クラスを作ります。<code>HealthAndArmingChecks.hpp</code> でメンバーにして <code>_checks</code> の配列に加え、<code>HealthAndArmingChecks</code> の <code>CMakeLists.txt</code> にソースを足します。</li>
       <li><strong>フェイルセーフを足す</strong>: <code>msg/FailsafeFlags.msg</code> にフラグを足し、点検でそのフラグを設定し、<code>Failsafe::checkStateAndMode()</code> に <code>CHECK_FAILSAFE</code> の行を足します。<code>failsafe/failsafe_test.cpp</code> に、期待する動作のテストを足します。</li>
-      <li><strong>飛行モードを足す</strong>: commander を変える前に、ROS 2 から外部モードを登録する方法を検討してください（第15章）。</li>
+      <li><strong>飛行モードを足す</strong>: commander を変える前に、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から外部モードを登録する方法を検討してください（第15章）。</li>
     </ul>
     <p>外部モードも、アームの点検を追加できます。その結果は、<code>ExternalChecks</code> というクラスが受け取ります。</p>
   </section>
@@ -672,7 +672,7 @@ INFO  [commander] prearm safety: Off
 INFO  [commander] navigation mode: Position
 INFO  [commander] user intended navigation mode: Position
 INFO  [commander] in failsafe: no</code></pre>
-    <p>QGroundControl（v4.2.0 以降）では、Arming Check Report の画面で、失敗している点検を確かめられます。</p>
+    <p><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a>（v4.2.0 以降）では、Arming Check Report の画面で、失敗している点検を確かめられます。</p>
 
     <h3 id="s9-2">9-2. 症状から調べる</h3>
     <div class="table-wrap"><table>

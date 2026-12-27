@@ -329,7 +329,7 @@ NavigatorMode::run(bool active)
         <dt>拡張する場所</dt><dd>指令の扱いを変えるなら <code>mission_block.cpp</code>、受け取る指令を増やすなら <code>mavlink_mission.cpp</code></dd>
       </dl>
     </div>
-    <p>地上局でミッションをアップロードすると、MAVLink のミッションの手順で機体に送られます。まず地上局が項目数（<code>MISSION_COUNT</code>）を送ります。機体は項目を1つずつ要求し（<code>MISSION_REQUEST_INT</code>）、地上局はそのたびに項目を返します（<code>MISSION_ITEM_INT</code>）。最後に、機体が受領の応答（<code>MISSION_ACK</code>）を返します。この受け手は、mavlink の <code>MavlinkMissionManager</code> クラスです。</p>
+    <p>地上局でミッションをアップロードすると、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のミッションの手順で機体に送られます。まず地上局が項目数（<code>MISSION_COUNT</code>）を送ります。機体は項目を1つずつ要求し（<code>MISSION_REQUEST_INT</code>）、地上局はそのたびに項目を返します（<code>MISSION_ITEM_INT</code>）。最後に、機体が受領の応答（<code>MISSION_ACK</code>）を返します。この受け手は、mavlink の <code>MavlinkMissionManager</code> クラスです。</p>
     <p>項目の保存場所は2つあり、交互に使います。新しいミッションは、使っていないほうに書き込みます。全項目を受け取ってから、使う場所を切り替え、<code>mission</code> トピックを publish します。このため、転送が途中で切れても、前のミッションが残ります。ジオフェンスとラリーポイント（帰還先の候補として置く点）も、同じ手順で送ります。</p>
 
     <h3 id="s3-2">3-2. 保存する場所: dataman</h3>
@@ -674,7 +674,7 @@ NavigatorMode::run(bool active)
       <li>手動や自律の目標値の作り方を足す: <code>tasks/</code> にフォルダを作って <code>FlightTask</code> の派生クラスと <code>CMakeLists.txt</code> を置き、<code>flight_mode_manager/CMakeLists.txt</code> の一覧に名前を足し、<code>start_flight_task()</code> で選ぶ条件を書きます。</li>
       <li>自律飛行のモードを足す: <code>NavigatorMode</code> の派生クラスを作り、<code>navigator/CMakeLists.txt</code> にファイルを足します。<code>navigator.h</code> にそのオブジェクトを持たせ、<code>navigator_main.cpp</code> の <code>Navigator</code> のコンストラクタで <code>_navigation_mode_array</code> に加えます（要素の数は <code>NAVIGATOR_MODE_ARRAY_SIZE</code> まで）。最後に、<code>Navigator::run()</code> の <code>switch</code> に <code>nav_state</code> の場合を足します。新しい <code>nav_state</code> には、commander の側の定義も要ります。</li>
     </ul>
-    <p>本体を変える前に、外部の計算機で動く ROS 2 の外部モードで実現できないかを検討してください（第15章）。</p>
+    <p>本体を変える前に、外部の計算機で動く <a class="term-link" href="https://www.ros.org/">ROS 2</a> の外部モードで実現できないかを検討してください（第15章）。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">

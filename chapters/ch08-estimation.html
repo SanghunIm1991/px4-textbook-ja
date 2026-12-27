@@ -438,7 +438,7 @@ public:
 
     <h3 id="s4-7">4-7. 使う観測を切り替える</h3>
     <p>v1.18 では、観測の有効と無効をまとめて指定する <code>EKF2_SENS_EN</code> が加わりました。以前の <code>EKF2_EN_BOOT</code> は無くなっています。GNSS、オプティカルフロー、気圧計などに1ビットずつ割り当てられ、既定はすべて有効です。観測が実際に使われるには、<code>EKF2_SENS_EN</code> のビットと、4-1節の <code>_CTRL</code> などのパラメータの両方が有効になっている必要があります。</p>
-    <p><code>EKF2_SENS_EN</code> の値を書き換えて反映されるのは、ディスアーム中だけです。飛行中に切り替えるときは、MAVLink の指令を使います。PX4 の中の名前は <code>VEHICLE_CMD_ESTIMATOR_SENSOR_ENABLE</code> です。個別の <code>_CTRL</code> のパラメータで切り替えることもできます。</p>
+    <p><code>EKF2_SENS_EN</code> の値を書き換えて反映されるのは、ディスアーム中だけです。飛行中に切り替えるときは、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の指令を使います。PX4 の中の名前は <code>VEHICLE_CMD_ESTIMATOR_SENSOR_ENABLE</code> です。個別の <code>_CTRL</code> のパラメータで切り替えることもできます。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>指令で切り替えた状態は、アームを解除すると <code>EKF2_SENS_EN</code> に保存され、次の飛行にも残ります。一時的に切った観測は、着陸後に戻し忘れないでください。また、<code>EKF2_GPS_MODE</code> が 0 のまま飛行中に GNSS を有効にすると、推定との差が大きい場合に、推定した位置が GNSS の値に合わせ直されます。GNSS の値が誤っていると、機体が大きく動くおそれがあり危険です。</p></div>
   </section>
 
@@ -575,7 +575,7 @@ public:
 
   <section class="chapter-section" aria-labelledby="s8">
     <h2 id="s8">8. 拡張する場所</h2>
-    <p>コードを変えなくてよい場合があります。外部で推定した位置や速度を使うだけなら、<code>vehicle_visual_odometry</code> トピック（MAVLink の <code>ODOMETRY</code> で送る）に値を届け、<code>EKF2_EV_CTRL</code> で使う項目を有効にします。推定器そのものを独自のものに置き換えるなら、同じ出力のトピックを出すモジュールを作ります（第2章の2-1節、2-2節）。</p>
+    <p>コードを変えなくてよい場合があります。外部で推定した位置や速度を使うだけなら、<code>vehicle_visual_odometry</code> トピック（<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の <code>ODOMETRY</code> で送る）に値を届け、<code>EKF2_EV_CTRL</code> で使う項目を有効にします。推定器そのものを独自のものに置き換えるなら、同じ出力のトピックを出すモジュールを作ります（第2章の2-1節、2-2節）。</p>
     <p>新しい種類の観測を EKF2 に足すときは、次の場所を触ります。</p>
     <ol>
       <li><code>EKF2.cpp</code>: トピックを受け取り、構造体に詰めて渡す <code>Update〇〇Sample()</code> を足す。</li>

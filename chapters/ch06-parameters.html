@@ -47,7 +47,7 @@
     <ol>
       <li>ある機体のパラメータの値が、ファームウェア、基板、機体の設定、自分の変更のどこで決まったかを調べられる。</li>
       <li>パラメータの名前、単位、範囲を読み、詳しい説明を探せる。</li>
-      <li>QGroundControl と <code>param</code> コマンドで、値を調べて変えられる。</li>
+      <li><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> と <code>param</code> コマンドで、値を調べて変えられる。</li>
       <li>変えた値がすぐ効くのか、再起動してから効くのかを判断できる。</li>
       <li>設定をファイルに保存でき、ほかの機体に写してよい値とよくない値を分けられる。</li>
       <li>自分のモジュールにパラメータを定義できる。</li>
@@ -115,7 +115,7 @@
     <p>整数のパラメータに <code>param set</code> で <code>1.5</code> を渡すと、エラーにならず、1 が設定されます。</p>
 
     <h3 id="s2-2">2-2. オンとオフ、選択肢、組み合わせ</h3>
-    <p>オンとオフや、選択肢から選ぶ設定も、整数で表します。QGroundControl では選択肢として表示されますが、シェルでは数字を入れます。</p>
+    <p>オンとオフや、選択肢から選ぶ設定も、整数で表します。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> では選択肢として表示されますが、シェルでは数字を入れます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">整数で表す設定の種類</caption>
       <thead><tr><th>種類</th><th>値の決め方</th><th>例</th></tr></thead>
@@ -140,7 +140,7 @@
     </table></div>
 
     <h3 id="s2-4">2-4. 使われていないパラメータは表示されない</h3>
-    <p>QGroundControl と <code>param show</code> に出るのは、いま動いているモジュールが使っているパラメータだけです。機能を有効にして再起動すると、その機能のパラメータが新しく現れることがあります。</p>
+    <p><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> と <code>param show</code> に出るのは、いま動いているモジュールが使っているパラメータだけです。機能を有効にして再起動すると、その機能のパラメータが新しく現れることがあります。</p>
     <p>探しているパラメータが出てこないときは、シェルで <code>param find 名前</code> を実行します。見つかれば、パラメータはあるものの、使うモジュールが動いていません。見つからなければ、その機能がファームウェアに入っていないか、版が違って名前が変わっています（第5章の6-3節、この章の9節）。</p>
   </section>
 
@@ -165,7 +165,7 @@
         <tr><td><code>RC_</code>、<code>MAN_</code></td><td>送信機の入力、手動の操縦</td><td><code>RC_MAP_ROLL</code></td><td>第9章</td></tr>
         <tr><td><code>CA_</code>、<code>PWM_MAIN_</code>、<code>PWM_AUX_</code></td><td>モーターの配置、出力の端子</td><td><code>CA_ROTOR_COUNT</code>、<code>PWM_MAIN_FUNC1</code></td><td>第12章</td></tr>
         <tr><td><code>MAV_</code>、<code>UXRCE_DDS_</code>、<code>SDLOG_</code></td><td>通信、ログ</td><td><code>MAV_SYS_ID</code>、<code>SDLOG_MODE</code></td><td>第13章</td></tr>
-        <tr><td><code>UAVCAN_</code></td><td>DroneCAN</td><td><code>UAVCAN_ENABLE</code></td><td>第4章、第12章</td></tr>
+        <tr><td><code>UAVCAN_</code></td><td><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a></td><td><code>UAVCAN_ENABLE</code></td><td>第4章、第12章</td></tr>
         <tr><td><code>CBRK_</code></td><td>安全の確認を無効にする</td><td><code>CBRK_USB_CHK</code></td><td>この章の10節</td></tr>
       </tbody>
     </table></div>
@@ -179,7 +179,7 @@
       <tbody>
         <tr><td><code>BAT1_N_CELLS</code></td><td>1</td><td>1つ目の電池のセルの数</td></tr>
         <tr><td><code>PWM_MAIN_FUNC1</code></td><td>1</td><td><code>MAIN</code> の1番の端子の役割</td></tr>
-        <tr><td><code>MAV_0_CONFIG</code></td><td>0</td><td>1つ目の MAVLink で使うポート</td></tr>
+        <tr><td><code>MAV_0_CONFIG</code></td><td>0</td><td>1つ目の <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で使うポート</td></tr>
         <tr><td><code>CAL_GYRO0_ID</code></td><td>0</td><td>1つ目のジャイロの ID</td></tr>
       </tbody>
     </table></div>
@@ -214,7 +214,7 @@
         <tr><td>使う場所</td><td>基板や機体のスクリプト、<code>config.txt</code></td><td>シェル</td></tr>
       </tbody>
     </table></div>
-    <p>自分の機体のスクリプトや <code>config.txt</code> に設定を書くときも、<code>param set-default</code> を使います。<code>param set</code> で書くと、QGroundControl で値を変えても、起動のたびに元へ戻されてしまいます。</p>
+    <p>自分の機体のスクリプトや <code>config.txt</code> に設定を書くときも、<code>param set-default</code> を使います。<code>param set</code> で書くと、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> で値を変えても、起動のたびに元へ戻されてしまいます。</p>
 
     <h3 id="s4-3">4-3. 機体の種類を変えるとき</h3>
     <p>機体の種類は <code>SYS_AUTOSTART</code> で選びます。ただし、これを変えて切り替わるのは③だけで、前の機体で調整した④の値は残ります。前の機体のゲインで新しい機体を飛ばすのは危険です。<code>SYS_AUTOCONFIG</code> も 1 にして再起動し、④を消してください。シェルでは次のようにします。<code>param set</code> の値は少し遅れて自動で保存されるので、再起動の前に <code>param save</code> で保存します。</p>
@@ -232,8 +232,8 @@ reboot</code></pre>
       <thead><tr><th>したいこと</th><th>方法</th></tr></thead>
       <tbody>
         <tr><td>1つだけ戻す</td><td><code>param reset 名前</code></td></tr>
-        <tr><td>この機体の既定値に、まとめて戻す</td><td>QGroundControl の Tools にある「Reset to vehicle's configuration defaults」、または <code>SYS_AUTOCONFIG</code> を 1 にして再起動</td></tr>
-        <tr><td>機体の選択も含めて、最初からやり直す</td><td>QGroundControl の Tools にある「Reset all to firmware defaults」。機体の選択と、センサなどの校正をやり直す</td></tr>
+        <tr><td>この機体の既定値に、まとめて戻す</td><td><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の Tools にある「Reset to vehicle's configuration defaults」、または <code>SYS_AUTOCONFIG</code> を 1 にして再起動</td></tr>
+        <tr><td>機体の選択も含めて、最初からやり直す</td><td><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の Tools にある「Reset all to firmware defaults」。機体の選択と、センサなどの校正をやり直す</td></tr>
       </tbody>
     </table></div>
 
@@ -254,7 +254,7 @@ reboot</code></pre>
 
   <section class="chapter-section" aria-labelledby="s5">
     <h2 id="s5">5. 値を調べて変える</h2>
-    <p>値は、QGroundControl の画面とシェルのどちらからでも変えられます。</p>
+    <p>値は、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の画面とシェルのどちらからでも変えられます。</p>
 
     <h3 id="s5-1">5-1. QGroundControl で変える</h3>
     <p>Vehicle Setup の Parameters を開きます。検索の欄に語を入れると、名前と説明の両方から探せます。英語の説明が対象なので、<code>climb</code> のような英単語で探します。Show modified only をチェックすると、既定値から変えたものだけが表示されます。機体を引き継いだときや、調子の悪い機体を調べるときに、最初に見るとよい画面です。</p>
@@ -315,7 +315,7 @@ x *   COM_CPU_MAX [91,483] : 90.0000
         <tr><td>再起動したあと</td><td>モジュールが、起動のときにしか読まない</td><td><code>reboot_required</code> がある。<code>SYS_AUTOSTART</code>、<code>UAVCAN_ENABLE</code>、<code>EKF2_MULTI_IMU</code> など</td></tr>
       </tbody>
     </table></div>
-    <p>QGroundControl は、再起動が必要なパラメータを変えると知らせてくれます。シェルで変えたときは知らせがないので、公式の一覧で確かめてください。センサの一部の設定のように、アームしている間は効かず、アームを解除してから効くものもあります（第7章の3-3節）。</p>
+    <p><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> は、再起動が必要なパラメータを変えると知らせてくれます。シェルで変えたときは知らせがないので、公式の一覧で確かめてください。センサの一部の設定のように、アームしている間は効かず、アームを解除してから効くものもあります（第7章の3-3節）。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
@@ -344,7 +344,7 @@ x *   COM_CPU_MAX [91,483] : 90.0000
     <p><code>load</code> と <code>import</code> は、値を読み込むだけで、保存はしません。続けて <code>param save</code>（ファイル名は付けない）を実行しないと、再起動したときに元へ戻ります。<code>param show</code> では保存前でも <code>+</code> と表示されるので、見分けられません。公式の文書には <code>import</code> は保存もすると書かれていますが、v1.18.0 では保存されません。</p>
 
     <h3 id="s6-5">6-5. ほかの機体に写してよい値</h3>
-    <p>QGroundControl では、Tools の Save to file と Load from file で、すべてのパラメータをファイルに保存し、読み込めます。同じ作りの機体に設定を写すときは便利ですが、全部を写してはいけません。センサの校正のように、その機体だけの値も入っているからです。</p>
+    <p><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> では、Tools の Save to file と Load from file で、すべてのパラメータをファイルに保存し、読み込めます。同じ作りの機体に設定を写すときは便利ですが、全部を写してはいけません。センサの校正のように、その機体だけの値も入っているからです。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">ほかの機体に写してよい値とよくない値</caption>
       <thead><tr><th>写してよいか</th><th>例</th><th>理由</th></tr></thead>
@@ -414,12 +414,12 @@ x *   COM_CPU_MAX [91,483] : 90.0000
     <ul>
       <li>自動の保存が予約される（6-2節）。</li>
       <li><code>parameter_update</code> というトピックが publish される。このトピックには、どのパラメータが変わったかは入っていない。モジュールは、自分が使うパラメータをすべて読み直す（第3章の5-3節）。</li>
-      <li>MAVLink でつながった地上局に、新しい値が送られる。シェルで変えた値が QGroundControl にも表示されるのは、このため。</li>
+      <li><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> でつながった地上局に、新しい値が送られる。シェルで変えた値が <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> にも表示されるのは、このため。</li>
     </ul>
     <p>シェルで値が変わっていて、機体の動きだけが変わらないなら、モジュールが読み直していません。再起動が必要なパラメータでないかを確かめます。</p>
 
     <h3 id="s7-2">7-2. 地上局との通信</h3>
-    <p>地上局は、つながると、機体のパラメータの一覧を MAVLink で受け取ります。自分で地上局や設定のツールを作るときは、次の3つのメッセージを使います。</p>
+    <p>地上局は、つながると、機体のパラメータの一覧を <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で受け取ります。自分で地上局や設定のツールを作るときは、次の3つのメッセージを使います。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">パラメータに使う MAVLink のメッセージ</caption>
       <thead><tr><th>メッセージ</th><th>役割</th></tr></thead>
@@ -432,7 +432,7 @@ x *   COM_CPU_MAX [91,483] : 90.0000
     <p>PX4 は、一覧の最初に、全体から計算した1つの数字（ハッシュ）を送ります。前につないだときと同じなら、地上局は残りを受け取らずに済みます。初めてつなぐ機体では、すべての値を受け取るので、テレメトリ無線では時間がかかります。</p>
 
     <h3 id="s7-3">7-3. 説明や選択肢が画面に出る仕組み</h3>
-    <p>QGroundControl に出る説明、単位、選択肢は、パラメータの定義から作られたデータ（メタデータ）で、ファームウェアに入っています（図6-3）。</p>
+    <p><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> に出る説明、単位、選択肢は、パラメータの定義から作られたデータ（メタデータ）で、ファームウェアに入っています（図6-3）。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 330" role="img" aria-label="説明や選択肢が地上局へ届く流れ。パラメータの定義ファイルから、ビルドが既定値の表と JSON のメタデータを作る。ファームウェアは、表と、圧縮した JSON を持つ。地上局は、MAVLink の COMPONENT_METADATA で場所を知り、取り出して表示する。フラッシュの少ない基板では、JSON をファームウェアに入れず、地上局が外部のサーバーから取り出す。">
@@ -475,7 +475,7 @@ x *   COM_CPU_MAX [91,483] : 90.0000
       </div>
       <figcaption>図6-3 説明や選択肢が地上局に届くまで（簡略化した図）</figcaption>
     </figure>
-    <p>自分で足したパラメータも、定義に説明を書いておけば、QGroundControl に表示されます。フラッシュの少ない基板では、このデータがファームウェアに入らず、地上局が公開されたサーバーから取り出します。自分で足したパラメータの説明はサーバーに無いので、名前と値だけが表示されます。</p>
+    <p>自分で足したパラメータも、定義に説明を書いておけば、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> に表示されます。フラッシュの少ない基板では、このデータがファームウェアに入らず、地上局が公開されたサーバーから取り出します。自分で足したパラメータの説明はサーバーに無いので、名前と値だけが表示されます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
@@ -511,7 +511,7 @@ parameters:
       reboot_required: true
 </code></pre>
     <ul>
-      <li><code>group</code>: QGroundControl の画面での分類。</li>
+      <li><code>group</code>: <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の画面での分類。</li>
       <li><code>definitions</code>: パラメータの名前を並べる。先頭の文字は、自分のモジュールで決めてそろえる。</li>
       <li><code>description</code>: <code>short</code> に1行の説明、<code>long</code> に詳しい説明を書く。</li>
       <li><code>type</code>: <code>float</code>、<code>int32</code>、<code>boolean</code>、<code>enum</code>、<code>bitmask</code> から選ぶ。<code>enum</code> では <code>values</code>、<code>bitmask</code> では <code>bit</code> に、数字とその意味を並べる。</li>
@@ -547,12 +547,12 @@ parameters:
     <p>引き継ぐ仕組みの無い名前は、値が捨てられます。たとえば、残りの飛行時間が帰還にぎりぎりになったときの動きを決める <code>COM_FLTT_LOW_ACT</code> は、v1.18 で無くなり、<code>COM_LOW_BAT_ACT</code> に含まれるようになりました。<code>COM_LOW_BAT_ACT</code> が 3 で、電池の容量を設定するなどして残りの飛行時間を見積もれる機体は、何も変えなくても、このとき自動で帰還します（v1.17 の既定では帰還しませんでした）。この動きが要らなければ、5 に変えてください。</p>
 
     <h3 id="s9-2">9-2. 古い設定のファイルを読み込まない</h3>
-    <p>前の版で QGroundControl から保存したファイルを、新しい版の機体にそのまま読み込んではいけません。QGroundControl は値を1つずつ送るので、9-1節の仕組みが働かず、名前の変わった値は反映されません。ファイルには変えていないパラメータも入っているので、新しい版で改められた既定値も、古い値に戻ってしまいます。</p>
-    <p>v1.17 から v1.18 へは、特に注意してください。QGroundControl の v5.1.5 以前で読み込むと、送信機のチャンネルの反転（<code>RC1_REV</code> など）が外れることがあります。スティックの向きが逆になるので、とても危険です。</p>
+    <p>前の版で <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> から保存したファイルを、新しい版の機体にそのまま読み込んではいけません。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> は値を1つずつ送るので、9-1節の仕組みが働かず、名前の変わった値は反映されません。ファイルには変えていないパラメータも入っているので、新しい版で改められた既定値も、古い値に戻ってしまいます。</p>
+    <p>v1.17 から v1.18 へは、特に注意してください。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の v5.1.5 以前で読み込むと、送信機のチャンネルの反転（<code>RC1_REV</code> など）が外れることがあります。スティックの向きが逆になるので、とても危険です。</p>
     <p>どうしてもファイルから戻したいときは、ソースコードにある <code>Tools/migrate_param_file.py</code> で v1.18 用に変換してから読み込みます。古い既定値の多くは変換後も残るので、中身を見直してください。</p>
     <p>版を上げるときは、次の順に進めます。</p>
     <ol>
-      <li>QGroundControl で、いまの値をファイルに保存する。あとで見比べるためで、読み込むためではない。</li>
+      <li><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> で、いまの値をファイルに保存する。あとで見比べるためで、読み込むためではない。</li>
       <li>リリースノートで、自分が変えたパラメータの名前や既定値が変わっていないかを調べる。</li>
       <li>ファームウェアを書き込む。自分で変えた値は、機体に残っている。</li>
       <li>引き継がれなかったものだけを、1つずつ設定する。</li>
@@ -591,7 +591,7 @@ parameters:
     <ul>
       <li>値は、ファームウェアの既定値、基板の既定値、機体の既定値、自分で変えた値の順に重なり、後のものほど優先される。文書の既定値と手元の値は、違うことがある。</li>
       <li>名前の先頭でグループが分かる。変える前に、単位と、再起動が必要かを確かめる。</li>
-      <li>QGroundControl に出ないパラメータは、使うモジュールが動いていないか、ファームウェアに入っていない。</li>
+      <li><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> に出ないパラメータは、使うモジュールが動いていないか、ファームウェアに入っていない。</li>
       <li>自分の機体のスクリプトには <code>param set-default</code> で書く。機体の種類を変えるときは、<code>SYS_AUTOCONFIG</code> で前の機体の値を消す。</li>
       <li>センサや送信機の校正は、ほかの機体に写さない。</li>
       <li>PX4 の版を上げたあとは、古い設定のファイルをそのまま読み込まない。</li>

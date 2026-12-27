@@ -50,7 +50,7 @@
       <li>モーターの位置と回転の向きのパラメータが、割り当ての計算にどう効くかを読み取れる。</li>
       <li>指令を出し切れないときに何が優先されるかと、エアモードの意味が分かる。</li>
       <li>ディスアーム、プリアーム、アーム、キル、飛行の終了、動作確認のそれぞれで、モーターが回るか止まるかを言える。</li>
-      <li>PWM、DShot、IO、DroneCAN の違いを踏まえて出力を設定し、プロペラを外して確かめられる。</li>
+      <li>PWM、DShot、IO、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の違いを踏まえて出力を設定し、プロペラを外して確かめられる。</li>
       <li>「回らない」「裏返る」「飽和する」を、段ごとに切り分けられる。</li>
       <li>機体の形、出力の機能、出力のドライバを足す場所が分かる。</li>
     </ol>
@@ -131,8 +131,8 @@
         <tr><td>FMU の端子の PWM、OneShot</td><td><code>pwm_out</code></td><td><code>PWM_AUX_</code> または <code>PWM_MAIN_</code></td></tr>
         <tr><td>FMU の端子の DShot</td><td><code>dshot</code></td><td><code>pwm_out</code> と同じ</td></tr>
         <tr><td>IO の端子</td><td><code>px4io</code></td><td><code>PWM_MAIN_</code></td></tr>
-        <tr><td>DroneCAN</td><td><code>uavcan</code></td><td><code>UAVCAN_EC_</code>（ESC）、<code>UAVCAN_SV_</code>（サーボ）</td></tr>
-        <tr><td>SITL の Gazebo</td><td><code>gz_bridge</code></td><td><code>SIM_GZ_EC_</code>（モーター）など</td></tr>
+        <tr><td><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a></td><td><code>uavcan</code></td><td><code>UAVCAN_EC_</code>（ESC）、<code>UAVCAN_SV_</code>（サーボ）</td></tr>
+        <tr><td>SITL の <a class="term-link" href="https://gazebosim.org/home">Gazebo</a></td><td><code>gz_bridge</code></td><td><code>SIM_GZ_EC_</code>（モーター）など</td></tr>
       </tbody>
     </table></div>
     <p>FMU の端子のパラメータ名は、IO のある基板では <code>PWM_AUX_</code>、IO の無い基板では <code>PWM_MAIN_</code> で始まります。ただし、IO のある基板とファームウェアが共通の基板では、IO が無くても <code>PWM_AUX_</code> です（<a href="ch05-hardware.html#s2-1">第5章の2-1節</a>）。</p>
@@ -461,11 +461,11 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
       <li>指令の範囲は決まっているので、PWM のように <code>MIN</code>、<code>MAX</code>、<code>DIS</code> を合わせる必要はありません。最小の指令は <code>DSHOT_MIN</code>（既定は 0.055、つまり 5.5%）で決めます。逆に回せるモーターでは、正転と逆転のそれぞれの最小になります。</li>
       <li>モーターを止めるときは、DShot の停止の指令を送ります。飛行の終了では <code>FAIL</code> の値を使わず、モーターを止めます。</li>
       <li>モーターを割り当てる端子を変えたら、再起動します。端子の信号の準備は、最初の1回だけ行うためです。</li>
-      <li>回転の向きは、QGroundControl のアクチュエータの画面の Set Spin Direction で、ESC に設定します（DShot を選んでモーターを割り当てると現れます）。公式の DShot の文書には MAVLink のシェルから ESC に指令を送れると書かれていますが、v1.18.0 の <code>dshot</code> コマンドにその機能はありません。</li>
+      <li>回転の向きは、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> のアクチュエータの画面の Set Spin Direction で、ESC に設定します（DShot を選んでモーターを割り当てると現れます）。公式の DShot の文書には <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のシェルから ESC に指令を送れると書かれていますが、v1.18.0 の <code>dshot</code> コマンドにその機能はありません。</li>
     </ul>
 
     <h3 id="s5-3">5-3. IO のプロセッサ: px4io</h3>
-    <p>Pixhawk 系の基板の多くには、FMU のほかに IO というマイコンが載っています（第5章の2-1節）。そのような基板で MAIN と書かれた端子は、FMU ではなく IO につながっています。そこへ値を届けるのが <code>px4io</code> です。</p>
+    <p><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 系の基板の多くには、FMU のほかに IO というマイコンが載っています（第5章の2-1節）。そのような基板で MAIN と書かれた端子は、FMU ではなく IO につながっています。そこへ値を届けるのが <code>px4io</code> です。</p>
     <div class="component">
       <h3 id="c-px4io">px4io</h3>
       <dl class="spec">
@@ -510,7 +510,7 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
     <p>指令は 0〜8191 の値で、最大 400 Hz で送ります。最小の既定（<code>UAVCAN_EC_MIN1</code> など）は 1 で、0 は停止です。</p>
 
     <h3 id="s5-5">5-5. SITL: gz_bridge</h3>
-    <p>Gazebo を使う SITL では、<code>gz_bridge</code> が出力を受け持ちます。端子にあたるのは <code>SIM_GZ_EC_FUNCn</code> で、<code>gz_x500</code> は <code>SIM_GZ_EC_MINn</code> を 150 にしています。実機と同じ <code>MixingOutput</code> を使うので、4-3節の状態ごとの動きは、SITL で安全に確かめられます。ただし、PWM のドライバにあるアーム直後の立ち上げと、PWM、DShot、IO そのものは、SITL では確かめられません。また、Gazebo に届くのは、1番から続けて機能を割り当てた出力だけです。途中の番号の <code>FUNC</code> を 0 にすると、その先のモーターも動きません。</p>
+    <p><a class="term-link" href="https://gazebosim.org/home">Gazebo</a> を使う SITL では、<code>gz_bridge</code> が出力を受け持ちます。端子にあたるのは <code>SIM_GZ_EC_FUNCn</code> で、<code>gz_x500</code> は <code>SIM_GZ_EC_MINn</code> を 150 にしています。実機と同じ <code>MixingOutput</code> を使うので、4-3節の状態ごとの動きは、SITL で安全に確かめられます。ただし、PWM のドライバにあるアーム直後の立ち上げと、PWM、DShot、IO そのものは、SITL では確かめられません。また、<a class="term-link" href="https://gazebosim.org/home">Gazebo</a> に届くのは、1番から続けて機能を割り当てた出力だけです。途中の番号の <code>FUNC</code> を 0 にすると、その先のモーターも動きません。</p>
 
     <h3 id="s5-6">5-6. ドライバごとの違い</h3>
     <div class="table-wrap"><table>
@@ -532,7 +532,7 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
     <div class="callout warn"><p class="callout-label">注意</p><p>この節の作業は、必ずプロペラを外して行います。ディスアーム中でも、動作確認や ESC の校正でモーターは回ります。</p></div>
 
     <h3 id="s6-1">6-1. 設定の順番</h3>
-    <p>QGroundControl のアクチュエータの画面で、次の順に進めます。</p>
+    <p><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> のアクチュエータの画面で、次の順に進めます。</p>
     <ol>
       <li>機体の形を設定する（モーターの数、重心から見た位置、回転の向き）。</li>
       <li>端子に機能を割り当てる。Identify &amp; Assign Motors のボタンは、マルチコプターの PWM の出力だけで使えます。</li>
@@ -556,14 +556,14 @@ MixingOutput::limitAndUpdateOutputs(float outputs[MAX_ACTUATORS], bool has_updat
     <ol>
       <li>プロペラを外す。</li>
       <li>電池を抜き、フライトコントローラは USB の電源だけで動かしておく。</li>
-      <li>QGroundControl の電源の設定の画面で校正を始め、指示が出たらすぐに電池をつなぐ。</li>
+      <li><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の電源の設定の画面で校正を始め、指示が出たらすぐに電池をつなぐ。</li>
     </ol>
     <p>校正されるのは、端子にモーターの機能を割り当てた ESC だけです。ESC の電源が入ったまま始めたり、ESC が校正に対応していなかったりすると、モーターが最大で回ります。また、PX4 は ESC から返事を受け取らないので、失敗していても成功と表示することがあります。校正中の ESC の音と、終わったあとの動作確認で確かめてください。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>DShot と DroneCAN の ESC には、校正は要りません。モーターにそれらを使う機体では、校正を実行しないでください。ソースコードから読み取れる動きでは、校正は信号の種類を区別せず、全部のモーターの機能に最大の指令を送ります。そのため、電池をつなぐと、DShot や DroneCAN のモーターが最大で回るおそれがあります。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>DShot と <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の ESC には、校正は要りません。モーターにそれらを使う機体では、校正を実行しないでください。ソースコードから読み取れる動きでは、校正は信号の種類を区別せず、全部のモーターの機能に最大の指令を送ります。そのため、電池をつなぐと、DShot や <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> のモーターが最大で回るおそれがあります。</p></div>
 
     <h3 id="s6-3">6-3. シェルで1つだけ回す: actuator_test</h3>
     <p>シェルの <code>actuator_test</code> コマンドでも、モーターを1つずつ回せます。次の1行目は Motor 1 を推力の指令 0.1 で 2 秒回します。2行目は、全部のモーターを推力の指令 0.15 で順に短く回します。</p>
-    <p class="code-label">NuttX シェルでの実行</p>
+    <p class="code-label"><a class="term-link" href="https://nuttx.apache.org/">NuttX</a> シェルでの実行</p>
     <pre><code>actuator_test set -m 1 -v 0.1 -t 2
 actuator_test iterate-motors</code></pre>
     <div class="callout warn"><p class="callout-label">注意</p>

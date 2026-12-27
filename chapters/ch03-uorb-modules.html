@@ -115,7 +115,7 @@
 
   <section class="chapter-section" aria-labelledby="s2">
     <h2 id="s2">2. メッセージの定義（.msg）</h2>
-    <p>トピックの中身は、<code>msg/</code> にある <code>.msg</code> ファイルで決まります。この定義は、PX4 のモジュールだけでなく、ログ、ROS 2 のプログラム、Flight Review も使います。書き方と、ビルドで作られるものを見ていきます。</p>
+    <p>トピックの中身は、<code>msg/</code> にある <code>.msg</code> ファイルで決まります。この定義は、PX4 のモジュールだけでなく、ログ、<a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラム、<a class="term-link" href="https://logs.px4.io/">Flight Review</a> も使います。書き方と、ビルドで作られるものを見ていきます。</p>
 
     <h3 id="s2-1">2-1. 書式</h3>
     <p>1つの <code>.msg</code> ファイルが、1つの構造体になります。ファイル名は、単語の先頭を大文字にしてつなぎます（CamelCase）。トピック名は、それを小文字と下線に直したものです（snake_case）。たとえば <code>SensorAccel.msg</code> は <code>sensor_accel</code> になります。定義に書けるものを表にまとめます。</p>
@@ -164,7 +164,7 @@ uint8 ORB_QUEUE_LENGTH = 4</code></pre>
         <tr><td>DDS 用のヘッダ<br><code>uORB/ucdr/&lt;名前&gt;.h</code></td><td>構造体を、DDS で送るバイトの列に変換する関数と、元に戻す関数</td><td><code>uxrce_dds_client</code>（第4章）</td></tr>
       </tbody>
     </table></div>
-    <p>ROS 2 のプログラムも、同じ <code>.msg</code> を使います。PX4 の版ごとに、定義だけを集めた <code>px4_msgs</code> というパッケージが用意されています。</p>
+    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラムも、同じ <code>.msg</code> を使います。PX4 の版ごとに、定義だけを集めた <code>px4_msgs</code> というパッケージが用意されています。</p>
     <p>構造体の項目は、大きい型から順に並べ替えられ、間にすき間（パディング）が入ることもあります。そのため、<code>listener</code> の表示の順は、<code>.msg</code> に書いた順と違うことがあります。</p>
 
     <h3 id="s2-5">2-5. 定義を変えるとき</h3>
@@ -270,17 +270,17 @@ if (!_accel_sub.registerCallback()) { return false; }</code></pre>
 
   <section class="chapter-section" aria-labelledby="s4">
     <h2 id="s4">4. メッセージの版の管理</h2>
-    <p>PX4 と ROS 2 のアプリは、別々に更新されます。<code>.msg</code> の定義が変わると、古い定義で作ったアプリは、新しい PX4 と通信できなくなります。そこで v1.16 から、メッセージに版を付け、版の違いを変換できるようになりました。</p>
+    <p>PX4 と <a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリは、別々に更新されます。<code>.msg</code> の定義が変わると、古い定義で作ったアプリは、新しい PX4 と通信できなくなります。そこで v1.16 から、メッセージに版を付け、版の違いを変換できるようになりました。</p>
     <h3 id="s4-1">4-1. 版の付け方と変換</h3>
     <ul>
       <li><strong>定義</strong>: 版を管理するメッセージは <code>msg/versioned/</code> に置き、<code>uint32 MESSAGE_VERSION = 4</code> のように版を書きます。古い定義は、<code>VehicleStatusV3.msg</code> のように版を付けた名前で、<code>msg/px4_msgs_old/msg/</code> に残します。</li>
       <li><strong>変換</strong>: 古い版と新しい版の間の変換を、<code>msg/translation_node/translations/</code> に C++ で書きます。</li>
-      <li><strong>translation node</strong>: ROS 2 の側で動かすプログラムです。版が違う PX4 とアプリの間に入り、メッセージを変換して渡します。公式の文書では、実験的（Experimental）な機能とされています。</li>
+      <li><strong>translation node</strong>: <a class="term-link" href="https://www.ros.org/">ROS 2</a> の側で動かすプログラムです。版が違う PX4 とアプリの間に入り、メッセージを変換して渡します。公式の文書では、実験的（Experimental）な機能とされています。</li>
     </ul>
-    <p>ROS 2 から見たトピック名には、<code>_v4</code> のように版が付きます。ただし、版が 0 のものには付きません。v1.18.0 では、<code>vehicle_status</code> は版が 4 なので <code>/fmu/out/vehicle_status_v4</code>、<code>vehicle_attitude</code> は版が 0 なので <code>/fmu/out/vehicle_attitude</code> になります。PX4 を新しくしたら ROS 2 のアプリにトピックが届かなくなった、というときは、この版の違いを疑ってください。</p>
+    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> から見たトピック名には、<code>_v4</code> のように版が付きます。ただし、版が 0 のものには付きません。v1.18.0 では、<code>vehicle_status</code> は版が 4 なので <code>/fmu/out/vehicle_status_v4</code>、<code>vehicle_attitude</code> は版が 0 なので <code>/fmu/out/vehicle_attitude</code> になります。PX4 を新しくしたら <a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリにトピックが届かなくなった、というときは、この版の違いを疑ってください。</p>
     <h3 id="s4-2">4-2. 版のある定義を変えるとき</h3>
-    <p>版のあるメッセージを変えるには、古い定義を <code>px4_msgs_old</code> に写し、<code>MESSAGE_VERSION</code> を1つ上げ、変換のコードを書いて <code>all_translations.h</code> から読み込みます。ほかのメッセージの項目として使われている定義なら、それを含むメッセージの版も上げます。手間がかかるので、版を管理するのは、ROS 2 のアプリとの互換性を保ちたいメッセージだけです。<code>sensor_combined</code> や <code>failsafe_flags</code> のように、ROS 2 に送っていても版の無いものもあります。</p>
-    <p>ROS 2 のアプリでは、トピック名を直接書かず、メッセージの型の <code>MESSAGE_VERSION</code> から組み立てると、版が上がっても書き直さずに済みます。translation node には、できないこともあります。別々の版を使う2つのアプリが、同じトピックを互いに publish / subscribe する構成は扱えません。サービス（要求を送って返事を受け取る、ROS 2 の通信の形）の変換は、ROS 2 Humble では動きません。ROS 2 とのつなぎ方は、第4章で説明します。</p>
+    <p>版のあるメッセージを変えるには、古い定義を <code>px4_msgs_old</code> に写し、<code>MESSAGE_VERSION</code> を1つ上げ、変換のコードを書いて <code>all_translations.h</code> から読み込みます。ほかのメッセージの項目として使われている定義なら、それを含むメッセージの版も上げます。手間がかかるので、版を管理するのは、<a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリとの互換性を保ちたいメッセージだけです。<code>sensor_combined</code> や <code>failsafe_flags</code> のように、<a class="term-link" href="https://www.ros.org/">ROS 2</a> に送っていても版の無いものもあります。</p>
+    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリでは、トピック名を直接書かず、メッセージの型の <code>MESSAGE_VERSION</code> から組み立てると、版が上がっても書き直さずに済みます。translation node には、できないこともあります。別々の版を使う2つのアプリが、同じトピックを互いに publish / subscribe する構成は扱えません。サービス（要求を送って返事を受け取る、<a class="term-link" href="https://www.ros.org/">ROS 2</a> の通信の形）の変換は、<a class="term-link" href="https://www.ros.org/">ROS 2</a> Humble では動きません。<a class="term-link" href="https://www.ros.org/">ROS 2</a> とのつなぎ方は、第4章で説明します。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
@@ -457,10 +457,10 @@ perf_end(_loop_perf);     // Run() の最後で</code></pre>
       </div>
       <figcaption>図3-3 シェルを開く3つの方法（濃い枠は PX4 の側、薄い枠は人が操作する側）</figcaption>
     </figure>
-    <p>図3-3の3つの方法のうち、ふだんは <strong>MAVLink コンソール</strong> を使います。QGroundControl の Analyze 画面にあり、無線でつないだ機体でも使えます。PC の端末から <code>Tools/mavlink_shell.py</code> でつなぐこともできます。</p>
-    <p>基板が起動しないときは、<strong>System Console</strong> を使います。基板のデバッグ用の UART に、USB と UART の変換ケーブルなどで PC をつなぐ方法です。UART（Universal Asynchronous Receiver/Transmitter）は、2本の信号線でデータを1ビットずつ送り合うシリアル通信の回路です。QGroundControl とつながる前の、起動の途中のログをその場で見られるのは、この方法だけです。起動が終わった基板なら、あとから <code>dmesg</code> でも見られます（6-2節）。</p>
+    <p>図3-3の3つの方法のうち、ふだんは <strong>MAVLink コンソール</strong> を使います。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の Analyze 画面にあり、無線でつないだ機体でも使えます。PC の端末から <code>Tools/mavlink_shell.py</code> でつなぐこともできます。</p>
+    <p>基板が起動しないときは、<strong>System Console</strong> を使います。基板のデバッグ用の UART に、USB と UART の変換ケーブルなどで PC をつなぐ方法です。UART（Universal Asynchronous Receiver/Transmitter）は、2本の信号線でデータを1ビットずつ送り合うシリアル通信の回路です。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> とつながる前の、起動の途中のログをその場で見られるのは、この方法だけです。起動が終わった基板なら、あとから <code>dmesg</code> でも見られます（6-2節）。</p>
     <p>SITL では、起動した端末に出る <strong>pxh&gt;</strong> というプロンプトが、そのままシェルになります。</p>
-    <p>MAVLink コンソールや <code>pxh&gt;</code> に表示されるのは、そこで打ったコマンドの出力だけです。ワークキューで動くモジュールが <code>PX4_INFO</code> で出したメッセージは、打ったシェルには出ません。NuttX の一部の基板では、<code>dmesg -f &amp;</code> と打つと、ほかのタスクの出力も見られます。</p>
+    <p>MAVLink コンソールや <code>pxh&gt;</code> に表示されるのは、そこで打ったコマンドの出力だけです。ワークキューで動くモジュールが <code>PX4_INFO</code> で出したメッセージは、打ったシェルには出ません。<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> の一部の基板では、<code>dmesg -f &amp;</code> と打つと、ほかのタスクの出力も見られます。</p>
 
     <h3 id="s6-2">6-2. コマンドの選び方</h3>
     <div class="table-wrap"><table>
@@ -472,10 +472,10 @@ perf_end(_loop_perf);     // Run() の最後で</code></pre>
         <tr><td><code>listener 名前</code><br><code>listener 名前 -n 5</code><br><code>listener 名前 -i 1 -r 10</code></td><td>トピックの値と、何秒前の値か。<code>-n</code> は回数、<code>-i</code> はインスタンスの番号、<code>-r</code> は1秒あたりの表示の上限。途中で止めるときは <code>q</code></td><td>値が正しいか、古くないか</td></tr>
         <tr><td><code>&lt;モジュール名&gt; status</code></td><td>モジュールが動いているか。モジュールによっては、内部の状態も</td><td>モジュールが起動しているか</td></tr>
         <tr><td><code>work_queue status</code></td><td>ワークキューごとに、動いている処理と、その頻度、間隔</td><td>期待した周期で動いているか</td></tr>
-        <tr><td><code>top</code>（NuttX のみ）</td><td>タスクごとの CPU 使用率と、スタックの最大の使用量。ワークキューは <code>wq:名前</code> という1つのタスクとして表示され、中の処理ごとの内訳は出ない</td><td>CPU とスタックに余裕があるか</td></tr>
+        <tr><td><code>top</code>（<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> のみ）</td><td>タスクごとの CPU 使用率と、スタックの最大の使用量。ワークキューは <code>wq:名前</code> という1つのタスクとして表示され、中の処理ごとの内訳は出ない</td><td>CPU とスタックに余裕があるか</td></tr>
         <tr><td><code>perf</code><br><code>perf reset</code></td><td>すべての perf カウンタ。<code>reset</code> で数え直す</td><td>処理時間が長すぎないか、間隔がばらついていないか</td></tr>
         <tr><td><code>param show 名前</code></td><td>パラメータの値。名前の終わりに <code>*</code> を付けると、その文字で始まるものを表示する。<code>-c</code> は、既定値から変えたものだけ</td><td>設定が意図どおりか（第6章）</td></tr>
-        <tr><td><code>dmesg</code>、<code>free</code></td><td>起動したときのログ、空いている RAM（NuttX の基板）</td><td>起動に問題が無かったか、メモリに余裕があるか</td></tr>
+        <tr><td><code>dmesg</code>、<code>free</code></td><td>起動したときのログ、空いている RAM（<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> の基板）</td><td>起動に問題が無かったか、メモリに余裕があるか</td></tr>
       </tbody>
     </table></div>
     <div class="callout warn"><p class="callout-label">注意</p><p>公式の文書にあるコマンドの例は、v1.18.0 の動作と違うことがあります。文書の <code>uorb top</code> の例には、失われた数を示す <code>#LOST</code> の列がありますが、v1.18.0 では表示されません。<code>listener sensor_accel 5</code> のように回数だけを書く形も使えず、<code>-n 5</code> と書きます。<code>listener</code> や <code>uorb</code> を引数なしで実行すると、使っている版での使い方が表示されます。コマンドが <code>command not found</code> になるときは、そのコマンドがファームウェアに入っていません。</p></div>
@@ -561,7 +561,7 @@ work_item_example: interval: 12040 events, 1250.00us avg, min 800us max 4200us 3
       <li>ビルドで、C++ の構造体、トピックの情報、ログ用と DDS 用の情報が作られる。新しい <code>.msg</code> は <code>msg/CMakeLists.txt</code> にも書く。</li>
       <li>読んだ位置を進めるのは <code>update()</code> と <code>copy()</code>。キューのあるトピックは、更新が無くなるまで繰り返し読む。</li>
       <li><code>SubscriptionCallbackWorkItem</code> を使うと、トピックの更新で <code>Run()</code> が動く。ただし、publish の回数だけ動くとは限らない。</li>
-      <li>ROS 2 と互換性を保ちたいメッセージは <code>msg/versioned/</code> に置いて版を付ける。版が違うと、ROS 2 から見たトピック名も変わる。</li>
+      <li><a class="term-link" href="https://www.ros.org/">ROS 2</a> と互換性を保ちたいメッセージは <code>msg/versioned/</code> に置いて版を付ける。版が違うと、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から見たトピック名も変わる。</li>
       <li>モジュールは <code>ModuleBase</code>、<code>ModuleParams</code>、<code>ScheduledWorkItem</code> を継承する。処理を調べるときは <code>Run()</code> から、専用のタスクで動くものは <code>run()</code> から読む。</li>
       <li>調べる順番は、publish されているか、値は正しいか、受け取る側は動いているか、間に合っているか。</li>
     </ul>

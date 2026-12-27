@@ -414,8 +414,8 @@
     </table></div>
     <p>制御を始めてから新しい目標がまだ届いていないときも、同じ代わりの目標を使います。この動きは制御器の中だけの対応で、飛行モードは変わりません。モードを変えるのは commander です（<a href="ch09-commander-safety.html">第9章</a>）。</p>
     <p>一方、使える目標が一度届いたあとで更新だけが止まった場合は、代わりの目標にはなりません。<code>mc_pos_control</code> は目標の古さを調べず、最後の目標を使い続けます。最後の目標が位置ならその場所に留まりますが、速度なら、その速度で飛び続けます。</p>
-    <p>これが問題になるのは、ROS 2 の Offboard です。ROS 2 では、<code>offboard_control_mode</code>（外部の計算機が動いているという合図）と <code>trajectory_setpoint</code>（目標値）を別々に送ります。Offboard の途切れのフェイルセーフが新しさを見るのは、<code>offboard_control_mode</code> だけです。目標値を作る処理が止まっても、合図だけが届き続ければ、途切れのフェイルセーフは働きません。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>ROS 2 の Offboard では、<code>offboard_control_mode</code> を、目標値を作る処理と同じ場所から送ります。目標値を作れなくなったら、両方の送信を止めます。すると、<code>COM_OF_LOSS_T</code>（既定は 1 秒）が過ぎたところで途切れと判定され、<code>COM_OBL_RC_ACT</code> で選んだ動作に移ります（<a href="ch09-commander-safety.html">第9章</a>）。それまでは最後の目標で飛び続けるので、すぐには止まりません。意図しない方向へ飛び続けたときに、送信機で Position などの手動のモードに切り替えられるよう、送信機をつないだ状態で試してください。</p></div>
+    <p>これが問題になるのは、<a class="term-link" href="https://www.ros.org/">ROS 2</a> の Offboard です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> では、<code>offboard_control_mode</code>（外部の計算機が動いているという合図）と <code>trajectory_setpoint</code>（目標値）を別々に送ります。Offboard の途切れのフェイルセーフが新しさを見るのは、<code>offboard_control_mode</code> だけです。目標値を作る処理が止まっても、合図だけが届き続ければ、途切れのフェイルセーフは働きません。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p><a class="term-link" href="https://www.ros.org/">ROS 2</a> の Offboard では、<code>offboard_control_mode</code> を、目標値を作る処理と同じ場所から送ります。目標値を作れなくなったら、両方の送信を止めます。すると、<code>COM_OF_LOSS_T</code>（既定は 1 秒）が過ぎたところで途切れと判定され、<code>COM_OBL_RC_ACT</code> で選んだ動作に移ります（<a href="ch09-commander-safety.html">第9章</a>）。それまでは最後の目標で飛び続けるので、すぐには止まりません。意図しない方向へ飛び続けたときに、送信機で Position などの手動のモードに切り替えられるよう、送信機をつないだ状態で試してください。</p></div>
 
     <h3 id="s4-7">4-7. ホバー推力の推定</h3>
     <p>ホバーに必要な推力は、電池や積み荷で変わります。<code>mc_hover_thrust_estimator</code>（クラスは <code>MulticopterHoverThrustEstimator</code>）は、上下の加速度と、モーターに割り当てられた推力から、ホバー推力を飛行中に推定します。<code>MPC_THR_HOVER</code>（既定は 0.5）は、その出発点です。位置の制御は、離陸の立ち上げ（4-5節）が終わるまでは <code>MPC_THR_HOVER</code> を使い、そのあとは、推定値が有効なら推定値を使います。</p>
@@ -428,7 +428,7 @@
     <h3 id="s5-1">5-1. 始める前に</h3>
     <p>ゲインの調整は、機体が落ちる可能性のある作業です。公式の手順は、次の準備を求めています。</p>
     <ul>
-      <li>自分の機体に近い機体の設定（<code>SYS_AUTOSTART</code>）を選ぶ。PWM か OneShot の ESC なら校正する（DShot と DroneCAN の ESC では校正しない。<a href="ch12-outputs.html#s6-2">第12章の6-2節</a>）。</li>
+      <li>自分の機体に近い機体の設定（<code>SYS_AUTOSTART</code>）を選ぶ。PWM か OneShot の ESC なら校正する（DShot と <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の ESC では校正しない。<a href="ch12-outputs.html#s6-2">第12章の6-2節</a>）。</li>
       <li>指令が最小でもモーターが止まらないように、出力の最小値を設定する。確かめるときは、必ずプロペラを外してからアームする。</li>
       <li>推力と指令の関係を補正する <code>THR_MDL_FAC</code>（第12章）を設定する。目安は、PWM などで出力の大きさを指令する ESC なら 0.3、回転数を指令する ESC なら 1。</li>
       <li>エアモード（<code>MC_AIRMODE</code>。第12章）を無効にする。推力が低いときも姿勢を保てるように、推力を自動で足す機能で、機体が振動していると、スロットルを下げても上昇し続けることがある。定義の既定は無効だが、有効にしている機体の設定もある。有効だった場合は、調整のあとで戻す。</li>
@@ -439,7 +439,7 @@
 
     <h3 id="s5-2">5-2. 順番と、手での調整</h3>
     <p>公式の文書がまず勧めるのは、自動調整です（5-4節）。手で調整するときは、角速度、姿勢、速度と位置の順に、内側から合わせます。外側の段は、内側の段が目標どおりに動くことを前提にしているからです。角速度では、P と D を交互に調整してから、I を合わせます。変える幅は、1回に 20〜30%、仕上げは 5〜10% が目安です。</p>
-    <p>手での調整では、QGroundControl で値を変えるとすぐに効きます。公式の詳しい手順は、値は着陸してから変え、次の離陸ではスロットルをゆっくり上げて振動を確かめるとしています。飛行中に振動が出たら、すぐに着陸し、直前に変えた値を戻してください。</p>
+    <p>手での調整では、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> で値を変えるとすぐに効きます。公式の詳しい手順は、値は着陸してから変え、次の離陸ではスロットルをゆっくり上げて振動を確かめるとしています。飛行中に振動が出たら、すぐに着陸し、直前に変えた値を戻してください。</p>
     <div class="table-wrap"><table>
       <caption>表11-4 角速度の調整の目安（ロールの例。公式の調整の文書より）</caption>
       <thead><tr><th>症状</th><th>見直す値</th></tr></thead>
@@ -480,7 +480,7 @@
         <dt>拡張する場所</dt><dd>ゲインの決め方は <code>McAutotuneAttitudeControl</code> の中（8節）</dd>
       </dl>
     </div>
-    <p>このモジュールは <code>MC_AT_EN</code> が 1 のときに起動します。定義の既定値は 0 ですが、STM32H7、STM32F7、i.MX RT のマイコンを積んだ基板と SITL では、起動の設定が 1 にします。たとえば Pixhawk の fmu-v6x や fmu-v6c では、起動した時点でモジュールが動き、指示を待っています。始める指示は、QGroundControl の Vehicle setup の PID Tuning の画面から出します。</p>
+    <p>このモジュールは <code>MC_AT_EN</code> が 1 のときに起動します。定義の既定値は 0 ですが、STM32H7、STM32F7、i.MX RT のマイコンを積んだ基板と SITL では、起動の設定が 1 にします。たとえば <a class="term-link" href="https://pixhawk.org/">Pixhawk</a> の fmu-v6x や fmu-v6c では、起動した時点でモジュールが動き、指示を待っています。始める指示は、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の Vehicle setup の PID Tuning の画面から出します。</p>
     <p>始める前の条件は、機体がある程度きちんと飛べることです。目安は、ロールとピッチのそれぞれで、スティックで約20度まで傾けて戻したときに、揺れが2回以内で収まることです。穏やかな天気で、高さ 4〜20 m の安全な場所で、Altitude モードで始めるのが勧めです。所要はおよそ 40 秒です。モジュールは、ロール、ピッチ、ヨーの順に調整し、計算したゲインが決められた範囲に入っていれば適用します。調べるのは値の範囲だけで、安定して飛べることを保証するものではありません。</p>
     <p>適用のしかたは <code>MC_AT_APPLY</code> で決まります。</p>
     <ul>
@@ -501,7 +501,7 @@
       <li><strong><code>MC_AT_APPLY</code> が 1 で、ディスアームを待っている間</strong>: スティックを動かしても、モードを変えても、取り消せません。ディスアームすると、新しいゲインが保存されます。待っている間に飛行モードを変えていると（着陸のために Land にした場合など）、保存したあとで、PX4 は地上局に「失敗」と知らせます。計算が終わったあとなら、失敗と出ても、ゲインは変わっていると考えてください。</li>
       <li><strong><code>MC_AT_APPLY</code> が 2 で、適用したあとの 4 秒の確認の間</strong>: 途中でやめても、新しいゲインのまま残ります。元のゲインに自動で戻るのは、適用してから 1〜4 秒の間に、制御の出力の大きさがしきい値を超えた場合だけです。</li>
     </ul>
-    <div class="callout warn"><p class="callout-label">注意</p><p>特に理由がなければ、<code>MC_AT_APPLY</code> は既定の 1 のまま使います。2 は、新しいゲインで安定するか分からないまま飛行中に切り替えるので危険です。始める前に、パラメータをファイルに保存しておきます（第6章）。調整の途中で強い振動が出たら、ロールかピッチのスティックを動かすか、飛行モードを変えて調整を止め、すぐに着陸します。着陸してディスアームしたら、ゲインが変わったかどうかを QGroundControl で確かめます。新しいゲインでの最初の離陸は慎重に行い、振動があればすぐに着陸して、元の値に戻します。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>特に理由がなければ、<code>MC_AT_APPLY</code> は既定の 1 のまま使います。2 は、新しいゲインで安定するか分からないまま飛行中に切り替えるので危険です。始める前に、パラメータをファイルに保存しておきます（第6章）。調整の途中で強い振動が出たら、ロールかピッチのスティックを動かすか、飛行モードを変えて調整を止め、すぐに着陸します。着陸してディスアームしたら、ゲインが変わったかどうかを <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> で確かめます。新しいゲインでの最初の離陸は慎重に行い、振動があればすぐに着陸して、元の値に戻します。</p></div>
 
     <h3 id="s5-5">5-5. ほかの値を自動で書き換えるパラメータ</h3>
     <p>次の3つのパラメータは、0 以上の値にすると、<code>MPC_</code> で始まるほかのパラメータをまとめて書き換えます。</p>

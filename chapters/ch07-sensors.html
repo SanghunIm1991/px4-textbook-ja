@@ -409,7 +409,7 @@ public:
     </ul>
 
     <h3 id="s6-5">6-5. 校正をやり直すとき</h3>
-    <p>校正は、QGroundControl の Sensors の画面から行います。次のときにやり直します。</p>
+    <p>校正は、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の Sensors の画面から行います。次のときにやり直します。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">校正の種類と、やり直すとき</caption>
       <thead><tr><th>校正</th><th>やり方</th><th>やり直すとき</th></tr></thead>
@@ -479,7 +479,7 @@ public:
       <figcaption>図7-3 使う IMU を選ぶ2つの方法</figcaption>
     </figure>
     <p>図7-3の薄い枠は、IMU の値を読み出すドライバです。濃い枠は、その値を受け取ったあとの流れです。<code>SENS_IMU_MODE</code> が 1 なら、<code>sensors</code> が IMU を1つ選んでから、EKF2 を1つ動かします。計算は軽く済みます。0 なら、IMU ごとに EKF2 を動かし、推定の結果を比べてよいものを選びます。動かす数の上限は <code>EKF2_MULTI_IMU</code> です。センサの値だけを見ても分からない異常にも気づけますが、CPU とメモリを多く使います。</p>
-    <p>STM32F7、STM32H7、i.MX RT の基板では、起動スクリプトが <code>SENS_IMU_MODE</code> を 0 にするので、多くは EKF2 が選びます。基板による違いは、第6章の4-5節で見ました。シミュレーションでは、Gazebo は <code>sensors</code> が選び、Gazebo Classic は EKF2 が選びます。</p>
+    <p>STM32F7、STM32H7、i.MX RT の基板では、起動スクリプトが <code>SENS_IMU_MODE</code> を 0 にするので、多くは EKF2 が選びます。基板による違いは、第6章の4-5節で見ました。シミュレーションでは、<a class="term-link" href="https://gazebosim.org/home">Gazebo</a> は <code>sensors</code> が選び、Gazebo Classic は EKF2 が選びます。</p>
     <p>EKF2 の側の選び方は、第8章で説明します。</p>
 
     <h3 id="s7-2">7-2. sensors の選び方</h3>
@@ -529,7 +529,7 @@ public:
     <p>オプティカルフローは、下向きのカメラで地面の模様の動きを測り、GNSS の無い場所で速度を求めるために使います。機体が傾いても模様は動くので、<code>VehicleOpticalFlow</code> がジャイロの値を添えて、EKF2 が回転の分を差し引けるようにします。取り付けの向きは <code>SENS_FLOW_ROT</code> で設定します。速度を求めるには地面までの距離も要るので、距離センサと一緒に使います。</p>
 
     <h3 id="s8-6">8-6. 電池の監視</h3>
-    <p>電池の電圧と電流は、<code>sensors</code> を通りません。FMUv6X のように I2C の電源モジュールを使う基板では、<code>ina226</code> などのドライバが値を出します。電圧を ADC で読む基板では、<code>battery_status</code> モジュールが計算します。この計算に使う <code>BAT1_V_DIV</code>（電圧）と <code>BAT1_A_PER_V</code>（電流）は、電源モジュールに合わせて設定します（第5章の2-3節）。どこから電池の情報を受け取るかは <code>BAT1_SOURCE</code> で選びます。電源モジュールのほか、CAN や MAVLink で届く情報、ESC が測った値も使えます。残量が減ったときの動きは、第9章で説明します。</p>
+    <p>電池の電圧と電流は、<code>sensors</code> を通りません。FMUv6X のように I2C の電源モジュールを使う基板では、<code>ina226</code> などのドライバが値を出します。電圧を ADC で読む基板では、<code>battery_status</code> モジュールが計算します。この計算に使う <code>BAT1_V_DIV</code>（電圧）と <code>BAT1_A_PER_V</code>（電流）は、電源モジュールに合わせて設定します（第5章の2-3節）。どこから電池の情報を受け取るかは <code>BAT1_SOURCE</code> で選びます。電源モジュールのほか、CAN や <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で届く情報、ESC が測った値も使えます。残量が減ったときの動きは、第9章で説明します。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">

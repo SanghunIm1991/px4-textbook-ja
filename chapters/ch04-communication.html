@@ -64,7 +64,7 @@
 <main><div class="wrap">
 
   <p class="lead">PX4 を載せた機体は、地上局、コンパニオンコンピュータ、RC 受信機、センサ、ESC と、それぞれ違う方法で通信します。つながらないときに原因を探すには、「どの端子でつなぐか」と「そこでどんなプロトコルを使うか」を分けて考えるのが近道です。この章では、機器ごとに使う接続とプロトコル、PX4 の側の設定、つながらないときの調べ方を説明します。</p>
-  <p class="name-hint">名前の手がかり: uXRCE-DDS は Micro XRCE-DDS の短い書き方。DDS（Data Distribution Service）は、ROS 2 が通信に使っている規格</p>
+  <p class="name-hint">名前の手がかり: uXRCE-DDS は Micro XRCE-DDS の短い書き方。DDS（Data Distribution Service）は、<a class="term-link" href="https://www.ros.org/">ROS 2</a> が通信に使っている規格</p>
 
   <nav class="toc" aria-labelledby="toc-h">
     <h2 id="toc-h">この章の目次</h2>
@@ -90,18 +90,18 @@
     <ol>
       <li>機体の各機器が、どの接続とプロトコルで PX4 とつながっているかを説明できる。</li>
       <li>シリアルポートに機能を割り当てて、通信速度を設定でき、割り当ての重複に気づける。</li>
-      <li>MAVLink のメッセージの定義を読み、値の単位と座標系を確かめられる。</li>
-      <li>MAVLink で送る内容と量を、相手に合わせて設定できる。</li>
-      <li>MAVLink の署名で、防げることと防げないことを説明できる。</li>
-      <li>ROS 2 から PX4 のトピックを受け取る仕組みを説明でき、届かないときに調べる場所が分かる。</li>
+      <li><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージの定義を読み、値の単位と座標系を確かめられる。</li>
+      <li><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で送る内容と量を、相手に合わせて設定できる。</li>
+      <li><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の署名で、防げることと防げないことを説明できる。</li>
+      <li><a class="term-link" href="https://www.ros.org/">ROS 2</a> から PX4 のトピックを受け取る仕組みを説明でき、届かないときに調べる場所が分かる。</li>
       <li>手持ちの RC 受信機を、どの端子につなぎ、どう設定するかを調べられる。</li>
-      <li>DroneCAN の機器をつないで設定でき、ESC のプロトコルを選べる。</li>
+      <li><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の機器をつないで設定でき、ESC のプロトコルを選べる。</li>
     </ol>
   </section>
 
   <section class="chapter-section" aria-labelledby="s1">
     <h2 id="s1">1. 全体像: 接続とプロトコル</h2>
-    <p>接続とは、UART、CAN、USB のような、端子と電気信号の種類のことです。プロトコルとは、そこを流れるデータの形とやり取りの手順の決まりで、MAVLink や DroneCAN がこれに当たります。同じ UART の端子でも、設定によって MAVLink を流すことも、GNSS 受信機のデータを受けることもできます。PX4 と周りの機器の間で使う組み合わせを、図4-1 に示します。</p>
+    <p>接続とは、UART、CAN、USB のような、端子と電気信号の種類のことです。プロトコルとは、そこを流れるデータの形とやり取りの手順の決まりで、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> や <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> がこれに当たります。同じ UART の端子でも、設定によって <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> を流すことも、GNSS 受信機のデータを受けることもできます。PX4 と周りの機器の間で使う組み合わせを、図4-1 に示します。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 460" role="img" aria-label="PX4 の周りの通信。中央に PX4 のフライトコントローラ。左の3つの機器は、上から地上局、コンパニオンコンピュータ、送信機と受信機。地上局とは MAVLink を UART・UDP・USB で、コンパニオンとは MAVLink または uXRCE-DDS を UART・Ethernet で、送信機側からは SBUS や CRSF、PPM などを UART や1本の信号線で受ける。右の3つは、上から センサと GNSS（各センサの規格を I2C・SPI・UART で）、CAN 機器（DroneCAN を CAN で）、ESC とモーター（PWM・OneShot・DShot を出力ピンの信号線で）。">
@@ -165,7 +165,7 @@
       </div>
       <figcaption>図4-1 PX4 と周りの機器の接続（簡略化した図。矢印の上がプロトコル、下が接続。濃い枠は PX4 の中で通信を受け持つモジュール、薄い枠は外の機器）</figcaption>
     </figure>
-    <p>たとえば地上局とは、UART（テレメトリ無線を間に挟む場合も含む）、UDP、USB のどれでつないでも、MAVLink で通信します。UDP（User Datagram Protocol）は、Wi-Fi や Ethernet で使う、届いたかを確かめずにデータを送る方式です。コンパニオンコンピュータとは、MAVLink と uXRCE-DDS のどちらでも通信できます。中央に書いたモジュールの中身は、第12章（出力）と第13章（通信とログ）で読みます。</p>
+    <p>たとえば地上局とは、UART（テレメトリ無線を間に挟む場合も含む）、UDP、USB のどれでつないでも、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で通信します。UDP（User Datagram Protocol）は、Wi-Fi や Ethernet で使う、届いたかを確かめずにデータを送る方式です。コンパニオンコンピュータとは、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> と uXRCE-DDS のどちらでも通信できます。中央に書いたモジュールの中身は、第12章（出力）と第13章（通信とログ）で読みます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
@@ -181,8 +181,8 @@
         <tr><td>I2C（Inter-Integrated Circuit）</td><td>2本の信号線に、複数の機器をつなぐ。機器はアドレスで区別する</td><td>外付けのコンパス、気圧センサ</td><td>ケーブルが長いと不安定になる。同じアドレスの機器は一緒に使えない</td></tr>
         <tr><td>SPI（Serial Peripheral Interface）</td><td>機器ごとに選択用の信号線がある、高速な接続</td><td>基板の上の IMU</td><td>基板の中の配線なので、利用者がつなぐことは少ない</td></tr>
         <tr><td>CAN（Controller Area Network）</td><td>2本1組の線に、機器を数珠つなぎにする</td><td>GNSS、ESC、測距センサ</td><td>ノイズに強く、長いケーブルに向く（7節）</td></tr>
-        <tr><td>Ethernet</td><td>ネットワークのケーブル。対応する基板だけ</td><td>コンパニオンコンピュータ、地上局</td><td>MAVLink や uXRCE-DDS を UDP で流す</td></tr>
-        <tr><td>USB</td><td>基板の USB 端子</td><td>PC と QGroundControl</td><td>つなぐと、自動で MAVLink が動く</td></tr>
+        <tr><td>Ethernet</td><td>ネットワークのケーブル。対応する基板だけ</td><td>コンパニオンコンピュータ、地上局</td><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> や uXRCE-DDS を UDP で流す</td></tr>
+        <tr><td>USB</td><td>基板の USB 端子</td><td>PC と <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a></td><td>つなぐと、自動で <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> が動く</td></tr>
       </tbody>
     </table></div>
     <p>I2C のセンサが見つからないときは、シェルで <code>i2cdetect -b &lt;バス番号&gt;</code> を実行すると、応答した機器のアドレスが一覧で出ます。</p>
@@ -198,19 +198,19 @@
         <tr><td>TEL3、TEL4</td><td>TELEM 3、4</td><td>103、104</td><td>速度の既定は 57600。基板によっては無い</td></tr>
         <tr><td>GPS1〜GPS3</td><td>GPS 1〜3</td><td>201〜203</td><td>速度の既定は 0（自動で合わせる）</td></tr>
         <tr><td>RC</td><td>RC 入力</td><td>300</td><td>速度の既定は 0（自動で合わせる）</td></tr>
-        <tr><td>—</td><td>Ethernet</td><td>1000</td><td>MAVLink や uXRCE-DDS など、ネットワークで使える機能だけ</td></tr>
+        <tr><td>—</td><td>Ethernet</td><td>1000</td><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> や uXRCE-DDS など、ネットワークで使える機能だけ</td></tr>
         <tr><td>—</td><td>使わない</td><td>0</td><td>その機能を起動しない</td></tr>
       </tbody>
     </table></div>
-    <p>設定は3段階で進めます。まず <code>_CONFIG</code> でポートを選び、再起動します。すると、そのポートの <code>SER_*_BAUD</code> が QGroundControl に出てくるので、速度を相手に合わせます。最後に、機能ごとのパラメータ（MAVLink なら 3-5節）を設定します。</p>
+    <p>設定は3段階で進めます。まず <code>_CONFIG</code> でポートを選び、再起動します。すると、そのポートの <code>SER_*_BAUD</code> が <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> に出てくるので、速度を相手に合わせます。最後に、機能ごとのパラメータ（<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> なら 3-5節）を設定します。</p>
     <p>1つのポートに2つの機能を割り当てると、片方しか動きません。どちらが動くかは起動スクリプトが調べる順番で決まり、設定した順番は関係しません。画面に警告が出ないので、気づきにくい失敗です。動かないほうについては、起動のログに「Conflicting config for 〈デバイス〉」と残ります（フラッシュの少ない基板では出ません）。</p>
     <p>シェルのコマンドで UART を指定するときは、<code>/dev/ttyS6</code> のようなデバイス名を使います。基板の端子の名前との対応は、基板ごとに違います。FMUv6X では TELEM 1 が <code>ttyS6</code>、TELEM 2 が <code>ttyS4</code> ですが、FMUv6C では TELEM 1 が <code>ttyS5</code>、TELEM 2 が <code>ttyS3</code> です。使う基板の対応は、公式の文書の Serial Port Mapping で確かめてください。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>TELEM 2 で最初から MAVLink が動く、と書かれた資料がありますが、v1.18.0 の既定では、MAVLink が動くのは TELEM 1 だけです。さらに、基板ごとに既定値が変えられていることもあります。Ethernet のある FMUv6X では、3つ目の MAVLink が Ethernet に割り当てられていて、地上局と通信できます。手元の基板での値は、<code>param show MAV_1_CONFIG</code> のように確かめてください。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>TELEM 2 で最初から <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> が動く、と書かれた資料がありますが、v1.18.0 の既定では、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> が動くのは TELEM 1 だけです。さらに、基板ごとに既定値が変えられていることもあります。Ethernet のある FMUv6X では、3つ目の <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> が Ethernet に割り当てられていて、地上局と通信できます。手元の基板での値は、<code>param show MAV_1_CONFIG</code> のように確かめてください。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
     <h2 id="s3">3. MAVLink</h2>
-    <p>MAVLink は、ドローンと地上局、コンパニオンコンピュータ、カメラ、ジンバルなどが通信するための、軽量なプロトコルです。メッセージの定義は XML のファイルに書かれていて、そこから C や Python などのライブラリが作られます。</p>
+    <p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> は、ドローンと地上局、コンパニオンコンピュータ、カメラ、ジンバルなどが通信するための、軽量なプロトコルです。メッセージの定義は XML のファイルに書かれていて、そこから C や Python などのライブラリが作られます。</p>
 
     <h3 id="s3-1">3-1. 3種類のやり取り</h3>
     <ul>
@@ -218,7 +218,7 @@
       <li><strong>コマンドを送って、返事を受ける</strong>: 「アームする」「離陸する」のような依頼です。<code>COMMAND_LONG</code> か <code>COMMAND_INT</code> というメッセージに、<code>MAV_CMD_</code> で始まるコマンドの番号を入れて送ると、相手が <code>COMMAND_ACK</code> で結果を返します。返事が来なければ、同じ依頼を送り直します。</li>
       <li><strong>何度もやり取りして、確実に届ける</strong>: パラメータの読み書き、ミッションの転送、ファイルの転送です。欠けた部分は送り直します。</li>
     </ul>
-    <p>2つ目と3つ目のように、目的ごとに決まったやり取りの手順を、MAVLink ではマイクロサービスと呼びます。</p>
+    <p>2つ目と3つ目のように、目的ごとに決まったやり取りの手順を、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> ではマイクロサービスと呼びます。</p>
 
     <figure>
       <input class="play-switch" type="checkbox" id="play42" autocomplete="off" checked><label class="play-label" for="play42">図を動かす（太い枠がいまの段階。✕ は、途中で欠けたメッセージ）</label>
@@ -296,7 +296,7 @@
     <p>離陸の依頼への <code>COMMAND_ACK</code> は、依頼を受け付けたかどうかの返事で、離陸が終わった知らせではありません。離陸したかどうかは、そのあとに届く位置の値で確かめます。高さを指定しない依頼なら、マルチコプターは <code>MIS_TAKEOFF_ALT</code>（既定 2.5 m）の高さまで上がって止まります。</p>
 
     <h3 id="s3-2">3-2. パケットの構造</h3>
-    <p>メッセージは、1つずつパケットに入れて送られます。PX4 が標準で使う MAVLink 2 のパケットを、図4-3 に示します。自分で解析するプログラムを書くことは少ないものの、通信の記録を見て、誰が何を送ったかを調べるときに役立ちます。</p>
+    <p>メッセージは、1つずつパケットに入れて送られます。PX4 が標準で使う <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 のパケットを、図4-3 に示します。自分で解析するプログラムを書くことは少ないものの、通信の記録を見て、誰が何を送ったかを調べるときに役立ちます。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 190" role="img" aria-label="MAVLink 2 のパケットの構造。左から、開始の印、長さ、非互換フラグ、互換フラグ、連番、システム ID、コンポーネント ID、メッセージ ID（3バイト）で合計10バイトのヘッダ。続いて0から255バイトのペイロード、2バイトのチェックサム、署名を付ける場合のみ13バイトの署名。">
@@ -355,7 +355,7 @@
       <caption class="sr-only">MAVLink 2 のヘッダの欄</caption>
       <thead><tr><th>欄</th><th>仕様での名前</th><th>意味</th></tr></thead>
       <tbody>
-        <tr><td>STX</td><td>magic</td><td>パケットの始まりの印。MAVLink 2 は 0xFD、MAVLink 1 は 0xFE</td></tr>
+        <tr><td>STX</td><td>magic</td><td>パケットの始まりの印。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 は 0xFD、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 は 0xFE</td></tr>
         <tr><td>LEN</td><td>len</td><td>ペイロードの長さ</td></tr>
         <tr><td>INC</td><td>incompat_flags</td><td>受け手が意味を知らなければ、パケットを捨てなければならないフラグ。署名があると 0x01 が立つ</td></tr>
         <tr><td>CMP</td><td>compat_flags</td><td>受け手が意味を知らなくても、無視してよいフラグ</td></tr>
@@ -369,12 +369,12 @@
     </table></div>
 
     <h3 id="s3-3">3-3. システム ID とコンポーネント ID</h3>
-    <p>MAVLink では、1台の機体や1つの地上局をシステムと呼び、その中のフライトコントローラ、カメラ、ジンバルなどをコンポーネントと呼びます。それぞれに番号があり、PX4 の既定は、システム ID（<code>MAV_SYS_ID</code>）もコンポーネント ID（<code>MAV_COMP_ID</code>）も 1 です。1つの地上局に複数の機体をつなぐときは、機体ごとに <code>MAV_SYS_ID</code> を変えます。</p>
+    <p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> では、1台の機体や1つの地上局をシステムと呼び、その中のフライトコントローラ、カメラ、ジンバルなどをコンポーネントと呼びます。それぞれに番号があり、PX4 の既定は、システム ID（<code>MAV_SYS_ID</code>）もコンポーネント ID（<code>MAV_COMP_ID</code>）も 1 です。1つの地上局に複数の機体をつなぐときは、機体ごとに <code>MAV_SYS_ID</code> を変えます。</p>
     <p>相手がつながっているかは、<code>HEARTBEAT</code> で分かります。PX4 が毎秒1回送るメッセージで、機体の種類やオートパイロットの種類も入っています。4〜5回続けて届かなければ、切断されたと考えます。相手が何の機器かを知りたいときも、ID の番号から推測せず、<code>HEARTBEAT</code> の <code>type</code> と <code>autopilot</code> を見ます。</p>
 
     <h3 id="s3-4">3-4. メッセージの定義を読む</h3>
     <p>メッセージの定義は、用途ごとの XML ファイルに分かれています。この1つひとつをダイアレクト（dialect）と呼びます。多くの機体が共通で使うのが <code>common.xml</code>、開発中の定義が <code>development.xml</code> です。PX4 は既定で <code>common</code> を使い、SITL のビルドだけ <code>development</code> を使います。</p>
-    <p>MAVLink の値は、単位も向きも PX4 の内部と違うことがあります。メッセージを使う前に、公式の MAVLink Common Message Set で、項目ごとの説明を読んでください。よく出てくる表記は次のとおりです。</p>
+    <p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の値は、単位も向きも PX4 の内部と違うことがあります。メッセージを使う前に、公式の <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> Common Message Set で、項目ごとの説明を読んでください。よく出てくる表記は次のとおりです。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">メッセージの定義の表の読み方</caption>
       <thead><tr><th>表記</th><th>意味</th><th>気をつけること</th></tr></thead>
@@ -382,7 +382,7 @@
         <tr><td>Units</td><td>単位。mm、cm/s、degE7（度を 1000 万倍した整数）など</td><td><code>GLOBAL_POSITION_INT</code> の高度は、メートルではなく mm</td></tr>
         <tr><td>Values</td><td>選べる値の一覧の名前（<code>MAV_FRAME</code> など）</td><td>数字の意味は、一覧の定義で調べる</td></tr>
         <tr><td><code>invalid:</code></td><td>「値が無い」ことを表す数</td><td>項目ごとに違う。普通の値として計算に使わない</td></tr>
-        <tr><td><code>++</code></td><td>MAVLink 2 で追加された項目</td><td>MAVLink 1 で通信すると届かない</td></tr>
+        <tr><td><code>++</code></td><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 で追加された項目</td><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 で通信すると届かない</td></tr>
         <tr><td>[Instance field]</td><td>電池の番号のように、対象を区別する項目</td><td>同じメッセージが、対象の数だけ届く</td></tr>
         <tr><td>DEP、SUPERSEDED、WIP</td><td>非推奨、別のものに置き換え済み、作成中</td><td>前の2つは、代わりのメッセージを使う。作成中のものは、定義が変わることがある</td></tr>
       </tbody>
@@ -399,10 +399,10 @@
         <tr><td><code>ODOMETRY</code></td><td>項目 <code>frame_id</code> と <code>child_frame_id</code> で示す</td></tr>
       </tbody>
     </table></div>
-    <p><code>GLOBAL_POSITION_INT</code> のように、1つのメッセージの中で上下の向きが違うこともあります。また、MAVLink の仕様で認められている座標系でも、PX4 が受け付けないものがあります。指令が無視されるときは、座標系の指定を疑ってください。</p>
+    <p><code>GLOBAL_POSITION_INT</code> のように、1つのメッセージの中で上下の向きが違うこともあります。また、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の仕様で認められている座標系でも、PX4 が受け付けないものがあります。指令が無視されるときは、座標系の指定を疑ってください。</p>
 
     <h3 id="s3-5">3-5. PX4 での設定</h3>
-    <p>PX4 で MAVLink を受け持つのは <code>mavlink</code> モジュールです。通信相手ごとに1つずつ、別のインスタンスが動きます。パラメータで設定できるのは3つまでで、<code>MAV_0_</code>、<code>MAV_1_</code>、<code>MAV_2_</code> で始まる名前を使います。</p>
+    <p>PX4 で <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> を受け持つのは <code>mavlink</code> モジュールです。通信相手ごとに1つずつ、別のインスタンスが動きます。パラメータで設定できるのは3つまでで、<code>MAV_0_</code>、<code>MAV_1_</code>、<code>MAV_2_</code> で始まる名前を使います。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">mavlink のパラメータ</caption>
       <thead><tr><th>パラメータ（n は 0〜2）</th><th>決めること</th><th>0 の既定</th><th>1 の既定</th><th>2 の既定</th></tr></thead>
@@ -449,7 +449,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
     <p>署名で分かるのは、鍵を持つ相手が送ったということだけです。中身は暗号化されないので、傍受すれば誰でも読めます。</p>
 
     <h3 id="s4-3">4-3. PX4 v1.18 での使い方</h3>
-    <p>v1.18 で、署名は MAVLink の標準の手順に合わせて変わりました。v1.17 で署名を使っていた機体は、鍵を設定し直す必要があります。</p>
+    <p>v1.18 で、署名は <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の標準の手順に合わせて変わりました。v1.17 で署名を使っていた機体は、鍵を設定し直す必要があります。</p>
     <ul>
       <li><strong>有効になる条件</strong>: SD カードに鍵のファイル <code>/mavlink/mavlink-signing-key.bin</code> があると有効になります。パラメータでは切り替えません。</li>
       <li><strong>最初の鍵</strong>: 地上局などから <code>SETUP_SIGNING</code> というメッセージで送ります。このときはまだ署名が無いので、USB のような、他人に見られない接続で行います。アーム中は受け付けません。</li>
@@ -464,17 +464,17 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
     <ol>
       <li>署名を有効にする。</li>
       <li>SD カード、USB、デバッグ用の端子に、他人が触れられないようにする。SD カードを取られると、鍵を読み出されるうえに、署名も無効になる。</li>
-      <li>MAVLink の UDP や TCP のポートを、インターネットや、信頼できないネットワークに公開しない。</li>
+      <li><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の UDP や TCP のポートを、インターネットや、信頼できないネットワークに公開しない。</li>
       <li>署名では防げないことを知っておく。中身は読まれる。<code>HEARTBEAT</code> のように署名なしで受け付けるメッセージは、偽ることができる。鍵は自動では変わらない。</li>
     </ol>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
     <h2 id="s5">5. uXRCE-DDS と ROS 2</h2>
-    <p>ROS 2 のプログラムから PX4 を使うときは、uXRCE-DDS でつなぎます。PX4 の uORB のトピックが、ROS 2 のトピックとして見えるようになり、ROS 2 の側から publish して機体を動かすこともできます。</p>
+    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラムから PX4 を使うときは、uXRCE-DDS でつなぎます。PX4 の uORB のトピックが、<a class="term-link" href="https://www.ros.org/">ROS 2</a> のトピックとして見えるようになり、<a class="term-link" href="https://www.ros.org/">ROS 2</a> の側から publish して機体を動かすこともできます。</p>
 
     <h3 id="s5-1">5-1. クライアントとエージェント</h3>
-    <p>PX4 の中では、クライアント（<code>uxrce_dds_client</code> モジュール）が動きます。コンパニオンコンピュータでは、エージェント（Micro XRCE-DDS Agent）というプログラムを動かします。2つはシリアルか UDP でつながり、クライアントが送ったトピックを、エージェントが ROS 2 のネットワークに publish します。ROS 2 から PX4 へは、逆の順に流れます（図4-4）。</p>
+    <p>PX4 の中では、クライアント（<code>uxrce_dds_client</code> モジュール）が動きます。コンパニオンコンピュータでは、エージェント（Micro XRCE-DDS Agent）というプログラムを動かします。2つはシリアルか UDP でつながり、クライアントが送ったトピックを、エージェントが <a class="term-link" href="https://www.ros.org/">ROS 2</a> のネットワークに publish します。<a class="term-link" href="https://www.ros.org/">ROS 2</a> から PX4 へは、逆の順に流れます（図4-4）。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 280" role="img" aria-label="uXRCE-DDS の流れ。左から、PX4 の uORB トピック、uxrce_dds_client、Micro XRCE-DDS エージェント、ROS 2 のノードの4つの箱が横に並ぶ。最初の2つは PX4 の中、後ろの2つはコンパニオン側。箱の間は、uORB、シリアルまたは UDP、DDS でつながる。箱の下に、PX4 から ROS 2 へは /fmu/out/ の下の名前で、ROS 2 から PX4 へは /fmu/in/ の下の名前で流れる2本の経路。">
@@ -514,12 +514,12 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
       </div>
       <figcaption>図4-4 uXRCE-DDS の流れ（簡略化した図。濃い枠は PX4 の中、薄い枠はコンパニオンコンピュータの側）</figcaption>
     </figure>
-    <p>ROS 2 から見たトピック名は、向きによって変わります。PX4 が送るものは <code>/fmu/out/</code>、PX4 が受け取るものは <code>/fmu/in/</code> で始まります。</p>
+    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> から見たトピック名は、向きによって変わります。PX4 が送るものは <code>/fmu/out/</code>、PX4 が受け取るものは <code>/fmu/in/</code> で始まります。</p>
 
     <h3 id="s5-2">5-2. ROS 2 に見えるトピック</h3>
-    <p>すべての uORB トピックが ROS 2 に見えるわけではありません。対象は、ソースコードの <code>src/modules/uxrce_dds_client/dds_topics.yaml</code> に書かれています。<code>publications</code> が PX4 から送るもの、<code>subscriptions</code> が PX4 が受け取るものです。送るトピックには頻度の上限も書かれていて、たとえば <code>vehicle_attitude</code> は 50 Hz、<code>vehicle_status</code> は 5 Hz です。書かなければ、上限は約 250 Hz です（<a href="ch13-comms-logging.html#s3-2">第13章の3-2節</a>）。一覧に無いトピックを使いたいときは、このファイルに書き足して、ファームウェアをビルドし直します。</p>
+    <p>すべての uORB トピックが <a class="term-link" href="https://www.ros.org/">ROS 2</a> に見えるわけではありません。対象は、ソースコードの <code>src/modules/uxrce_dds_client/dds_topics.yaml</code> に書かれています。<code>publications</code> が PX4 から送るもの、<code>subscriptions</code> が PX4 が受け取るものです。送るトピックには頻度の上限も書かれていて、たとえば <code>vehicle_attitude</code> は 50 Hz、<code>vehicle_status</code> は 5 Hz です。書かなければ、上限は約 250 Hz です（<a href="ch13-comms-logging.html#s3-2">第13章の3-2節</a>）。一覧に無いトピックを使いたいときは、このファイルに書き足して、ファームウェアをビルドし直します。</p>
     <p>PX4 へのコマンドは、<code>/fmu/in/vehicle_command</code> に publish するか、<code>/fmu/vehicle_command</code> というサービスを呼んで送ります。サービスなら、結果を受け取れます。</p>
-    <p>値の座標系は、定義に別の説明が無い限り、PX4 と同じ FRD と NED です。ROS 2 の一般的なプログラムは FLU と ENU を使うので、変換が要ります（第0章の7-2節）。トピック名に <code>_v4</code> のような版が付くものもあります（第3章の4節）。</p>
+    <p>値の座標系は、定義に別の説明が無い限り、PX4 と同じ FRD と NED です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> の一般的なプログラムは FLU と ENU を使うので、変換が要ります（第0章の7-2節）。トピック名に <code>_v4</code> のような版が付くものもあります（第3章の4節）。</p>
 
     <h3 id="s5-3">5-3. PX4 での設定</h3>
     <div class="table-wrap"><table>
@@ -528,36 +528,36 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
       <tbody>
         <tr><td><code>UXRCE_DDS_CFG</code></td><td>使うポート（2-2節）</td><td>0（使わない）</td></tr>
         <tr><td><code>UXRCE_DDS_AG_IP</code>、<code>UXRCE_DDS_PRT</code></td><td>Ethernet で使うときの、エージェントの IP アドレス（整数に直した値）とポート番号</td><td>127.0.0.1 を表す整数、8888</td></tr>
-        <tr><td><code>UXRCE_DDS_DOM_ID</code></td><td>DDS のドメイン ID。ROS 2 の <code>ROS_DOMAIN_ID</code> と同じ値にする</td><td>0</td></tr>
+        <tr><td><code>UXRCE_DDS_DOM_ID</code></td><td>DDS のドメイン ID。<a class="term-link" href="https://www.ros.org/">ROS 2</a> の <code>ROS_DOMAIN_ID</code> と同じ値にする</td><td>0</td></tr>
         <tr><td><code>UXRCE_DDS_KEY</code></td><td>クライアントの番号。1つのエージェントに複数の機体をつなぐときは、機体ごとに変える</td><td>1</td></tr>
         <tr><td><code>UXRCE_DDS_NS_IDX</code></td><td>トピック名の先頭に付ける番号。0 以上にすると <code>uav_番号</code> が付き、複数の機体を区別できる</td><td>-1（付けない）</td></tr>
         <tr><td><code>UXRCE_DDS_SYNCT</code></td><td>PX4 とエージェントの時刻を合わせるか</td><td>1（合わせる）</td></tr>
       </tbody>
     </table></div>
-    <p>SITL では、クライアントが自動で起動し、UDP の 8888 番でエージェントを探します。PC でエージェントを動かせば、すぐに試せます。実機では、コンパニオンコンピュータをつないだポートを <code>UXRCE_DDS_CFG</code> で選びます。TELEM 2 を使うなら、同じポートに MAVLink が割り当てられていないことを確かめてください（2-2節）。Ethernet を使うなら、<code>UXRCE_DDS_AG_IP</code> をコンパニオンコンピュータのアドレスに変えます。</p>
+    <p>SITL では、クライアントが自動で起動し、UDP の 8888 番でエージェントを探します。PC でエージェントを動かせば、すぐに試せます。実機では、コンパニオンコンピュータをつないだポートを <code>UXRCE_DDS_CFG</code> で選びます。TELEM 2 を使うなら、同じポートに <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> が割り当てられていないことを確かめてください（2-2節）。Ethernet を使うなら、<code>UXRCE_DDS_AG_IP</code> をコンパニオンコンピュータのアドレスに変えます。</p>
 
     <h3 id="s5-4">5-4. 届かない原因になりやすい QoS</h3>
-    <p>ROS 2 のトピックには、届かなかったデータを送り直すか、いくつためるか、といった設定があります。これを QoS（Quality of Service）と呼びます。送る側と受ける側の QoS が合わないと、トピックの名前は見えるのに、データが届きません。</p>
-    <p>PX4 は、送り直しをしない設定（BEST_EFFORT）で publish します。ROS 2 の既定は、送り直しを求める設定（RELIABLE）なので、既定のまま subscribe すると何も届きません。subscribe するときは、センサ用の設定 <code>rmw_qos_profile_sensor_data</code> を使ってください。ROS 2 から PX4 へ送る側は、既定のままで構いません。</p>
-    <p>時刻は、エージェントを通して自動で合わせられます。シミュレータの時計（<code>/clock</code>）を使う ROS 2 のプログラムを動かすときだけ、<code>UXRCE_DDS_SYNCT</code> を 0 にします。</p>
+    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> のトピックには、届かなかったデータを送り直すか、いくつためるか、といった設定があります。これを QoS（Quality of Service）と呼びます。送る側と受ける側の QoS が合わないと、トピックの名前は見えるのに、データが届きません。</p>
+    <p>PX4 は、送り直しをしない設定（BEST_EFFORT）で publish します。<a class="term-link" href="https://www.ros.org/">ROS 2</a> の既定は、送り直しを求める設定（RELIABLE）なので、既定のまま subscribe すると何も届きません。subscribe するときは、センサ用の設定 <code>rmw_qos_profile_sensor_data</code> を使ってください。<a class="term-link" href="https://www.ros.org/">ROS 2</a> から PX4 へ送る側は、既定のままで構いません。</p>
+    <p>時刻は、エージェントを通して自動で合わせられます。シミュレータの時計（<code>/clock</code>）を使う <a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラムを動かすときだけ、<code>UXRCE_DDS_SYNCT</code> を 0 にします。</p>
 
     <h3 id="s5-5">5-5. エージェントの版と Zenoh</h3>
-    <p>エージェントは、ROS 2 の版に合うものを使います。Humble では 2.4.2 です。PX4 の既定のビルドがつながるのは、エージェントの 2.x 系です。3.x 系を使うには、設定を変えてファームウェアをビルドし直します。ROS 2 そのものは、Ubuntu 22.04 と Humble の組み合わせが推奨されています。</p>
-    <p>v1.18 の PX4 は、Zenoh（ゼノ）という別の仕組みでも ROS 2 とつながります。まだ実験的な機能で、使えるのはネットワークの接続だけです。UART では使えません。入っているのも一部の基板のファームウェアだけです。特別な理由が無ければ、広く使われている uXRCE-DDS を選びます。</p>
+    <p>エージェントは、<a class="term-link" href="https://www.ros.org/">ROS 2</a> の版に合うものを使います。Humble では 2.4.2 です。PX4 の既定のビルドがつながるのは、エージェントの 2.x 系です。3.x 系を使うには、設定を変えてファームウェアをビルドし直します。<a class="term-link" href="https://www.ros.org/">ROS 2</a> そのものは、Ubuntu 22.04 と Humble の組み合わせが推奨されています。</p>
+    <p>v1.18 の PX4 は、Zenoh（ゼノ）という別の仕組みでも <a class="term-link" href="https://www.ros.org/">ROS 2</a> とつながります。まだ実験的な機能で、使えるのはネットワークの接続だけです。UART では使えません。入っているのも一部の基板のファームウェアだけです。特別な理由が無ければ、広く使われている uXRCE-DDS を選びます。</p>
 
     <h3 id="s5-6">5-6. MAVLink との使い分け</h3>
     <div class="table-wrap"><table>
       <caption class="sr-only">MAVLink と uXRCE-DDS の比較</caption>
       <thead><tr><th>比べる点</th><th>MAVLink</th><th>uXRCE-DDS</th></tr></thead>
       <tbody>
-        <tr><td>主な相手</td><td>地上局、カメラ、ジンバル、コンパニオンコンピュータ</td><td>コンパニオンコンピュータの ROS 2</td></tr>
-        <tr><td>データの形</td><td>MAVLink のメッセージ。PX4 が uORB から変換する</td><td>uORB のトピックとほぼ同じ</td></tr>
-        <tr><td>相手の側に要るもの</td><td>MAVLink のライブラリ（MAVSDK など）</td><td>エージェントと、PX4 のメッセージの定義（<code>px4_msgs</code>）</td></tr>
+        <tr><td>主な相手</td><td>地上局、カメラ、ジンバル、コンパニオンコンピュータ</td><td>コンパニオンコンピュータの <a class="term-link" href="https://www.ros.org/">ROS 2</a></td></tr>
+        <tr><td>データの形</td><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージ。PX4 が uORB から変換する</td><td>uORB のトピックとほぼ同じ</td></tr>
+        <tr><td>相手の側に要るもの</td><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のライブラリ（<a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a> など）</td><td>エージェントと、PX4 のメッセージの定義（<code>px4_msgs</code>）</td></tr>
         <tr><td>送る内容の決め方</td><td>パラメータとコマンドで変えられる（3-5節）</td><td><code>dds_topics.yaml</code> に書いてビルドする</td></tr>
         <tr><td>座標系</td><td>メッセージごとに違う（3-4節）</td><td>定義に別の説明が無い限り、FRD と NED</td></tr>
       </tbody>
     </table></div>
-    <p>1台の機体で、両方を使って構いません。地上局とは MAVLink、コンパニオンコンピュータの ROS 2 とは uXRCE-DDS という組み合わせがよく使われます。ROS 2 を使わずに自分のプログラムから機体を動かすなら、MAVSDK（第1章の5-3節）が手軽です。ROS 2 から機体を動かす手順は、第15章（開発の最前線へ）で扱います。</p>
+    <p>1台の機体で、両方を使って構いません。地上局とは <a class="term-link" href="https://mavlink.io/en/">MAVLink</a>、コンパニオンコンピュータの <a class="term-link" href="https://www.ros.org/">ROS 2</a> とは uXRCE-DDS という組み合わせがよく使われます。<a class="term-link" href="https://www.ros.org/">ROS 2</a> を使わずに自分のプログラムから機体を動かすなら、<a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a>（第1章の5-3節）が手軽です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> から機体を動かす手順は、第15章（開発の最前線へ）で扱います。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
@@ -593,13 +593,13 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
     <p>CRSF と GHST は、機体から送信機へもデータを送れます。電池の電圧や位置を、手元の送信機に表示できます。CRSF で使うには、受信機を空いている UART につなぎ、<code>RC_CRSF_PRT_CFG</code> にそのポートを、<code>RC_CRSF_TEL_EN</code> に 1 を設定します。FMUv6X なら既定のファームウェアで使えますが、<code>crsf_rc</code> の入っていない基板では、ファームウェアをビルドし直す必要があります。v1.18 からは、<code>crsf_rc</code> を使っていれば、地上局の操作で受信機と送信機を組にすることもできます（バインド）。</p>
 
     <h3 id="s6-4">6-4. ジョイスティックとの切り替えと、信号が途切れたとき</h3>
-    <p>地上局につないだジョイスティックでも操縦できます。このときの操作は、<code>MANUAL_CONTROL</code> という MAVLink のメッセージで届きます。RC とジョイスティックのどちらを使うかは、<code>COM_RC_IN_MODE</code> で決めます。</p>
+    <p>地上局につないだジョイスティックでも操縦できます。このときの操作は、<code>MANUAL_CONTROL</code> という <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージで届きます。RC とジョイスティックのどちらを使うかは、<code>COM_RC_IN_MODE</code> で決めます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">COM_RC_IN_MODE の値</caption>
       <thead><tr><th>値</th><th>動き</th></tr></thead>
       <tbody>
         <tr><td>0</td><td>RC だけを使う</td></tr>
-        <tr><td>1</td><td>MAVLink（ジョイスティック）だけを使う</td></tr>
+        <tr><td>1</td><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a>（ジョイスティック）だけを使う</td></tr>
         <tr><td>2</td><td>どちらも使える。使っているほうが途切れたら、もう一方に切り替わる</td></tr>
         <tr><td>3（既定）</td><td>先に届いたほうを、再起動するまで使い続ける</td></tr>
         <tr><td>4</td><td>手動の操縦を使わない</td></tr>
@@ -620,7 +620,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
     <p>CAN は、2本1組の線に複数の機器をつなぐ接続です。ノイズに強く、長いケーブルでも安定するので、大きな機体で GNSS、ESC、測距センサなどをつなぐのに向いています。</p>
 
     <h3 id="s7-1">7-1. DroneCAN を使う</h3>
-    <p>CAN で使うプロトコルは DroneCAN です。以前は UAVCAN v0 と呼ばれていて、PX4 のモジュールやパラメータには、いまも <code>uavcan</code> という名前が残っています。後継として作られた Cyphal（UAVCAN v1）もありますが、PX4 での対応は途中で、対応する機器も多くありません。2つを同時に使うことはできません。</p>
+    <p>CAN で使うプロトコルは <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> です。以前は UAVCAN v0 と呼ばれていて、PX4 のモジュールやパラメータには、いまも <code>uavcan</code> という名前が残っています。後継として作られた Cyphal（UAVCAN v1）もありますが、PX4 での対応は途中で、対応する機器も多くありません。2つを同時に使うことはできません。</p>
 
     <h3 id="s7-2">7-2. 配線と設定</h3>
     <p>機器は数珠つなぎにし、両端に 120 Ω の終端抵抗を1つずつ入れます。フライトコントローラや一部の GNSS には終端抵抗が入っているので、合わせて2つになるように数えてください。CAN の端子が2つある基板でも、機器ごとに別の端子につなぐのは誤りです。2つ目は、配線を二重にして故障に備えるときや、ESC をセンサと分けるときに使います。</p>
@@ -649,14 +649,14 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
         <tr><td>PWM（Pulse Width Modulation）</td><td>1000〜2000 μs のパルスの幅で伝える。毎秒 50〜490 回</td><td>ほとんどの ESC で使える。ESC ごとに校正が必要</td></tr>
         <tr><td>OneShot125</td><td>PWM の8分の1の幅（125〜250 μs）のパルス</td><td>PWM より速い。校正は必要。DShot が使えるなら DShot を選ぶ</td></tr>
         <tr><td>DShot</td><td>デジタルの信号。速さによって DShot150、300、600 がある</td><td>校正がいらない。誤りを検出できる。回転の向きも設定で変えられる。速いものほど遅れが短い。配線が長い大きな機体では、遅いもののほうが安定する</td></tr>
-        <tr><td>DroneCAN</td><td>CAN のメッセージ</td><td>長いケーブルに強い。<code>UAVCAN_ENABLE</code> を 3 にする</td></tr>
+        <tr><td><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a></td><td>CAN のメッセージ</td><td>長いケーブルに強い。<code>UAVCAN_ENABLE</code> を 3 にする</td></tr>
       </tbody>
     </table></div>
     <p>DShot の信号は、IO につながった端子からは出せません。FMU（基板のメインのマイコン）につながった端子を使います。MAIN と AUX の両方がある基板なら AUX、MAIN しか無い基板なら MAIN です。その中でも、使えない番号があります。FMUv6X と FMUv6C では、AUX の 1〜6 番で使え、7 番と 8 番では使えません（理由は第5章の5-5節）。</p>
     <p>DShot なら、ESC からモーターの回転数などを受け取れます。方法は2つあります。</p>
     <ul>
       <li><strong>専用の信号線を使う</strong>: ESC の返信用の線を、<code>DSHOT_TEL_CFG</code> で選んだ UART につなぎます。回転数、温度、電圧、電流が分かります。</li>
-      <li><strong>指令と同じ信号線を使う（双方向 DShot、BDShot）</strong>: 配線を増やさずに、回転数を受け取れます。使えるのは STM32H7 と i.MX RT の基板です。QGroundControl のアクチュエータの設定で、BDShot300 などを選びます。モーターの磁石の極の数を <code>DSHOT_MOT_POL1</code> などに正しく入れないと、回転数が実際と違う値になります。温度や電圧も返す拡張（EDT）は、<code>DSHOT_BIDIR_EDT</code> を 1 にすると使えます。ESC も対応している必要があります。</li>
+      <li><strong>指令と同じ信号線を使う（双方向 DShot、BDShot）</strong>: 配線を増やさずに、回転数を受け取れます。使えるのは STM32H7 と i.MX RT の基板です。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> のアクチュエータの設定で、BDShot300 などを選びます。モーターの磁石の極の数を <code>DSHOT_MOT_POL1</code> などに正しく入れないと、回転数が実際と違う値になります。温度や電圧も返す拡張（EDT）は、<code>DSHOT_BIDIR_EDT</code> を 1 にすると使えます。ESC も対応している必要があります。</li>
     </ul>
     <p>回転数が分かると、モーターの振動の周波数に合わせてジャイロの値からノイズを取り除けます。この使い方は、第7章（センサ系）で説明します。</p>
   </section>
@@ -666,8 +666,8 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
 
     <h3 id="s9-1">9-1. 迷ったときの選び方</h3>
     <ul>
-      <li>地上局とは MAVLink、ROS 2 とは uXRCE-DDS でつなぐ。</li>
-      <li>ケーブルが長い大きな機体では、センサや ESC に DroneCAN を使う。</li>
+      <li>地上局とは <a class="term-link" href="https://mavlink.io/en/">MAVLink</a>、<a class="term-link" href="https://www.ros.org/">ROS 2</a> とは uXRCE-DDS でつなぐ。</li>
+      <li>ケーブルが長い大きな機体では、センサや ESC に <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> を使う。</li>
       <li>それ以外の ESC には、対応していれば DShot を使う。</li>
     </ul>
 
@@ -678,21 +678,21 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
 
     <h3 id="s9-3">9-3. ROS 2 にトピックが出ない、データが届かない</h3>
     <p><strong>症状</strong>: <code>ros2 topic list</code> に <code>/fmu/out/</code> で始まるトピックが出ない。または、出るのにデータが届かない。</p>
-    <p><strong>トピックが出ないとき</strong>: クライアントとエージェントがつながっていません。PX4 のシェルの <code>uxrce_dds_client status</code> で接続の状態を見ます。エージェントが動いているか、ポートと通信速度が合っているか、同じポートに MAVLink を割り当てていないか、Ethernet なら <code>UXRCE_DDS_AG_IP</code> が正しいかを確かめます。つながっているのに出なければ、<code>UXRCE_DDS_DOM_ID</code> と <code>ROS_DOMAIN_ID</code> を比べます。</p>
+    <p><strong>トピックが出ないとき</strong>: クライアントとエージェントがつながっていません。PX4 のシェルの <code>uxrce_dds_client status</code> で接続の状態を見ます。エージェントが動いているか、ポートと通信速度が合っているか、同じポートに <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> を割り当てていないか、Ethernet なら <code>UXRCE_DDS_AG_IP</code> が正しいかを確かめます。つながっているのに出なければ、<code>UXRCE_DDS_DOM_ID</code> と <code>ROS_DOMAIN_ID</code> を比べます。</p>
     <p><strong>データが届かないとき</strong>: QoS が合っていないことが、よくある原因です（5-4節）。次に、トピック名に付いた版と、使っている <code>px4_msgs</code> の版が合っているかを確かめます（第3章の4節）。</p>
 
     <h3 id="s9-4">9-4. 署名を入れたら通信が途絶えた</h3>
     <p><strong>症状</strong>: 署名の鍵を設定したら、地上局が機体の状態を受け取れなくなった。指令も通らない。</p>
     <p><strong>原因</strong>: 地上局に鍵が入っていないか、機体と違う鍵が入っています。<code>HEARTBEAT</code> は署名が無くても通るので、機体は見えるのに、ほかは何もできない状態になります。</p>
-    <p><strong>確かめ方</strong>: 地上局の鍵を設定し直します。鍵が設定できたかは、地上局に届く「MAVLink signing key accepted」というメッセージで分かります。「rejected while armed」と出たら、アームを解除してからやり直します。</p>
+    <p><strong>確かめ方</strong>: 地上局の鍵を設定し直します。鍵が設定できたかは、地上局に届く「<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> signing key accepted」というメッセージで分かります。「rejected while armed」と出たら、アームを解除してからやり直します。</p>
 
     <h3 id="s9-5">9-5. 送信機を動かしても反応しない</h3>
-    <p><strong>症状</strong>: QGroundControl の送信機の校正の画面で、値が動かない。</p>
+    <p><strong>症状</strong>: <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の送信機の校正の画面で、値が動かない。</p>
     <p><strong>原因</strong>: 送信機と受信機がバインドされていない、つなぐ端子が違う、その端子で読めないプロトコルの受信機を使っている（6-2節）、のどれかが考えられます。<code>rc_input</code> を使う基板で受信機を別の種類に替えたときは、前のプロトコルが <code>RC_INPUT_PROTO</code> に残っていることがあります。-1 に戻して再起動してください。</p>
     <p><strong>確かめ方</strong>: <code>listener input_rc</code> で、値が届いているかを見ます。届いていなければ、<code>px4io status</code> か <code>rc_input status</code> で、ドライバが信号を受けているかを見ます。</p>
 
     <h3 id="s9-6">9-6. CAN の機器が現れない</h3>
-    <p><strong>症状</strong>: DroneCAN の機器をつないだのに、値が来ない。</p>
+    <p><strong>症状</strong>: <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の機器をつないだのに、値が来ない。</p>
     <p><strong>原因</strong>: <code>uavcan status</code> の一覧に機器が出ないなら、<code>UAVCAN_ENABLE</code> が 0、終端抵抗の不足、機器ごとに別の端子につないでいる、SD カードが無い、通信速度の違い、のどれかを疑います。一覧に出るのに値が来ないなら、<code>UAVCAN_SUB_*</code> が 0 のままです（7-2節）。</p>
     <p><strong>確かめ方</strong>: 機器を1台だけにして、一覧に出るかを見ます。出たら、1台ずつ増やしていきます。</p>
   </section>
@@ -700,14 +700,14 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
   <section class="chapter-section" aria-labelledby="summary">
     <h2 id="summary">まとめ</h2>
     <ul>
-      <li>通信は、接続（UART、I2C、SPI、CAN、Ethernet、USB）とプロトコル（MAVLink、uXRCE-DDS、DroneCAN など）に分けて考える。</li>
+      <li>通信は、接続（UART、I2C、SPI、CAN、Ethernet、USB）とプロトコル（<a class="term-link" href="https://mavlink.io/en/">MAVLink</a>、uXRCE-DDS、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> など）に分けて考える。</li>
       <li>シリアルポートは、<code>_CONFIG</code> で機能を割り当て、再起動してから速度を合わせる。1つのポートに2つ割り当てると、片方は動かない。</li>
-      <li>MAVLink のメッセージは、単位、無効を表す値、座標系を定義で確かめてから使う。</li>
+      <li><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージは、単位、無効を表す値、座標系を定義で確かめてから使う。</li>
       <li>送る内容と量は、<code>MAV_n_MODE</code> と <code>MAV_n_RATE</code> で相手に合わせる。</li>
-      <li>MAVLink は、既定では相手を確かめない。署名を使うと、鍵を持つ相手のメッセージだけを受け付けるが、中身は隠せない。</li>
-      <li>ROS 2 とは、uXRCE-DDS のクライアントとエージェントでつなぐ。データが届かないときは、まず QoS を疑う。</li>
+      <li><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> は、既定では相手を確かめない。署名を使うと、鍵を持つ相手のメッセージだけを受け付けるが、中身は隠せない。</li>
+      <li><a class="term-link" href="https://www.ros.org/">ROS 2</a> とは、uXRCE-DDS のクライアントとエージェントでつなぐ。データが届かないときは、まず QoS を疑う。</li>
       <li>RC 受信機をつなぐ端子と、読むドライバは、基板によって違う。信号が途切れたときに最後の値を出し続ける受信機は使わない。</li>
-      <li>DroneCAN は、数珠つなぎにして両端に終端抵抗を入れる。種類によっては、<code>UAVCAN_SUB_*</code> を 1 にしないと値が来ない。</li>
+      <li><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> は、数珠つなぎにして両端に終端抵抗を入れる。種類によっては、<code>UAVCAN_SUB_*</code> を 1 にしないと値が来ない。</li>
     </ul>
   </section>
 

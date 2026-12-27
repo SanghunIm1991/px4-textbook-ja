@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # 互いに依存しない点検を同時に動かし、結果を1つにまとめて出す。使い方: bash tools/check_all.sh <chapters/ のページ> [...]
-# 動かすもの: 書式と文体（check_chapter.py）、HTML（static-checks.sh）、全ページのリンク、略語集との照合、tools/ の自己点検。
+# 動かすもの: 書式と文体（check_chapter.py）、HTML（static-checks.sh）、全ページのリンク、用語のリンクの抜け、略語集との照合、tools/ の自己点検。
 # 全文は work/check-<名前>.txt。画面には、点検は60行まで（超えたら全文の場所も）、自己点検は最後の1行を出す。
 # 書式と文体・HTML は、最後にコミットした版と比べて増えた指摘だけを出し、前からある指摘は件数にする（tools/new_notes.py）。変えていないページと新しいページは全部を出す。
-# 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。リンク切れも 1。ほかの指摘があるだけなら 0。
+# 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。リンク切れと、用語のリンクの抜けも 1。ほかの指摘があるだけなら 0。
 # 含まないもの: --seams と --compare（書き直しの前の控えが要る）、--expand、--shared、図の描画。別に行う。
 set -u -o pipefail
 [ $# -ge 1 ] || { echo "使い方: bash tools/check_all.sh <chapters/ のページ> [...]"; exit 2; }
@@ -42,6 +42,7 @@ for page in "$@"; do start "html-$(basename "$page" .html)" bash "$static" "$pag
 base "$@"
 start links py -3.13 -I tools/check_links.py
 start abbr py -3.13 -I tools/check_chapter.py --abbr
+start terms py -3.13 -I tools/term_links.py --per each chapters/ch*.html chapters/flight-law.html chapters/tips.html  # 用語のリンクの抜けと、対応表との違い
 for tool in check_chapter check_links connect_chapter build_request apply_review apply_edits guard_write check_done new_notes render_figures term_links; do
   start "self-$tool" py -3.13 -I "tools/$tool.py" --self-test
 done
@@ -59,8 +60,8 @@ for name in "${names[@]}"; do
        [ "$lines" -le 60 ] || echo "  続きがある。読む: $shown"
        # 指摘ありの終了コードは道具ごとに違うので、結果の行が出ているかで見分ける
        grep -qE '指摘|問題 [0-9]+ 件' "$out" && ! grep -qE 'Traceback|使い方:' "$out" || { echo "  動いていない: $name（全文 $out）"; bad=1; }
-       # リンク切れは候補でなく確かな誤りなので、終了コードでも知らせる
-       [ "$name" != links ] || [ "$code" = 0 ] || { echo "  リンクに問題がある（全文 $out）"; bad=1; } ;;
+       # リンク切れと、用語のリンクの抜けは候補でなく確かな誤りなので、終了コードでも知らせる
+       [[ "$name" != links && "$name" != terms ]] || [ "$code" = 0 ] || { echo "  リンクに問題がある（全文 $out）"; bad=1; } ;;
   esac
 done
 exit $bad
