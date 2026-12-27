@@ -704,7 +704,7 @@ INFO  [commander] in failsafe: no</code></pre>
   <section class="chapter-section" aria-labelledby="s10">
     <h2 id="s10">10. つまずきやすい点</h2>
     <ul>
-      <li>電池の残量が減っても、既定では警告だけです。自動で帰らせたり降ろしたりするには、<code>COM_LOW_BAT_ACT</code> を設定します。</li>
+      <li>電池の残量が減っても、定義の既定では警告だけです（SITL は 3。6-6節）。自動で帰らせたり降ろしたりするには、<code>COM_LOW_BAT_ACT</code> を設定します。</li>
       <li><code>COM_RC_LOSS_T</code> を長くすると、その間は、最後に届いたスティックの位置で飛び続けます。</li>
       <li>手動操縦の信号が戻っても、始まった帰還は続きます。モードを切り替えるか、スティックを素早く動かして引き継ぎます（6-3節）。</li>
       <li>キル、ディスアーム、Terminate は別の動作です。キルは 5 秒以内なら戻せます。ディスアームは、もう一度アームすればモーターが回ります。Terminate は再起動するまで戻せません。</li>

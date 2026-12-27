@@ -5,7 +5,7 @@
 確かめられるのは幅 880px の表示だけ（スマートフォンの幅は見ない）。
 --fig 8-3 を付けると、その番号の図だけを描く。
 --at 2,5,9 を付けると、動く図だけを「図を動かす」を選んだ状態にし、動き始めてからその秒数の場面で止めて、1枚の画像に上から順に並べる（動きのなめらかさと、選ぶ操作は見ない）。
-場面を止める計算は、animation-delay を単独で書いた動きにだけ合う。animation: の1行の中に開始のずれを書いた図では止まる。
+場面を止める計算は、animation-delay を単独で、「.play-switch:checked ~ .diagram 」で始まるセレクタに書いた動きにだけ合う。ほかの書き方で開始のずれがある図では、描かずに終わる。
 自己点検（ブラウザは起動しない）: py -3.13 -I tools/render_figures.py --self-test
 """
 import argparse
@@ -48,6 +48,10 @@ def compose(source, css, rule, at=(), only=()):
         for value in re.findall(r"animation:([^;}]*)", own):
             if len(re.findall(r"(?<![\w.])-?[\d.]+m?s\b", value)) > 1:
                 raise ValueError(f"animation: の中に開始のずれがあり、場面を正しく止められない。animation-delay に分ける: {value}")
+        for selectors in re.findall(r"([^{}]+)\{[^{}]*animation-delay:[^{}]*\}", re.sub(r"/\*.*?\*/", "", own, flags=re.S)):
+            for selector in map(str.strip, selectors.split(",")):
+                if not selector.startswith(PLAYING + " ") or selector == PLAYING + " *":
+                    raise ValueError(f"開始のずれのセレクタが弱く、場面を止める指定に負けて消える。{PLAYING} で始める: {selector}")
         own = own.replace(MOTION_RULE, "")  # OS の「動きを減らす」設定でも、場面を描けるようにする
         # 図が自分で決めた開始のずれは残し、場面の秒数だけ先へ進める
         own = re.sub(r"animation-delay:\s*(-?[\d.]+m?s)", r"animation-delay:calc(\1 - var(--scene))!important", own)
@@ -64,7 +68,7 @@ def compose(source, css, rule, at=(), only=()):
 def self_test():
     css = "@media (prefers-color-scheme: dark){:root{--a:1}}"
     still = '<figure><svg viewBox="0 0 8 1"></svg><figcaption>図9-1 甲</figcaption></figure>'
-    style = "<style>@media screen and (prefers-reduced-motion:no-preference){.own{animation:a 2s linear infinite}.late{animation-delay:-.4s}}</style>"
+    style = "<style>@media screen and (prefers-reduced-motion:no-preference){.own{animation:a 2s linear infinite}.play-switch:checked ~ .diagram .late{animation-delay:-.4s}}</style>"
     moving = style + '<figure><input class="play-switch" type="checkbox" checked><svg viewBox="0 0 8 1"></svg><figcaption>図9-10 乙</figcaption></figure>'
     page, figures = compose(still + moving, css, "all", [5.0, 7.5])
     alone = compose(still + moving, css, "not all", only=["9-1"])
@@ -74,7 +78,9 @@ def self_test():
           "動く図だけ": len(figures) == 2 and "図9-1 " not in page, "番号で選ぶ": len(alone[1]) == 1 and "図9-1 " in alone[0] and "図9-10" not in alone[0],
           "--at が無ければ止める": "checked>" not in compose(moving, css, "not all")[0], "設定を残す": MOTION_RULE in compose(moving, css, "all")[0]}
     for name, args in {"svg の数": (still + "<svg>", css, "all"), "図が無い": ("<p>", css, "all"), "暗い指定が無い": (still, "", "all"), "動く図が無い": (still, css, "all", [1.0]),
-                       "無い番号": (still, css, "all", (), ["9-2"]), "1行の中のずれ": (moving.replace("2s linear", "2s linear -.4s"), css, "all", [1.0])}.items():
+                       "無い番号": (still, css, "all", (), ["9-2"]), "1行の中のずれ": (moving.replace("2s linear", "2s linear -.4s"), css, "all", [1.0]),
+                       "弱いセレクタのずれ": (moving.replace(PLAYING + " .late", ".late"), css, "all", [1.0]),
+                       "並べた中の弱いセレクタ": (moving.replace(PLAYING + " .late", PLAYING + " .late,.late"), css, "all", [1.0])}.items():
         try:
             compose(*args)
             ok[name] = False

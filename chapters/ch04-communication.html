@@ -215,9 +215,10 @@
     <h3 id="s3-1">3-1. 3種類のやり取り</h3>
     <ul>
       <li><strong>メッセージを送り続ける</strong>: 姿勢、位置、電池の状態などを、決まった間隔で送ります。途中で1つ欠けても、次が来るので、確認はしません。</li>
-      <li><strong>コマンドを送って、返事を受ける</strong>: 「アームする」「離陸する」のような依頼です。<code>COMMAND_LONG</code> か <code>COMMAND_INT</code> というメッセージに、<code>MAV_CMD_</code> で始まるコマンドの番号を入れて送ると、相手が <code>COMMAND_ACK</code> で結果を返します。</li>
-      <li><strong>何度もやり取りして、確実に届ける</strong>: パラメータの読み書き、ミッションの転送、ファイルの転送です。欠けた部分は送り直します。目的ごとに手順が決まっていて、MAVLink ではこれをマイクロサービスと呼びます。</li>
+      <li><strong>コマンドを送って、返事を受ける</strong>: 「アームする」「離陸する」のような依頼です。<code>COMMAND_LONG</code> か <code>COMMAND_INT</code> というメッセージに、<code>MAV_CMD_</code> で始まるコマンドの番号を入れて送ると、相手が <code>COMMAND_ACK</code> で結果を返します。返事が来なければ、同じ依頼を送り直します。</li>
+      <li><strong>何度もやり取りして、確実に届ける</strong>: パラメータの読み書き、ミッションの転送、ファイルの転送です。欠けた部分は送り直します。</li>
     </ul>
+    <p>2つ目と3つ目のように、目的ごとに決まったやり取りの手順を、MAVLink ではマイクロサービスと呼びます。</p>
 
     <figure>
       <input class="play-switch" type="checkbox" id="play42" autocomplete="off" checked><label class="play-label" for="play42">図を動かす（太い枠がいまの段階。✕ は、途中で欠けたメッセージ）</label>
@@ -289,10 +290,10 @@
           </g>
         </svg>
       </div>
-      <figcaption>図4-2 送り続ける値と、返事を待つコマンド（無線でつないだ機体を横から見た模式図。時間は実際の長さではなく、飛び方の物理の計算はしていない）</figcaption>
+      <figcaption>図4-2 送り続ける値と、返事を待つコマンド（無線でつないだマルチコプターを横から見た模式図。時間は実際の長さではなく、飛び方の物理の計算はしていない）</figcaption>
     </figure>
     <p>図4-2は、地上にいるアーム済みの機体に、地上局から離陸を頼む様子です。位置の値は、1つ欠けても次の値が来るので、送り直しません。離陸の依頼は、途中で欠けると返事が来ないので、地上局が同じ依頼を送り直します。</p>
-    <p>離陸の依頼への <code>COMMAND_ACK</code> は、依頼を受け付けたかどうかの返事で、離陸が終わった知らせではありません。離陸したかどうかは、そのあとに届く位置の値で確かめます。高さを指定しない依頼なら、機体は <code>MIS_TAKEOFF_ALT</code>（既定 2.5 m）の高さまで上がって止まります。</p>
+    <p>離陸の依頼への <code>COMMAND_ACK</code> は、依頼を受け付けたかどうかの返事で、離陸が終わった知らせではありません。離陸したかどうかは、そのあとに届く位置の値で確かめます。高さを指定しない依頼なら、マルチコプターは <code>MIS_TAKEOFF_ALT</code>（既定 2.5 m）の高さまで上がって止まります。</p>
 
     <h3 id="s3-2">3-2. パケットの構造</h3>
     <p>メッセージは、1つずつパケットに入れて送られます。PX4 が標準で使う MAVLink 2 のパケットを、図4-3 に示します。自分で解析するプログラムを書くことは少ないものの、通信の記録を見て、誰が何を送ったかを調べるときに役立ちます。</p>
@@ -721,7 +722,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
       <dt>ダイアレクト</dt>
       <dd><span class="origin">元の語: dialect〈方言〉</span><br>MAVLink のメッセージの定義をまとめたファイル。<code>common</code> など。</dd>
       <dt>マイクロサービス</dt>
-      <dd><span class="origin">元の語: microservice〈micro=小さい、service=サービス〉</span><br>パラメータやミッションを確実に届けるための、MAVLink のやり取りの手順。</dd>
+      <dd><span class="origin">元の語: microservice〈micro=小さい、service=サービス〉</span><br>コマンド、パラメータ、ミッションなどを確実に届けるための、MAVLink のやり取りの手順。</dd>
       <dt>署名</dt>
       <dd><span class="origin">元の語: signing〈sign=署名する〉</span><br>鍵を持つ相手が送ったメッセージだと確かめる仕組み。暗号化ではない。</dd>
       <dt>uXRCE-DDS</dt>
@@ -752,6 +753,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
       <li><a href="https://docs.px4.io/v1.18/en/esc/esc_protocols">PX4 Guide (v1.18): ESC Protocols</a>、<a href="https://docs.px4.io/v1.18/en/peripherals/dshot">DShot</a>、<a href="https://docs.px4.io/v1.18/en/peripherals/oneshot">OneShot</a></li>
       <li>MAVLink の仕様: <a href="https://mavlink.io/en/guide/serialization.html">Packet Serialization</a>、<a href="https://mavlink.io/en/guide/message_signing.html">Message Signing</a>、<a href="https://mavlink.io/en/services/heartbeat.html">Heartbeat/Connection Protocol</a>、<a href="https://mavlink.io/en/messages/common.html">MAVLINK Common Message Set</a></li>
       <li>mavlink のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/module.yaml">module.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/mavlink_main.cpp">mavlink_main.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/mavlink_sign_control.cpp">mavlink_sign_control.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/cdcacm_autostart/cdcacm_autostart_params.yaml">cdcacm_autostart_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/Tools/serial/serial_params.c.jinja">serial_params.c.jinja</a></li>
+      <li>離陸の依頼と高さ（v1.18.0）: <a href="https://docs.px4.io/v1.18/en/flight_modes_mc/takeoff">PX4 Guide (v1.18): Takeoff Mode (Multicopter)</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/Commander.cpp">Commander.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/mission_params.yaml">mission_params.yaml</a></li>
       <li>uXRCE-DDS・Zenoh のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/uxrce_dds_client/module.yaml">module.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/uxrce_dds_client/dds_topics.yaml">dds_topics.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/uxrce_dds_client/uxrce_dds_client.cpp">uxrce_dds_client.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/zenoh/Kconfig">zenoh/Kconfig</a></li>
       <li>RC・CAN・ESC のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/rc_input/RCInput.cpp">RCInput.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/px4io/px4io.cpp">px4io.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/uavcan/actuators/esc.hpp">uavcan/actuators/esc.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/InputRc.msg">InputRc.msg</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rc/sbus.cpp">sbus.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rc/dsm.cpp">dsm.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rc/crsf.h">crsf.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/commander_params.yaml">commander_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/uavcan/uavcan_params.yaml">uavcan_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/dshot/module.yaml">dshot/module.yaml</a></li>
       <li>DShot を使える端子のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/nuttx/src/px4/stm/stm32_common/dshot/dshot.c">dshot.c</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/src/timer_config.cpp">fmu-v6x/src/timer_config.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6c/src/timer_config.cpp">fmu-v6c/src/timer_config.cpp</a></li>
