@@ -292,7 +292,7 @@ public:
     <p>センサの値は、測った時刻より遅れて届き、遅れの長さはセンサごとに違います。そこで EKF2 は、本体の計算を、現在より少し過去の時点で行います。届いた値はバッファにためておき、計算の時点がその値の測定時刻に達したら使います。どれだけ過去にするかは <code>EKF2_DELAY_MAX</code>（既定は 200 ms）で決まります。</p>
     <p>制御器が必要とするのは、いまの姿勢や位置です。output predictor（ソースコードの <code>OutputPredictor</code> クラス）は、過去の時点の推定結果から、ためてある IMU の値を使って現在まで進めた値を作ります。本体の計算との差は、少しずつ詰めます。詰める速さは <code>EKF2_TAU_VEL</code> と <code>EKF2_TAU_POS</code> で決まります（図8-3）。</p>
     <figure>
-      <input class="play-switch" type="checkbox" id="play83" autocomplete="off" checked><label class="play-label" for="play83">図を動かす（実際の約40倍の時間をかける。白い丸は、まだ届いていない値）</label>
+      <input class="play-switch" type="checkbox" id="play83" autocomplete="off" checked><label class="play-label" for="play83">図を動かす（実際の約40倍の時間をかける。中が空の丸は、まだ届いていない値）</label>
       <div class="diagram">
         <svg viewBox="0 0 800 300" role="img" aria-label="10 m/s で右へ飛ぶ機体を横から見た図。いま届いた GNSS の値は、約 110 ミリ秒前に測ったもので、1.1 m 後ろの位置を示す。EKF の本体は 200 ミリ秒前の、2 m 後ろの位置を計算している。届いた値はバッファで待ち、本体の計算の時点がその値の測定時刻に達したときに使う。output predictor は、200 ミリ秒前の結果を IMU の値で現在まで進める">
           <defs>
