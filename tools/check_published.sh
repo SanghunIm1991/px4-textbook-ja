@@ -22,5 +22,5 @@ for f in $files; do one "$f" & pids+=($!); done
 bad=0
 for p in "${pids[@]}"; do wait "$p" || bad=1; done
 [ $bad = 0 ] && { echo "== 申し送りの、古くなりうる行（直すか消す。残すなら今も正しいことを確かめる）"
-  LC_ALL=C.UTF-8 grep -noE '.{0,40}(push していない|未公開|承認待ち|確認待ち|選んでもらう|作業中|[はも]済み|【済み).{0,40}' docs/handoff.md || echo "  無し"; }
+  LC_ALL=C.UTF-8 grep -noE '.{0,40}(push していない|未公開|公開はまだ|未承認|承認待ち|確認待ち|選んでもらう|作業中|[はも]済み|【済み).{0,40}' docs/handoff.md || echo "  無し"; }
 exit $bad
