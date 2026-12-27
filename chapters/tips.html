@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tips集 — PX4の教科書</title>
-<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯、ArduPilot との違い、ジンバルロック、クォータニオンを収める。">
+<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯、ArduPilot との違い、ジンバルロック、クォータニオン、PX4 の開発への加わり方を収める。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
   <h1><span class="chapter-no">付録</span>Tips集</h1>
   <dl class="meta">
     <div><dt>使い方</dt><dd>気になる話題だけ読む</dd></div>
-    <div><dt>前提</dt><dd>1・2節は第1章、3・4節は第0章</dd></div>
+    <div><dt>前提</dt><dd>1・2節は第1章、3・4節は第0章、5節は第14章</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
 </div></header>
@@ -29,6 +29,7 @@
       <li><a href="#s2">ArduPilot との違い</a></li>
       <li><a href="#s3">ジンバルロック</a></li>
       <li><a href="#s4">クォータニオン</a></li>
+      <li><a href="#s5">PX4 の開発に加わる</a></li>
       <li><a href="#sources">出典</a></li>
     </ol>
   </nav>
@@ -258,6 +259,45 @@ FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
     <div class="callout point"><p class="callout-label">ポイント</p><p>コードや他のプログラムで姿勢を扱う間は、クォータニオンのまま計算します。オイラー角に直すのは、人が読むときと、傾きの上限を調べるときのように角度そのものが要るときだけにします。</p></div>
   </section>
 
+  <section class="chapter-section" aria-labelledby="s5">
+    <h2 id="s5">5. PX4 の開発に加わる</h2>
+    <p>PX4 は、世界中の開発者が一緒に作っているソフトウェアです。使っていて見つけた問題を知らせたり、直したものを取り込んでもらったりできます。ここでは、始めやすい順に5つの加わり方を並べました。上から順に全部をこなす必要はありません。公式の案内は、どれも英語で書かれています。</p>
+
+    <h3 id="s5-1">5-1. フォーラムで質問する</h3>
+    <p>質問は、まず公式のフォーラム（<code>discuss.px4.io</code>）に書きます。検索エンジンで見つけられるので、同じことで困った人の役にも立つためです。数日たっても返事が無いときは、チャットの Discord に、フォーラムの投稿へのリンクを付けて書きます。</p>
+    <p>飛行の問題を尋ねるときは、ログを Flight Review（ログを解析する公式の Web サービス）に上げます。投稿には、そのリンクと飛行の状況を書きます。上げたログには飛行した場所も残るので、公開してよいかを先に確かめてください。</p>
+
+    <h3 id="s5-2">5-2. 週に1回の通話を聞く</h3>
+    <p>開発者と利用者が集まる通話が、毎週水曜の 17:00 CET（中央ヨーロッパの時刻。日本では木曜の午前1時）に、Discord で開かれます。誰でも参加できます。議題は1週間前にフォーラムに出るので、聞きたいことがあれば、その投稿に返信して議題に加えてもらえます。時刻と招待の URL は変わることがあるので、公式のページで確かめてください。</p>
+
+    <h3 id="s5-3">5-3. 不具合を報告する</h3>
+    <p>原因が PX4 の不具合らしいと分かったら、GitHub の Issues に報告します。読んだ人が同じ問題を再現できるように、版、機体、手順、起きたことを書き、Flight Review に上げたログのリンクを付けます。不具合かどうか分からないうちは、フォーラムで相談します。</p>
+
+    <h3 id="s5-4">5-4. 文書を直す</h3>
+    <p>初めての変更には、読んでいて見つけた文書の誤りを直すことを勧めます。小さな直しなら、公式の文書の各ページの下にある Edit on GitHub から、ブラウザだけで提案できます。GitHub のアカウントが要ります。直すのは英語版で、ほかの言語への翻訳は、Crowdin という翻訳の仕組みで扱います。</p>
+
+    <h3 id="s5-5">5-5. コードを提案する</h3>
+    <ol>
+      <li>大きい変更は、作り込む前にフォーラムか GitHub の Issues で相談することを勧めます。</li>
+      <li>リポジトリをフォーク（自分のアカウントに複製）して、<code>main</code> から作業用のブランチを作ります。新しい機能が入るのは <code>main</code> で、リリースのブランチに入るのは不具合の修正です。この教科書は v1.18.0 に沿っているので、<code>main</code> では中身が変わっている所があります。</li>
+      <li>コードを直し、<code>make format</code> で書式をそろえ、<code>make tests</code> で単体テストを通します（<a href="ch14-testing.html#s5-2">第14章の5-2節</a>）。</li>
+      <li><code>type(scope): 説明</code> の形の題でコミットします。<code>type</code> は変更の種類、<code>scope</code> は影響する部分です。たとえば <code>feat(ekf2): add height fusion timeout</code> です。<code>git commit -s</code> で、署名の行（<code>Signed-off-by:</code>）を付けます。名前とメールアドレスは公開の履歴に残るので、何を載せるかを先に確かめてください。</li>
+      <li>push して pull request（変更を取り込んでもらう依頼）を出します。題もコミットと同じ形にします。コミットをまとめて取り込む場合は、この題が <code>main</code> のコミットの題になります。本文には、解決する問題と試した方法を書き、ログへのリンクを付けます。</li>
+      <li>CI（変更を出すたびに自動で走るビルドと試験）を通し、レビューを受けます。レビューする人は、承認の前に、テストかテストの証拠があるかを確かめます。<code>main</code> が進んだら、rebase（自分のコミットを最新の <code>main</code> の上に積み直す操作）で追いつきます。PX4 は、履歴を一直線に保つことを目指しています。</li>
+    </ol>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">変更の種類ごとに求められる試験</caption>
+      <thead><tr><th>変更の種類</th><th>求められるもの（できる範囲で）</th></tr></thead>
+      <tbody>
+        <tr><td>新しい機能</td><td>単体テストか結合テスト。SITL で試せないハードウェアの変更は、机上の試験か飛行の証拠</td></tr>
+        <tr><td>不具合の修正</td><td>再発を防ぐテスト。自動にできないときは、直ったことを示す飛行ログと、元の不具合を再現する手順</td></tr>
+      </tbody>
+    </table></div>
+    <p>提出するコードは、BSD 3-Clause ライセンスになり、利用にほかの制約を加えることはできません。ほかから写したコードは、元の条件を確かめてください。</p>
+    <p>新しい機能は、<code>main</code> に入ってもすぐには安定版に載りません。載るのは、次の版からです（<a href="ch01-overview.html#s6-1">第1章の6-1節</a>）。</p>
+    <p>変更を審査し、取り込むのは、メンテナーと呼ばれる人たちです。役割と、メンテナーになるまでの流れは、公式の Maintainer Role のページにあります。</p>
+  </section>
+
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
     <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
@@ -283,6 +323,13 @@ FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
       <li><a href="https://arxiv.org/abs/1711.02508">Joan Solà, Quaternion kinematics for the error-state Kalman filter</a>（Hamilton と JPL の規約の違い、ROS と Eigen の規約）</li>
       <li><a href="https://libeigen.gitlab.io/eigen/docs-3.4/classEigen_1_1Quaternion.html">Eigen 3.4: Quaternion</a>（成分の順番）</li>
       <li><a href="https://github.com/ros2/common_interfaces/blob/humble/geometry_msgs/msg/Quaternion.msg">ROS 2 common_interfaces: geometry_msgs/msg/Quaternion.msg</a>（成分の順番）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/contribute/support">PX4 Guide (v1.18): Support</a>（質問と不具合の報告）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/contribute/dev_call">PX4 Guide (v1.18): Weekly Community Q&amp;A Call</a>（週に1回の通話）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/contribute/docs">PX4 Guide (v1.18): Contributing to Documentation</a>（文書の直し方）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/contribute/code">PX4 Guide (v1.18): Source Code Management</a>（ブランチ、ライセンス、コミット）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/contribute/maintainers">PX4 Guide (v1.18): Maintainer Role</a>（メンテナーの役割）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/releases/release_process">PX4 Guide (v1.18): Release Process</a>（変更が版に入る時期）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/CONTRIBUTING.md">CONTRIBUTING.md</a>（コミットの題、求められる試験）</li>
     </ul>
   </section>
 

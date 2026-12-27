@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>15. 開発の最前線へ — PX4の教科書</title>
-<meta name="description" content="Offboard モード、ROS 2 の外部モード、自作のモジュールの3つの方法で PX4 に機能を加え、変更を PX4 に提案するまでを、v1.18 のソースに沿って説明します。">
+<meta name="description" content="Offboard モード、ROS 2 の外部モード、自作のモジュールの3つの方法で PX4 に機能を加える手順と、途切れたときの機体の動きを、v1.18 のソースに沿って説明します。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -21,7 +21,7 @@
 
 <main><div class="wrap">
 
-  <p class="lead">前の章と間章で、変更の確かめ方と、飛ばす前に守る法律を扱いました。最後のこの章では、自分の機能を PX4 に加える方法と、その変更を PX4 に提案する方法を扱います。フライトコントローラの外から動かす Offboard モード、ROS 2 で作る外部モード、PX4 の中に作るモジュールの順に進み、途切れたときや応答が止まったときに機体がどう動くかを、あわせて確かめます。</p>
+  <p class="lead">前の章と間章で、変更の確かめ方と、飛ばす前に守る法律を扱いました。最後のこの章では、自分の機能を PX4 に加える方法を扱います。フライトコントローラの外から動かす Offboard モード、ROS 2 で作る外部モード、PX4 の中に作るモジュールの順に進み、途切れたときや応答が止まったときに機体がどう動くかを、あわせて確かめます。</p>
   <p class="name-hint">名前の手がかり: offboard は「機体に載っていない」という意味の語で、ここでは機体の PX4 の外から目標を送ることを指します。コンパニオンコンピュータは機体に載っていますが、フライトコントローラの外にあるので、そこから送る場合も Offboard と呼びます。</p>
 
   <nav class="toc" aria-labelledby="toc-h">
@@ -34,9 +34,8 @@
       <li><a href="#s4">ROS 2 の外部モード</a></li>
       <li><a href="#s5">PX4 の中にモジュールを作る</a></li>
       <li><a href="#s6">実機で外から動かす前に</a></li>
-      <li><a href="#s7">変更を PX4 に提案する</a></li>
-      <li><a href="#s8">次に進む道</a></li>
-      <li><a href="#s9">つまずきやすい点</a></li>
+      <li><a href="#s7">次に進む道</a></li>
+      <li><a href="#s8">つまずきやすい点</a></li>
       <li><a href="#summary">まとめ</a></li>
       <li><a href="#glossary">用語集</a></li>
       <li><a href="#sources">出典</a></li>
@@ -50,7 +49,6 @@
       <li>SITL で Offboard の例を動かし、合図が途切れたときと、操縦者が引き継ぐときの動きを説明できる。</li>
       <li>外部モードの登録から実行までの流れと、応答が止まったときの動きを説明できる。</li>
       <li>見本を写して自作のモジュールをビルドに入れ、動かせる。</li>
-      <li>変更を PX4 に提案する手順を説明できる。</li>
     </ol>
   </section>
 
@@ -554,75 +552,23 @@ set -e</code></pre>
   </section>
 
   <section class="chapter-section" aria-labelledby="s7">
-    <h2 id="s7">7. 変更を PX4 に提案する</h2>
-
-    <h3 id="s7-1">7-1. 流れ</h3>
-    <ol>
-      <li>大きい変更は、作り込む前にフォーラムか GitHub の Issue で相談することを勧めます。</li>
-      <li>リポジトリをフォーク（自分のアカウントに複製）して、<code>main</code> から作業用のブランチを作ります。新しい機能が入るのは <code>main</code> で、リリースのブランチに入るのは不具合の修正です。この教科書は v1.18.0 を読んできたので、<code>main</code> では中身が変わっている所があります。</li>
-      <li>コードを直し、<code>make format</code> で書式をそろえ、<code>make tests</code> で単体テストを通します（<a href="ch14-testing.html#s5-2">第14章の5-2節</a>）。</li>
-      <li><code>type(scope): 説明</code> の形の題でコミットします。<code>type</code> は変更の種類、<code>scope</code> は影響する部分です。たとえば <code>feat(ekf2): add height fusion timeout</code> です。<code>git commit -s</code> で、署名の行（<code>Signed-off-by:</code>）を付けます。名前とメールアドレスは公開の履歴に残るので、何を載せるかを先に確かめてください。</li>
-      <li>push して pull request（変更を取り込んでもらう依頼）を出します。題もコミットと同じ形にします。コミットをまとめて取り込む場合は、この題が <code>main</code> のコミットの題になります。本文には、何を解決するか、どう試したかを書き、ログへのリンクを付けます。</li>
-      <li>CI（変更を出すたびに自動で走るビルドと試験）を通し、レビューを受けます。レビューする人は、承認の前に、テストかテストの証拠があるかを確かめます。<code>main</code> が進んだら、rebase（自分のコミットを最新の <code>main</code> の上に積み直す操作）で追いつきます。PX4 は、履歴を一直線に保つことを目指しています。</li>
-    </ol>
+    <h2 id="s7">7. 次に進む道</h2>
     <div class="table-wrap"><table>
-      <caption>表15-9 変更の種類ごとに求められる試験</caption>
-      <thead><tr><th>変更の種類</th><th>求められるもの（できる範囲で）</th></tr></thead>
-      <tbody>
-        <tr><td>新しい機能</td><td>単体テストか結合テスト。SITL で試せないハードウェアの変更は、机上の試験か飛行の証拠</td></tr>
-        <tr><td>不具合の修正</td><td>再発を防ぐテスト。自動にできないときは、直ったことを示す飛行ログと、元の不具合を再現する手順</td></tr>
-      </tbody>
-    </table></div>
-    <p>提出するコードは、BSD 3-Clause ライセンスになり、利用にほかの制約を加えることはできません。ほかから写したコードは、元の条件を確かめてください。</p>
-
-    <h3 id="s7-2">7-2. コードのほかの入口</h3>
-    <p>コードを書かなくても、表15-10 の入口から参加できます。</p>
-    <div class="table-wrap"><table>
-      <caption>表15-10 参加の入口</caption>
-      <thead><tr><th>入口</th><th>使う場面</th></tr></thead>
-      <tbody>
-        <tr><td>文書の直し</td><td>各ページの下の Edit on GitHub から直します。直すのは英語版で、翻訳は Crowdin という翻訳の仕組みで扱います</td></tr>
-        <tr><td>GitHub の Issues</td><td>不具合の報告。再現できるだけの説明と、Flight Review（ログを解析する公式の Web サービス）に上げたログを付けます</td></tr>
-        <tr><td>フォーラム <code>discuss.px4.io</code></td><td>質問は、まずここへ</td></tr>
-        <tr><td>Discord</td><td>フォーラムで数日返事が無いときに、フォーラムの投稿へのリンクを付けて</td></tr>
-        <tr><td>週次の通話</td><td>水曜 17:00 CET（中央ヨーロッパの時刻）に Discord で開かれ、誰でも参加できます。時刻と招待の URL は変わることがあるので、公式のページで確かめてください</td></tr>
-      </tbody>
-    </table></div>
-    <p>最初の一歩には、読んでいて見つけた文書の誤りを直すことを勧めます。</p>
-
-    <h3 id="s7-3">7-3. 変更が版になるまで</h3>
-    <p>版は、<code>main</code> から <code>release/X.Y</code> というブランチを作るところから始まり、表の段階を順に進みます。</p>
-    <div class="table-wrap"><table>
-      <caption class="sr-only">リリースの段階と、入るもの</caption>
-      <thead><tr><th>段階</th><th>入るもの</th></tr></thead>
-      <tbody>
-        <tr><td>alpha</td><td>不具合と、前より悪くなった点の修正</td></tr>
-        <tr><td>beta</td><td>alpha と同じ</td></tr>
-        <tr><td>rc（リリース候補）</td><td>凍結。投票で認められたものを除いて、何も入らない</td></tr>
-        <tr><td>安定版</td><td>以降の小さな版に向けて、不具合などの修正</td></tr>
-      </tbody>
-    </table></div>
-    <p>周期の目標は約6か月で、努力目標です。安定版の公開と次の版の番号は、週次の通話の投票で決まります。新しい機能はリリースのブランチに入らないので、<code>main</code> に入った機能が安定版に載るのは、次の版からです。自分の製品には安定版を使い、版を上げるときはリリースノートの Upgrade Guide を読んでください。</p>
-  </section>
-
-  <section class="chapter-section" aria-labelledby="s8">
-    <h2 id="s8">8. 次に進む道</h2>
-    <div class="table-wrap"><table>
-      <caption>表15-11 目指すことと、次に読むもの・試すもの</caption>
+      <caption>表15-9 目指すことと、次に読むもの・試すもの</caption>
       <thead><tr><th>目指すこと</th><th>次に読む・試すもの</th></tr></thead>
       <tbody>
         <tr><td>ROS 2 で自律飛行を作る</td><td>外部モード（<a href="#s4">4節</a>）、Navigation Interface</td></tr>
         <tr><td>制御器や推定を改良する</td><td><a href="ch08-estimation.html">第8章</a>、<a href="ch11-controllers.html">第11章</a>、単体テストと replay（<a href="ch14-testing.html#s7">第14章の7節</a>）</td></tr>
         <tr><td>新しい機体、基板、センサに対応させる</td><td><a href="ch05-hardware.html">第5章</a>、<a href="ch07-sensors.html">第7章</a>、<a href="ch12-outputs.html">第12章</a>、公式の porting guide</td></tr>
-        <tr><td>PX4 の開発に加わる</td><td><a href="#s7">7節</a></td></tr>
+        <tr><td>PX4 の開発に加わる</td><td><a href="tips.html#s5">Tips集の5節</a></td></tr>
       </tbody>
     </table></div>
     <p>ニューラルネットワークで制御する道もあります。<code>mc_nn_control</code> は自分で学習させたネットワークを組み込むための見本で、<code>mc_raptor</code> は、追加の学習なしでいろいろなクアッドコプターに合わせる制御器です（v1.18 で追加）。どちらも実験的で、標準のビルドには入っていません。働くと、第11章の制御器から出力の割り当てまでを置き換え、外部モードと同じ登録の仕組みで飛行モードになります。<code>mc_raptor</code> の公式の SITL の手順には、地上局の通信が途切れたときの動作を止める <code>NAV_DLL_ACT</code> = 0 と、着陸後の自動のディスアームを止める <code>COM_DISARM_LAND</code> = -1 が含まれます。そのまま実機の設定にしないでください。</p>
     <p>この教科書はここで終わりです。ここまでで、PX4 のモジュールがどうつながり、どこを変えれば何が変わるかを追えるようになりました。最初の一歩には、3節の例を SITL で動かし、途中で止めて何が起きるかを見ることを勧めます。</p>
   </section>
 
-  <section class="chapter-section" aria-labelledby="s9">
-    <h2 id="s9">9. つまずきやすい点</h2>
+  <section class="chapter-section" aria-labelledby="s8">
+    <h2 id="s8">8. つまずきやすい点</h2>
     <ul>
       <li><strong>例を動かしてもアームしない</strong>: 地上局がつながっていないか、合図が届いていないことが考えられます。<code>listener offboard_control_mode</code> で、合図が届いているかを見ます。</li>
       <li><strong>トピックは見えるのに、値が来ない</strong>: QoS（送り直しなどの設定）の不一致（<a href="ch04-communication.html#s5-4">第4章の5-4節</a>）や、版の付いたトピック名（<a href="ch03-uorb-modules.html#s4">第3章の4節</a>）を確かめます。</li>
@@ -640,7 +586,6 @@ set -e</code></pre>
       <li>外部モードは、確認への返答が止まると、帰還するか、置き換えた元のモードに戻ります。目標が途切れたことは、この見張りでは分かりません。</li>
       <li>自作のモジュールは、見本を写して名前を替え、<code>.px4board</code> で選んでビルドします。</li>
       <li>実機の前に、SITL で途切れさせる試験をし、引き継ぎの手段を決めます。</li>
-      <li>PX4 への提案は、<code>main</code> から作業し、テストとログを添えて pull request を出します。</li>
     </ul>
   </section>
 
@@ -657,10 +602,6 @@ set -e</code></pre>
       <dd><span class="origin">元の語: setpoint〈設定点〉</span><br>制御器に与える目標値です。</dd>
       <dt>out-of-tree</dt>
       <dd><span class="origin">元の語: out of tree〈ソースの木の外〉</span><br>PX4 のソースのフォルダの外に置いて、ビルドに加えるモジュールのことです。</dd>
-      <dt>pull request</dt>
-      <dd><span class="origin">元の語: pull request〈取り込みの依頼〉</span><br>自分の変更を、元のリポジトリに取り込んでもらう依頼です。</dd>
-      <dt>フォーク</dt>
-      <dd><span class="origin">元の語: fork〈枝分かれ〉</span><br>ほかの人のリポジトリを、自分のアカウントに複製したものです。</dd>
     </dl>
   </section>
 
@@ -684,16 +625,10 @@ set -e</code></pre>
       <li><a href="https://docs.px4.io/v1.18/en/companion_computer/pixhawk_companion">PX4 Guide (v1.18): Using a Companion Computer with Pixhawk Controllers</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/companion_computer/pixhawk_rpi">PX4 Guide (v1.18): Raspberry Pi Companion with Pixhawk</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/advanced_config/ethernet_setup">PX4 Guide (v1.18): PX4 Ethernet Setup</a></li>
-      <li><a href="https://docs.px4.io/v1.18/en/contribute/code">PX4 Guide (v1.18): Source Code Management</a></li>
-      <li><a href="https://docs.px4.io/v1.18/en/contribute/docs">PX4 Guide (v1.18): Contributing to Documentation</a></li>
-      <li><a href="https://docs.px4.io/v1.18/en/contribute/support">PX4 Guide (v1.18): Support</a></li>
-      <li><a href="https://docs.px4.io/v1.18/en/contribute/dev_call">PX4 Guide (v1.18): Weekly Community Q&amp;A Call</a></li>
-      <li><a href="https://docs.px4.io/v1.18/en/releases/release_process">PX4 Guide (v1.18): Release Process</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4 Guide (v1.18): PX4-Autopilot v1.18.0 Release Notes</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/neural_networks/">PX4 Guide (v1.18): Neural Network Control</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/neural_networks/raptor">PX4 Guide (v1.18): RAPTOR</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/hardware/porting_guide">PX4 Guide (v1.18): Flight Controller Porting Guide</a></li>
-      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/CONTRIBUTING.md">PX4-Autopilot: CONTRIBUTING.md</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/versioned/TrajectorySetpoint.msg">PX4-Autopilot: TrajectorySetpoint.msg</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/versioned/SetpointConfig.msg">PX4-Autopilot: SetpointConfig.msg</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/offboardCheck.cpp">PX4-Autopilot: offboardCheck.cpp</a></li>
