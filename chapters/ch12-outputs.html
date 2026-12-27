@@ -580,7 +580,7 @@ actuator_test iterate-motors</code></pre>
     <p>何を足したいかで、継承するクラスが違います（表12-6）。</p>
     <div class="table-wrap"><table>
       <caption>表12-6 目的と、手を入れる場所</caption>
-      <thead><tr><th>目的</th><th>継承するクラスと実装する関数</th><th>登録する場所</th><th>手本</th></tr></thead>
+      <thead><tr><th class="min-col">目的</th><th>継承するクラスと実装する関数</th><th>登録する場所</th><th>手本</th></tr></thead>
       <tbody>
         <tr><td>機体の形</td><td><code>ActuatorEffectiveness</code> の <code>getEffectivenessMatrix()</code> と <code>name()</code></td><td><code>ControlAllocator.hpp</code> の <code>EffectivenessSource</code>、<code>ControlAllocator.cpp</code> の <code>switch</code>、<code>module.yaml</code> の <code>CA_AIRFRAME</code> と <code>mixer:</code>、<code>CMakeLists.txt</code></td><td><code>ActuatorEffectivenessMultirotor</code></td></tr>
         <tr><td>出力の機能</td><td><code>FunctionProviderBase</code> の <code>update()</code> と <code>value()</code></td><td><code>output_functions.yaml</code>、<code>all_function_providers</code>、<code>CMakeLists.txt</code></td><td><code>FunctionMotors</code></td></tr>

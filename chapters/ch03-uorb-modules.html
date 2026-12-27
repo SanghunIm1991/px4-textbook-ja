@@ -121,7 +121,7 @@
     <p>1つの <code>.msg</code> ファイルが、1つの構造体になります。ファイル名は、単語の先頭を大文字にしてつなぎます（CamelCase）。トピック名は、それを小文字と下線に直したものです（snake_case）。たとえば <code>SensorAccel.msg</code> は <code>sensor_accel</code> になります。定義に書けるものを表にまとめます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">.msg に書ける要素</caption>
-      <thead><tr><th>要素</th><th>書き方の例</th><th>意味</th></tr></thead>
+      <thead><tr><th class="min-col">要素</th><th>書き方の例</th><th>意味</th></tr></thead>
       <tbody>
         <tr><td>項目</td><td><code>float32 x</code></td><td>「型 名前」の順。型は <code>bool</code>、<code>uint8</code>、<code>float32</code> などで、名前は snake_case</td></tr>
         <tr><td>配列</td><td><code>float32[4] q</code></td><td>要素の数を <code>[]</code> に書く。<code>vehicle_attitude</code> のクォータニオン <code>q</code> がこの形</td></tr>

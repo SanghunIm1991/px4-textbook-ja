@@ -82,6 +82,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.7}
 th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 th{background:var(--code-bg);font-weight:700}
 td code,th code{white-space:nowrap}
+th.min-col{min-width:7em} /* 折らないコード名に押されて、1〜2文字の幅に縮む列の見出しに付ける */
 
 /* コード */
 code{font-family:var(--mono);font-size:.9em;background:var(--code-bg);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}

@@ -300,7 +300,7 @@ listener sensor_accel -n 5</code></pre>
     <p>マルチコプターの流れに沿って、モジュールごとの主な入力と出力のトピックを表にまとめます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">マルチコプターの流れに沿ったモジュールの役割と主な入出力のトピック</caption>
-      <thead><tr><th>役割</th><th>モジュール</th><th>主な入力のトピック</th><th>主な出力のトピック</th></tr></thead>
+      <thead><tr><th class="min-col">役割</th><th>モジュール</th><th>主な入力のトピック</th><th>主な出力のトピック</th></tr></thead>
       <tbody>
         <tr><td>センサの処理</td><td><code>sensors</code></td><td>センサのドライバが出すトピック</td><td><code>sensor_combined</code>、<code>vehicle_imu</code>、<code>vehicle_angular_velocity</code>、<code>vehicle_magnetometer</code>、<code>vehicle_air_data</code></td></tr>
         <tr><td>状態推定</td><td><code>ekf2</code></td><td><code>sensor_combined</code> または <code>vehicle_imu</code>、<code>vehicle_gps_position</code>、<code>vehicle_magnetometer</code>、<code>vehicle_air_data</code>、<code>vehicle_status</code></td><td><code>vehicle_attitude</code>、<code>vehicle_local_position</code>、<code>vehicle_global_position</code>、<code>estimator_status</code></td></tr>
