@@ -150,7 +150,8 @@ nav.pager a{display:inline-block;padding:10px 4px;min-height:44px}
 footer .wrap{padding-block:20px 40px;font-size:13px;color:var(--sub);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 
 @media (max-width:720px){
-  body{font-size:16px;line-height:1.7} /* 狭い画面では1行が短く、広い行間だとスクロールが増えるため、表と同じ行間にする */
+  body{font-size:16px;line-height:1.5} /* 狭い画面では1行が短く、広い行間だとスクロールが増えるため、狭くする */
+  table,pre{line-height:1.5} /* 本文より広い行間が残らないように、本文とそろえる */
   .spec{grid-template-columns:1fr;gap:2px}
   .spec dd{margin-bottom:8px}
   nav.pager{grid-template-columns:1fr;justify-items:start}
