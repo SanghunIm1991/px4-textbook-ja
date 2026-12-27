@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 WIDTH = 880
 DARK_RULE = "(prefers-color-scheme: dark)"
+MOTION_RULE = " and (prefers-reduced-motion:no-preference)"
 
 
 def compose(source, css, rule, at=None):
@@ -32,6 +33,7 @@ def compose(source, css, rule, at=None):
         body, n = re.subn(r'(<input class="play-switch")', r"\1 checked", body)
         if not n:
             raise ValueError("--at で止める図が無い")
+        css = css.replace(MOTION_RULE, "")  # OS の「動きを減らす」設定でも、場面を描けるようにする
         css += f"\n.play-switch:checked ~ .diagram *{{animation-delay:-{at}s!important;animation-play-state:paused!important}}"
     return (f'<!doctype html><html lang="ja"><meta charset="utf-8"><style>{css.replace(DARK_RULE, rule)}</style>'
             f'<body><main><div class="wrap"><section class="chapter-section">{body}</section></div></main></body></html>'), figures
@@ -40,10 +42,11 @@ def compose(source, css, rule, at=None):
 def self_test():
     css = "@media (prefers-color-scheme: dark){:root{--a:1}}"
     still = '<figure><svg viewBox="0 0 8 1"></svg></figure>'
-    moving = '<style>.own{fill:red}</style><figure><input class="play-switch" type="checkbox"><svg viewBox="0 0 8 1"></svg></figure>'
+    moving = '<style>@media screen and (prefers-reduced-motion:no-preference){.own{fill:red}}</style><figure><input class="play-switch" type="checkbox"><svg viewBox="0 0 8 1"></svg></figure>'
     page, figures = compose(moving, css, "all", 5.0)
     ok = [".own{fill:red}" in page, "play-switch\" checked" in page, "animation-delay:-5.0s" in page, "@media all{" in page, len(figures) == 1,
-          "checked" not in compose(moving, css, "not all")[0]]
+          "animation-play-state:paused" in page, "@media screen{.own" in page,
+          "checked" not in compose(moving, css, "not all")[0], MOTION_RULE in compose(moving, css, "all")[0]]
     for args in ((still + "<svg>", css, "all"), ("<p>", css, "all"), (still, "", "all"), (still, css, "all", 1.0)):
         try:
             compose(*args)

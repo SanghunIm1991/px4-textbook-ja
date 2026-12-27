@@ -98,9 +98,7 @@ caption{font-size:14px;color:var(--sub);text-align:left;padding-bottom:8px}
 svg .box{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
 svg .box-sub{fill:var(--code-bg);stroke:var(--box-line);stroke-width:1.5}
 svg .line{stroke:var(--sub);stroke-width:1.6;fill:none}
-
 svg .arrow-head{fill:var(--sub)}
-
 svg .t{fill:var(--ink);font-family:var(--body);font-size:14px}
 svg .t-b{fill:var(--ink);font-family:var(--body);font-size:15px;font-weight:700}
 svg .t-s{fill:var(--sub);font-family:var(--body);font-size:12px}
