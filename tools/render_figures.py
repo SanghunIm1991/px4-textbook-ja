@@ -1,6 +1,6 @@
 """章の図（SVG）を、画面を出さない Edge で PNG にする。使い方: py -3.13 -I tools/render_figures.py <章.html> <出力フォルダ> [--fig <図の番号,...>] [--at <秒,...>]
 
-明るい表示と暗い表示の2枚を作る。普段のプロファイルは使わず、出力フォルダの中の空のプロファイルで動かす。
+左に明るい表示、右に暗い表示を並べた1枚を作る（片方だけを見て済ませないため）。普段のプロファイルは使わず、出力フォルダの中の空のプロファイルで動かす。
 外部への通信は、名前の解決とプロキシを止めて防ぐ。出力フォルダは、リポジトリの外（一時フォルダ）にする。1章ずつ実行する。
 確かめられるのは幅 880px の表示だけ（スマートフォンの幅は見ない）。
 --fig 8-3 を付けると、その番号の図だけを描く。
@@ -65,6 +65,12 @@ def compose(source, css, rule, at=(), only=()):
             f'<body><main><div class="wrap"><section class="chapter-section">{body}</section></div></main></body></html>'), figures
 
 
+def side_by_side(pages, height):
+    """明るい表示と暗い表示のページを、左右に並べたページを返す。"""
+    frames = "".join(f'<iframe src="{p}" style="border:0;flex:none;width:{WIDTH}px;height:{height}px"></iframe>' for p in pages)
+    return f'<!doctype html><meta charset="utf-8"><body style="margin:0;display:flex">{frames}</body>'
+
+
 def self_test():
     css = "@media (prefers-color-scheme: dark){:root{--a:1}}"
     still = '<figure><svg viewBox="0 0 8 1"></svg><figcaption>図9-1 甲</figcaption></figure>'
@@ -76,6 +82,7 @@ def self_test():
           "場面の秒数": "--scene:5s" in page and "--scene:7.5s" in page, "図のずれを残す": "animation-delay:calc(-.4s - var(--scene))!important" in page,
           "止める": "animation-play-state:paused" in page, "暗い表示": "@media all{" in page, "動きを減らす設定を外す": "@media screen{.own" in page,
           "動く図だけ": len(figures) == 2 and "図9-1 " not in page, "番号で選ぶ": len(alone[1]) == 1 and "図9-1 " in alone[0] and "図9-10" not in alone[0],
+          "明暗を並べる": re.findall(r'src="([^"]+)"', side_by_side(["a-light.html", "a-dark.html"], 9)) == ["a-light.html", "a-dark.html"],
           "--at が無ければ止める": "checked>" not in compose(moving, css, "not all")[0], "設定を残す": MOTION_RULE in compose(moving, css, "all")[0]}
     for name, args in {"svg の数": (still + "<svg>", css, "all"), "図が無い": ("<p>", css, "all"), "暗い指定が無い": (still, "", "all"), "動く図が無い": (still, css, "all", [1.0]),
                        "無い番号": (still, css, "all", (), ["9-2"]), "1行の中のずれ": (moving.replace("2s linear", "2s linear -.4s"), css, "all", [1.0]),
@@ -122,29 +129,25 @@ def main():
         height += int(h * (WIDTH - 80) / w) + 190  # 説明文の分の余裕
     height += 50 * len(figures) if args.at else 0  # 場面の秒数の行
     stem = pathlib.Path(page).stem + "".join(f"-fig{n}" for n in args.fig) + ("-at" + "_".join(f"{t:g}" for t in args.at) if args.at else "")
-    failed = 0
-    for theme, rule in (("light", "not all"), ("dark", "all")):
-        html_path = os.path.join(out, f"{stem}-{theme}.html")
-        png = os.path.join(out, f"{stem}-{theme}.png")
-        with open(html_path, "w", encoding="utf-8") as f:
-            f.write(compose(source, css, rule, args.at, args.fig)[0])
-        if os.path.exists(png):
-            os.remove(png)
-        try:
-            subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
+    pages = {f"{stem}-{theme}.html": compose(source, css, rule, args.at, args.fig)[0] for theme, rule in (("light", "not all"), ("dark", "all"))}
+    pages[f"{stem}.html"] = side_by_side(list(pages), height)
+    for name, text in pages.items():
+        with open(os.path.join(out, name), "w", encoding="utf-8") as f:
+            f.write(text)
+    png = os.path.join(out, f"{stem}.png")
+    if os.path.exists(png):
+        os.remove(png)
+    try:
+        subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
                         "--disable-background-networking", "--disable-sync", "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND",
-                        f"--user-data-dir={os.path.join(out, f'profile-{stem}-{theme}')}", f"--window-size={WIDTH},{height}",
-                        f"--screenshot={png}", pathlib.Path(html_path).as_uri()],
+                        f"--user-data-dir={os.path.join(out, f'profile-{stem}')}", f"--window-size={WIDTH * 2},{height}",
+                        f"--screenshot={png}", pathlib.Path(out, f"{stem}.html").as_uri()],
                        timeout=25, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except subprocess.TimeoutExpired:
-            print("時間切れ。このフォルダをプロファイルに使う Edge の処理が残っていないかを確かめる: " + out)
-        if os.path.exists(png):
-            print(f"図 {len(figures)} 枚: {png}")
-        else:
-            failed += 1
-            print(f"失敗: {png}")
-    if failed:
-        sys.exit(1)
+    except subprocess.TimeoutExpired:
+        print("時間切れ。このフォルダをプロファイルに使う Edge の処理が残っていないかを確かめる: " + out)
+    if not os.path.exists(png):
+        sys.exit(f"失敗: {png}")
+    print(f"図 {len(figures)} 枚（左が明るい表示、右が暗い表示）: {png}")
 
 
 if __name__ == "__main__":

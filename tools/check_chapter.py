@@ -7,7 +7,7 @@
 照合しなかった <code> は件数を表示する（--list を付けると中身も表示する）。
 確かめ済みの名前は tools/known_names.txt に章ごとに書く。その章では件数だけを表示する。
 「SITL の既定」の指摘は、本文が既定を書いた段落に、SITL の起動スクリプト（SITL_FILES）が値を変えるパラメータがあり、「定義の既定」・SITL・起動スクリプトのどれとも書いていないときに出る候補。
-             直さないと決めたものは tools/known_defaults.txt に章ごとに理由を付けて書く（その章のそのパラメータは、以後出ない）。別の段落で既定を書いた文、実機の基板ごとの上書き、機体の形（CA_）は見ない
+             直さないと決めたものは tools/known_defaults.txt に、段落の中の言葉と理由を付けて書く（その言葉のある段落だけが、以後出ない）。別の段落で既定を書いた文、実機の基板ごとの上書き、機体の形（CA_）は見ない
 --shared <章の番号か tips> [語 ...]  ほかの章と Tips集との食い違いを探す材料を出す（判断は人が読んで行う）。その章への予告、
              その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
              全文はファイルに書き、画面には要約だけを出す。読むのは、長い行を折り返して分けた work/<章>-shared-1.txt から順の全部。40行を超えて出る語があれば「未完了」として終了コード 1 で終わるので、狭い語に替えて、全部の語を1回にまとめて出し直す。
@@ -149,8 +149,21 @@ def sitl_defaults():
     return result
 
 
+def known_defaults(lines):
+    """直さないと決めた段落を、{章の番号: {(パラメータ, 段落の中の言葉), ...}} で返す。"""
+    known = {}
+    for i, line in enumerate(lines, 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        m = re.fullmatch(r"ch(\d+) (\w+) 「([^」]{8,})」 (\S.*)", line)
+        if not m:
+            sys.exit(f"known_defaults.txt の {i}行が「章 名前 「段落の中の言葉（8文字以上）」 理由」の形でない: {line}")
+        known.setdefault(int(m[1]), set()).add((m[2], m[3]))
+    return known
+
+
 def default_notes(raw, changed, confirmed):
-    """既定を書いた段落のうち、SITL では値が違うことを書いていないものと、要らなくなった登録を返す。"""
+    """既定を書いた段落のうち、SITL では値が違うことを書いていないものと、要らなくなった登録、2つ以上の段落に当たる登録を返す。"""
     raw = re.sub(r"<head>.*?</head>|<svg.*?</svg>|<pre.*?</pre>|<footer.*?</footer>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
     # 表では「既定」が見出しにだけあるので、題と見出しの文字を、どの行にもあるものとして読む
     heads = {}
@@ -158,17 +171,21 @@ def default_notes(raw, changed, confirmed):
         first = raw[:m.start()].count("\n") + 1
         head = re.sub(r"<[^>]+>", "", re.split(r"<tbody|</thead>", m.group())[0])
         heads |= {i: head for i in range(first, first + m.group().count("\n") + 1)}
-    notes, hit = [], set()
+    notes, hits = [], dict.fromkeys(confirmed, 0)
     for i, line in enumerate(raw.split("\n"), 1):
-        text = html.unescape(re.sub(r"<[^>]+>", "", line)) + heads.get(i, "")
+        own = html.unescape(re.sub(r"<[^>]+>", "", line))
+        text = own + heads.get(i, "")
         if "既定" not in text or re.search(r"定義の既定|SITL|SIH|gz_x500|sihsim|起動スクリプト", text):
             continue
         for name in dict.fromkeys(re.findall(r"<code>(\w+)", line)):
             if name in changed:
-                hit.add(name)
-                if name not in confirmed:
+                found = [key for key in confirmed if key[0] == name and key[1] in own]
+                for key in found:
+                    hits[key] += 1
+                if not found:
                     notes.append(f"要確認: SITL の既定 {i}行 {name}（" + "、".join(f"{k} は {v}" for k, v in changed[name].items()) + "）")
-    return notes + [f"known_defaults.txt の {n} は要らない（当てはまる段落が無い）" for n in sorted(confirmed - hit)]
+    return notes + [f"known_defaults.txt の {n}「{words}」は" + ("要らない（当てはまる段落が無い）" if not count else f"{count} つの段落に当たる（1つに絞れる言葉にする）")
+                    for (n, words), count in sorted(hits.items()) if count != 1]
 
 
 def compare(old, new):
@@ -253,7 +270,7 @@ def missing_names(names):
     return missing
 
 
-def known_names(lines, source="known_names.txt"):
+def known_names(lines):
     """確かめ済みの名前を、{章の番号: {名前, ...}} で返す。"""
     known = {}
     for i, line in enumerate(lines, 1):
@@ -261,7 +278,7 @@ def known_names(lines, source="known_names.txt"):
             continue
         m = re.fullmatch(r"ch(\d+) (\S+) (\S.*)", line)
         if not m:
-            sys.exit(f"{source} の {i}行が「章 名前 理由」の形でない: {line}")
+            sys.exit(f"known_names.txt の {i}行が「章 名前 理由」の形でない: {line}")
         known.setdefault(int(m.group(1)), set()).add(m.group(2))
     return known
 
@@ -301,7 +318,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
 
     notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + shade_notes(raw, page_key(path))
-    notes += default_notes(raw, sitl_defaults(), known_names(read(KNOWN_DEFAULTS).splitlines(), "known_defaults.txt").get(num, set()))
+    notes += default_notes(raw, sitl_defaults(), known_defaults(read(KNOWN_DEFAULTS).splitlines()).get(num, set()))
     names, skipped = names_in(raw)
     missing, confirmed = sorted(names & absent), known.get(num, set())
     notes += [f"要確認: px4-src に無い名前 {n}" for n in missing if n not in confirmed]
@@ -617,9 +634,19 @@ def self_test(src_files, own_files):
         missed.append(f"図の濃淡 {got} {stale}")
     got = default_notes("<p>既定は <code>A_B</code> が 0</p>\n<p>定義の既定は <code>A_B</code> が 0</p>\n<p>SITL の既定は <code>A_B</code></p>\n<p><code>A_B</code> を使う</p>\n"
                         "<table><thead><tr><th>既定</th></tr></thead><tbody>\n<tr><td><code>A_B</code></td></tr></tbody></table>\n<p>既定の <code>C_D</code> と <code>E_F</code></p>",
-                        {"A_B": {"gz_x500": "2"}, "C_D": {"SITL": "1"}}, {"C_D", "G_H"})
-    if len(got) != 3 or "1行 A_B（gz_x500 は 2）" not in got[0] or "6行 A_B" not in got[1] or "G_H は要らない" not in got[2]:
+                        {"A_B": {"gz_x500": "2"}, "C_D": {"SITL": "1"}}, {("C_D", "既定の C_D"), ("G_H", "無い言葉")})
+    if len(got) != 3 or "1行 A_B（gz_x500 は 2）" not in got[0] or "6行 A_B" not in got[1] or "G_H「無い言葉」は要らない" not in got[2]:
         missed.append(f"SITL の既定 {got}")
+    two = "<p>甲の既定は <code>A_B</code> が 0</p>\n<p>乙の既定は <code>A_B</code> が 0</p>"
+    got = [default_notes(two, {"A_B": {"SITL": "1"}}, {("A_B", words)}) for words in ("甲の既定", "の既定は A_B")]
+    if [len(g) for g in got] != [1, 1] or "2行 A_B" not in got[0][0] or "2 つの段落に当たる" not in got[1][0]:
+        missed.append(f"SITL の既定の登録は段落ごと {got}")
+    for bad in ("ch99 A_B 理由だけ", "ch99 A_B 「短い」 理由", "ch99 A_B 「段落の中の言葉」"):
+        try:
+            known_defaults([bad])
+            missed.append(f"known_defaults.txt の壊れた行 {bad}")
+        except SystemExit:
+            pass
     if sitl_defaults().get("NAV_DLL_ACT") != {"gz_x500": "2"} or not {"SITL", "マルチコプター", "sihsim_quadx"} <= {k for v in sitl_defaults().values() for k in v}:
         missed.append("SITL の起動スクリプトの読み取り")
     if [len(spelling_notes(t)) for t in ("<p>淡い枠</p>", "<p>薄い枠</p>")] != [1, 0]:

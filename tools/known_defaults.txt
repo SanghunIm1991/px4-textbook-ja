@@ -1,14 +1,18 @@
 # check_chapter.py の「SITL の既定」のうち、段落を読んで、直さないと決めたもの。
-# 1行に「章 名前 理由」を空白で区切って書く。登録すると、その章のそのパラメータは以後出ない。同じ章に新しい説明を足すときは、SITL の値を自分で確かめる。
-ch04 UXRCE_DDS_AG_IP SITL の値は、本文の既定（127.0.0.1 を表す整数）と同じ
-ch05 COM_CPU_MAX 実機の基板の負荷の話。SITL で点検しないことは第14章の表14-5
-ch05 COM_RAM_MAX 実機の基板の負荷の話
-ch05 IMU_GYRO_RATEMAX 既定の値を書いた文ではない（下げて対処する、という文）
-ch06 COM_LOW_BAT_ACT 既定の値を書いた文ではない（3 にしたときの動きの説明）
-ch07 IMU_INTEG_RATE 実機の処理の説明。SITL との差（1秒に 250 回）で、説明は変わらない
-ch08 SENS_GPS0_DELAY 図8-3 の値の出どころの説明。sihsim_quadx は GNSS を模擬するので 0
-ch09 COM_RC_IN_MODE 既定の値を書いた文ではない（同じ文の既定は COM_RC_LOSS_T のもの）
-ch09 NAV_DLL_ACT 表9-2 の前の文が、パラメータの定義の値で、起動スクリプトが変えることがあると書いている
-ch09 COM_LOW_BAT_ACT 表9-2 は同上。SITL が 3 にすることは、同じ章の6-6節と10節に書いている
-ch10 RTL_RETURN_ALT 同じ文の既定は NAV_ACC_RAD と RTL_MIN_DIST のもの。30 m にすることは4-3節に書いている
-ch11 MPC_THR_HOVER 推定の出発点の説明。gz_x500 の 0.6 でも、説明は変わらない
+# 1行に「章 名前 「段落の中の言葉」 理由」を空白で区切って書く。言葉は、タグを除いた本文から8文字以上を写し、1つの段落だけに当たるものにする。
+# その言葉のある段落だけが、以後出ない。同じ章のほかの段落は、同じパラメータでも出る。
+ch04 UXRCE_DDS_AG_IP 「127.0.0.1 を表す整数」 SITL の値は、本文の既定（127.0.0.1 を表す整数）と同じ
+ch05 COM_CPU_MAX 「どちらも既定は 95 %」 実機の基板の負荷の話。SITL で点検しないことは第14章の表14-5
+ch05 COM_RAM_MAX 「どちらも既定は 95 %」 実機の基板の負荷の話
+ch05 IMU_GYRO_RATEMAX 「IMU_GYRO_RATEMAX を下げて対処」 既定の値を書いた文ではない（下げて対処する、という文）
+ch06 COM_LOW_BAT_ACT 「COM_LOW_BAT_ACT が 3 で」 既定の値を書いた文ではない（3 にしたときの動きの説明）
+ch07 IMU_INTEG_RATE 「積分する周期は IMU_INTEG_RATE で決まり」 実機の処理の説明。SITL との差（1秒に 250 回）で、説明は変わらない
+ch08 SENS_GPS0_DELAY 「GNSS の遅れを表す SENS_GPS0_DELAY の既定値」 図8-3 の値の出どころの説明。sihsim_quadx は GNSS を模擬するので 0
+ch09 COM_RC_IN_MODE 「COM_RC_IN_MODE で許された出どころ」 既定の値を書いた文ではない（同じ文の既定は COM_RC_LOSS_T のもの）
+ch09 NAV_DLL_ACT 「NAV_DLL_ACT の 5」 既定の値を書いた文ではない（5 を選んだときの動きの説明。同じ段落の既定は CBRK_FLIGHTTERM のもの）
+ch09 NAV_DLL_ACT 「NAV_DLL_ACT（0: 何もしない）」 表9-2 の前の文が、パラメータの定義の値で、起動スクリプトが変えることがあると書いている
+ch09 COM_LOW_BAT_ACT 「COM_LOW_BAT_ACT（0: 警告だけ）」 表9-2 の前の文が、パラメータの定義の値だと書いている。SITL が 3 にすることは、同じ章の6-6節と10節に書いている
+ch10 RTL_RETURN_ALT 「それより遠ければ RTL_RETURN_ALT」 同じ文の既定は NAV_ACC_RAD と RTL_MIN_DIST のもの。30 m にすることは4-3節に書いている
+ch11 MPC_THR_HOVER 「推定値が使えないときは MPC_THR_HOVER」 値を書いた文ではない（同じ段落の既定は MPC_MAN_TILT_MAX と MPC_THR_CURVE のもの）
+ch11 MPC_THR_HOVER 「MPC_THR_HOVER から HTE_THR_RANGE」 値を書いた文ではない（同じ文の既定は HTE_THR_RANGE のもの）
+ch11 MPC_THR_HOVER 「MPC_THR_HOVER（既定は 0.5）は、その出発点」 推定の出発点の説明。gz_x500 の 0.6 でも、説明は変わらない
