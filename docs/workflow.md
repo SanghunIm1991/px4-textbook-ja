@@ -83,7 +83,7 @@
    ```
 8. **報告**: ユーザーへ短く報告する。手順7で記録した「守れなかったこと」と抜かした手順も、公開の承認を尋ねる前に伝える（区切りは「承認済みの操作と範囲」の表）。
 9. **公開**: 区切りの報告のあとに、次の順で行う。完了の条件は、公開版が手元と一致し、結果が QA表に書いてあること。
-   1. `bash ~/.claude/skills/git-conventions/references/push_scan_core.sh origin/master..HEAD` で点検する。「追跡しない語」も点検されていること（`.push_scan_local.txt` が手元に要る）を見る。
+   1. `bash ~/.claude/skills/git-conventions/references/push_scan_core.sh --expect-public origin/master..HEAD` で点検する（終了コード 0 なら止める理由は無い）。「追跡しない語」も点検されていること（`.push_scan_local.txt` が手元に要る）を見る。
    2. push の承認を得る。決まりから外れる点があれば、問いの中に書く。
    3. 先に `git rev-parse --short origin/master` を控える。`git push origin master` のあと、`bash tools/check_published.sh <控えたコミット>` で、変えたページのすべてが手元と一致するまで確かめる（反映に1分ほどかかる。3分で一致しなければ「不一致」と出る）。
    4. スマートフォンの実機で、幅とページ全体の表示を見てもらうよう、ユーザーに頼む。
