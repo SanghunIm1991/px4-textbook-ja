@@ -7,20 +7,31 @@
 <meta name="description" content="PX4 の状態推定 EKF2 が何を受け取り何を出すか、観測をどんな条件で使うか、複数の推定をどう選ぶか、着陸の検出はどう判定するかを、v1.18 のソースコードの抜粋とともに説明し、推定がおかしいときの調べ方を扱う章。">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
-/* 図8-3: 1つの GNSS の値が、測られてから使われるまで。横の 2.3 が 1 ms。200 ms を 8 秒に延ばし、2 秒休んで繰り返す（44% で届き、80% で使う） */
-.gnss-dot{fill:var(--accent);stroke:var(--accent);stroke-width:2}
-.gnss-sent{fill:var(--surface);stroke:var(--accent);stroke-width:2;opacity:0}
-.gnss-used{fill:none;stroke:var(--accent);stroke-width:2;opacity:0}
+/* 図8-3: 機体に合わせて進むカメラの絵。横の 2 が 1 ms（200 が 1 m）。200 ms を 8 秒に延ばし、10 秒で1周する（44% で届き、80% で使う）。
+   丸は地面に付いた印なので、地面の目盛りと同じ速さ（1 秒に 50）で左へ流れる。止まった図は、GNSS の値が届いた時点の絵。 */
+.gnss-now{fill:none;stroke:var(--accent);stroke-width:4;opacity:0}
+.drone-now{stroke:var(--ink);fill:var(--surface);stroke-width:2.5;stroke-linecap:round}
+.drone-past{stroke:var(--box-line);fill:var(--code-bg);stroke-width:2;stroke-linecap:round}
+.drop-line{stroke-dasharray:3 4}
+.gnss-dot{fill:var(--ink);stroke:var(--ink);stroke-width:2}
+.gnss-sent{fill:var(--surface);stroke:var(--ink);stroke-width:2;opacity:0}
+
 @media screen and (prefers-reduced-motion:no-preference){
+  .play-switch:checked ~ .diagram .ground-ticks{animation:ground-ticks 2s linear infinite}
   .play-switch:checked ~ .diagram .gnss-sent{animation:gnss-sent 10s linear infinite}
   .play-switch:checked ~ .diagram .gnss-dot{animation:gnss-dot 10s linear infinite}
-  .play-switch:checked ~ .diagram .gnss-used{animation:gnss-used 10s linear infinite}
-  .play-switch:checked ~ .diagram .gnss-arrival{animation:gnss-arrival 10s linear infinite}
+  .play-switch:checked ~ .diagram .drone-core{animation:drone-core 10s linear infinite}
+  .play-switch:checked ~ .diagram .gnss-now-1{animation:gnss-now-1 10s linear infinite}
+  .play-switch:checked ~ .diagram .gnss-now-2{animation:gnss-now-2 10s linear infinite}
+  .play-switch:checked ~ .diagram .gnss-now-3{animation:gnss-now-3 10s linear infinite}
 }
-@keyframes gnss-sent{0%{opacity:1;transform:translateX(253px)}44%{opacity:1;transform:translateX(0)}44.01%,100%{opacity:0;transform:translateX(0)}}
-@keyframes gnss-dot{0%,43.99%{opacity:0;transform:translateX(0)}44%{opacity:1;transform:translateX(0)}80%,94%{opacity:1;transform:translateX(-207px)}100%{opacity:0;transform:translateX(-207px)}}
-@keyframes gnss-used{0%,79.99%{opacity:0}80%,94%{opacity:1}100%{opacity:0}}
-@keyframes gnss-arrival{0%,43.99%{opacity:.4}44%,54%{opacity:1}60%,100%{opacity:.4}}
+@keyframes ground-ticks{to{transform:translateX(-100px)}}
+@keyframes gnss-sent{0%{opacity:1;transform:translateX(220px)}44%{opacity:1;transform:translateX(0)}44.01%,100%{opacity:0;transform:translateX(0)}}
+@keyframes gnss-dot{0%,43.99%{opacity:0;transform:translateX(0)}44%{opacity:1;transform:translateX(0)}82%{opacity:1;transform:translateX(-190px)}88%,100%{opacity:0;transform:translateX(-220px)}}
+@keyframes drone-core{0%,79.99%{stroke-width:2}80%,94%{stroke-width:4.5}100%{stroke-width:2}}
+@keyframes gnss-now-3{0%,79.99%{opacity:0}80%,94%{opacity:1}100%{opacity:0}}
+@keyframes gnss-now-1{0%,43.99%{opacity:1}44%,100%{opacity:0}}
+@keyframes gnss-now-2{0%,43.99%{opacity:0}44%,79.99%{opacity:1}80%,100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -281,37 +292,53 @@ public:
     <p>センサの値は、測った時刻より遅れて届き、遅れの長さはセンサごとに違います。そこで EKF2 は、本体の計算を、現在より少し過去の時点で行います。届いた値はバッファにためておき、計算の時点がその値の測定時刻に達したら使います。どれだけ過去にするかは <code>EKF2_DELAY_MAX</code>（既定は 200 ms）で決まります。</p>
     <p>制御器が必要とするのは、いまの姿勢や位置です。output predictor（ソースコードの <code>OutputPredictor</code> クラス）は、過去の時点の推定結果から、ためてある IMU の値を使って現在まで進めた値を作ります。本体の計算との差は、少しずつ詰めます。詰める速さは <code>EKF2_TAU_VEL</code> と <code>EKF2_TAU_POS</code> で決まります（図8-3）。</p>
     <figure>
-      <input class="play-switch" type="checkbox" id="play83" autocomplete="off"><label class="play-label" for="play83">図を動かす（実際の約40倍の時間をかけて繰り返す）</label>
+      <input class="play-switch" type="checkbox" id="play83" autocomplete="off" checked><label class="play-label" for="play83">図を動かす（実際の約40倍の時間をかける。白い丸は、まだ届いていない値）</label>
       <div class="diagram">
-        <svg viewBox="0 0 800 270" role="img" aria-label="時間の軸。EKF の本体は200ミリ秒前の時点を計算している。いま届いた GNSS の値は約110ミリ秒前に測ったもので、バッファで待ち、計算の時点がそこに達したときに使う。output predictor は、200ミリ秒前の結果を IMU の値で現在まで進める。">
+        <svg viewBox="0 0 800 300" role="img" aria-label="10 m/s で右へ飛ぶ機体を横から見た図。いま届いた GNSS の値は、約 110 ミリ秒前に測ったもので、1.1 m 後ろの位置を示す。EKF の本体は 200 ミリ秒前の、2 m 後ろの位置を計算している。届いた値はバッファで待ち、本体の計算の時点がその値の測定時刻に達したときに使う。output predictor は、200 ミリ秒前の結果を IMU の値で現在まで進める">
           <defs>
             <marker id="ah83" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+            <g id="drone83"><path fill="none" d="M-8,4 L-14,16 M8,4 L14,16 M-26,-6 H26 M-26,-6 V-12 M26,-6 V-12 M-40,-12 H-12 M12,-12 H40"/><rect x="-14" y="-8" width="28" height="13" rx="4"/></g>
           </defs>
-          <g class="gnss-arrival">
-            <rect class="box" x="520" y="20" width="260" height="56" rx="8"/>
-            <text class="t-b" x="650" y="44" text-anchor="middle">いま届いた GNSS の値</text>
-            <text class="t-s" x="650" y="64" text-anchor="middle">測ったのは約 110 ms 前</text>
-            <path class="line" d="M520,48 H447 V140" marker-end="url(#ah83)"/>
-          </g>
-          <text class="t-s" x="376" y="128" text-anchor="middle">バッファで待つ</text>
-          <text class="t-s" x="574" y="128" text-anchor="middle">測ってから届くまで</text>
-          <line class="line" x1="60" y1="150" x2="760" y2="150" marker-end="url(#ah83)"/>
-          <line class="line" x1="240" y1="142" x2="240" y2="158"/>
-          <line class="line" x1="700" y1="142" x2="700" y2="158"/>
-          <circle class="gnss-used" cx="240" cy="150" r="13"/>
-          <circle class="gnss-sent" cx="447" cy="150" r="7"/>
-          <circle class="gnss-dot" cx="447" cy="150" r="7"/>
-          <text class="t-s" x="240" y="128" text-anchor="middle">本体が計算している時点</text>
-          <text class="t-s" x="240" y="176" text-anchor="middle">200 ms 前（既定）</text>
-          <text class="t-s" x="447" y="176" text-anchor="middle">110 ms 前</text>
-          <text class="t-s" x="700" y="176" text-anchor="middle">いま</text>
-          <line class="line" x1="240" y1="208" x2="700" y2="208" marker-end="url(#ah83)"/>
-          <text class="t-b" x="470" y="234" text-anchor="middle">output predictor</text>
-          <text class="t-s" x="470" y="254" text-anchor="middle">IMU の値で、現在まで進める</text>
+          <rect class="box" x="20" y="10" width="240" height="48" rx="8"/>
+          <text class="t-b" x="140" y="30" text-anchor="middle">届くのを待つ</text>
+          <text class="t-s" x="140" y="49" text-anchor="middle">測ってから約 110 ms（SENS_GPS0_DELAY）</text>
+          <rect class="gnss-now gnss-now-1" x="20" y="10" width="240" height="48" rx="8"/>
+          <rect class="box" x="280" y="10" width="240" height="48" rx="8"/>
+          <text class="t-b" x="400" y="30" text-anchor="middle">バッファで待つ</text>
+          <text class="t-s" x="400" y="49" text-anchor="middle">計算の時点が測定時刻に達するまで</text>
+          <rect class="gnss-now gnss-now-2" x="280" y="10" width="240" height="48" rx="8"/>
+          <rect class="box" x="540" y="10" width="240" height="48" rx="8"/>
+          <text class="t-b" x="660" y="30" text-anchor="middle">推定に使う</text>
+          <text class="t-s" x="660" y="49" text-anchor="middle">200 ms 前（EKF2_DELAY_MAX）</text>
+          <rect class="gnss-now gnss-now-3" x="540" y="10" width="240" height="48" rx="8"/>
+          <line class="line" x1="260" y1="34" x2="280" y2="34" marker-end="url(#ah83)"/>
+          <line class="line" x1="520" y1="34" x2="540" y2="34" marker-end="url(#ah83)"/>
+
+          <text class="t-b" x="260" y="88" text-anchor="middle">本体が計算している位置</text>
+          <text class="t-s" x="260" y="107" text-anchor="middle">200 ms 前（2 m 後ろ）</text>
+          <text class="t-b" x="440" y="88" text-anchor="middle">届いた GNSS が示す位置</text>
+          <text class="t-s" x="440" y="107" text-anchor="middle">110 ms 前（1.1 m 後ろ）</text>
+          <text class="t-b" x="660" y="88" text-anchor="middle">いまの機体</text>
+          <text class="t-s" x="660" y="107" text-anchor="middle">10 m/s で右へ飛ぶ</text>
+          <use class="drone-past drone-core" href="#drone83" transform="translate(260 140) rotate(6)"/>
+          <use class="drone-past" href="#drone83" transform="translate(440 140) rotate(6)"/>
+          <use class="drone-now" href="#drone83" transform="translate(660 140) rotate(6)"/>
+
+          <line class="line" x1="0" y1="200" x2="800" y2="200"/>
+          <path class="line ground-ticks" d="M60,200 V208 M160,200 V208 M260,200 V208 M360,200 V208 M460,200 V208 M560,200 V208 M660,200 V208 M760,200 V208 M860,200 V208"/>
+          <path class="line drop-line" d="M260,162 V200 M440,162 V200 M660,162 V200"/>
+
+          <circle class="gnss-sent" cx="440" cy="200" r="7"/>
+          <circle class="gnss-dot" cx="440" cy="200" r="7"/>
+
+          <line class="line" x1="260" y1="240" x2="660" y2="240" marker-end="url(#ah83)"/>
+          <text class="t-b" x="460" y="264" text-anchor="middle">output predictor</text>
+          <text class="t-s" x="460" y="284" text-anchor="middle">IMU の値で、現在まで進める</text>
         </svg>
       </div>
-      <figcaption>図8-3 過去の時点で推定し、現在まで進める（塗った丸は、届いた GNSS の値。図を動かすと、届くまでは白い丸、使うときは輪で囲んだ丸になる）</figcaption>
+      <figcaption>図8-3 過去の時点で推定し、現在まで進める（機体を横から見た模式図。飛び方の物理の計算はしていない）</figcaption>
     </figure>
+    <p>図8-3は、10 m/s で飛ぶ機体を、並んで進むカメラから見た様子です。薄い機体は過去の位置を表します。110 ms で 1.1 m、200 ms で 2 m 進むので、届いた GNSS の値は 1.1 m 後ろを示し、本体は 2 m 後ろの位置を計算しています。地面の丸は、GNSS の値を測った場所です。</p>
     <p>図の 110 ms は、GNSS の遅れを表す <code>SENS_GPS0_DELAY</code> の既定値です。受信機のドライバが測定の時刻を自分で入れる場合、この値は使いません。ほかの観測の遅れは <code>EKF2_*_DELAY</code> で設定します。既定は、対気速度が 100 ms、オプティカルフローが 20 ms、距離センサが 5 ms で、気圧計、磁気センサ、外部の画像などからの値は 0 です。<code>EKF2_*_DELAY</code> と <code>EKF2_DELAY_MAX</code> は、変えたら再起動が必要です。</p>
   </section>
 
