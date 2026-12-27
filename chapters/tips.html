@@ -51,7 +51,7 @@
         <tr><td>運営</td><td>Dronecode Foundation</td><td>ArduPilot Development Team。2016年に Dronecode を離れ、独立したプロジェクトになった</td></tr>
         <tr><td>始まり</td><td>ETH Zurich の学生プロジェクト</td><td>趣味で作る人が集まる DIYDrones のコミュニティ</td></tr>
         <tr><td>対応する機体</td><td>マルチコプター、固定翼、VTOL。ほかに、ヘリコプター、ローバー、飛行船、オートジャイロ、気球、潜水艇（文書の目次の表示は「実験的」）</td><td>Copter、Plane、Rover、Sub、Blimp、AntennaTracker（ファームウェアの名前）</td></tr>
-        <tr><td>地上局</td><td>QGroundControl</td><td>Mission Planner、QGroundControl など</td></tr>
+        <tr><td>地上局</td><td>QGroundControl、Auterion Mission Control など</td><td>Mission Planner、QGroundControl など</td></tr>
       </tbody>
     </table></div>
     <h3 id="s2-1">2-1. 製品に組み込むなら、まずライセンスを見る</h3>
@@ -66,7 +66,7 @@
     <p>第0章の8-1節で、機首が真上か真下を向くと、ロールとヨーを区別できなくなると説明しました。ここでは、まず回す順番からその理由を確かめます。続いて、制御やログで起きる困りごとと、PX4 の対処を見ます。座標系の NED と FRD は、第0章の7-1節で説明しています。</p>
 
     <h3 id="s3-1">3-1. PX4 のオイラー角は、ヨー、ピッチ、ロールの順に回す</h3>
-    <p>PX4 のオイラー角は、機体を水平にして機首を北へ向けた状態から、ヨー、ピッチ、ロールの順に回します。2回目と3回目は、地面の軸ではなく、直前の回転で動いたあとの機体の軸を使います。</p>
+    <p>PX4 のオイラー角は、機体を水平にして機首を北へ向けた状態から、ヨー、ピッチ、ロールの順に回します。2回目と3回目は、地面の軸ではなく、直前の回転で動いたあとの機体の軸を使います（図1）。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 130" role="img" aria-label="始めの向き、ヨー、ピッチ、ロール、機体の向きの5つの箱が左から右へ並び、PX4 のオイラー角で機体を回す順番を示す図">
@@ -306,6 +306,7 @@ FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
       <li><a href="https://pixhawk.org/">Pixhawk</a>（ETH Zurich の学生プロジェクト、創設者）</li>
       <li><a href="https://mavlink.io/en/">MAVLink Developer Guide</a>（2009年の公開）</li>
       <li><a href="https://docs.px4.io/v1.18/en/">PX4 Guide (v1.18): トップページ</a>（対応する機体、ライセンス、運営）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/getting_started/px4_basic_concepts">PX4 Guide (v1.18): Basic Concepts</a>（地上局の種類）</li>
       <li><a href="https://ardupilot.org/ardupilot/">ArduPilot</a>（対応する機体、歴史、運営、ライセンス）</li>
       <li><a href="https://docs.qgroundcontrol.com/master/en/qgc-user-guide/">QGroundControl User Guide</a>（対応するオートパイロット）</li>
       <li><a href="https://docs.px4.io/v1.18/en/msg_docs/VehicleAttitude">PX4 Guide (v1.18): VehicleAttitude (UORB message)</a>（成分の順番と規約、回転の向き）</li>

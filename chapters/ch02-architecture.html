@@ -330,7 +330,7 @@ listener sensor_accel -n 5</code></pre>
 
   <section class="chapter-section" aria-labelledby="s7">
     <h2 id="s7">7. 起動の流れ</h2>
-    <p>電源を入れると、起動スクリプトが必要なモジュールを順に起動します。スクリプトは、ROMFS という読み出し専用のファイルシステムに入れて、ファームウェアに組み込まれています。NuttX 用は <code>ROMFS/px4fmu_common/init.d</code>、SITL などの POSIX 用は <code>ROMFS/px4fmu_common/init.d-posix</code> にあります。<code>rc.vehicle_setup</code> や <code>rc.mc_apps</code> など、NuttX 用のフォルダにあって両方で使うものもあります。どちらも、最初に実行されるのは <code>rcS</code> です。</p>
+    <p>電源を入れると、起動スクリプトが必要なモジュールを順に起動します。スクリプトは、ROMFS という読み出し専用のファイルシステムに入れて、ファームウェアに組み込まれています。NuttX 用は <code>ROMFS/px4fmu_common/init.d</code>、SITL などの POSIX 用は <code>ROMFS/px4fmu_common/init.d-posix</code> にあります。<code>rc.vehicle_setup</code> や <code>rc.mc_apps</code> など、NuttX 用のフォルダにあって両方で使うものもあります。どちらも、最初に実行されるのは <code>rcS</code> です。NuttX での起動の順序を、図2-3に示します。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 250" role="img" aria-label="起動の流れ。上の段は左から右へ、rcS、パラメータの読み込み、機体の設定の読み込み（rc.autostart、SYS_AUTOSTART）。下の段は右から左へ、共通のモジュール（sensors、ekf2、commander）、機体の種類別のモジュール（rc.vehicle_setup、rc.mc_apps、rc.fw_apps）、航法・拡張・ログ（navigator、extras.txt、rc.logging）。">

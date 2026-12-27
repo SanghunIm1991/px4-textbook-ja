@@ -271,7 +271,6 @@ if (!_accel_sub.registerCallback()) { return false; }</code></pre>
   <section class="chapter-section" aria-labelledby="s4">
     <h2 id="s4">4. メッセージの版の管理</h2>
     <p>PX4 と ROS 2 のアプリは、別々に更新されます。<code>.msg</code> の定義が変わると、古い定義で作ったアプリは、新しい PX4 と通信できなくなります。そこで v1.16 から、メッセージに版を付け、版の違いを変換できるようになりました。</p>
-    <p>ROS 2 を使わない人は、この節を飛ばして5節へ進んで構いません。</p>
     <h3 id="s4-1">4-1. 版の付け方と変換</h3>
     <ul>
       <li><strong>定義</strong>: 版を管理するメッセージは <code>msg/versioned/</code> に置き、<code>uint32 MESSAGE_VERSION = 4</code> のように版を書きます。古い定義は、<code>VehicleStatusV3.msg</code> のように版を付けた名前で、<code>msg/px4_msgs_old/msg/</code> に残します。</li>
@@ -458,7 +457,7 @@ perf_end(_loop_perf);     // Run() の最後で</code></pre>
       </div>
       <figcaption>図3-3 シェルを開く3つの方法（濃い枠は PX4 の側、薄い枠は人が操作する側）</figcaption>
     </figure>
-    <p>ふだんは <strong>MAVLink コンソール</strong> を使います。QGroundControl の Analyze 画面にあり、無線でつないだ機体でも使えます。PC の端末から <code>Tools/mavlink_shell.py</code> でつなぐこともできます。</p>
+    <p>図3-3の3つの方法のうち、ふだんは <strong>MAVLink コンソール</strong> を使います。QGroundControl の Analyze 画面にあり、無線でつないだ機体でも使えます。PC の端末から <code>Tools/mavlink_shell.py</code> でつなぐこともできます。</p>
     <p>基板が起動しないときは、<strong>System Console</strong> を使います。基板のデバッグ用の UART に、USB と UART の変換ケーブルなどで PC をつなぐ方法です。UART（Universal Asynchronous Receiver/Transmitter）は、2本の信号線でデータを1ビットずつ送り合うシリアル通信の回路です。QGroundControl とつながる前の、起動の途中のログをその場で見られるのは、この方法だけです。起動が終わった基板なら、あとから <code>dmesg</code> でも見られます（6-2節）。</p>
     <p>SITL では、起動した端末に出る <strong>pxh&gt;</strong> というプロンプトが、そのままシェルになります。</p>
     <p>MAVLink コンソールや <code>pxh&gt;</code> に表示されるのは、そこで打ったコマンドの出力だけです。ワークキューで動くモジュールが <code>PX4_INFO</code> で出したメッセージは、打ったシェルには出ません。NuttX の一部の基板では、<code>dmesg -f &amp;</code> と打つと、ほかのタスクの出力も見られます。</p>
