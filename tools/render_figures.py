@@ -29,6 +29,7 @@ def compose(source, css, rule, at=None):
         raise ValueError("style.css に暗い表示の指定が見つからない")
     css += "\n" + "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", source, flags=re.S))
     body = "".join(figures)
+    body = re.sub(r'(<input class="play-switch"[^>]*?) checked', r"\1", body)  # 最初から動く図も、--at が無ければ止めて描く
     if at is not None:
         body, n = re.subn(r'(<input class="play-switch")', r"\1 checked", body)
         if not n:
@@ -42,7 +43,7 @@ def compose(source, css, rule, at=None):
 def self_test():
     css = "@media (prefers-color-scheme: dark){:root{--a:1}}"
     still = '<figure><svg viewBox="0 0 8 1"></svg></figure>'
-    moving = '<style>@media screen and (prefers-reduced-motion:no-preference){.own{fill:red}}</style><figure><input class="play-switch" type="checkbox"><svg viewBox="0 0 8 1"></svg></figure>'
+    moving = '<style>@media screen and (prefers-reduced-motion:no-preference){.own{fill:red}}</style><figure><input class="play-switch" type="checkbox" checked><svg viewBox="0 0 8 1"></svg></figure>'
     page, figures = compose(moving, css, "all", 5.0)
     ok = [".own{fill:red}" in page, "play-switch\" checked" in page, "animation-delay:-5.0s" in page, "@media all{" in page, len(figures) == 1,
           "animation-play-state:paused" in page, "@media screen{.own" in page,

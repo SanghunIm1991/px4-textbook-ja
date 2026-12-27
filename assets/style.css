@@ -104,7 +104,7 @@ svg .t-b{fill:var(--ink);font-family:var(--body);font-size:15px;font-weight:700}
 svg .t-s{fill:var(--sub);font-family:var(--body);font-size:12px}
 svg .t-m{fill:var(--ink);font-family:var(--mono);font-size:12px}
 
-/* 動く図: 「動かす」を選んだ間だけ動く。止まった図だけで内容が読めるように描く。
+/* 動く図: 「図を動かす」が選ばれている間だけ動く（最初から選んでおく）。止まった図だけで内容が読めるように描く。
    「動きを減らす」設定のときは、選ぶ欄を出さず、図も動かさない。図ごとの動きは、ページの style に書く。 */
 .play-switch,.play-label{display:none}
 @media screen and (prefers-reduced-motion:no-preference){

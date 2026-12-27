@@ -6,6 +6,47 @@
 <title>10. 特集: ミッションと飛行モード — PX4の教科書</title>
 <meta name="description" content="PX4 の navigator と flight_mode_manager が、ミッション、帰還、ジオフェンス、飛行の目標値をどう扱うかを、v1.18 のソースに沿って追います。">
 <link rel="stylesheet" href="../assets/style.css">
+<style>
+/* 図10-3: 20 秒で1周（1 秒 = 5%）。0〜2.5 秒は手動、2.5 秒で入力が途切れ、3 秒で判定、8 秒まで Hold（ここまでは実際の長さ）。
+   8〜10.5 秒で上昇、14 秒まで水平に移動、18 秒で着陸（帰還は早送り）。止まった図は、途切れた時点の絵。 */
+.rtl-now{fill:none;stroke:var(--accent);stroke-width:4;opacity:0}
+.rtl-link{stroke-dasharray:5 5}
+.rtl-signal{fill:var(--ink)}
+.rtl-signals{opacity:0}
+.rtl-cut{stroke:var(--ink);stroke-width:3;fill:none}
+.rtl-arm,.rtl-leg{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linecap:round}
+.rtl-tilt{transform-box:fill-box;transform-origin:center}
+@media screen and (prefers-reduced-motion:no-preference){
+  .play-switch:checked ~ .diagram .rtl-drone{animation:rtl-drone 20s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-tilt{animation:rtl-tilt 20s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-signals{animation:rtl-signals 20s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-signal{animation:rtl-signal 1.25s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-signal-2{animation-delay:-.42s}
+  .play-switch:checked ~ .diagram .rtl-signal-3{animation-delay:-.83s}
+  .play-switch:checked ~ .diagram .rtl-cut{animation:rtl-cut 20s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-now-1{animation:rtl-now-1 20s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-now-2{animation:rtl-now-2 20s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-now-3{animation:rtl-now-3 20s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-now-4{animation:rtl-now-4 20s linear infinite}
+}
+@keyframes rtl-drone{
+  0%{transform:translate(-60px,0);opacity:0}1%{opacity:1}
+  15%,40%{transform:translate(0,0);animation-timing-function:ease-in-out}
+  52.5%{transform:translate(0,-130px);animation-timing-function:ease-in-out}
+  70%{transform:translate(-440px,-130px);animation-timing-function:ease-in}
+  82%{transform:translate(-440px,29px)}
+  90%,98%{transform:translate(-440px,64px);opacity:1}
+  100%{transform:translate(-440px,64px);opacity:0}
+}
+@keyframes rtl-tilt{0%,14%{transform:rotate(6deg)}16%,52.5%{transform:rotate(0)}54.5%,67%{transform:rotate(-8deg)}70%,100%{transform:rotate(0)}}
+@keyframes rtl-signals{0%,12.49%{opacity:1}12.5%,100%{opacity:0}}
+@keyframes rtl-signal{0%{transform:translate(0,0)}100%{transform:translate(430px,-50px)}}
+@keyframes rtl-cut{0%,12.49%{opacity:0}12.5%,100%{opacity:1}}
+@keyframes rtl-now-1{0%,12.49%{opacity:1}12.5%,100%{opacity:0}}
+@keyframes rtl-now-2{0%,12.49%{opacity:0}12.5%,14.99%{opacity:1}15%,100%{opacity:0}}
+@keyframes rtl-now-3{0%,14.99%{opacity:0}15%,39.99%{opacity:1}40%,100%{opacity:0}}
+@keyframes rtl-now-4{0%,39.99%{opacity:0}40%,98%{opacity:1}100%{opacity:0}}
+</style>
 </head>
 <body>
 
@@ -425,35 +466,69 @@ NavigatorMode::run(bool active)
     </div>
 
     <h3 id="s4-3">4-3. どの高さで帰るか</h3>
-    <p>帰還の高さは、原則として、帰還先の地点から <code>RTL_RETURN_ALT</code> だけ上です。定義の既定は 60 m で、マルチコプターの起動スクリプトは 30 m、固定翼は 100 m にしています。今の高さがそれより高ければ、下げずにその高さで帰ります。図10-3が、横から見た経路です。</p>
+    <p>帰還の高さは、原則として、帰還先の地点から <code>RTL_RETURN_ALT</code> だけ上です。定義の既定は 60 m で、マルチコプターの起動スクリプトは 30 m、固定翼は 100 m にしています。今の高さがそれより高ければ、下げずにその高さで帰ります。図10-3は、マルチコプターを手動で飛ばしている間に操縦の入力が途切れ、既定の設定で帰還する例です。</p>
     <figure>
+      <input class="play-switch" type="checkbox" id="play103" autocomplete="off" checked><label class="play-label" for="play103">図を動かす（帰還は早送り）</label>
       <div class="diagram">
-        <svg viewBox="0 0 800 340" role="img" aria-label="帰還の経路を横から見た図。現在地から RTL_RETURN_ALT の高さまで上昇し、水平に帰還先の上まで移動し、降下して着陸する">
+        <svg viewBox="0 0 800 400" role="img" aria-label="手動で飛ばしている機体を横から見た図。送信機からの操縦の入力が途切れると、0.5 秒で途切れと判定し、Hold でその場に 5 秒とどまる。そのあと帰還を始め、RTL_RETURN_ALT の高さまで上昇し、水平に帰還先の上まで移動し、降下して着陸する">
           <defs>
             <marker id="ah103" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <line class="line" x1="20" y1="300" x2="780" y2="300"/>
-          <line class="line" x1="120" y1="240" x2="120" y2="80" marker-end="url(#ah103)"/>
-          <line class="line" x1="120" y1="80" x2="560" y2="80" marker-end="url(#ah103)"/>
-          <line class="line" x1="560" y1="80" x2="560" y2="300" marker-end="url(#ah103)"/>
-          <line class="line" x1="540" y1="220" x2="580" y2="220"/>
-          <line class="line" x1="720" y1="300" x2="720" y2="80" marker-end="url(#ah103)"/>
-          <line class="line" x1="700" y1="80" x2="740" y2="80"/>
+          <rect class="box" x="20" y="10" width="175" height="48" rx="8"/>
+          <text class="t-b" x="107" y="30" text-anchor="middle">手動で飛行</text>
+          <text class="t-s" x="107" y="49" text-anchor="middle">入力が届いている</text>
+          <rect class="rtl-now rtl-now-1" x="20" y="10" width="175" height="48" rx="8"/>
+          <rect class="box" x="215" y="10" width="175" height="48" rx="8"/>
+          <text class="t-b" x="302" y="30" text-anchor="middle">途切れの判定</text>
+          <text class="t-s" x="302" y="49" text-anchor="middle">0.5 秒（COM_RC_LOSS_T）</text>
+          <rect class="rtl-now rtl-now-2" x="215" y="10" width="175" height="48" rx="8"/>
+          <rect class="box" x="410" y="10" width="175" height="48" rx="8"/>
+          <text class="t-b" x="497" y="30" text-anchor="middle">Hold で待つ</text>
+          <text class="t-s" x="497" y="49" text-anchor="middle">5 秒（COM_FAIL_ACT_T）</text>
+          <rect class="rtl-now rtl-now-3" x="410" y="10" width="175" height="48" rx="8"/>
+          <rect class="box" x="605" y="10" width="175" height="48" rx="8"/>
+          <text class="t-b" x="692" y="30" text-anchor="middle">帰還（Return）</text>
+          <text class="t-s" x="692" y="49" text-anchor="middle">1〜3 の順に飛ぶ</text>
+          <rect class="rtl-now rtl-now-4" x="605" y="10" width="175" height="48" rx="8"/>
+          <line class="line" x1="195" y1="34" x2="215" y2="34" marker-end="url(#ah103)"/>
+          <line class="line" x1="390" y1="34" x2="410" y2="34" marker-end="url(#ah103)"/>
+          <line class="line" x1="585" y1="34" x2="605" y2="34" marker-end="url(#ah103)"/>
 
-          <text class="t-s" x="110" y="160" text-anchor="end">1. 上昇</text>
-          <text class="t-s" x="340" y="66" text-anchor="middle">2. 水平に移動</text>
-          <text class="t-s" x="550" y="150" text-anchor="end">3. 降下して着陸</text>
-          <text class="t-m" x="590" y="224">RTL_DESCEND_ALT</text>
-          <text class="t-s" x="590" y="244">待つ設定のとき止まる</text>
-          <text class="t-m" x="660" y="50" text-anchor="middle">RTL_RETURN_ALT</text>
-          <text class="t-s" x="660" y="68" text-anchor="middle">帰還先からの高さ</text>
-          <text class="t-s" x="120" y="264" text-anchor="middle">現在地</text>
-          <text class="t-s" x="560" y="322" text-anchor="middle">帰還先（ホームなど）</text>
+          <line class="line" x1="20" y1="360" x2="780" y2="360"/>
+          <line class="line" x1="620" y1="258" x2="620" y2="150" marker-end="url(#ah103)"/>
+          <line class="line" x1="620" y1="150" x2="180" y2="150" marker-end="url(#ah103)"/>
+          <line class="line" x1="180" y1="150" x2="180" y2="360" marker-end="url(#ah103)"/>
+          <line class="line" x1="160" y1="290" x2="200" y2="290"/>
+          <line class="line" x1="730" y1="360" x2="730" y2="150" marker-end="url(#ah103)"/>
+          <line class="line" x1="710" y1="150" x2="750" y2="150"/>
+          <text class="t-s" x="572" y="210" text-anchor="end">1. 上昇</text>
+          <text class="t-s" x="400" y="122" text-anchor="middle">2. 水平に移動</text>
+          <text class="t-s" x="230" y="210">3. 降下して着陸</text>
+          <text class="t-m" x="230" y="278">RTL_DESCEND_ALT</text>
+          <text class="t-s" x="230" y="295">待つ設定のとき止まる</text>
+          <text class="t-m" x="720" y="118" text-anchor="middle">RTL_RETURN_ALT</text>
+          <text class="t-s" x="720" y="137" text-anchor="middle">帰還先からの高さ</text>
+          <text class="t-s" x="620" y="318" text-anchor="middle">現在地</text>
+          <text class="t-s" x="180" y="382" text-anchor="middle">帰還先（ホームなど）</text>
+
+          <rect class="box-sub" x="40" y="322" width="90" height="38" rx="6"/>
+          <text class="t-s" x="85" y="346" text-anchor="middle">送信機</text>
+          <path class="line rtl-link" d="M130,335 L590,282"/>
+          <g class="rtl-signals"><circle class="rtl-signal" cx="130" cy="335" r="5"/><circle class="rtl-signal rtl-signal-2" cx="130" cy="335" r="5"/><circle class="rtl-signal rtl-signal-3" cx="130" cy="335" r="5"/></g>
+          <path class="rtl-cut" d="M431,290 L449,308 M449,290 L431,308"/>
+          <text class="t-s" x="450" y="338" text-anchor="middle">手動操縦の入力が途切れる</text>
+
+          <g class="rtl-drone"><g class="rtl-tilt">
+            <path class="rtl-leg" d="M612,284 L606,296 M628,284 L634,296"/>
+            <path class="rtl-arm" d="M594,274 H646 M594,274 V268 M646,274 V268 M580,268 H608 M632,268 H660"/>
+            <rect class="box" x="606" y="272" width="28" height="13" rx="4"/>
+          </g></g>
         </svg>
       </div>
-      <figcaption>図10-3 帰還の経路を横から見た図（マルチコプター）</figcaption>
+      <figcaption>図10-3 手動操縦の入力が途切れてから、帰還して着陸するまで（マルチコプターを横から見た模式図。飛び方の物理の計算はしていない）</figcaption>
     </figure>
-    <p>図10-3では、番号の順に飛びます。<code>RTL_RETURN_ALT</code> と書いた矢印は飛行の経路ではなく、帰還先の地点から測った高さを表します。</p>
+    <p>図10-3の上の段は、PX4 が帰還を始めるまでの流れです。入力の途切れを判定したら、すぐには帰らず、Hold でその場に 5 秒とどまります（<a href="ch09-commander-safety.html#s6-2">第9章の6-2節</a>）。帰還が始まると、番号の順に飛びます。地上局との通信だけが途切れた場合は、既定では帰還しません（<code>NAV_DLL_ACT</code> が 0）。</p>
+    <p><code>RTL_RETURN_ALT</code> と書いた矢印は飛行の経路ではなく、帰還先の地点から測った高さを表します。</p>
     <p>マルチコプターが帰還先の近くにいる場合は、高く上がる必要がないので、低い高さになります。<code>computeReturnAltitude()</code> は、<code>RTL_CONE_ANG</code>（既定 45 度）が 0 より大きいとき、次のように決めます。</p>
     <ul>
       <li>帰還先まで <code>NAV_ACC_RAD</code> 以内なら、水平の距離の2倍を、帰還先に足した高さ。</li>
