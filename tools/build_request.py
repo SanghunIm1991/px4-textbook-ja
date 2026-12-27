@@ -19,7 +19,6 @@ sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HEADING = "## 依頼文に入れる値"
 PARTS = [(6, "第1部 基礎"), (13, "第2部 コンポーネントの特集"), (15, "第3部 実践")]
-PREVIOUS = {15: ("flight-law.html", "間章. 飛ばす前に確かめる法律")}  # 前が番号の無い間章のとき、そのファイルと題（connect_chapter.py の PREVIOUS とそろえる）
 
 
 def read(*path):
@@ -45,7 +44,7 @@ def build(kind, number, design, points):
     file, title = chapters[number]
     body, own = values(design)
     after = chapters.get(number + 1)
-    back = PREVIOUS.get(number) or (chapters[number - 1][0], f"{number - 1}. {chapters[number - 1][1]}")
+    back = (chapters[number - 1][0], f"{number - 1}. {chapters[number - 1][1]}")
     none = own["外部"].startswith("なし")
     fill = {
         "N": str(number), "NN": f"{number:02d}", "ファイル": file, "題": title,
@@ -87,7 +86,7 @@ def self_test():
     assert "章の目的: 甲【乙】" in text and "第13章「特集: 通信とログ」" in text and "ch12-outputs.html" in text and "第14章 テストと検証（作成中）" in text
     assert '<a class="prev" href="ch12-outputs.html">← 12. ' in text
     last = build("write", 15, "甲" + tail, "")
-    assert "次: なし" in last and '<a class="prev" href="flight-law.html">← 間章. ' in last and "chapters\\ch14-testing.html" in last
+    assert "次: なし" in last and '<a class="prev" href="ch14-testing.html">← 14. ' in last and "chapters\\ch14-testing.html" in last
     assert "https://example.com/ だけで" in build("review", 13, "甲" + tail.replace("外部: なし", "外部: https://example.com/"), "a. 点")
     first, second = stages(build("review", 13, "甲" + tail, "a. 点"))
     assert "ch13-" in first and "a. 点" not in first and "a. 点" in second and "px4-src" in second

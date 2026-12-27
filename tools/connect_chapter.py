@@ -15,15 +15,14 @@ sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPENDIX = "付録の略語集"
-PREVIOUS = {15: "flight-law.html"}  # 前が番号の無い間章のとき、そのファイル
 README_TEXT = {
     13: f"第1部（第0〜6章、基礎）と、第2部（第7〜13章、コンポーネントの特集）と、{APPENDIX}、Tips集を公開しています。第3部（第14・15章、実践）は作成中です。",
-    14: f"第1部（第0〜6章、基礎）と、第2部（第7〜13章、コンポーネントの特集）と、第3部（第14・15章、実践）の第14章と間章（飛ばす前に確かめる法律）と、{APPENDIX}、Tips集を公開しています。第15章は作成中です。",
-    15: f"第0〜15章と間章のすべてと、{APPENDIX}、Tips集を公開しています。",
+    14: f"第1部（第0〜6章、基礎）と、第2部（第7〜13章、コンポーネントの特集）と、第3部（第14・15章、実践）の第14章と、{APPENDIX}、Tips集を公開しています。第15章は作成中です。",
+    15: f"本編の第0〜15章と、実機編の「飛ばす前に確かめる法律」、{APPENDIX}、Tips集を公開しています。",
 }
 CH00_TEXT = {
     13: f"いま読めるのは、第1部（第0〜6章）と第2部（第7〜13章）、{APPENDIX}と Tips集です。残りの章は作成中です。",
-    14: f"いま読めるのは、第1部（第0〜6章）と第2部（第7〜13章）、第14章、間章（飛ばす前に確かめる法律）、{APPENDIX}と Tips集です。第15章は作成中です。",
+    14: f"いま読めるのは、第1部（第0〜6章）と第2部（第7〜13章）、第14章、{APPENDIX}と Tips集です。第15章は作成中です。",
     15: f"すべての章と、{APPENDIX}、Tips集を読めます。",
 }
 
@@ -44,7 +43,7 @@ def plan(root, number):
     """[(パス, 前の文, 後の文)] を返す。形が違えば ValueError。"""
     if number not in README_TEXT:
         raise ValueError(f"第{number}章の「公開の状況」の文が決まっていない（README_TEXT と CH00_TEXT に足す）")
-    here, before = chapter_file(root, number), PREVIOUS.get(number) or chapter_file(root, number - 1)
+    here, before = chapter_file(root, number), chapter_file(root, number - 1)
     index = os.path.join(root, "index.html")
     m = re.search(rf'<li><span class="ch-title">({number}\. [^<]+)<span class="status-draft">作成中</span></span>', read(index))
     if not m:
@@ -103,18 +102,16 @@ def self_test():
         "index.html": '<li><span class="ch-title">15. 甲<span class="status-draft">作成中</span></span></li>',
         "README.md": README_TEXT[14],
         "chapters/ch00-a.html": CH00_TEXT[14],
-        "chapters/ch14-b.html": '<a class="next" href="flight-law.html">',
-        "chapters/flight-law.html": '<span class="next">次: 第15章 甲（作成中）</span>',
-        "chapters/ch15-c.html": '<a class="prev" href="flight-law.html">',
+        "chapters/ch14-b.html": '<span class="next">次: 第15章 甲（作成中）</span>',
+        "chapters/ch15-c.html": '<a class="prev" href="ch14-b.html">',
     }
-    with tempfile.TemporaryDirectory() as root:  # 前が番号の無い間章のとき
+    with tempfile.TemporaryDirectory() as root:  # 本編の最後の章
         os.mkdir(os.path.join(root, "chapters"))
         for name, text in pages.items():
             with open(os.path.join(root, name), "w", encoding="utf-8", newline="") as f:
                 f.write(text)
         write(plan(root, 15))
-        assert read(os.path.join(root, "chapters/flight-law.html")) == '<a class="next" href="ch15-c.html">15. 甲 →</a>'
-        assert read(os.path.join(root, "chapters/ch14-b.html")) == pages["chapters/ch14-b.html"]
+        assert read(os.path.join(root, "chapters/ch14-b.html")) == '<a class="next" href="ch15-c.html">15. 甲 →</a>'
         assert read(os.path.join(root, "README.md")) == README_TEXT[15]
     print("自己点検: 成功")
 
