@@ -216,26 +216,30 @@
           <text class="t-b" x="532" y="77" text-anchor="middle">モーター1（右前）</text>
           <text class="t-s" x="532" y="98" text-anchor="middle">PX 0.13、PY 0.22</text>
           <text class="t-s" x="532" y="117" text-anchor="middle">KM 0.05 反時計回り</text>
+          <path class="line" d="M677,98 A18,18 0 1 0 643,98" marker-end="url(#ah122)"/>
 
           <rect class="box" x="195" y="212" width="170" height="72" rx="8"/>
           <text class="t-b" x="280" y="233" text-anchor="middle">モーター2（左後ろ）</text>
           <text class="t-s" x="280" y="254" text-anchor="middle">PX -0.13、PY -0.2</text>
           <text class="t-s" x="280" y="273" text-anchor="middle">KM 0.05 反時計回り</text>
+          <path class="line" d="M179,254 A18,18 0 1 0 145,254" marker-end="url(#ah122)"/>
 
           <rect class="box-sub" x="183" y="56" width="170" height="72" rx="8"/>
           <text class="t-b" x="268" y="77" text-anchor="middle">モーター3（左前）</text>
           <text class="t-s" x="268" y="98" text-anchor="middle">PX 0.13、PY -0.22</text>
           <text class="t-s" x="268" y="117" text-anchor="middle">KM -0.05 時計回り</text>
+          <path class="line" d="M123,98 A18,18 0 1 1 157,98" marker-end="url(#ah122)"/>
 
           <rect class="box-sub" x="435" y="212" width="170" height="72" rx="8"/>
           <text class="t-b" x="520" y="233" text-anchor="middle">モーター4（右後ろ）</text>
           <text class="t-s" x="520" y="254" text-anchor="middle">PX -0.13、PY 0.2</text>
           <text class="t-s" x="520" y="273" text-anchor="middle">KM -0.05 時計回り</text>
+          <path class="line" d="M621,254 A18,18 0 1 1 655,254" marker-end="url(#ah122)"/>
         </svg>
       </div>
       <figcaption>図12-2 gz_x500 のモーターの番号、位置、回転の向き（真上から見た図）</figcaption>
     </figure>
-    <p>図12-2は上が機体の前です。濃い枠は反時計回り、薄い枠は時計回りのモーターです。向かい合う対角の2つが同じ向きに回ります。</p>
+    <p>図12-2は上が機体の前です。濃い枠は反時計回り、薄い枠は時計回りのモーターで、箱の横の曲がった矢印も回転の向きを表します。向かい合う対角の2つが同じ向きに回ります。</p>
     <p>マルチコプターでは、割り当ての計算の中で行列の大きさをそろえます（正規化）。効くのは値どうしの比なので、全部のモーターの <code>CT</code> を同じだけ変えても、割り当ては変わりません。ただし、行列のある軸の値がどのモーターでも 0.05 以下になると、その軸は計算から外され、制御されなくなります。ヨーの値は <code>CT</code> × <code>KM</code> なので、<code>KM</code> が既定の 0.05 なら、<code>CT</code> を 1 にするだけでヨーが外れます。</p>
 
     <h3 id="s2-3">2-3. 指令を求める計算と、出し切れないとき</h3>

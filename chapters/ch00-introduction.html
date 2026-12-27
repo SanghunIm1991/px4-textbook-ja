@@ -165,8 +165,8 @@
     <p>PX4 は、GitHub の PX4/PX4-Autopilot で開発されています。日々の変更は main というブランチに入ります。公開の時期が近づくと main から別のブランチを分け、そこで不具合を直して、v1.18 のような版として公開します。この教科書で「v1.18」と書いたら、2026年11月に公開された安定版のことです。公開のあとに不具合を直した、v1.18.1 のような版が出ることもあります。</p>
     <p>main には、v1.18 に無い変更も入っています。公式の文書も、main 版と v1.18 版では内容が違うことがあるので、読むときは版を確かめてください。main にしか無い機能に触れるときは、「開発中（main）」と書きます。どの版を使えばよいかは、第1章のリリースの節で扱います。</p>
 
-    <h3 id="s4-3">4-3. 図と表の色</h3>
-    <p>第2部の図と表では、コンポーネントへの入力を緑、コンポーネントからの出力を赤橙で示します。</p>
+    <h3 id="s4-3">4-3. 仕様の欄の色</h3>
+    <p>第2部では、コンポーネントごとの仕様の欄で、「入力」の見出しを緑、「出力」の見出しを赤橙で示します。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
@@ -178,6 +178,56 @@
     <p>マルチコプターは、この「傾くとその方向へ動く」性質を使って移動します。前へ進むときは、前の2つのプロペラの推力を下げ、後ろの2つを上げます。機体が前に傾くと推力の一部が前を向き、機体は前へ進みます。左右に動くときも、同じように左右の推力に差をつけます。そのため、狙った位置へ飛ばすには、まず狙った姿勢を保てなければなりません。</p>
     <h3 id="s5-2">5-2. 向きを変える：反トルク</h3>
     <p>プロペラを回すと、機体には、プロペラと逆向きに回ろうとする力が働きます。これを反トルクと呼びます。クアッドコプターでは、隣り合うプロペラを互いに逆向きに回し、4つの反トルクを打ち消し合わせています。機首の向きを変えたいときは、時計回りの組と反時計回りの組の回転数に差をつけて、この釣り合いをわざと崩します。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 300" role="img" aria-label="クアッドコプターを真上から見た2つの図。どちらも、右前と左後ろのプロペラは反時計回り、左前と右後ろは時計回り。1つめは前へ進むときで、前の2つの回転数を下げ、後ろの2つを上げると、機体が前に傾く。2つめは機首を右へ向けるときで、反時計回りの2つを上げ、時計回りの2つを下げると、機体が右へ回る">
+          <defs>
+            <marker id="ah02" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <text class="t-b" x="200" y="20" text-anchor="middle">前へ進むとき</text>
+          <path class="line" d="M125,100 L275,220 M275,100 L125,220"/>
+          <rect class="box-sub" x="172" y="146" width="56" height="28" rx="6"/>
+          <text class="t-s" x="200" y="165" text-anchor="middle">機体</text>
+          <line class="line" x1="200" y1="146" x2="200" y2="62" marker-end="url(#ah02)"/>
+          <text class="t-s" x="200" y="54" text-anchor="middle">前</text>
+          <circle class="box-sub" cx="125" cy="100" r="42"/>
+          <path class="line" d="M97,110 A30,30 0 1 1 153,110" marker-end="url(#ah02)"/>
+          <text class="t-s" x="125" y="105" text-anchor="middle">下げる</text>
+          <circle class="box-sub" cx="275" cy="100" r="42"/>
+          <path class="line" d="M303,110 A30,30 0 1 0 247,110" marker-end="url(#ah02)"/>
+          <text class="t-s" x="275" y="105" text-anchor="middle">下げる</text>
+          <circle class="box" cx="125" cy="220" r="42"/>
+          <path class="line" d="M153,230 A30,30 0 1 0 97,230" marker-end="url(#ah02)"/>
+          <text class="t-s" x="125" y="225" text-anchor="middle">上げる</text>
+          <circle class="box" cx="275" cy="220" r="42"/>
+          <path class="line" d="M247,230 A30,30 0 1 1 303,230" marker-end="url(#ah02)"/>
+          <text class="t-s" x="275" y="225" text-anchor="middle">上げる</text>
+          <text class="t-s" x="200" y="288" text-anchor="middle">機体が前に傾き、前へ進む</text>
+
+          <text class="t-b" x="600" y="20" text-anchor="middle">機首を右へ向けるとき</text>
+          <path class="line" d="M525,100 L675,220 M675,100 L525,220"/>
+          <rect class="box-sub" x="572" y="146" width="56" height="28" rx="6"/>
+          <text class="t-s" x="600" y="165" text-anchor="middle">機体</text>
+          <line class="line" x1="600" y1="146" x2="600" y2="62" marker-end="url(#ah02)"/>
+          <text class="t-s" x="600" y="54" text-anchor="middle">前</text>
+          <circle class="box-sub" cx="525" cy="100" r="42"/>
+          <path class="line" d="M497,110 A30,30 0 1 1 553,110" marker-end="url(#ah02)"/>
+          <text class="t-s" x="525" y="105" text-anchor="middle">下げる</text>
+          <circle class="box" cx="675" cy="100" r="42"/>
+          <path class="line" d="M703,110 A30,30 0 1 0 647,110" marker-end="url(#ah02)"/>
+          <text class="t-s" x="675" y="105" text-anchor="middle">上げる</text>
+          <circle class="box" cx="525" cy="220" r="42"/>
+          <path class="line" d="M553,230 A30,30 0 1 0 497,230" marker-end="url(#ah02)"/>
+          <text class="t-s" x="525" y="225" text-anchor="middle">上げる</text>
+          <circle class="box-sub" cx="675" cy="220" r="42"/>
+          <path class="line" d="M647,230 A30,30 0 1 1 703,230" marker-end="url(#ah02)"/>
+          <text class="t-s" x="675" y="225" text-anchor="middle">下げる</text>
+          <text class="t-s" x="600" y="288" text-anchor="middle">反トルクの釣り合いが崩れ、機体が右へ回る</text>
+        </svg>
+      </div>
+      <figcaption>図0-2 回転数の差のつけ方（真上から見た図。丸の中の矢印はプロペラが回る向き）</figcaption>
+    </figure>
+    <p>図0-2の濃い枠は回転数を上げるプロペラ、薄い枠は下げるプロペラです。プロペラの回る向きは、2つの場合で変わりません。変えるのは、どの2つを上げ、どの2つを下げるかの組み合わせだけです。</p>
     <p>ここまでをまとめると、4つのプロペラの回転数で操れるのは、全体の推力と、ロール（左右の傾き）、ピッチ（前後の傾き）、ヨー（機首の向き）をそれぞれ変えるトルク（回転させる力）の、合わせて4つです。PX4 は、この4つをどれだけ加えるかを先に決めてから、それぞれのプロペラへの指令に振り分けます。振り分け方は第12章（出力）で扱います。</p>
     <div class="callout point"><p class="callout-label">ポイント</p><p>固定翼機と違い、マルチコプターは制御をやめると姿勢を保てません。常に姿勢を測り、ずれを直す指令を短い間隔で出し続けて、はじめて空中に留まれます。この仕事をするのがフライトコントローラです。</p></div>
 
@@ -206,7 +256,7 @@
           <text class="t-s" x="700" y="80" text-anchor="middle">トルク・推力→各モーター</text>
         </svg>
       </div>
-      <figcaption>図0-2 マルチコプターの入れ子の制御（簡略化した図。位置と速度は実際には別の段だが、ここでは1つにまとめて描いた）</figcaption>
+      <figcaption>図0-3 マルチコプターの入れ子の制御（簡略化した図。位置と速度は実際には別の段だが、ここでは1つにまとめて描いた）</figcaption>
     </figure>
     <p>図の左が外側の段、右が内側の段です。内側の段ほど短い間隔で計算し、速く動きます。傾きをすばやく直せなければ、その傾きを使って位置を合わせることもできないからです。「追従が悪い」と言われたら、どの段で目標と実際の値がずれているのかを調べます。それぞれの段の計算と調整のしかたは、第11章（制御器）で扱います。</p>
   </section>
