@@ -496,7 +496,7 @@ my_module: interval: 2500 events, 4000.00us avg, min 3900us max 4100us 20.000us 
     <pre><code>set +e
 my_module start
 set -e</code></pre>
-    <p>実機で使うときは、その基板の <code>.px4board</code> にも設定の行が必要です（<a href="ch02-architecture.html#s8-2">第2章の8-2節</a>）。</p>
+    <p>実機で使うときは、その基板の <code>.px4board</code> にも設定の行が必要です（<a href="ch02-architecture.html#s8-2">第2章の8-2節</a>）。ビルドからやり直すものと、再起動で済むものの一覧は、<a href="tips.html#s6">Tips集の6節</a>にあります。</p>
 
     <h3 id="s5-4">5-4. PX4 の外にフォルダを置く</h3>
     <p>会社の独自のモジュールのように、PX4 のリポジトリに混ぜたくないコードは、別のフォルダに置いてビルドできます。これを out-of-tree のモジュールと呼びます。フォルダは、次の形にします。</p>

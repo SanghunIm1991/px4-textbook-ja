@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tips集 — PX4の教科書</title>
-<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯、ArduPilot との違い、ジンバルロック、クォータニオン、PX4 の開発への加わり方を収める。">
+<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯、ArduPilot との違い、ジンバルロック、クォータニオン、PX4 の開発への加わり方、設定や機能がいつ決まるかを収める。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
   <h1><span class="chapter-no">付録</span>Tips集</h1>
   <dl class="meta">
     <div><dt>使い方</dt><dd>気になる話題だけ読む</dd></div>
-    <div><dt>前提</dt><dd>1・2節は第1章、3・4節は第0章、5節は第14章</dd></div>
+    <div><dt>前提</dt><dd>1・2節は第1章、3・4節は第0章、5節は第14章、6節は第13章</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
 </div></header>
@@ -30,6 +30,7 @@
       <li><a href="#s3">ジンバルロック</a></li>
       <li><a href="#s4">クォータニオン</a></li>
       <li><a href="#s5">PX4 の開発に加わる</a></li>
+      <li><a href="#s6">いつ、何が決まるか</a></li>
       <li><a href="#sources">出典</a></li>
     </ol>
   </nav>
@@ -298,6 +299,34 @@ FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
     <p>変更を審査し、取り込むのは、メンテナーと呼ばれる人たちです。役割と、メンテナーになるまでの流れは、公式の Maintainer Role のページにあります。</p>
   </section>
 
+  <section class="chapter-section" aria-labelledby="s6">
+    <h2 id="s6">6. いつ、何が決まるか</h2>
+    <p>PX4 の動きを決める時点は、ビルド、書き込み、起動、実行中の4つに分かれます。変えたいものがどの時点で決まるかを知っていれば、ビルドからやり直すのか、再起動で済むのかを判断できます。</p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">4つの時点で決まるものと、変える方法</caption>
+      <thead><tr><th class="min-col">時点</th><th>決まるもの</th><th>変えたいときにすること</th><th>詳しい説明</th></tr></thead>
+      <tbody>
+        <tr><th scope="rowgroup" rowspan="3">ビルド</th><td>入るモジュールとドライバ、選べる機体の設定</td><td><code>.px4board</code> の <code>CONFIG_…</code> を変える</td><td><a href="ch02-architecture.html#s8">第2章の8節</a></td></tr>
+        <tr><td>トピックの定義と、ROS 2 とやり取りするトピック</td><td><code>.msg</code> と <code>dds_topics.yaml</code> を変える。ROS 2 の側の <code>px4_msgs</code> もそろえる</td><td><a href="ch03-uorb-modules.html#s2-4">第3章の2-4節</a>、<a href="ch13-comms-logging.html#s3-4">第13章の3-4節</a></td></tr>
+        <tr><td>ファームウェアの既定値と、起動スクリプトの中身</td><td>パラメータの定義やスクリプトを変える</td><td><a href="ch06-parameters.html#s4">第6章の4節</a>、<a href="ch02-architecture.html#s7">第2章の7節</a></td></tr>
+        <tr><th scope="row">書き込み</th><td>基板で動く PX4 の版と、ビルドで決めた内容</td><td>別のファームウェアを書き込む。自分で変えたパラメータの値は残る</td><td><a href="ch06-parameters.html#s9">第6章の9節</a></td></tr>
+        <tr><th scope="rowgroup" rowspan="4">起動</th><td>機体の種類と、動かす制御のモジュール</td><td><code>SYS_AUTOSTART</code> を変えて再起動する。前の機体で調整した値も消す</td><td><a href="ch02-architecture.html#s7-2">第2章の7-2節</a>、<a href="ch06-parameters.html#s4-3">第6章の4-3節</a></td></tr>
+        <tr><td>基板と機体に合わせた既定値</td><td>SD カードの <code>etc/config.txt</code> に <code>param set-default</code> を書いて再起動する</td><td><a href="ch06-parameters.html#s4-1">第6章の4-1節</a></td></tr>
+        <tr><td>起動のときにだけ読まれるパラメータ（<code>EKF2_MULTI_IMU</code>、<code>SDLOG_PROFILE</code> など）</td><td>値を変えて再起動する</td><td><a href="ch06-parameters.html#s5-4">第6章の5-4節</a></td></tr>
+        <tr><td>ログに足すトピック</td><td>SD カードの <code>etc/logging/logger_topics.txt</code> に書いて再起動する</td><td><a href="ch13-comms-logging.html#s4-3">第13章の4-3節</a></td></tr>
+        <tr><th scope="rowgroup" rowspan="2">実行中</th><td>制御のゲインなど、そのほかの多くのパラメータ</td><td>値を変えると、すぐに効く。端子の機能や、センサの一部の設定は、ディスアーム中に反映される</td><td><a href="ch06-parameters.html#s5-4">第6章の5-4節</a>、<a href="ch12-outputs.html#s4-2">第12章の4-2節</a></td></tr>
+        <tr><td>MAVLink で送る stream の頻度</td><td><code>mavlink stream</code> で変える。再起動すると元に戻る</td><td><a href="ch13-comms-logging.html#s2-3">第13章の2-3節</a></td></tr>
+      </tbody>
+    </table></div>
+    <p>ビルドで決まるものを変えたら、書き込みと起動もやり直します。SITL には書き込みがありません。<code>make px4_sitl gz_x500</code> のようなコマンドが、ビルドに続けて起動まで行います。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p><code>param load</code> と <code>param import</code> で読み込んだ値は、まだ保存されていません。続けて <code>param save</code> を実行しないと、再起動したときに元に戻ります（<a href="ch06-parameters.html#s6-4">第6章の6-4節</a>）。</p></div>
+
+    <h3 id="s6-1">6-1. 使わない機体の制御も、基板に入っている</h3>
+    <p>機体の種類は起動のときに決まるので、ビルドの時点では、その基板がどの機体に載るかは分かりません。そこで FMUv6X や FMUv6C の標準のビルド（<code>default</code>）には、マルチコプター、固定翼、VTOL の制御のモジュールがすべて入っています。マルチコプターで使うときも、固定翼の制御は一緒に書き込まれます。起動スクリプトの <code>rc.vehicle_setup</code> が、機体の種類に合うものだけを起動します。起動しないモジュールは、フラッシュの容量を使いますが、CPU の時間は使いません。</p>
+    <p>ローバーの制御は、この標準のビルドに入っていません。ローバーの機体の設定も入らないので、<code>SYS_AUTOSTART</code> を変えるだけでは動かせません。<code>make px4_fmu-v6x_rover</code> のように、ローバー用の設定でビルドして書き込みます。</p>
+    <p>使う機体が決まっていて、フラッシュを空けたいときは、要らないモジュールを外せます。FMUv6X には、固定翼と VTOL の制御や、対気速度の処理を外した <code>multicopter.px4board</code> が用意されていて、<code>make px4_fmu-v6x_multicopter</code> でビルドします。</p>
+  </section>
+
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
     <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
@@ -331,6 +360,12 @@ FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
       <li><a href="https://docs.px4.io/v1.18/en/contribute/maintainers">PX4 Guide (v1.18): Maintainer Role</a>（メンテナーの役割）</li>
       <li><a href="https://docs.px4.io/v1.18/en/releases/release_process">PX4 Guide (v1.18): Release Process</a>（変更が版に入る時期）</li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/CONTRIBUTING.md">CONTRIBUTING.md</a>（コミットの題、求められる試験）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/config_rover/">PX4 Guide (v1.18): Rover Configuration/Tuning</a>（ローバー用のビルド）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/default.px4board">boards/px4/fmu-v6x/default.px4board</a>（標準のビルドに入るモジュール）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6c/default.px4board">boards/px4/fmu-v6c/default.px4board</a>（標準のビルドに入るモジュール）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/multicopter.px4board">boards/px4/fmu-v6x/multicopter.px4board</a>（外すモジュール）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/airframes/CMakeLists.txt">ROMFS/px4fmu_common/init.d/airframes/CMakeLists.txt</a>（ビルドに入る機体の設定）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rc.vehicle_setup">ROMFS/px4fmu_common/init.d/rc.vehicle_setup</a>（機体の種類ごとの起動）</li>
     </ul>
   </section>
 
