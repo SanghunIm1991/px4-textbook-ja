@@ -93,8 +93,8 @@ pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
 /* 図 */
 figure{margin:0;display:flex;flex-direction:column;gap:8px}
 .diagram{overflow-x:auto}
-/* 枠は、スクロールする .diagram でなく図に付ける。狭い画面では端の枠が隠れ、続きがあると分かる。658px は、図の 640px に余白と枠を足した幅 */
-.diagram svg{display:block;box-sizing:border-box;min-width:658px;width:100%;height:auto;padding:8px;border:1px solid var(--line);border-radius:8px}
+/* 枠は、スクロールする .diagram でなく図に付ける。狭い画面では端の枠が隠れ、続きがあると分かる。650px は、iPad mini の縦の幅で横にスクロールしない最小の幅 */
+.diagram svg{display:block;box-sizing:border-box;min-width:650px;width:100%;height:auto;padding:8px;border:1px solid var(--line);border-radius:8px}
 figcaption{font-size:14px;color:var(--sub)}
 caption{font-size:14px;color:var(--sub);text-align:left;padding-bottom:8px}
 svg .box{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}

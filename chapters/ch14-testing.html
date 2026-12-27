@@ -394,7 +394,7 @@ failure gps ok</code></pre>
 test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --speed-factor 10</code></pre>
     <p>ソースの <code>test</code> フォルダには、ほかに次があります。</p>
     <ul>
-      <li><code>ros_tests</code>: PX4 <a class="term-link" href="https://www.ros.org/">ROS 2</a> Interface Library を使う外部モードなどの試験の設定。<code>test/ros_test_runner.py</code> で動かします。</li>
+      <li><code>ros_tests</code>: PX4 ROS 2 Interface Library を使う外部モードなどの試験の設定。<code>test/ros_test_runner.py</code> で動かします。</li>
       <li><code>fuzztest</code>: ファズテストの道具（Google FuzzTest）を取り込む場所。テストのファイル自体は、調べるコードの隣に置きます。</li>
     </ul>
 
@@ -411,7 +411,7 @@ test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --sp
         <tr><td><code>ros_integration_tests.yml</code></td><td><a class="term-link" href="https://www.ros.org/">ROS 2</a> と組み合わせた試験（<code>iris</code>）</td><td><code>test/ros_test_runner.py</code></td></tr>
       </tbody>
     </table></div>
-    <div class="callout point"><p class="callout-label">ポイント</p><p>CI が全部通っても、<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> の基板では一度も起動していません（ビルドするだけです）。飛行の試験はマルチコプターの1機種だけです。固定翼、VTOL、<a class="term-link" href="https://gazebosim.org/home">Gazebo</a>（新しい版）、SIH の飛行は自動では確かめられていないので、変えた人が自分で試します。変更の出し方は第15章（開発の最前線へ）で扱います。</p></div>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>CI が全部通っても、<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> の基板では一度も起動していません（ビルドするだけです）。飛行の試験はマルチコプターの1機種だけです。固定翼、VTOL、<a class="term-link" href="https://gazebosim.org/home">Gazebo</a>（新しい版）、SIH の飛行は自動では確かめられていないので、変えた人が自分で試します。変更の出し方は、付録の <a href="tips.html#s5-5">Tips集の5-5節</a>にあります。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
@@ -430,7 +430,7 @@ test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --sp
       </tbody>
     </table></div>
     <p>HITL は、コミュニティが保守していて、今の版で動くとは限りません。対応する機体の設定は 1001（クアッド）と 1002（標準の VTOL）で、PC の側は Gazebo Classic か jMAVSim です（1002 は Gazebo Classic だけ）。そのため、この章は SIH を中心に説明します。</p>
-    <p>SIH は、ビルドに入っている基板でだけ使えます。<code>px4_fmu-v6c_default</code> には入っています。<code>px4_fmu-v6x_default</code> には入っておらず、<code>px4_fmu-v6x_multicopter</code> には入っています。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> Console で <code>param find SIH_MASS</code> を実行し、見つかれば入っています。<code>not found</code> と出れば、入っていません。</p>
+    <p>SIH は、ビルドに入っている基板でだけ使えます。<code>px4_fmu-v6c_default</code> には入っています。<code>px4_fmu-v6x_default</code> には入っておらず、<code>px4_fmu-v6x_multicopter</code> には入っています。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の MAVLink Console で <code>param find SIH_MASS</code> を実行し、見つかれば入っています。<code>not found</code> と出れば、入っていません。</p>
     <div class="callout warn"><p class="callout-label">注意: 出力がつながったまま SYS_HITL だけを変えない</p>
       <p>公式のシミュレーションの文書には、シミュレーション中はモーターなどの出力が止まるという説明があります。しかし v1.18.0 のソースには、<code>SYS_HITL</code> の値を見て出力を止める処理がありません。出力が止まるのは、起動スクリプトが <code>pwm_out</code> と <code>dshot</code> を起動しないからです。IO の端子（MAIN）を受け持つ <code>px4io</code> と、CAN の <code>uavcan</code> は、<code>SYS_HITL</code> に関係なく起動します。そのため、実機用に設定した機体で <code>SYS_HITL</code> だけを変えてアームすると、IO や CAN につないだモーターに指令が届くおそれがあります。アームしていなくても、モーターの動作確認（<a href="ch12-outputs.html#s6-3">第12章の6-3節</a>）をすると、同じことが起こりえます（どちらもソースを読んだ推定です）。次を守ってください。</p>
       <ol>
@@ -439,7 +439,7 @@ test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --sp
         <li>給電は USB だけにする。</li>
       </ol>
     </div>
-    <p>手順は次のとおりです。コマンドは、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> Console（<a href="ch03-uorb-modules.html#s6-1">第3章の6-1節</a>）で実行します。機体を切り替えてパラメータを初期値に戻すには、<code>SYS_AUTOSTART</code> と一緒に <code>SYS_AUTOCONFIG</code> を 1 にします。<code>SYS_AUTOSTART</code> だけを変えても、出力の割り当ては前の機体のまま残ります。<code>param set</code> の値は少し遅れて自動で保存されるので、再起動の前に <code>param save</code> で保存します。保存の前に再起動すると、片方の値だけが変わることがあります。</p>
+    <p>手順は次のとおりです。コマンドは、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の MAVLink Console（<a href="ch03-uorb-modules.html#s6-1">第3章の6-1節</a>）で実行します。機体を切り替えてパラメータを初期値に戻すには、<code>SYS_AUTOSTART</code> と一緒に <code>SYS_AUTOCONFIG</code> を 1 にします。<code>SYS_AUTOSTART</code> だけを変えても、出力の割り当ては前の機体のまま残ります。<code>param set</code> の値は少し遅れて自動で保存されるので、再起動の前に <code>param save</code> で保存します。保存の前に再起動すると、片方の値だけが変わることがあります。</p>
     <ol>
       <li>今のパラメータを、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> のパラメータの画面の「Save to file」でファイルに保存する。<code>SYS_AUTOSTART</code> の今の値も控える。初期値に戻ると、調整した値が消えるためです。</li>
       <li>プロペラと動力の電池を外し、USB だけでつなぐ。</li>

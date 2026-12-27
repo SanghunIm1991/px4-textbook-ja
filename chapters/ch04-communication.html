@@ -374,7 +374,7 @@
 
     <h3 id="s3-4">3-4. メッセージの定義を読む</h3>
     <p>メッセージの定義は、用途ごとの XML ファイルに分かれています。この1つひとつをダイアレクト（dialect）と呼びます。多くの機体が共通で使うのが <code>common.xml</code>、開発中の定義が <code>development.xml</code> です。PX4 は既定で <code>common</code> を使い、SITL のビルドだけ <code>development</code> を使います。</p>
-    <p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の値は、単位も向きも PX4 の内部と違うことがあります。メッセージを使う前に、公式の <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> Common Message Set で、項目ごとの説明を読んでください。よく出てくる表記は次のとおりです。</p>
+    <p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の値は、単位も向きも PX4 の内部と違うことがあります。メッセージを使う前に、公式の MAVLink Common Message Set で、項目ごとの説明を読んでください。よく出てくる表記は次のとおりです。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">メッセージの定義の表の読み方</caption>
       <thead><tr><th>表記</th><th>意味</th><th>気をつけること</th></tr></thead>
@@ -684,7 +684,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
     <h3 id="s9-4">9-4. 署名を入れたら通信が途絶えた</h3>
     <p><strong>症状</strong>: 署名の鍵を設定したら、地上局が機体の状態を受け取れなくなった。指令も通らない。</p>
     <p><strong>原因</strong>: 地上局に鍵が入っていないか、機体と違う鍵が入っています。<code>HEARTBEAT</code> は署名が無くても通るので、機体は見えるのに、ほかは何もできない状態になります。</p>
-    <p><strong>確かめ方</strong>: 地上局の鍵を設定し直します。鍵が設定できたかは、地上局に届く「<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> signing key accepted」というメッセージで分かります。「rejected while armed」と出たら、アームを解除してからやり直します。</p>
+    <p><strong>確かめ方</strong>: 地上局の鍵を設定し直します。鍵が設定できたかは、地上局に届く「MAVLink signing key accepted」というメッセージで分かります。「rejected while armed」と出たら、アームを解除してからやり直します。</p>
 
     <h3 id="s9-5">9-5. 送信機を動かしても反応しない</h3>
     <p><strong>症状</strong>: <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の送信機の校正の画面で、値が動かない。</p>

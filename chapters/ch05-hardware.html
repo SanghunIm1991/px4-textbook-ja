@@ -177,7 +177,7 @@
       <figcaption>図5-2 ふだんの出力の流れ（上）と、FMU が止まったときの流れ（下）</figcaption>
     </figure>
     <p>故障時の値が出力されるのは、アームしていて、飛行を終了させる設定が有効なときだけです。設定のしかたは、第9章（司令塔と安全機能）と第12章（出力）で説明します。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>IO の無い基板もあります。FMUv4 や FMUv6U のほか、名前に Mini や nano の付く小型の基板の多くがそうです。<a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 4 Mini のように、IO のある基板とファームウェアが共通の場合は、基板に <code>MAIN</code> と書かれた端子が、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の画面では <code>AUX</code> と表示されます。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>IO の無い基板もあります。FMUv4 や FMUv6U のほか、名前に Mini や nano の付く小型の基板の多くがそうです。Pixhawk 4 Mini のように、IO のある基板とファームウェアが共通の場合は、基板に <code>MAIN</code> と書かれた端子が、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の画面では <code>AUX</code> と表示されます。</p></div>
 
     <h3 id="s2-2">2-2. 複数のセンサを載せる理由</h3>
     <p>IMU の値が途切れると、姿勢を推定できず、機体は飛び続けられません。そこで FMUv6X には IMU が3つ載っています。1つの故障でほかの IMU まで使えなくならないように、データを送る SPI バスも、電源も分けてあります。気圧計も2つあり、別々のバスにつながっています。IMU には、温度を一定に保つヒーターと、振動を減らす仕組みも付いています。3つの IMU のつなぎ方を、図5-3に示します。</p>
@@ -303,7 +303,7 @@
     <p>FMUv6X と FMUv6C は、マイコンも RAM の量もほとんど同じです。選ぶときは、センサをいくつ載せたいか、Ethernet を使うかで決めます。FMUv6X-RT はマイコンのメーカーが違い、4つの中でクロックが最も高い版です。FMUv6U は PX4 に設定がありますが、標準の文書がまだ草案で、公式の基板の一覧に製品はありません。</p>
 
     <h3 id="s3-4">3-4. ベースボードと、基板の版の調べ方</h3>
-    <p>FMUv5X や FMUv6X には、FMU の載った小さな基板を、コネクタの並んだベースボードに差して使うものがあります。間のコネクタの標準が、PAB（<a class="term-link" href="https://pixhawk.org/">Pixhawk</a> Autopilot Bus）です。標準の小型のベースボードのほか、コンパニオンコンピュータと一体になったものもあり、機体に合わせて選べます。自分の機体に合わせてベースボードを設計することもできます。</p>
+    <p>FMUv5X や FMUv6X には、FMU の載った小さな基板を、コネクタの並んだベースボードに差して使うものがあります。間のコネクタの標準が、PAB（Pixhawk Autopilot Bus）です。標準の小型のベースボードのほか、コンパニオンコンピュータと一体になったものもあり、機体に合わせて選べます。自分の機体に合わせてベースボードを設計することもできます。</p>
     <p>手元の基板の版は、シェルの <code>ver hw</code> で分かります。FMUv6X では、FMU の版（<code>HW FMUM ID</code>）とベースボードの版（<code>HW BASE ID</code>）が表示されます。<code>ver all</code> なら、ファームウェアの版やマイコンの情報もまとめて見られます。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>FMU とベースボードのメーカーが違うと、同じファームウェアでは動かないことがあります。センサやコネクタが製品ごとに違うためです。組み合わせる前に、メーカーの対応の情報を確かめてください。</p></div>
 
@@ -313,14 +313,14 @@
       <caption class="sr-only">FMU の版とビルドのターゲット名</caption>
       <thead><tr><th>FMU の版</th><th>ターゲット名</th><th>基板の例</th></tr></thead>
       <tbody>
-        <tr><td>FMUv2</td><td><code>px4_fmu-v2_default</code></td><td><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 1（販売終了）</td></tr>
-        <tr><td>FMUv3</td><td><code>px4_fmu-v3_default</code></td><td>Cube Black、mRo <a class="term-link" href="https://pixhawk.org/">Pixhawk</a></td></tr>
+        <tr><td>FMUv2</td><td><code>px4_fmu-v2_default</code></td><td>Pixhawk 1（販売終了）</td></tr>
+        <tr><td>FMUv3</td><td><code>px4_fmu-v3_default</code></td><td>Cube Black、mRo Pixhawk</td></tr>
         <tr><td>FMUv4</td><td><code>px4_fmu-v4_default</code></td><td>Pixracer</td></tr>
-        <tr><td>FMUv5</td><td><code>px4_fmu-v5_default</code></td><td><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 4</td></tr>
-        <tr><td>FMUv5X</td><td><code>px4_fmu-v5x_default</code></td><td><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 5X</td></tr>
-        <tr><td>FMUv6C</td><td><code>px4_fmu-v6c_default</code></td><td><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 6C、6C Mini、Pix32 v6</td></tr>
-        <tr><td>FMUv6X</td><td><code>px4_fmu-v6x_default</code></td><td><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 6X、CUAV <a class="term-link" href="https://pixhawk.org/">Pixhawk</a> V6X</td></tr>
-        <tr><td>FMUv6X-RT</td><td><code>px4_fmu-v6xrt_default</code></td><td><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 6X-RT、NXP MR-VMU-RT1176</td></tr>
+        <tr><td>FMUv5</td><td><code>px4_fmu-v5_default</code></td><td>Pixhawk 4</td></tr>
+        <tr><td>FMUv5X</td><td><code>px4_fmu-v5x_default</code></td><td>Pixhawk 5X</td></tr>
+        <tr><td>FMUv6C</td><td><code>px4_fmu-v6c_default</code></td><td>Pixhawk 6C、6C Mini、Pix32 v6</td></tr>
+        <tr><td>FMUv6X</td><td><code>px4_fmu-v6x_default</code></td><td>Pixhawk 6X、CUAV Pixhawk V6X</td></tr>
+        <tr><td>FMUv6X-RT</td><td><code>px4_fmu-v6xrt_default</code></td><td>Pixhawk 6X-RT、NXP MR-VMU-RT1176</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -429,7 +429,7 @@
       <li>無ければ、同じフォルダの別の設定を見る。FMUv6X には、ローバー用の <code>rover</code> や、水中の機体用の <code>uuv</code> などがある。</li>
       <li>どこにも無ければ、<code>make px4_fmu-v6x_default boardconfig</code> のようにして足し、ビルドする。フラッシュに収まらなければ、使わない機能を外す。</li>
     </ol>
-    <p>FMUv2 のファームウェアを使っている場合は、FMUv3 のファームウェアに替えられないかを先に確かめてください。後期の <a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 1 のように、マイコンに不具合の無い基板なら、フラッシュを 2 MB 使えて、外された機能の多くが戻ります。</p>
+    <p>FMUv2 のファームウェアを使っている場合は、FMUv3 のファームウェアに替えられないかを先に確かめてください。後期の Pixhawk 1 のように、マイコンに不具合の無い基板なら、フラッシュを 2 MB 使えて、外された機能の多くが戻ります。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s7">

@@ -318,12 +318,12 @@ FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
         <tr><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で送る stream の頻度</td><td><code>mavlink stream</code> で変える。再起動すると元に戻る</td><td><a href="ch13-comms-logging.html#s2-3">第13章の2-3節</a></td></tr>
       </tbody>
     </table></div>
-    <p>ビルドで決まるものを変えたら、書き込みと起動もやり直します。SITL には書き込みがありません。<code>make px4_sitl gz_x500</code> のようなコマンドが、ビルドに続けて起動まで行います。</p>
+    <p>ビルドで決まるものを変えたら、書き込みと起動もやり直します。SITL には書き込みがありません。<code>make px4_sitl gz_x500</code> のようなコマンドが、ビルドに続けて起動まで行います。機体の種類は、<code>gz_x500</code> のような名前で選びます。<code>SYS_AUTOSTART</code> を変えても次の起動で元に戻り、自分で変えたパラメータもほとんど消えます。SITL は <code>etc/config.txt</code> も読みません。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p><code>param load</code> と <code>param import</code> で読み込んだ値は、まだ保存されていません。続けて <code>param save</code> を実行しないと、再起動したときに元に戻ります（<a href="ch06-parameters.html#s6-4">第6章の6-4節</a>）。</p></div>
 
     <h3 id="s6-1">6-1. 使わない機体の制御も、基板に入っている</h3>
     <p>機体の種類は起動のときに決まるので、ビルドの時点では、その基板がどの機体に載るかは分かりません。そこで FMUv6X や FMUv6C の標準のビルド（<code>default</code>）には、マルチコプター、固定翼、VTOL の制御のモジュールがすべて入っています。マルチコプターで使うときも、固定翼の制御は一緒に書き込まれます。起動スクリプトの <code>rc.vehicle_setup</code> が、機体の種類に合うものだけを起動します。起動しないモジュールは、フラッシュの容量を使いますが、CPU の時間は使いません。</p>
-    <p>ローバーの制御は、この標準のビルドに入っていません。ローバーの機体の設定も入らないので、<code>SYS_AUTOSTART</code> を変えるだけでは動かせません。<code>make px4_fmu-v6x_rover</code> のように、ローバー用の設定でビルドして書き込みます。</p>
+    <p>ローバーの制御は、この標準のビルドに入っていません。ローバーの機体の設定も入らないので、<code>SYS_AUTOSTART</code> を変えるだけでは動かせません。公式の文書によると、リリース版のローバー用のファームウェアは、GitHub のリリースのページに基板ごとに置かれています。自分でビルドするときは、<code>make px4_fmu-v6x_rover</code> のように、ローバー用の設定を指定します。</p>
     <p>使う機体が決まっていて、フラッシュを空けたいときは、要らないモジュールを外せます。FMUv6X には、固定翼と VTOL の制御や、対気速度の処理を外した <code>multicopter.px4board</code> が用意されていて、<code>make px4_fmu-v6x_multicopter</code> でビルドします。</p>
   </section>
 
@@ -366,6 +366,7 @@ FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/multicopter.px4board">boards/px4/fmu-v6x/multicopter.px4board</a>（外すモジュール）</li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/airframes/CMakeLists.txt">ROMFS/px4fmu_common/init.d/airframes/CMakeLists.txt</a>（ビルドに入る機体の設定）</li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rc.vehicle_setup">ROMFS/px4fmu_common/init.d/rc.vehicle_setup</a>（機体の種類ごとの起動）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/rcS">ROMFS/px4fmu_common/init.d-posix/rcS</a>（SITL の起動）</li>
     </ul>
   </section>
 

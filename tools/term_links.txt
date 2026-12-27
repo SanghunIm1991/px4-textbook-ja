@@ -18,3 +18,19 @@ MAVLink コンソール	-
 Gazebo Classic	-
 フォーラム	https://discuss.px4.io/
 Maintainer Role	https://docs.px4.io/v1.18/en/contribute/maintainers
+Pixhawk 1	-
+Pixhawk 4	-
+Pixhawk 4 Mini	-
+Pixhawk 5X	-
+Pixhawk 6C	-
+Pixhawk 6X	-
+Pixhawk 6X-RT	-
+Pixhawk V6X	-
+mRo Pixhawk	-
+Pixhawk Autopilot Bus	-
+ROS 2 Interface Library	-
+ROS 2 User Guide	-
+Simulation with ROS 2	-
+MAVLink Console	-
+MAVLink signing key accepted	-
+MAVLink Common Message Set	-
