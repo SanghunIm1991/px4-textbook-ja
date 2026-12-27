@@ -1,8 +1,9 @@
-"""章の図（SVG）を、画面を出さない Edge で PNG にする。使い方: py -3.13 -I tools/render_figures.py <章.html> <出力フォルダ> [--fig <図の番号,...>] [--at <秒,...>]
+"""章の図（SVG）を、画面を出さない Edge で PNG にする。使い方: py -3.13 -I tools/render_figures.py <章の番号か、ページのパス> <出力フォルダ> [--fig <図の番号,...>] [--at <秒,...>]
 
 左に明るい表示、右に暗い表示を並べた1枚を作る（片方だけを見て済ませないため）。普段のプロファイルは使わず、出力フォルダの中の空のプロファイルで動かす。
 外部への通信は、名前の解決とプロキシを止めて防ぐ。出力フォルダは、リポジトリの外（一時フォルダ）にする。1章ずつ実行する。
 確かめられるのは幅 880px の表示だけ（スマートフォンの幅は見ない）。
+章の番号は 8・08・ch08 のどれでもよい。間章と付録は、ページのパスで指定する。
 --fig 8-3 を付けると、その番号の図だけを描く。
 --at 2,5,9 を付けると、動く図だけを「図を動かす」を選んだ状態にし、動き始めてからその秒数の場面で止めて、1枚の画像に上から順に並べる（動きのなめらかさと、選ぶ操作は見ない）。
 場面を止める計算は、animation-delay を単独で、「.play-switch:checked ~ .diagram 」で始まるセレクタに書いた動きにだけ合う。ほかの書き方で開始のずれがある図では、描かずに終わる。
@@ -24,6 +25,17 @@ MOTION_RULE = " and (prefers-reduced-motion:no-preference)"
 
 
 PLAYING = ".play-switch:checked ~ .diagram"
+
+
+def find_page(name):
+    """章の番号（8・08・ch08）かパスから、ページのパスを返す。1つに決まらないときは ValueError。"""
+    if m := re.fullmatch(r"(?:ch)?(\d{1,2})", name):
+        found = list(pathlib.Path(ROOT, "chapters").glob(f"ch{int(m[1]):02d}-*.html"))
+        if len(found) == 1:
+            return str(found[0])
+    elif os.path.isfile(name):
+        return name
+    raise ValueError(f"ページが見つからない: {name}（章の番号か、ページのパスを渡す）")
 
 
 def compose(source, css, rule, at=(), only=()):
@@ -93,6 +105,13 @@ def self_test():
             ok[name] = False
         except ValueError:
             ok[name] = True
+    ok["章の番号でもパスでも同じページ"] = len({os.path.realpath(find_page(n)) for n in ("0", "00", "ch00", find_page("0"))}) == 1
+    for name in ("99", "ch", "無い.html"):
+        try:
+            find_page(name)
+            ok[f"無いページ {name}"] = False
+        except ValueError:
+            ok[f"無いページ {name}"] = True
     failed = [name for name, good in ok.items() if not good]
     print(f"自己点検: 失敗 {failed}" if failed else f"自己点検: 成功（{len(ok)} 項目）")
     sys.exit(1 if failed else 0)
@@ -111,7 +130,11 @@ def main():
         sys.exit("--at は 0 以上の秒数にする")
     if not os.path.exists(EDGE):
         sys.exit("Edge が無い: " + EDGE)
-    page, out = args.page, os.path.abspath(args.out)
+    try:
+        page = find_page(args.page)
+    except ValueError as e:
+        sys.exit(str(e))
+    out = os.path.abspath(args.out)
     if pathlib.Path(out).resolve().is_relative_to(pathlib.Path(ROOT).resolve()):
         sys.exit("出力フォルダは、リポジトリの外（一時フォルダ）にする")
     os.makedirs(out, exist_ok=True)
