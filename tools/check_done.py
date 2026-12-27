@@ -3,6 +3,7 @@
 見るもの（docs/workflow.md の手順5〜7のうち、機械で判定できるものだけ）:
   申し送りの状態、使った量の実績の行、QA表のレビューの記録、使い終わった控え、目次からのリンク、
   略語集の候補に判断の付いていない語、正式名称の説明の重なり。
+目次から公開済みの章（最後にコミットした index.html にリンクがある）を直すときは、書いたときの記録である、申し送りの状態と実績の行は見ない。
 抜けがあれば1行ずつ出して終了コード 1。書いてあるかだけを見るので、中身の正しさは読んで確かめる。間章と付録は対象外。
 --self-test  作り物の記録で、抜けを1つずつ見つけることを確かめる
 """
@@ -16,22 +17,26 @@ sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def missing(number, docs, abbr, expand):
+def linked(number, index):
+    return bool(re.search(rf'href="chapters/ch{number:02d}-[^"]+\.html"', index))
+
+
+def missing(number, docs, abbr, expand, published=False):
     """抜けの一覧を返す。docs は {名前: 中身}、abbr と expand は check_chapter.py の出力。"""
     name, key, out = f"第{number}章", f"ch{number:02d}", []
 
     def rows(text, pattern):
         return re.findall(pattern, text, flags=re.M)
 
-    if not rows(docs["handoff"], rf"^- {name}(?!\d).*反映後の点検済み.*$"):
+    if not published and not rows(docs["handoff"], rf"^- {name}(?!\d).*反映後の点検済み.*$"):
         out.append(f"docs/handoff.md の「状態」に、{name}の「反映後の点検済み」が無い（手順5）")
-    if not rows(docs["workflow"], rf"^\| {name} \|(?:[^|\n]+\|){{4}}\s*$"):
+    if not published and not rows(docs["workflow"], rf"^\| {name} \|(?:[^|\n]+\|){{4}}\s*$"):
         out.append(f"docs/workflow.md の「使う量の目安」に、{name}の実績の行が無い")
     if not rows(docs["qa"], rf"^\|(?=.*{name})(?=.*独立レビュー).*(?:高|中|低)\s*\d.*$"):
         out.append(f"docs/qa_log.md に、{name}の独立レビューの件数と扱いの行が無い（手順7）")
     if rows(docs["carryover"], rf"^## {name}へ"):
         out.append(f"docs/carryover.md に、{name}へ移す題材が残っている（使ったら消し、使わなかった理由を QA表に書く）")
-    if not re.search(rf'href="chapters/{key}-[^"]+\.html"', docs["index"]):
+    if not linked(number, docs["index"]):
         out.append(f"index.html の目次から、{name}へのリンクが無い（手順6）")
     words = rows(abbr, rf"^略語集に無い語（候補）: (.+?)（{key}-")
     if words:
@@ -58,6 +63,10 @@ def self_test():
     for key, text in [("handoff", "- 第15章: 執筆中"), ("workflow", "| 第14章 | 1 | 1 | 1 | 1 |"), ("qa", "| 日付 | 内容 | 第15章を始める | はい |"),
                       ("carryover", "## 第15章へ: 甲"), ("index", "15. 題（作成中）")]:
         assert len(missing(15, {**docs, key: text}, abbr, expand)) == 1, key
+    old = {**docs, "handoff": "", "workflow": ""}
+    assert len(missing(15, old, abbr, expand)) == 2 and missing(15, old, abbr, expand, published=True) == []
+    assert len(missing(15, {**old, "qa": ""}, abbr, expand, published=True)) == 1
+    assert linked(15, docs["index"]) and not linked(1, docs["index"])
     assert len(missing(15, docs, abbr.replace("ch14", "ch15"), expand)) == 1
     assert len(missing(15, docs, abbr, expand.replace("ch04", "ch15"))) == 1
     print("自己点検: 成功")
@@ -74,7 +83,11 @@ def main():
             docs[key] = f.read()
     path = os.path.join(ROOT, "docs", "carryover.md")  # 控えを使い切ったら、ファイルごと無くてよい
     docs["carryover"] = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
-    found = missing(int(sys.argv[1]), docs, run("--abbr"), run("--expand"))
+    head = subprocess.run(["git", "show", "HEAD:index.html"], capture_output=True, encoding="utf-8", cwd=ROOT)
+    published = head.returncode == 0 and linked(int(sys.argv[1]), head.stdout)
+    if published:
+        print("公開済みの章: 申し送りの状態と、使った量の実績の行は見ていない")
+    found = missing(int(sys.argv[1]), docs, run("--abbr"), run("--expand"), published)
     print("\n".join(found + [f"抜け {len(found)} 件"]))
     sys.exit(1 if found else 0)
 
