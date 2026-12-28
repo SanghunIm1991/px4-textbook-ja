@@ -68,6 +68,26 @@ nav.toc{background:var(--surface);border-radius:12px;padding:20px clamp(18px,4vw
 nav.toc h2{font-size:17px;margin-bottom:8px}
 nav.toc ol{gap:2px}
 
+/* ページ内の移動。長い章で、まとめ・用語集・各節へ、スクロールせずに移るため（index.html には入れない）。
+   幅 1180px 以上: 章の目次を左に固定する（本文の幅 880px と目次 290px が並ぶ最小の幅）。帯は目次と重なるので出さない。
+   それより狭い幅: 上に細い帯を固定する。印刷では、どちらも固定しない。 */
+.jump,.toc-top,.toc-extra{display:none}
+@media screen and (max-width:1179.98px){
+  html{scroll-padding-top:60px} /* 移った先の見出しが、帯の下に隠れないようにする */
+  .jump{display:block;position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--line)}
+  .jump ul{list-style:none;padding:0;flex-direction:row;flex-wrap:wrap;gap:0;margin-left:-6px}
+  .jump a{display:flex;align-items:center;min-height:44px;padding:0 6px;font-size:14px} /* 幅 360px でも1行に収める */
+  .jump-out{display:flex;align-items:center}
+  .jump-out::before{content:"";height:20px;margin:0 4px;border-left:1px solid var(--box-line)} /* 縦棒の右は、別のページへのリンク */
+}
+@media screen and (min-width:1180px){
+  .with-toc{padding-left:290px}
+  .with-toc nav.toc{position:fixed;top:0;bottom:0;left:0;width:290px;overflow-y:auto;border-radius:0;border-right:1px solid var(--line);padding:24px 20px;font-size:15px;line-height:1.5}
+  .with-toc nav.toc ol{gap:8px}
+  .toc-top{display:block;margin-bottom:16px}
+  .toc-extra{display:block;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+}
+
 /* 囲み */
 .callout{border-left:4px solid;border-radius:6px;padding:14px 18px;display:flex;flex-direction:column;gap:8px}
 .callout > .callout-label{font-weight:700;font-size:15px}

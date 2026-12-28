@@ -7,16 +7,24 @@
 <meta name="description" content="スティックの操作が commander に届き、アームできるかどうか、飛行モード、フェイルセーフの動作が決まるまでを、PX4 v1.18 のソースコードのクラスとともに追う。アームできない、勝手に帰還した、といった困りごとの調べ方も扱う。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
-<body>
-<header class="masthead"><div class="wrap">
+<body class="with-toc">
+<header class="masthead" id="top"><div class="wrap">
   <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 第2部 コンポーネントの特集</p>
   <h1><span class="chapter-no">第9章</span>特集: 司令塔と安全機能</h1>
   <dl class="meta">
-    <div><dt>読む時間の目安</dt><dd>約60分</dd></div>
     <div><dt>前提</dt><dd>第2章、第3章、第8章</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
 </div></header>
+
+<nav class="jump" aria-label="ページ内の移動"><div class="wrap"><ul>
+  <li><a href="#top">先頭</a></li>
+  <li><a href="#toc-h">章の目次</a></li>
+  <li><a href="#summary">まとめ</a></li>
+  <li><a href="#glossary">用語集</a></li>
+  <li><a href="#sources">出典</a></li>
+  <li class="jump-out"><a href="abbreviations.html" aria-label="略語集（別のページ）">略語集</a></li>
+</ul></div></nav>
 
 <main><div class="wrap">
 
@@ -24,6 +32,7 @@
   <p class="name-hint">名前の手がかり: フェイルセーフ（failsafe）は、fail（故障する）と safe（安全な）を合わせた語で、何かが壊れたり途切れたりしても、安全な側に動くようにする仕組みを指します</p>
 
   <nav class="toc" aria-labelledby="toc-h">
+    <p class="toc-top"><a href="#top">ページの先頭</a></p>
     <h2 id="toc-h">この章の目次</h2>
     <ol start="0">
       <li><a href="#s0">この章で分かるようになること</a></li>
@@ -41,6 +50,7 @@
       <li><a href="#glossary">用語集</a></li>
       <li><a href="#sources">出典</a></li>
     </ol>
+    <p class="toc-extra"><a href="abbreviations.html">略語集</a></p>
   </nav>
 
   <section class="chapter-section" aria-labelledby="s0">
