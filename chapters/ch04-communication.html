@@ -529,7 +529,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
     <h3 id="s5-2">5-2. ROS 2 に見えるトピック</h3>
     <p>すべての uORB トピックが <a class="term-link" href="https://www.ros.org/">ROS 2</a> に見えるわけではありません。対象は、ソースコードの <code>src/modules/uxrce_dds_client/dds_topics.yaml</code> に書かれています。<code>publications</code> が PX4 から送るもの、<code>subscriptions</code> が PX4 が受け取るものです。送るトピックには頻度の上限も書かれていて、たとえば <code>vehicle_attitude</code> は 50 Hz、<code>vehicle_status</code> は 5 Hz です。書かなければ、上限は約 250 Hz です（<a href="ch13-comms-logging.html#s3-2">第13章の3-2節</a>）。一覧に無いトピックを使いたいときは、このファイルに書き足して、ファームウェアをビルドし直します。</p>
     <p>PX4 へのコマンドは、<code>/fmu/in/vehicle_command</code> に publish するか、<code>/fmu/vehicle_command</code> というサービスを呼んで送ります。サービスなら、結果を受け取れます。</p>
-    <p>値の座標系は、定義に別の説明が無い限り、PX4 と同じ FRD と NED です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> の一般的なプログラムは FLU と ENU を使うので、変換が要ります（第0章の7-2節）。トピック名に <code>_v4</code> のようなバージョンの番号が付くものもあります（第3章の4節）。</p>
+    <p>値の座標系は、定義に別の説明が無い限り、PX4 と同じ FRD と NED です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> の一般的なプログラムは FLU と ENU を使うので、変換が要ります（第0章の7-2節）。トピック名に <code>_v4</code> のようなバージョン番号が付くものもあります（第3章の4節）。</p>
 
     <h3 id="s5-3">5-3. PX4 での設定</h3>
     <div class="table-wrap"><table>
@@ -689,7 +689,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
     <h3 id="s9-3">9-3. ROS 2 にトピックが出ない、データが届かない</h3>
     <p><strong>症状</strong>: <code>ros2 topic list</code> に <code>/fmu/out/</code> で始まるトピックが出ない。または、出るのにデータが届かない。</p>
     <p><strong>トピックが出ないとき</strong>: クライアントとエージェントがつながっていません。PX4 のシェルの <code>uxrce_dds_client status</code> で接続の状態を見ます。エージェントが動いているか、ポートと通信速度が合っているか、同じポートに <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> を割り当てていないか、Ethernet なら <code>UXRCE_DDS_AG_IP</code> が正しいかを確かめます。つながっているのに出なければ、<code>UXRCE_DDS_DOM_ID</code> と <code>ROS_DOMAIN_ID</code> を比べます。</p>
-    <p><strong>データが届かないとき</strong>: QoS が合っていないことが、よくある原因です（5-4節）。次に、トピック名に付いたバージョンの番号と、使っている <code>px4_msgs</code> の定義のバージョンが合っているかを確かめます（第3章の4節）。</p>
+    <p><strong>データが届かないとき</strong>: QoS が合っていないことが、よくある原因です（5-4節）。次に、トピック名に付いたバージョン番号と、使っている <code>px4_msgs</code> の定義のバージョンが合っているかを確かめます（第3章の4節）。</p>
 
     <h3 id="s9-4">9-4. 署名を入れたら通信が途絶えた</h3>
     <p><strong>症状</strong>: 署名の鍵を設定したら、地上局が機体の状態を受け取れなくなった。指令も通らない。</p>
