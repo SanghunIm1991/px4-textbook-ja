@@ -138,23 +138,23 @@
     <h3 id="s3-4">3-4. PX4 はどう対処しているか</h3>
     <p>クォータニオンからオイラー角へ直すとき、PX4 は <code>matrix</code> ライブラリの <code>Euler</code> クラスを使います。クォータニオンをいったん回転行列（<code>Dcm</code>。回転を3行3列の数値で表したもの）にしてから、次のコンストラクタで角度を取り出します。</p>
     <p class="code-label">src/lib/matrix/matrix/Euler.hpp（抜粋）</p>
-    <pre><code>	Euler(const Dcm&lt;Type&gt; &amp;dcm)
-	{
-		theta() = std::asin(-dcm(2, 0));
+    <pre><code>Euler(const Dcm&lt;Type&gt; &amp;dcm)
+{
+	theta() = std::asin(-dcm(2, 0));
 
-		if ((std::fabs(theta() - Type(M_PI / 2))) &lt; Type(1.0e-3)) {
-			phi() = 0;
-			psi() = std::atan2(dcm(1, 2), dcm(0, 2));
+	if ((std::fabs(theta() - Type(M_PI / 2))) &lt; Type(1.0e-3)) {
+		phi() = 0;
+		psi() = std::atan2(dcm(1, 2), dcm(0, 2));
 
-		} else if ((std::fabs(theta() + Type(M_PI / 2))) &lt; Type(1.0e-3)) {
-			phi() = 0;
-			psi() = std::atan2(-dcm(1, 2), -dcm(0, 2));
+	} else if ((std::fabs(theta() + Type(M_PI / 2))) &lt; Type(1.0e-3)) {
+		phi() = 0;
+		psi() = std::atan2(-dcm(1, 2), -dcm(0, 2));
 
-		} else {
-			phi() = std::atan2(dcm(2, 1), dcm(2, 2));
-			psi() = std::atan2(dcm(1, 0), dcm(0, 0));
-		}
-	}</code></pre>
+	} else {
+		phi() = std::atan2(dcm(2, 1), dcm(2, 2));
+		psi() = std::atan2(dcm(1, 0), dcm(0, 0));
+	}
+}</code></pre>
     <p><code>phi</code> がロール、<code>theta</code> がピッチ、<code>psi</code> がヨーです。ピッチが±90度から0.001 rad（約0.06度）以内に入ると、ロールを0と決め、残りの回転をすべてヨーに入れます。こうすれば、答えは1つに決まります。ただし、この範囲の外では、3-3節の表のように数値が跳びます。跳びを無くす処理ではなく、答えが決まらない一点をやり過ごすための処理です。</p>
     <p>跳びを避けたい所では、別の工夫をしています。</p>
     <ul>
@@ -240,15 +240,15 @@ FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
     <h3 id="s4-7">4-7. PX4 のコードで見る: 姿勢のずれを求める</h3>
     <p>ここまでの決まりは、マルチコプターの姿勢制御で使われています。次の抜粋は、いまの姿勢 <code>q</code> と目標の姿勢 <code>qd</code> から、目標の角速度を計算する部分です。<code>qd</code> には、受け取った目標の急な変化をなめらかにし、ヨーのずれを小さめに調整した姿勢が入っています。抜粋のあとには、フィードフォワード（目標の動きに合わせて先に加える分）の加算と、上限の制限が続きます。</p>
     <p class="code-label">src/modules/mc_att_control/AttitudeControl/AttitudeControl.cpp（抜粋）</p>
-    <pre><code>	// quaternion attitude control law, qe is rotation from q to qd
-	const Quatf qe = qmul(qinv(q), qd);
+    <pre><code>// quaternion attitude control law, qe is rotation from q to qd
+const Quatf qe = qmul(qinv(q), qd);
 
-	// using sin(alpha/2) scaled rotation axis as attitude error (see quaternion definition by axis angle)
-	// also taking care of the antipodal unit quaternion ambiguity
-	const Vector3f eq = 2.f * qe.canonical().imag();
+// using sin(alpha/2) scaled rotation axis as attitude error (see quaternion definition by axis angle)
+// also taking care of the antipodal unit quaternion ambiguity
+const Vector3f eq = 2.f * qe.canonical().imag();
 
-	// calculate angular rates setpoint
-	Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
+// calculate angular rates setpoint
+Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
     <ul>
       <li><strong><code>qe</code></strong>: いまの姿勢から目標の姿勢までの回転。<code>qmul</code> は掛け算、<code>qinv</code> は逆の回転を返す関数で、<code>q⁻¹ * qd</code> を計算している。</li>
       <li><strong><code>canonical()</code></strong>: 4-5節で説明した、w が0以上のほうを選ぶ処理。遠回りを防ぐ。</li>
@@ -329,7 +329,7 @@ FRD のベクトル = q⁻¹ * (0, NED のベクトル) * q</code></pre>
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul class="sources">
       <li><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License（Version 3）</a>（配布するときのソースコードの提供）</li>
       <li><a href="https://pixhawk.org/">Pixhawk</a>（ETH Zurich の学生プロジェクト、創設者）</li>

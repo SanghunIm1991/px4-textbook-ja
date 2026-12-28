@@ -286,23 +286,23 @@ NavigatorMode::run(bool active)
     </ol>
     <p>4番目の選択は、<code>switch</code> 文です。</p>
     <p class="code-label">抜粋: <code>src/modules/navigator/navigator_main.cpp</code> の <code>Navigator::run()</code>（v1.18.0。途中は省略）</p>
-    <pre><code>		switch (_vstatus.nav_state) {
-		case vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION:
-			_pos_sp_triplet_published_invalid_once = false;
+    <pre><code>switch (_vstatus.nav_state) {
+case vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION:
+	_pos_sp_triplet_published_invalid_once = false;
 
-			navigation_mode_new = &amp;_mission;
+	navigation_mode_new = &amp;_mission;
 
-			break;
+	break;
 
-		case vehicle_status_s::NAVIGATION_STATE_AUTO_LOITER:
-			_pos_sp_triplet_published_invalid_once = false;
-			navigation_mode_new = &amp;_loiter;
-			break;
+case vehicle_status_s::NAVIGATION_STATE_AUTO_LOITER:
+	_pos_sp_triplet_published_invalid_once = false;
+	navigation_mode_new = &amp;_loiter;
+	break;
 // ...
-		// Do not execute any state machine while we are disarmed
-		if (_vstatus.arming_state != vehicle_status_s::ARMING_STATE_ARMED) {
-			navigation_mode_new = nullptr;
-		}</code></pre>
+// Do not execute any state machine while we are disarmed
+if (_vstatus.arming_state != vehicle_status_s::ARMING_STATE_ARMED) {
+	navigation_mode_new = nullptr;
+}</code></pre>
     <p>ディスアーム中は、どのモードの飛び方も動きません。手動操縦のモードや Descend、Offboard では、選ぶモードがなく、navigator は行き先を無効にして一度だけ publish します。</p>
     <p><code>position_setpoint_triplet</code> は、1つ前（<code>previous</code>）、今の目標（<code>current</code>）、次（<code>next</code>）の3点の組です。各点は、緯度、経度、高度（海抜の高度）などを持ちます。次の点が分かっていると、今の目標で止まらずに、滑らかに次へ曲がれます。</p>
 
@@ -372,20 +372,20 @@ NavigatorMode::run(bool active)
     <h3 id="s3-4">3-4. 項目を順に実行する</h3>
     <p>実行中の <code>on_active()</code> は、今の項目に着いたかを調べ、着いていれば次の項目に進みます。</p>
     <p class="code-label">抜粋: <code>src/modules/navigator/mission_base.cpp</code> の <code>MissionBase::on_active()</code>（v1.18.0。途中は省略）</p>
-    <pre><code>	/* lets check if we reached the current mission item */
-	if (_mission_type != MissionType::MISSION_TYPE_NONE &amp;&amp; is_mission_item_reached_or_completed()) {
-		/* If we just completed a takeoff which was inserted before the right waypoint,
-		   there is no need to report that we reached it because we didn't. */
-		if (_work_item_type != WorkItemType::WORK_ITEM_TYPE_CLIMB) {
-			set_mission_item_reached();
-		}
+    <pre><code>/* lets check if we reached the current mission item */
+if (_mission_type != MissionType::MISSION_TYPE_NONE &amp;&amp; is_mission_item_reached_or_completed()) {
+	/* If we just completed a takeoff which was inserted before the right waypoint,
+	   there is no need to report that we reached it because we didn't. */
+	if (_work_item_type != WorkItemType::WORK_ITEM_TYPE_CLIMB) {
+		set_mission_item_reached();
+	}
 
-		if (_mission_item.autocontinue) {
-			/* switch to next waypoint if 'autocontinue' flag set */
-			advance_mission();
-			set_mission_items();
-		}
-	}</code></pre>
+	if (_mission_item.autocontinue) {
+		/* switch to next waypoint if 'autocontinue' flag set */
+		advance_mission();
+		set_mission_items();
+	}
+}</code></pre>
     <p>項目には、2種類があります。</p>
     <ul>
       <li>位置を持つ項目（経由点、離陸、着陸など）。行き先になり、着くまで待ちます。</li>
@@ -394,10 +394,10 @@ NavigatorMode::run(bool active)
     <p>マルチコプターが経由点に着いたと判定するのは、水平の距離が到達の半径以内で、高さの差が <code>NAV_MC_ALT_RAD</code>（既定 0.8 m）以内になったときです。到達の半径は <code>NAV_ACC_RAD</code>（定義の既定 10 m）で、項目に半径の指定があれば、そちらを使います。機体の設定ファイルで、<code>NAV_ACC_RAD</code> を 2 m などに変えている機体もあります。項目に向き（機首の方位）の指定がある場合は、<code>MIS_YAW_ERR</code>（既定 12 度）以内になるまで待ちます（<code>MIS_YAW_TMT</code> が既定の -1 の場合）。</p>
     <p>半径に入ると次の項目へ進むので、経由点の真上を通らずに、手前で曲がり始めます。定義の既定の 10 m なら、経由点の 10 m ほど手前で次の項目に切り替わります。経由点の近くを通したいときは、到達の半径を小さくするか、その項目に待ち時間を指定します。待ち時間のある項目では、マルチコプターは次の点を無効にして、経由点で止まります。</p>
     <p class="code-label">抜粋: <code>src/modules/navigator/mission.cpp</code> の <code>Mission::setActiveMissionItems()</code>（v1.18.0）</p>
-    <pre><code>		const bool brake_for_hold = _vehicle_status_sub.get().vehicle_type == vehicle_status_s::VEHICLE_TYPE_ROTARY_WING
-					    &amp;&amp; (get_time_inside(_mission_item) > FLT_EPSILON || item_has_timeout(_mission_item));
+    <pre><code>const bool brake_for_hold = _vehicle_status_sub.get().vehicle_type == vehicle_status_s::VEHICLE_TYPE_ROTARY_WING
+			    &amp;&amp; (get_time_inside(_mission_item) > FLT_EPSILON || item_has_timeout(_mission_item));
 
-		if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
+if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
 
     <h3 id="s3-5">3-5. 終了、中断、再開</h3>
     <p>最後の項目まで終わって、機体がまだ飛んでいれば、navigator はその場で待つ行き先を作り、「Mission finished, loitering」と表示します。commander は、ミッションの終了を受けて、指定のモードを Hold に変えます。着陸で終わる場合は、「Mission finished, landed」と表示します。</p>
@@ -443,23 +443,23 @@ NavigatorMode::run(bool active)
     </table></div>
     <p>選んだ結果は、次の関数で切り分けます。</p>
     <p class="code-label">抜粋: <code>src/modules/navigator/rtl.cpp</code> の <code>RTL::setRtlTypeAndDestination()</code>（v1.18.0。途中は省略）</p>
-    <pre><code>	if (_param_rtl_type.get() == 2) {
-		if (hasMissionLandStart()) {
-			new_rtl_type = RtlType::RTL_MISSION_FAST;
+    <pre><code>if (_param_rtl_type.get() == 2) {
+	if (hasMissionLandStart()) {
+		new_rtl_type = RtlType::RTL_MISSION_FAST;
 
-		} else if (_navigator->get_mission_result()->valid) {
-			new_rtl_type = RtlType::RTL_MISSION_FAST_REVERSE;
+	} else if (_navigator->get_mission_result()->valid) {
+		new_rtl_type = RtlType::RTL_MISSION_FAST_REVERSE;
 
-		} else {
-			// no valid mission, go direct to home
-			new_rtl_type = RtlType::RTL_DIRECT;
-		}
-
-	} else if (_param_rtl_type.get() == 4) {
-// ...
 	} else {
-		// check the closest allowed destination.
-		findRtlDestination(destination_type, destination, safe_point_index);</code></pre>
+		// no valid mission, go direct to home
+		new_rtl_type = RtlType::RTL_DIRECT;
+	}
+
+} else if (_param_rtl_type.get() == 4) {
+// ...
+} else {
+	// check the closest allowed destination.
+	findRtlDestination(destination_type, destination, safe_point_index);</code></pre>
     <div class="callout warn">
       <p class="callout-label">RTL_TYPE 5 とラリーポイント</p>
       <p><code>RTL_TYPE</code> が 5 で、使えるラリーポイントが1つもないと、v1.18.0 のソースは、ホームではなく今いる場所を帰還先にします。マルチコプターは、既定の設定では、その場で降りて着陸します（<code>RTL_CONE_ANG</code> を 0 にしていると、先に <code>RTL_RETURN_ALT</code> の分だけ上昇します）。固定翼は、起動スクリプトの設定のままなら着陸せず、上昇してからその場所で旋回を続けます。v1.18 のリリースノートは、ホームに帰ると説明していて、食い違っています。5 にするときは、飛行の前にラリーポイントを登録し、<code>listener rtl_status</code> の <code>safe_point_index</code> が 255（未選択）でないことを確かめてください。飛行中にその場へ降り始めた場合は、モードを切り替えて操縦を引き継ぎます。</p>
@@ -480,11 +480,11 @@ NavigatorMode::run(bool active)
           <rect class="rtl-now rtl-now-1" x="20" y="10" width="175" height="48" rx="8"/>
           <rect class="box" x="215" y="10" width="175" height="48" rx="8"/>
           <text class="t-b" x="302" y="30" text-anchor="middle">途切れの判定</text>
-          <text class="t-s" x="302" y="49" text-anchor="middle">0.5 秒（COM_RC_LOSS_T）</text>
+          <text class="t-s" x="302" y="49" text-anchor="middle">COM_RC_LOSS_T: 0.5 秒</text>
           <rect class="rtl-now rtl-now-2" x="215" y="10" width="175" height="48" rx="8"/>
           <rect class="box" x="410" y="10" width="175" height="48" rx="8"/>
           <text class="t-b" x="497" y="30" text-anchor="middle">Hold で待つ</text>
-          <text class="t-s" x="497" y="49" text-anchor="middle">5 秒（COM_FAIL_ACT_T）</text>
+          <text class="t-s" x="497" y="49" text-anchor="middle">COM_FAIL_ACT_T: 5 秒</text>
           <rect class="rtl-now rtl-now-3" x="410" y="10" width="175" height="48" rx="8"/>
           <rect class="box" x="605" y="10" width="175" height="48" rx="8"/>
           <text class="t-b" x="692" y="30" text-anchor="middle">帰還（Return）</text>
@@ -551,19 +551,19 @@ NavigatorMode::run(bool active)
     </ol>
     <p>すでに帰還の高さより上なら <code>CLIMBING</code> を飛ばします。着陸している状態で始めた場合は、何もしません。</p>
     <p class="code-label">抜粋: <code>src/modules/navigator/rtl_direct.cpp</code> の <code>RtlDirect::_updateRtlState()</code>（v1.18.0。途中は省略）</p>
-    <pre><code>	// RTL_LAND_DELAY > 0 -> wait seconds, &lt; 0 wait indefinitely
-	const bool wait_at_rtl_descend_alt = fabsf(_param_rtl_land_delay.get()) > FLT_EPSILON;
-	const bool is_multicopter = (_vehicle_status_sub.get().vehicle_type == vehicle_status_s::VEHICLE_TYPE_ROTARY_WING);
+    <pre><code>// RTL_LAND_DELAY > 0 -> wait seconds, &lt; 0 wait indefinitely
+const bool wait_at_rtl_descend_alt = fabsf(_param_rtl_land_delay.get()) > FLT_EPSILON;
+const bool is_multicopter = (_vehicle_status_sub.get().vehicle_type == vehicle_status_s::VEHICLE_TYPE_ROTARY_WING);
 // ...
-	case RTLState::MOVE_TO_LOITER:
-		if (!is_multicopter || wait_at_rtl_descend_alt) {
-			new_state = RTLState::LOITER_DOWN;
+case RTLState::MOVE_TO_LOITER:
+	if (!is_multicopter || wait_at_rtl_descend_alt) {
+		new_state = RTLState::LOITER_DOWN;
 
-		} else {
-			new_state = RTLState::LAND;
-		}
+	} else {
+		new_state = RTLState::LAND;
+	}
 
-		break;</code></pre>
+	break;</code></pre>
     <p>マルチコプターは、<code>RTL_LAND_DELAY</code> が既定の 0 なら、<code>RTL_DESCEND_ALT</code> で止まらず、帰還先の上からそのまま着陸します。正の値なら、<code>RTL_DESCEND_ALT</code>（帰還先からの高さ。マルチコプターの起動スクリプトは 10 m、固定翼は 100 m）まで降りて、その秒数だけ待ってから着陸します。-1 なら着陸せず、<code>RTL_DESCEND_ALT</code> で待ち続けます（固定翼の起動スクリプトの既定）。</p>
     <p>着陸の降下の速さは、地面からの高さで変わります。高さは、距離センサがあればその値、なければホームからの高さです。</p>
     <ul>
@@ -639,23 +639,23 @@ NavigatorMode::run(bool active)
     <h3 id="s6-2">6-2. FlightTask</h3>
     <p><code>FlightTask</code> は、目標値を作るクラスの基底クラスです。自律飛行なら <code>FlightTaskAuto</code>、Descend なら <code>FlightTaskDescend</code> というように、飛び方ごとに派生クラスがあります。モードを切り替えると、前のタスクの最後の目標値が <code>activate()</code> に渡されます。新しいタスクはそこから始めることで、目標値が急に変わらないようにできます。動いている間は、<code>updateInitialize()</code> で入力をそろえ、<code>update()</code> で目標値を作ります。</p>
     <p class="code-label">抜粋: <code>src/modules/flight_mode_manager/tasks/FlightTask/FlightTask.hpp</code>（v1.18.0。コメントは省略）</p>
-    <pre><code>	virtual bool activate(const trajectory_setpoint_s &amp;last_setpoint);
+    <pre><code>virtual bool activate(const trajectory_setpoint_s &amp;last_setpoint);
 // ...
-	virtual bool updateInitialize();
+virtual bool updateInitialize();
 // ...
-	virtual bool update();</code></pre>
+virtual bool update();</code></pre>
     <p>いちばん短い例が、Descend の <code>update()</code> です。水平の位置を使わず、既定では機体を水平に保って、<code>MPC_LAND_SPEED</code> で降下します。</p>
     <p class="code-label">抜粋: <code>src/modules/flight_mode_manager/tasks/Descend/FlightTaskDescend.cpp</code> の <code>FlightTaskDescend::update()</code>（v1.18.0。途中は省略）</p>
-    <pre><code>	if (PX4_ISFINITE(_velocity(2))) {
-		// land with landspeed
-		_velocity_setpoint(2) = _param_mpc_land_speed.get();
-		_acceleration_setpoint(2) = NAN;
+    <pre><code>if (PX4_ISFINITE(_velocity(2))) {
+	// land with landspeed
+	_velocity_setpoint(2) = _param_mpc_land_speed.get();
+	_acceleration_setpoint(2) = NAN;
 // ...
-	// Nudging
-	if ((_param_mpc_auto_nudging.get() &amp; 2) &amp;&amp; _sticks.checkAndUpdateStickInputs()) {
+// Nudging
+if ((_param_mpc_auto_nudging.get() &amp; 2) &amp;&amp; _sticks.checkAndUpdateStickInputs()) {
 // ...
-	} else {
-		_acceleration_setpoint.xy() = matrix::Vector2f(0.f, 0.f); // stay level to minimize horizontal drift</code></pre>
+} else {
+	_acceleration_setpoint.xy() = matrix::Vector2f(0.f, 0.f); // stay level to minimize horizontal drift</code></pre>
     <p>ここで <code>_velocity_setpoint(2)</code> の正の値は、下向きの速さです（NED の座標系。第0章の7節）。水平の位置は保たないので、風があると流されます。降下中にスティックで機体を横へ動かせるようにするには、<code>MPC_AUTO_NUDGING</code>（既定 0）のビット1を立てます。あわせて <code>MAN_OVERRIDE_SPD</code> を -1 にし、スティックを動かしてもモードが切り替わらないようにします。</p>
 
     <h3 id="s6-3">6-3. 自律飛行: FlightTaskAuto</h3>
@@ -764,7 +764,7 @@ INFO  [flight_mode_manager] Running, active flight task: 0</code></pre>
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul>
       <li>公式の文書（v1.18）: <a href="https://docs.px4.io/v1.18/en/flying/missions">Missions</a>、<a href="https://docs.px4.io/v1.18/en/flight_modes_mc/mission">Mission Mode (Multicopter)</a>、<a href="https://docs.px4.io/v1.18/en/flight_modes/return">Return Mode</a>、<a href="https://docs.px4.io/v1.18/en/flight_modes_mc/return">Return Mode (Multicopter)</a>、<a href="https://docs.px4.io/v1.18/en/flying/geofence">Geofence</a>、<a href="https://docs.px4.io/v1.18/en/config/safety">Safety (Failsafe) Configuration</a>、<a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4 v1.18 Release Notes</a></li>
       <li>navigator のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/navigator_main.cpp">navigator_main.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/navigator_mode.cpp">navigator_mode.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/loiter.cpp">loiter.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/mission_base.cpp">mission_base.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/mission.cpp">mission.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/mission_block.cpp">mission_block.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/navigator/MissionFeasibility">MissionFeasibility/</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/rtl.cpp">rtl.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/rtl_direct.cpp">rtl_direct.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/navigator/geofence.cpp">geofence.cpp</a></li>

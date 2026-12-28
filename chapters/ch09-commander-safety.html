@@ -155,15 +155,15 @@
     <p>この章に出てくる飛行モードは、大きく3つに分かれます。操縦者がスティックで飛ばす手動のモードには、回転の速さを指示する Acro、傾きを指示する Stabilized、スティックを中央に戻すと高さを保つ Altitude、高さに加えて水平の位置も保つ Position があります。PX4 が自分で飛ぶ自律のモードには、その場で待つ Hold、計画した経路を飛ぶ Mission、帰還する Return、着陸する Land があります。Offboard は、コンパニオンコンピュータなどの外部の機器が送る目標値に従うモードです。それぞれの飛び方は第10章で扱います。</p>
     <p>アームの操作を判定する部分は次のとおりです。「条件が 1 秒続いた」を <code>_stick_arm_hysteresis</code> が数え、続いた瞬間に1回だけ要求を送ります。</p>
     <p class="code-label">抜粋: <code>src/modules/manual_control/ManualControl.cpp</code>（v1.18.0）</p>
-    <pre><code>	const bool right_stick_centered = (fabsf(input.pitch) &lt; 0.1f) &amp;&amp; (fabsf(input.roll) &lt; 0.1f);
-	const bool left_stick_lower_right = (input.throttle &lt; -0.8f) &amp;&amp; (input.yaw &gt; 0.9f);
+    <pre><code>const bool right_stick_centered = (fabsf(input.pitch) &lt; 0.1f) &amp;&amp; (fabsf(input.roll) &lt; 0.1f);
+const bool left_stick_lower_right = (input.throttle &lt; -0.8f) &amp;&amp; (input.yaw &gt; 0.9f);
 
-	const bool previous_stick_arm_hysteresis = _stick_arm_hysteresis.get_state();
-	_stick_arm_hysteresis.set_state_and_update(left_stick_lower_right &amp;&amp; right_stick_centered, input.timestamp);
+const bool previous_stick_arm_hysteresis = _stick_arm_hysteresis.get_state();
+_stick_arm_hysteresis.set_state_and_update(left_stick_lower_right &amp;&amp; right_stick_centered, input.timestamp);
 
-	if (_param_man_arm_gesture.get() &amp;&amp; !previous_stick_arm_hysteresis &amp;&amp; _stick_arm_hysteresis.get_state()) {
-		sendActionRequest(action_request_s::ACTION_ARM, action_request_s::SOURCE_STICK_GESTURE);
-	}</code></pre>
+if (_param_man_arm_gesture.get() &amp;&amp; !previous_stick_arm_hysteresis &amp;&amp; _stick_arm_hysteresis.get_state()) {
+	sendActionRequest(action_request_s::ACTION_ARM, action_request_s::SOURCE_STICK_GESTURE);
+}</code></pre>
     <p>緊急時に出力を止める操作が、キルです。2種類あり、元に戻せるかどうかが違います。</p>
     <ul>
       <li><strong>キルスイッチ</strong>（<code>RC_MAP_KILL_SW</code>。既定は未割り当て）: すぐに出力を止めます。飛行中なら機体は落ちます。5 秒以内にスイッチを戻すと、モーターはまた回ります。5 秒を超えると、commander がディスアームします。</li>
@@ -208,27 +208,27 @@
       <li>状態を publish する（変化があったときはすぐに。変化が無くても 500 ms ごと）。</li>
     </ol>
     <p class="code-label">抜粋: <code>src/modules/commander/Commander.cpp</code> の <code>Commander::run()</code>（v1.18.0。途中は省略）</p>
-    <pre><code>		// Check for failure detector status
-		if (_failure_detector.update(_vehicle_status, _vehicle_control_mode)) {
-			_status_changed = true;
-		}
+    <pre><code>// Check for failure detector status
+if (_failure_detector.update(_vehicle_status, _vehicle_control_mode)) {
+	_status_changed = true;
+}
 
-		modeManagementUpdate();
+modeManagementUpdate();
 
-		const hrt_abstime now = hrt_absolute_time();
+const hrt_abstime now = hrt_absolute_time();
 
-		const bool nav_state_or_failsafe_changed = handleModeIntentionAndFailsafe();
+const bool nav_state_or_failsafe_changed = handleModeIntentionAndFailsafe();
 
-		// Run arming checks @ 10Hz
-		if ((now &gt;= _last_health_and_arming_check + 100_ms) || _status_changed || nav_state_or_failsafe_changed) {
-			_last_health_and_arming_check = now;
+// Run arming checks @ 10Hz
+if ((now &gt;= _last_health_and_arming_check + 100_ms) || _status_changed || nav_state_or_failsafe_changed) {
+	_last_health_and_arming_check = now;
 
-			perf_begin(_preflight_check_perf);
-			_health_and_arming_checks.update();
-			bool pre_flight_checks_pass = _health_and_arming_checks.canArm(_vehicle_status.nav_state);
+	perf_begin(_preflight_check_perf);
+	_health_and_arming_checks.update();
+	bool pre_flight_checks_pass = _health_and_arming_checks.canArm(_vehicle_status.nav_state);
 // ...
-		// handle commands last, as the system needs to be updated to handle them
-		handleCommandsFromModeExecutors();</code></pre>
+// handle commands last, as the system needs to be updated to handle them
+handleCommandsFromModeExecutors();</code></pre>
     <p>指令を最後に処理するのは、コメントにあるとおり、システムの状態を新しくしてから指令を判断するためです。</p>
   </section>
 
@@ -289,23 +289,23 @@
     </figure>
     <p>図9-2は上から下へ進み、条件を満たさないと右の「拒否」に出ます。濃い枠はアームの要求からアームするまでの手順、薄い枠はアームできずに終わる所です。左を回る線は、点検を省く経路です。スイッチで誤ってディスアームしてしまったとき（飛行中を含む）に、すぐアームし直せるように、前のディスアームから 5 秒以内のスイッチの操作では、スロットルの位置も点検も調べません（1 秒押すボタンにしている場合は、調べます）。</p>
     <p class="code-label">抜粋: <code>src/modules/commander/Commander.cpp</code> の <code>Commander::arm()</code>（v1.18.0。途中は省略）</p>
-    <pre><code>	// allow a grace period for re-arming: preflight checks don't need to pass during that time, for example for accidental in-air disarming
-	if (calling_reason == arm_disarm_reason_t::rc_switch
-	    &amp;&amp; ((_last_disarmed_timestamp != 0) &amp;&amp; (hrt_elapsed_time(&amp;_last_disarmed_timestamp) &lt; 5_s))) {
+    <pre><code>// allow a grace period for re-arming: preflight checks don't need to pass during that time, for example for accidental in-air disarming
+if (calling_reason == arm_disarm_reason_t::rc_switch
+    &amp;&amp; ((_last_disarmed_timestamp != 0) &amp;&amp; (hrt_elapsed_time(&amp;_last_disarmed_timestamp) &lt; 5_s))) {
 
-		run_preflight_checks = false;
-	}
+	run_preflight_checks = false;
+}
 // ...
-		_health_and_arming_checks.update(false, true);
+	_health_and_arming_checks.update(false, true);
 
-		if (!_health_and_arming_checks.canArm(_vehicle_status.nav_state)) {
-			tune_negative(true);
-			mavlink_log_critical(&amp;_mavlink_log_pub, "Arming denied: Resolve system health failures first\t");
-			events::send(events::ID("commander_arm_denied_resolve_failures"), {events::Log::Critical, events::LogInternal::Info},
-				     "Arming denied: Resolve system health failures first");
-			return TRANSITION_DENIED;
-		}
-	}</code></pre>
+	if (!_health_and_arming_checks.canArm(_vehicle_status.nav_state)) {
+		tune_negative(true);
+		mavlink_log_critical(&amp;_mavlink_log_pub, "Arming denied: Resolve system health failures first\t");
+		events::send(events::ID("commander_arm_denied_resolve_failures"), {events::Log::Critical, events::LogInternal::Info},
+			     "Arming denied: Resolve system health failures first");
+		return TRANSITION_DENIED;
+	}
+}</code></pre>
     <p>スロットルの「安全な位置」は、モードによって違います。上昇と下降の速度を指令するモード（Altitude、Position）では中央付近より下、Stabilized のようにスロットルが推力になるモードでは、ほぼ最低です。</p>
     <p>シェルの <code>commander arm -f</code> は、スロットルの位置と点検を省いてアームします（校正中は拒否されます）。点検の仕組みを調べる開発のときに使いますが、点検が止めようとしていた異常を抱えたまま、モーターが回ることになります。プロペラを付けた実機では使わないでください。地上局などの外部からの指令では、強制の指定を付けても点検は省かれません。</p>
 
@@ -339,13 +339,13 @@ public:
 };</code></pre>
     <p><code>update()</code> は、配列 <code>_checks</code> に並んだ順に、これを呼びます。ほかの点検の結果を使う点検があるので、順番にも意味があります。</p>
     <p class="code-label">抜粋: <code>src/modules/commander/HealthAndArmingChecks/HealthAndArmingChecks.cpp</code> の <code>update()</code>（v1.18.0）</p>
-    <pre><code>	for (unsigned i = 0; i &lt; sizeof(_checks) / sizeof(_checks[0]); ++i) {
-		if (!_checks[i]) {
-			break;
-		}
+    <pre><code>for (unsigned i = 0; i &lt; sizeof(_checks) / sizeof(_checks[0]); ++i) {
+	if (!_checks[i]) {
+		break;
+	}
 
-		_checks[i]-&gt;checkAndReport(_context, _reporter);
-	}</code></pre>
+	_checks[i]-&gt;checkAndReport(_context, _reporter);
+}</code></pre>
     <p>派生クラスの例が、ホーム位置（帰還先）の点検です。</p>
     <p class="code-label">抜粋: <code>src/modules/commander/HealthAndArmingChecks/checks/homePositionCheck.cpp</code>（v1.18.0）</p>
     <pre><code>void HomePositionChecks::checkAndReport(const Context &amp;context, Report &amp;reporter)
@@ -403,55 +403,55 @@ public:
     <p><code>vehicle_status</code> には、飛行モードが2つあります。<code>nav_state_user_intention</code> は、操縦者や地上局が指定したモードです。<code>nav_state</code> は、今、実際に動いているモードです。ふだんは2つとも同じ値です。フェイルセーフが働いたときや、条件を満たせず代わりのモードになったときに、食い違います。</p>
     <p>指定のほうは、<code>UserModeIntention</code> クラスが受け付けます。</p>
     <p class="code-label">抜粋: <code>src/modules/commander/UserModeIntention.cpp</code> の <code>UserModeIntention::change()</code>（v1.18.0）</p>
-    <pre><code>	// Always allow mode change while disarmed
-	bool always_allow = force || !isArmed();
-	bool allow_change = true;
+    <pre><code>// Always allow mode change while disarmed
+bool always_allow = force || !isArmed();
+bool allow_change = true;
 
-	if (!always_allow) {
-		allow_change = _health_and_arming_checks.canRun(user_intended_nav_state);
+if (!always_allow) {
+	allow_change = _health_and_arming_checks.canRun(user_intended_nav_state);
 
-		// Check fallback
-		if (!allow_change &amp;&amp; allow_fallback) {
-			if (user_intended_nav_state == vehicle_status_s::NAVIGATION_STATE_POSCTL) {
-				allow_change = _health_and_arming_checks.canRun(vehicle_status_s::NAVIGATION_STATE_ALTCTL);
-				// We still use the original user intended mode. The failsafe state machine will then set the
-				// fallback and once can_run becomes true, the actual user intended mode will be selected.
-			}
+	// Check fallback
+	if (!allow_change &amp;&amp; allow_fallback) {
+		if (user_intended_nav_state == vehicle_status_s::NAVIGATION_STATE_POSCTL) {
+			allow_change = _health_and_arming_checks.canRun(vehicle_status_s::NAVIGATION_STATE_ALTCTL);
+			// We still use the original user intended mode. The failsafe state machine will then set the
+			// fallback and once can_run becomes true, the actual user intended mode will be selected.
 		}
 	}
+}
 
-	// never allow to change out of termination state
-	allow_change &amp;= _vehicle_status.nav_state != vehicle_status_s::NAVIGATION_STATE_TERMINATION;</code></pre>
+// never allow to change out of termination state
+allow_change &amp;= _vehicle_status.nav_state != vehicle_status_s::NAVIGATION_STATE_TERMINATION;</code></pre>
     <p>ディスアーム中は、どのモードでも指定できます。アーム中は、実行できる（<code>canRun()</code>）モードだけを受け付け、それ以外は「Switching to … is currently not available」と表示して、元のモードのままにします。</p>
     <p><code>allow_fallback</code> が真になるのは、2-3節のスティックでの切り替えです。このときだけ、Position が使えなくても Altitude が使えれば受け付け、Position が使えるようになると Position に移ります。モードのスイッチや地上局で Position を選んだ場合は、使えなければ拒否されます。</p>
 
     <h3 id="s5-2">5-2. 条件を満たせなくなったときの代わりのモード</h3>
     <p>アームしたあとで条件を満たせなくなると、<code>Failsafe::checkModeFallback()</code> が代わりの動作を決めます。</p>
     <p class="code-label">抜粋: <code>src/modules/commander/failsafe/failsafe.cpp</code> の <code>checkModeFallback()</code>（v1.18.0）</p>
-    <pre><code>	// PosCtrl/PositionSlow -&gt; AltCtrl
-	if ((user_intended_mode == vehicle_status_s::NAVIGATION_STATE_POSCTL ||
-	     user_intended_mode == vehicle_status_s::NAVIGATION_STATE_POSITION_SLOW)
-	    &amp;&amp; !modeCanRun(status_flags, user_intended_mode)) {
-		action = Action::FallbackAltCtrl;
-		user_intended_mode = vehicle_status_s::NAVIGATION_STATE_ALTCTL;
-	}
+    <pre><code>// PosCtrl/PositionSlow -&gt; AltCtrl
+if ((user_intended_mode == vehicle_status_s::NAVIGATION_STATE_POSCTL ||
+     user_intended_mode == vehicle_status_s::NAVIGATION_STATE_POSITION_SLOW)
+    &amp;&amp; !modeCanRun(status_flags, user_intended_mode)) {
+	action = Action::FallbackAltCtrl;
+	user_intended_mode = vehicle_status_s::NAVIGATION_STATE_ALTCTL;
+}
 
-	// AltCtrl -&gt; Stabilized
-	if (user_intended_mode == vehicle_status_s::NAVIGATION_STATE_ALTCTL
-	    &amp;&amp; !modeCanRun(status_flags, user_intended_mode)) {
-		action = Action::FallbackStab;
-		user_intended_mode = vehicle_status_s::NAVIGATION_STATE_STAB;
-	}
+// AltCtrl -&gt; Stabilized
+if (user_intended_mode == vehicle_status_s::NAVIGATION_STATE_ALTCTL
+    &amp;&amp; !modeCanRun(status_flags, user_intended_mode)) {
+	action = Action::FallbackStab;
+	user_intended_mode = vehicle_status_s::NAVIGATION_STATE_STAB;
+}
 
-	if (status_flags.manual_control_signal_lost &amp;&amp; manualControlFallbackAction(action)) {
-		action = manualControlLossFallbackAction();
-	}
+if (status_flags.manual_control_signal_lost &amp;&amp; manualControlFallbackAction(action)) {
+	action = manualControlLossFallbackAction();
+}
 
-	// Last, check can_run for intended mode
-	if (!modeCanRun(status_flags, user_intended_mode)) {
-		action = Action::RTL;
-		user_intended_mode = vehicle_status_s::NAVIGATION_STATE_AUTO_RTL;
-	}</code></pre>
+// Last, check can_run for intended mode
+if (!modeCanRun(status_flags, user_intended_mode)) {
+	action = Action::RTL;
+	user_intended_mode = vehicle_status_s::NAVIGATION_STATE_AUTO_RTL;
+}</code></pre>
     <p>手動のモードは、Position → Altitude → Stabilized の順に、要求の少ないモードへ下がります。Mission や Hold などを続けられなくなると、まず帰還（Return）を選びます。帰還できなければ Land、それもできなければ、水平位置を保たずに降下する Descend になります。Descend もできないとき（姿勢の推定まで失われたときなど）は、飛行の終了（Terminate。7節）です。</p>
     <p>たとえば、マルチコプターが屋外で GNSS を失い、ほかに水平の位置や速度を測るセンサが無い場合を考えます。</p>
     <ul>
@@ -482,44 +482,44 @@ public:
     </div>
     <p>動作は <code>Action</code> という列挙型で表し、下にあるものほど重く扱います。</p>
     <p class="code-label">抜粋: <code>src/modules/commander/failsafe/framework.h</code>（v1.18.0）</p>
-    <pre><code>	enum class Action : uint8_t {
-		// Actions further down take precedence
-		None,
-		Warn,
+    <pre><code>enum class Action : uint8_t {
+	// Actions further down take precedence
+	None,
+	Warn,
 
-		// Fallbacks
-		FallbackPosCtrl,
-		FallbackAltCtrl,
-		FallbackStab,
+	// Fallbacks
+	FallbackPosCtrl,
+	FallbackAltCtrl,
+	FallbackStab,
 
-		Hold,
-		RTL,
-		Land,
-		Descend,
-		Disarm,
-		Terminate,
+	Hold,
+	RTL,
+	Land,
+	Descend,
+	Disarm,
+	Terminate,
 
-		Count
-	};</code></pre>
+	Count
+};</code></pre>
     <p><code>Warn</code> は警告だけ、<code>Fallback</code> で始まるものは手動のモードへの切り替え、<code>Hold</code> はその場で待つ動作です。RTL（Return to launch）は、帰還して着陸する Return モードのことです。<code>Disarm</code> はモーターを止め、<code>Terminate</code> は飛行の終了です。公式の文書の動作の一覧には <code>Descend</code> がありませんが、ソースコードにはあります。</p>
     <p>複数の異常が同時に起きたら、重いほうの動作が選ばれます。たとえば帰還と着陸が重なれば、着陸します。</p>
 
     <h3 id="s6-2">6-2. 動作が決まるまで</h3>
     <p><code>checkStateAndMode()</code> には、条件と動作の組が <code>CHECK_FAILSAFE</code> というマクロで並んでいます。どの行も、あるフラグが立ったときにどの動作をするかを表します。例として、手動操縦の入力が途切れたときの部分を見ます。</p>
     <p class="code-label">抜粋: <code>src/modules/commander/failsafe/failsafe.cpp</code> の <code>checkStateAndMode()</code>（v1.18.0）</p>
-    <pre><code>	// Manual control (RC or joystick) loss
-	if (!status_flags.manual_control_signal_lost) {
-		// If manual control was lost and arming was allowed, consider it optional until we regain manual control
-		_manual_control_lost_at_arming = false;
-	}
+    <pre><code>// Manual control (RC or joystick) loss
+if (!status_flags.manual_control_signal_lost) {
+	// If manual control was lost and arming was allowed, consider it optional until we regain manual control
+	_manual_control_lost_at_arming = false;
+}
 
-	const bool rc_loss_ignored = isFailsafeIgnored(state.user_intended_mode, _param_com_rcl_except.get())
-				     || ignore_any_link_loss_vtol_takeoff_fixedwing || _manual_control_lost_at_arming;
+const bool rc_loss_ignored = isFailsafeIgnored(state.user_intended_mode, _param_com_rcl_except.get())
+			     || ignore_any_link_loss_vtol_takeoff_fixedwing || _manual_control_lost_at_arming;
 
-	if (_param_com_rc_in_mode.get() != int32_t(RcInMode::DisableManualControl) &amp;&amp; !rc_loss_ignored) {
-		CHECK_FAILSAFE(status_flags, manual_control_signal_lost,
-			       fromNavDllOrRclActParam(_param_nav_rcl_act.get()).causedBy(Cause::ManualControlLoss));
-	}</code></pre>
+if (_param_com_rc_in_mode.get() != int32_t(RcInMode::DisableManualControl) &amp;&amp; !rc_loss_ignored) {
+	CHECK_FAILSAFE(status_flags, manual_control_signal_lost,
+		       fromNavDllOrRclActParam(_param_nav_rcl_act.get()).causedBy(Cause::ManualControlLoss));
+}</code></pre>
     <p><code>fromNavDllOrRclActParam()</code> は、<code>NAV_RCL_ACT</code> の値を動作に変えます。条件が成り立っても、すぐにその動作をするとは限りません。多くのフェイルセーフでは、先に <code>COM_FAIL_ACT_T</code>（既定は 5 秒）の間、Hold で待ちます。図9-3が時間の流れです。</p>
     <figure>
       <div class="diagram">
@@ -746,7 +746,7 @@ INFO  [commander] in failsafe: no</code></pre>
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul>
       <li>公式の文書（v1.18）: <a href="https://docs.px4.io/v1.18/en/config/safety">Safety (Failsafe) Configuration</a>、<a href="https://docs.px4.io/v1.18/en/advanced_config/prearm_arm_disarm">Arm, Disarm, Prearm Configuration</a>、<a href="https://docs.px4.io/v1.18/en/config/safety_simulation">Failsafe State Machine Simulation</a>、<a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4 v1.18 Release Notes</a></li>
       <li>manual_control のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/manual_control/ManualControl.cpp">ManualControl.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/manual_control/ManualControlSelector.cpp">ManualControlSelector.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/manual_control/manual_control_params.yaml">manual_control_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/rc_update/params.yaml">rc_update/params.yaml</a></li>

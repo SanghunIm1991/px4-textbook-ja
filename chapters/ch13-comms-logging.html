@@ -133,33 +133,33 @@
     <h3 id="s2-2">2-2. 送信: 1種類のメッセージに1つのクラス</h3>
     <p><code>ATTITUDE</code> メッセージを送る <code>MavlinkStreamAttitude</code> の <code>send()</code> を見ます。</p>
     <p class="code-label">抜粋: <code>src/modules/mavlink/streams/ATTITUDE.hpp</code>（v1.18.0）</p>
-    <pre><code>	bool send() override
-	{
-		vehicle_attitude_s att;
+    <pre><code>bool send() override
+{
+	vehicle_attitude_s att;
 
-		if (_att_sub.update(&amp;att)) {
-			vehicle_angular_velocity_s angular_velocity{};
-			_angular_velocity_sub.copy(&amp;angular_velocity);
+	if (_att_sub.update(&amp;att)) {
+		vehicle_angular_velocity_s angular_velocity{};
+		_angular_velocity_sub.copy(&amp;angular_velocity);
 
-			mavlink_attitude_t msg{};
+		mavlink_attitude_t msg{};
 
-			const matrix::Eulerf euler = matrix::Quatf(att.q);
-			msg.time_boot_ms = att.timestamp / 1000;
-			msg.roll = euler.phi();
-			msg.pitch = euler.theta();
-			msg.yaw = euler.psi();
+		const matrix::Eulerf euler = matrix::Quatf(att.q);
+		msg.time_boot_ms = att.timestamp / 1000;
+		msg.roll = euler.phi();
+		msg.pitch = euler.theta();
+		msg.yaw = euler.psi();
 
-			msg.rollspeed = angular_velocity.xyz[0];
-			msg.pitchspeed = angular_velocity.xyz[1];
-			msg.yawspeed = angular_velocity.xyz[2];
+		msg.rollspeed = angular_velocity.xyz[0];
+		msg.pitchspeed = angular_velocity.xyz[1];
+		msg.yawspeed = angular_velocity.xyz[2];
 
-			mavlink_msg_attitude_send_struct(_mavlink-&gt;get_channel(), &amp;msg);
+		mavlink_msg_attitude_send_struct(_mavlink-&gt;get_channel(), &amp;msg);
 
-			return true;
-		}
+		return true;
+	}
 
-		return false;
-	}</code></pre>
+	return false;
+}</code></pre>
     <p><code>vehicle_attitude</code> に新しい値があれば、姿勢のクォータニオン（<code>q</code>）をオイラー角（ロール、ピッチ、ヨー）に直し、角速度を添え、起動からの時刻をミリ秒にして送ります。新しい値が無ければ <code>false</code> を返します。このとき stream は「送った」とは扱わず、次の回にもう一度 <code>send()</code> を呼びます。</p>
     <p>派生クラスは、<code>get_name()</code>（メッセージの名前）、<code>get_id()</code>（メッセージの番号）、<code>get_size()</code>（送る大きさ）、<code>send()</code> を実装します。あわせて、一覧に登録するための static な関数 <code>new_instance()</code>、<code>get_name_static()</code>、<code>get_id_static()</code> を持ちます。</p>
 
@@ -285,14 +285,14 @@ mavlink status streams</code></pre>
     <h3 id="s3-2">3-2. dds_topics.yaml からコードへ</h3>
     <p>どのトピックを扱うかは、YAML（字下げで構造を表すテキストの形式）の <code>dds_topics.yaml</code> に書きます。</p>
     <p class="code-label">抜粋: <code>src/modules/uxrce_dds_client/dds_topics.yaml</code>（v1.18.0。<code># ...</code> は省略）</p>
-    <pre><code>  - topic: /fmu/out/sensor_combined
-    type: px4_msgs::msg::SensorCombined
+    <pre><code>- topic: /fmu/out/sensor_combined
+  type: px4_msgs::msg::SensorCombined
 
-  # ...
+# ...
 
-  - topic: /fmu/out/vehicle_attitude
-    type: px4_msgs::msg::VehicleAttitude
-    rate_limit: 50.</code></pre>
+- topic: /fmu/out/vehicle_attitude
+  type: px4_msgs::msg::VehicleAttitude
+  rate_limit: 50.</code></pre>
     <p>ビルドのときに、<code>generate_dds_topics.py</code> がこの一覧から <code>dds_topics.h</code> を作ります。<code>rate_limit</code> は送る頻度の上限（Hz）で、「1000 ÷ 値」をミリ秒に丸めた最小の間隔になります。</p>
     <ul>
       <li><code>rate_limit</code> を書かないと、間隔は 4 ms（約 250 Hz）が下限です。公式の文書は 100 Hz と書いていますが、v1.18.0 の動きは違います。通信の量を見積もるときは 250 Hz で考えます。</li>
@@ -417,14 +417,14 @@ mavlink status streams</code></pre>
     <h3 id="s4-3">4-3. 何を、どの間隔で記録するか</h3>
     <p>記録するトピックと間隔は、<code>logged_topics.cpp</code> に書かれています。</p>
     <p class="code-label">抜粋: <code>src/modules/logger/logged_topics.cpp</code>（v1.18.0。<code>// ...</code> は省略）</p>
-    <pre><code>	add_topic("sensor_combined");
-	// ...
-	add_topic("trajectory_setpoint", 200);
-	// ...
-	add_topic("vehicle_angular_velocity", 20);
-	add_topic("vehicle_attitude", 50);
-	// ...
-	add_topic("vehicle_status");</code></pre>
+    <pre><code>add_topic("sensor_combined");
+// ...
+add_topic("trajectory_setpoint", 200);
+// ...
+add_topic("vehicle_angular_velocity", 20);
+add_topic("vehicle_attitude", 50);
+// ...
+add_topic("vehicle_status");</code></pre>
     <p>数字は、2件の記録の間の最小の間隔（ミリ秒）です。数字が無ければ間引きません。一覧には <code>add_optional_topic()</code> も使われていて、こちらは <code>logger</code> が起動した時点で、そのトピックがすでにあるときだけ記録します。自作のモジュールが <code>logger</code> より後に初めて publish するトピックは、<code>add_topic()</code> で足します。</p>
     <p><code>SDLOG_PROFILE</code> は、記録する組を足し合わせる設定（ビットマスク）です。定義の既定は 1 です（表13-4）。SITL の起動スクリプトは 131（1 と 2 と 128）にしています。</p>
     <div class="table-wrap"><table>
@@ -642,7 +642,7 @@ vehicle_angular_velocity 0</code></pre>
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul class="sources">
       <li>公式の文書（v1.18）: <a href="https://docs.px4.io/v1.18/en/mavlink/streaming_messages">Streaming MAVLink Messages</a>、<a href="https://docs.px4.io/v1.18/en/mavlink/receiving_messages">Receiving MAVLink Messages</a>、<a href="https://docs.px4.io/v1.18/en/mavlink/adding_messages">Adding MAVLink Messages</a>、<a href="https://docs.px4.io/v1.18/en/middleware/uxrce_dds">uXRCE-DDS</a>、<a href="https://docs.px4.io/v1.18/en/concept/system_startup">System Startup</a>、<a href="https://docs.px4.io/v1.18/en/dev_log/logging">Logging</a>、<a href="https://docs.px4.io/v1.18/en/dev_log/ulog_file_format">ULog File Format</a>、<a href="https://docs.px4.io/v1.18/en/getting_started/flight_reporting">Flight Reporting</a>、<a href="https://docs.px4.io/v1.18/en/log/flight_log_analysis">Flight Log Analysis</a>、<a href="https://docs.px4.io/v1.18/en/log/flight_review">Log Analysis using Flight Review</a>、<a href="https://docs.px4.io/v1.18/en/log/plotjuggler_log_analysis">Log Analysis using PlotJuggler</a>、<a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4-Autopilot v1.18.0 Release Notes</a></li>
       <li>MAVLink（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mavlink">mavlink/</a></li>

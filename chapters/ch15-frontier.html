@@ -469,13 +469,13 @@ my_module: interval: 2500 events, 4000.00us avg, min 3900us max 4100us 20.000us 
     <h3 id="s5-2">5-2. 自分の処理に替える</h3>
     <p>見本は、<code>sensor_accel</code> トピックが届くたびに <code>Run()</code> を実行し、<code>orb_test</code> というトピックを publish します。宣言は次の部分です。</p>
     <p class="code-label">抜粋: <code>src/examples/work_item/WorkItemExample.hpp</code>（v1.18.0）</p>
-    <pre><code>	// Publications
-	uORB::Publication&lt;orb_test_s&gt; _orb_test_pub{ORB_ID(orb_test)};
+    <pre><code>// Publications
+uORB::Publication&lt;orb_test_s&gt; _orb_test_pub{ORB_ID(orb_test)};
 
-	// Subscriptions
-	uORB::SubscriptionCallbackWorkItem _sensor_accel_sub{this, ORB_ID(sensor_accel)};        // subscription that schedules WorkItemExample when updated
-	uORB::SubscriptionInterval         _parameter_update_sub{ORB_ID(parameter_update), 1_s}; // subscription limited to 1 Hz updates
-	uORB::Subscription                 _vehicle_status_sub{ORB_ID(vehicle_status)};          // regular subscription for additional data</code></pre>
+// Subscriptions
+uORB::SubscriptionCallbackWorkItem _sensor_accel_sub{this, ORB_ID(sensor_accel)};        // subscription that schedules WorkItemExample when updated
+uORB::SubscriptionInterval         _parameter_update_sub{ORB_ID(parameter_update), 1_s}; // subscription limited to 1 Hz updates
+uORB::Subscription                 _vehicle_status_sub{ORB_ID(vehicle_status)};          // regular subscription for additional data</code></pre>
     <p>自分の処理に合わせて、表15-7 の所を直します。</p>
     <div class="table-wrap"><table>
       <caption>表15-7 変えたいことと、直す所</caption>
@@ -607,7 +607,7 @@ set -e</code></pre>
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。2つの公式の文書からの抜粋は CC BY 4.0、ソースからの抜粋は BSD 3-Clause です。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。2つの公式の文書からの抜粋は CC BY 4.0、ソースからの抜粋は BSD 3-Clause です。</p>
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/flight_modes/offboard">PX4 Guide (v1.18): Offboard Mode (Generic/All Frames)</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/ros2/offboard_control">PX4 Guide (v1.18): ROS 2 Offboard Control Example</a>（抜粋）</li>

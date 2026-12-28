@@ -144,13 +144,13 @@
     <h3 id="s2-2">2-2. ドライバの起動</h3>
     <p>ドライバは、<code>sensors</code> より先に、起動スクリプトから起動します。基板に載っているセンサのドライバは <code>rc.board_sensors</code>、外付けや任意のセンサのドライバは <code>rc.sensors</code> に書かれています。FMUv6X の <code>rc.board_sensors</code> には、次のような行があります。</p>
     <p class="code-label">boards/px4/fmu-v6x/init/rc.board_sensors（抜粋）</p>
-    <pre><code>	# Internal SPI bus ICM42688p
-	if ver hwtypecmp V6X010
-	then
-		icm42688p -R 14 -s start
-	else
-		icm42688p -R 6 -s start
-	fi</code></pre>
+    <pre><code># Internal SPI bus ICM42688p
+if ver hwtypecmp V6X010
+then
+	icm42688p -R 14 -s start
+else
+	icm42688p -R 6 -s start
+fi</code></pre>
     <p><code>-s</code> は基板の中の SPI につながっていること、<code>-R</code> はチップが基板に載っている向きを表します。<code>ver hwtypecmp</code> は、基板の版を調べるコマンドです。FMUv6X は版によって載っているセンサが違うので、このように分けて起動しています。</p>
     <p>任意のセンサの多くは、<code>SENS_EN_</code> で始まるパラメータを有効にして再起動すると、ドライバが起動します。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>「磁気センサが見つからない」のような警告が出たら、まずドライバが起動しているかを確かめます。シェルで <code>icm42688p status</code> のように、ドライバの名前に <code>status</code> を付けて実行すると分かります。起動していなければ、起動スクリプト、<code>SENS_EN_</code> のパラメータ、配線を調べます。</p></div>
@@ -363,14 +363,14 @@ public:
     </ol>
     <p>最後の <code>CalibrateAndPublish()</code> の中心は、次の部分です。</p>
     <p class="code-label">src/modules/sensors/vehicle_angular_velocity/VehicleAngularVelocity.cpp（抜粋。「…」は省略した部分）</p>
-    <pre><code>	if (timestamp_sample &gt;= _last_publish + _publish_interval_min_us) {
+    <pre><code>if (timestamp_sample &gt;= _last_publish + _publish_interval_min_us) {
 …
-		// Angular velocity: rotate sensor frame to board, scale raw data to SI, apply calibration, and remove in-run estimated bias
-		_angular_velocity = _calibration.Correct(angular_velocity_uncalibrated) - _bias;
-		_angular_velocity.copyTo(angular_velocity.xyz);
+	// Angular velocity: rotate sensor frame to board, scale raw data to SI, apply calibration, and remove in-run estimated bias
+	_angular_velocity = _calibration.Correct(angular_velocity_uncalibrated) - _bias;
+	_angular_velocity.copyTo(angular_velocity.xyz);
 …
-		angular_velocity.timestamp = hrt_absolute_time();
-		_vehicle_angular_velocity_pub.publish(angular_velocity);</code></pre>
+	angular_velocity.timestamp = hrt_absolute_time();
+	_vehicle_angular_velocity_pub.publish(angular_velocity);</code></pre>
     <p>最初の <code>if</code> が <code>IMU_GYRO_RATEMAX</code> の周期の制限、<code>_calibration.Correct()</code> が校正、<code>_bias</code> が EKF2 の推定したずれです。</p>
     <p>独自のフィルタを試すときは、<code>FilterAngularVelocity()</code> に足します。軸ごとに、値の配列を受け取って書き換える関数なので、ほかのフィルタと同じ形で書けます。フィルタの本体は、<code>_lp_filter_velocity</code> と同じように、軸ごとのメンバー変数として持ちます。周波数は <code>ResetFilters()</code> で、サンプリング周波数の <code>_filter_sample_rate_hz</code> と一緒に設定します。設定用のパラメータを足したら、<code>ParametersUpdate()</code> で値の変化を調べ、変わっていれば <code>_reset_filters</code> を <code>true</code> にします。フィルタそのもののクラスは、<code>src/lib/mathlib/math/filter</code> にあります。足したフィルタを無効にできるパラメータも用意しておくと、効果を比べやすく、問題が起きたときにすぐ戻せます。</p>
   </section>
@@ -610,7 +610,7 @@ sensor #1, prio: 50, state: OK
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/sensor/">Sensor Hardware（センサの一覧）</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/sensor/accelerometer">Accelerometers</a></li>

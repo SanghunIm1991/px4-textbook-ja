@@ -204,15 +204,15 @@
     <h3 id="s2-3">2-3. innovation と test ratio</h3>
     <p>予測から計算した値と、観測の差を、innovation と呼びます。センサが壊れたり、GNSS の位置が急に飛んだりすると、innovation が大きくなります。そこで EKF2 は、観測を使う前に、差が想定の範囲に収まっているかを調べます。指標が test ratio です。</p>
     <p class="code-label">抜粋: <code>src/modules/ekf2/EKF/ekf.h</code>（v1.18.0。<code>updateAidSourceStatus()</code> の中。途中は省略）</p>
-    <pre><code>			const float test_ratio = sq(innovation(i)) / (sq(innovation_gate) * innovation_variance(i));
+    <pre><code>const float test_ratio = sq(innovation(i)) / (sq(innovation_gate) * innovation_variance(i));
 // ...
-			if ((test_ratio &gt; 1.f)
-			    || !PX4_ISFINITE(test_ratio)
-			    || !PX4_ISFINITE(status.innovation[i])
-			    || !PX4_ISFINITE(status.innovation_variance[i])
-			   ) {
-				innovation_rejected = true;
-			}</code></pre>
+if ((test_ratio &gt; 1.f)
+    || !PX4_ISFINITE(test_ratio)
+    || !PX4_ISFINITE(status.innovation[i])
+    || !PX4_ISFINITE(status.innovation_variance[i])
+   ) {
+	innovation_rejected = true;
+}</code></pre>
     <p><code>sq()</code> は2乗です。分子は innovation の2乗、分母はゲートの2乗と innovation の分散の積です。innovation の分散は、状態の分散と観測の分散を合わせた、差のばらつきの見込みです。ゲートは、見込みのばらつき（標準偏差）の何倍まで許すかを表し、<code>EKF2_GPS_P_GATE</code> や <code>EKF2_BARO_GATE</code> のように、名前が <code>_GATE</code> で終わるパラメータで決めます。test ratio が 1 を超えた観測は、原則として使われません（rejected）。</p>
     <p><code>estimator_status</code> の <code>vel_test_ratio</code> などは、この式の値そのものではなく、時間でならした test ratio の平方根です。ならすときに innovation の符号を付けるので、正と負に揺れるだけのノイズは打ち消し合って小さく見え、片側に偏ったずれが続くと大きくなります。観測が複数あるとき、速度、水平の位置、方位では最も大きい値が、高さでは平均が出ます。</p>
     <p>一瞬の外れ値や、どの観測が棄却されたかを調べるときは、観測ごとのトピックを見ます。ならす前の値と棄却の印は、<code>estimator_aid_src_gnss_pos</code> のような <code>estimator_aid_src_</code> で始まるトピックで見られます。</p>
@@ -239,10 +239,10 @@
     </div>
     <p>出力の名前は、EKF2 の動かし方で変わります。コンストラクタで、複数動かすときは <code>estimator_attitude</code> などを、1つだけのときは <code>vehicle_attitude</code> などを選んでいます。</p>
     <p class="code-label">抜粋: <code>src/modules/ekf2/EKF2.cpp</code>（v1.18.0）</p>
-    <pre><code>	_attitude_pub(multi_mode ? ORB_ID(estimator_attitude) : ORB_ID(vehicle_attitude)),
-	_local_position_pub(multi_mode ? ORB_ID(estimator_local_position) : ORB_ID(vehicle_local_position)),
-	_global_position_pub(multi_mode ? ORB_ID(estimator_global_position) : ORB_ID(vehicle_global_position)),
-	_odometry_pub(multi_mode ? ORB_ID(estimator_odometry) : ORB_ID(vehicle_odometry)),</code></pre>
+    <pre><code>_attitude_pub(multi_mode ? ORB_ID(estimator_attitude) : ORB_ID(vehicle_attitude)),
+_local_position_pub(multi_mode ? ORB_ID(estimator_local_position) : ORB_ID(vehicle_local_position)),
+_global_position_pub(multi_mode ? ORB_ID(estimator_global_position) : ORB_ID(vehicle_global_position)),
+_odometry_pub(multi_mode ? ORB_ID(estimator_odometry) : ORB_ID(vehicle_odometry)),</code></pre>
     <p><code>multi_mode</code> が真になるのは、<code>SENS_IMU_MODE</code> が 0 のときです（第7章の7-1節）。複数のときは、<code>EKF2Selector</code> が、選んだ EKF2 の値を <code>vehicle_attitude</code> などに出し直します。制御器などの読み手は、どちらの動かし方でも同じトピックを読めば済みます。</p>
 
     <h3 id="s3-2">3-2. クラスの構成</h3>
@@ -277,17 +277,17 @@ public:
     </ol>
     <p>IMU の値は、<code>EKF2_PREDICT_US</code>（既定は 10 ms）ほどの幅にまとめてから、本体の計算に使います。そのため、本体の計算は1秒に 100 回ほどです（第7章の4-1節）。まとめた値がそろわない回は、<code>update()</code> は何もせずに <code>false</code> を返します。姿勢は、この結果に関係なく、IMU の値が届くたびに出します。</p>
     <p class="code-label">抜粋: <code>src/modules/ekf2/EKF/ekf.cpp</code> の <code>Ekf::update()</code>（v1.18.0）</p>
-    <pre><code>		updateIMUBiasInhibit(imu_sample_delayed);
+    <pre><code>updateIMUBiasInhibit(imu_sample_delayed);
 
-		// perform state and covariance prediction for the main filter
-		predictCovariance(imu_sample_delayed);
-		predictState(imu_sample_delayed);
+// perform state and covariance prediction for the main filter
+predictCovariance(imu_sample_delayed);
+predictState(imu_sample_delayed);
 
-		// control fusion of observation data
-		controlFusionModes(imu_sample_delayed);
+// control fusion of observation data
+controlFusionModes(imu_sample_delayed);
 
-		_output_predictor.correctOutputStates(imu_sample_delayed.time_us, _state.quat_nominal, _state.vel, _gpos,
-						      _state.gyro_bias, _state.accel_bias);</code></pre>
+_output_predictor.correctOutputStates(imu_sample_delayed.time_us, _state.quat_nominal, _state.vel, _gpos,
+				      _state.gyro_bias, _state.accel_bias);</code></pre>
     <p><code>predictCovariance()</code> が分散を、<code>predictState()</code> が状態を予測し、<code>controlFusionModes()</code> が観測ごとの処理を順に呼びます。観測を状態に取り込むことを、ソースコードでは fusion（融合）と呼びます。最後の <code>_output_predictor</code> は、次の節で説明します。</p>
 
     <h3 id="s3-4">3-4. 遅れをそろえる</h3>
@@ -311,7 +311,7 @@ public:
           <rect class="late-now late-now-2" x="215" y="10" width="175" height="48" rx="8"/>
           <rect class="box" x="410" y="10" width="175" height="48" rx="8"/>
           <text class="t-b" x="497" y="30" text-anchor="middle">推定に使う</text>
-          <text class="t-s" x="497" y="49" text-anchor="middle">200 ms（EKF2_DELAY_MAX）</text>
+          <text class="t-s" x="497" y="49" text-anchor="middle">200 ms で計算が追いつく</text>
           <rect class="late-now late-now-3" x="410" y="10" width="175" height="48" rx="8"/>
           <rect class="box" x="605" y="10" width="175" height="48" rx="8"/>
           <text class="t-b" x="692" y="30" text-anchor="middle">現在まで進める</text>
@@ -384,20 +384,20 @@ public:
     <h3 id="s4-2">4-2. 始める・続ける・止める条件</h3>
     <p>観測ごとの処理の多くは、似た形をしています。使い始める条件と使い続ける条件を調べて、取り込むか止めるかを決めます。気圧計の <code>controlBaroHeightFusion()</code> を見ます。</p>
     <p class="code-label">抜粋: <code>src/modules/ekf2/EKF/aid_sources/barometer/baro_height_control.cpp</code>（v1.18.0）</p>
-    <pre><code>		// determine if we should use height aiding
-		const bool continuing_conditions_passing = _fc.baro.intended()
-				&amp;&amp; measurement_valid
-				&amp;&amp; (_baro_counter &gt; _obs_buffer_length)
-				&amp;&amp; !_control_status.flags.baro_fault;
+    <pre><code>// determine if we should use height aiding
+const bool continuing_conditions_passing = _fc.baro.intended()
+		&amp;&amp; measurement_valid
+		&amp;&amp; (_baro_counter &gt; _obs_buffer_length)
+		&amp;&amp; !_control_status.flags.baro_fault;
 
-		const bool starting_conditions_passing = continuing_conditions_passing
-				&amp;&amp; isNewestSampleRecent(_time_last_baro_buffer_push, 2 * BARO_MAX_INTERVAL);
+const bool starting_conditions_passing = continuing_conditions_passing
+		&amp;&amp; isNewestSampleRecent(_time_last_baro_buffer_push, 2 * BARO_MAX_INTERVAL);
 
-		if (_control_status.flags.baro_hgt) {
+if (_control_status.flags.baro_hgt) {
 
-			if (continuing_conditions_passing) {
+	if (continuing_conditions_passing) {
 
-				fuseVerticalPosition(aid_src);</code></pre>
+		fuseVerticalPosition(aid_src);</code></pre>
     <ul>
       <li><strong>使い続ける条件</strong>: パラメータで有効になっていること、値が NaN や無限大でないこと、起動してから十分な回数の値が届いていること、故障の印が付いていないことです。</li>
       <li><strong>使い始める条件</strong>: 上の条件に加えて、最近の値が届いていることです。</li>
@@ -467,14 +467,14 @@ public:
     </div>
     <p><code>UpdateErrorScores()</code> は、各 EKF2 の test ratio から、1つの点数（<code>combined_test_ratio</code>）を作ります。小さいほど良い推定です。速度、水平の位置、高さのうち、使っている観測が無いものは 1 として計算します。そのため、GNSS を受信できない室内では、機体に異常が無くても点数が 1 以上になることがあります。</p>
     <p class="code-label">抜粋: <code>src/modules/ekf2/EKF2Selector.cpp</code> の <code>UpdateErrorScores()</code>（v1.18.0）</p>
-    <pre><code>			float combined_test_ratio = fmaxf(0.5f * (status.vel_test_ratio + status.pos_test_ratio), status.hgt_test_ratio);
+    <pre><code>float combined_test_ratio = fmaxf(0.5f * (status.vel_test_ratio + status.pos_test_ratio), status.hgt_test_ratio);
 
-			_instance[i].combined_test_ratio = combined_test_ratio;
+_instance[i].combined_test_ratio = combined_test_ratio;
 
-			const bool healthy = (status.filter_fault_flags == 0) &amp;&amp; (combined_test_ratio &gt; 0.f);
-			_instance[i].healthy.set_state_and_update(healthy, status.timestamp);
+const bool healthy = (status.filter_fault_flags == 0) &amp;&amp; (combined_test_ratio &gt; 0.f);
+_instance[i].healthy.set_state_and_update(healthy, status.timestamp);
 
-			_instance[i].warning = (combined_test_ratio &gt;= 1.f);</code></pre>
+_instance[i].warning = (combined_test_ratio &gt;= 1.f);</code></pre>
     <p>速度と水平の位置の平均と、高さのうち、大きいほうが点数です。計算の数値の異常、鉛直方向の加速度の異常、激しいクリッピングのどれかが出た EKF2（<code>filter_fault_flags</code> が 0 でない EKF2）と、出力が 50 ms を超えて止まった EKF2 は、不健全とみなされます。切り替えは次のように行います。</p>
     <ul>
       <li><strong>選択中の EKF2 が不健全になった</strong>: 健全な EKF2 のうち、点数が 1 以上のまま続いているものを除いて、移る先を選ぶ。別の IMU を使っている EKF2 を優先する。移る先が無いときは、不健全が 5 秒続くのを待ってから、残りの中で選ぶ。ただし、出力が止まった場合は待たない。</li>
@@ -539,18 +539,18 @@ public:
     <h3 id="s7-2">7-2. クラス</h3>
     <p>起動するときは <code>land_detector start multicopter</code> のように機体の種類を指定し、対応するクラスが作られます。固定翼、VTOL、ローバー、飛行船にもそれぞれのクラスがあります。</p>
     <p class="code-label">抜粋: <code>src/modules/land_detector/LandDetector.h</code>（v1.18.0。コメントと途中は省略）</p>
-    <pre><code>	virtual bool _get_landed_state() = 0;
+    <pre><code>virtual bool _get_landed_state() = 0;
 // ...
-	virtual bool _get_maybe_landed_state() { return false; }
+virtual bool _get_maybe_landed_state() { return false; }
 // ...
-	virtual bool _get_ground_contact_state() { return false; }
+virtual bool _get_ground_contact_state() { return false; }
 // ...
-	virtual bool _get_freefall_state() { return false; }</code></pre>
+virtual bool _get_freefall_state() { return false; }</code></pre>
     <p><code>Run()</code> はこれらの関数を呼び、結果が一定の時間続いて初めて状態を切り替えます。時間の条件は <code>systemlib::Hysteresis</code> というクラスが受け持ちます。</p>
     <p class="code-label">抜粋: <code>src/modules/land_detector/LandDetector.cpp</code> の <code>Run()</code>（v1.18.0）</p>
-    <pre><code>	_ground_contact_hysteresis.set_state_and_update(_get_ground_contact_state(), now_us);
-	_maybe_landed_hysteresis.set_state_and_update(_get_maybe_landed_state(), now_us);
-	_landed_hysteresis.set_state_and_update(_get_landed_state(), now_us);</code></pre>
+    <pre><code>_ground_contact_hysteresis.set_state_and_update(_get_ground_contact_state(), now_us);
+_maybe_landed_hysteresis.set_state_and_update(_get_maybe_landed_state(), now_us);
+_landed_hysteresis.set_state_and_update(_get_landed_state(), now_us);</code></pre>
     <p>VTOL のクラスは <code>MulticopterLandDetector</code> を継承し、マルチコプターとして飛ぶ間は同じ判定を使います。固定翼として飛ぶ間は、ディスアームされない限り着陸と判定しません。固定翼のクラスは、対気速度、対地速度、加速度がしきい値より小さいかで判定します。</p>
 
     <h3 id="s7-3">7-3. マルチコプターの3段階</h3>
@@ -567,9 +567,9 @@ public:
     <p>各段階は、条件が約 0.3 秒続くと成り立ちます。距離センサがあるのに地面までの距離が測れない間（高すぎるときなど）は、それぞれ 1 秒になります。</p>
     <p>推力が低いかどうかは、<code>MPC_THR_MIN</code> を 0 割、ホバリングの推力を 10 割として判断します。<code>ground_contact</code> では3割以下（ホバリングの推力の推定値があれば6割以下）、<code>maybe_landed</code> では1割以下のときに、推力が低いとみなします。ホバリングの推力は、推定値が無ければ <code>MPC_THR_HOVER</code> を使います。高度を制御しない手動のモードでは、<code>maybe_landed</code> の推力の条件は <code>MPC_MANTHR_MIN</code> より少し上の値になります。</p>
     <p class="code-label">抜粋: <code>src/modules/land_detector/MulticopterLandDetector.cpp</code> の <code>_get_ground_contact_state()</code>（v1.18.0）</p>
-    <pre><code>	return !_armed ||
-	       (_close_to_ground_or_skipped_check &amp;&amp; ground_contact
-		&amp;&amp; !_horizontal_movement &amp;&amp; !_vertical_movement);</code></pre>
+    <pre><code>return !_armed ||
+       (_close_to_ground_or_skipped_check &amp;&amp; ground_contact
+	&amp;&amp; !_horizontal_movement &amp;&amp; !_vertical_movement);</code></pre>
     <div class="callout warn"><p class="callout-label">注意</p><p><code>MPC_THR_HOVER</code> が実際の機体と大きく違うと、下降中にまだ空中にいるのに接地と判定され、モーターの回転が一瞬落ちて、機体がびくっと動くことがあります。機体の積み荷を変えたときは、この値を確かめてください。<code>LNDMC_Z_VEL_MAX</code> は、着陸の最後の下降の速さ（<code>MPC_LAND_CRWL</code>、<code>MPC_LAND_SPEED</code>）より小さくします。大きくすると、PX4 が自動で下げます。</p></div>
   </section>
 
@@ -697,7 +697,7 @@ listener estimator_sensor_bias</code></pre>
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/advanced_config/tuning_the_ecl_ekf">Using PX4's Navigation Filter (EKF2)</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/advanced_config/land_detector">Land Detector Configuration</a></li>

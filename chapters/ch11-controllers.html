@@ -187,26 +187,26 @@
     </table></div>
     <p>フラグの組み合わせは、目標の種類ごとに1か所で定義されています。抜粋を見ると、外側の段の目標を受ける種類ほど、立てるフラグが多くなっています。</p>
     <p class="code-label">抜粋: <code>src/modules/commander/ModeUtil/setpoint_types.cpp</code> の <code>getControlMode()</code>（v1.18.0）</p>
-    <pre><code>	case SetpointType::Trajectory:
-		control_mode.flag_control_allocation_enabled = true;
-		control_mode.flag_control_rates_enabled = true;
-		control_mode.flag_control_attitude_enabled = true;
-		control_mode.flag_control_altitude_enabled = true;
-		control_mode.flag_control_velocity_enabled = true;
-		control_mode.flag_control_position_enabled = true;
-		control_mode.flag_control_climb_rate_enabled = true;
-		break;
+    <pre><code>case SetpointType::Trajectory:
+	control_mode.flag_control_allocation_enabled = true;
+	control_mode.flag_control_rates_enabled = true;
+	control_mode.flag_control_attitude_enabled = true;
+	control_mode.flag_control_altitude_enabled = true;
+	control_mode.flag_control_velocity_enabled = true;
+	control_mode.flag_control_position_enabled = true;
+	control_mode.flag_control_climb_rate_enabled = true;
+	break;
 
-	case SetpointType::Rates:
-		control_mode.flag_control_allocation_enabled = true;
-		control_mode.flag_control_rates_enabled = true;
-		break;
+case SetpointType::Rates:
+	control_mode.flag_control_allocation_enabled = true;
+	control_mode.flag_control_rates_enabled = true;
+	break;
 
-	case SetpointType::Attitude:
-		control_mode.flag_control_allocation_enabled = true;
-		control_mode.flag_control_rates_enabled = true;
-		control_mode.flag_control_attitude_enabled = true;
-		break;</code></pre>
+case SetpointType::Attitude:
+	control_mode.flag_control_allocation_enabled = true;
+	control_mode.flag_control_rates_enabled = true;
+	control_mode.flag_control_attitude_enabled = true;
+	break;</code></pre>
     <p>この関係は、問題の切り分けに使えます。たとえば Position では振動するとき、Stabilized でも同じように振動するなら、原因は姿勢の段か、それより内側にあると考えられます。ただし、Stabilized は高さも位置も保ちません。この切り分けは、十分な高さと広さがある場所で、操縦に慣れた人が行ってください。</p>
   </section>
 
@@ -267,18 +267,18 @@
     </ul>
     <p>3つめは、<code>control_allocator_status</code> の <code>unallocated_torque</code>（出せなかったトルク）の符号を見て決めます。</p>
     <p class="code-label">抜粋: <code>src/lib/rate_control/rate_control.cpp</code> の <code>RateControl::updateIntegral()</code>（v1.18.0。途中は省略）</p>
-    <pre><code>	for (int i = 0; i &lt; 3; i++) {
-		// prevent further positive control saturation
-		if (_control_allocator_saturation_positive(i)) {
-			rate_error(i) = math::min(rate_error(i), 0.f);
-		}
+    <pre><code>for (int i = 0; i &lt; 3; i++) {
+	// prevent further positive control saturation
+	if (_control_allocator_saturation_positive(i)) {
+		rate_error(i) = math::min(rate_error(i), 0.f);
+	}
 
-		// prevent further negative control saturation
-		if (_control_allocator_saturation_negative(i)) {
-			rate_error(i) = math::max(rate_error(i), 0.f);
-		}
-		// ...
-	}</code></pre>
+	// prevent further negative control saturation
+	if (_control_allocator_saturation_negative(i)) {
+		rate_error(i) = math::max(rate_error(i), 0.f);
+	}
+	// ...
+}</code></pre>
     <p>正の側が飽和している軸では、差が正でも 0 とみなすので、積分は増えません。負の向きの差は、そのまま積分に使います。</p>
 
     <h3 id="s2-4">2-4. Acro と、電池の電圧の補正</h3>
@@ -310,19 +310,19 @@
     <p>v1.18 の姿勢の制御は、2段になっています。まず、届いた姿勢の目標を<strong>参照モデル</strong>で追いかけて、なめらかな目標に直します。追いかける速さは <code>MC_REF_W_N</code>（既定は 50 rad/s）です。次に、なめらかにした目標と実際の姿勢の差に、P のゲインを掛けて角速度の目標にします。ログの <code>vehicle_attitude_setpoint</code> は、参照モデルに通す前の目標です。参照モデルの動きから作るフィードフォワードは、<code>MC_REF_FF</code>（既定は 0。使わない）で足せます。</p>
     <p>P 制御では、傾き（ロールとピッチ）を合わせることを優先し、ヨー（機首の向き）は後回しにします。傾きは落下や水平の動きに直結する一方、マルチコプターはヨーを変える力がほかの軸よりずっと弱いためです。どれだけ後回しにするかは、<code>MC_YAW_WEIGHT</code>（0〜1。既定は 0.4。小さいほど後回し）で決まります。ただし、機首の動きが鈍いときに上げるのは、この重みではなく <code>MC_YAW_P</code> です。コードは、重みで小さくなった分をゲインの側で割り戻すので、重みを変えても、ヨーのゲインの効きは変わりません。</p>
     <p class="code-label">抜粋: <code>src/modules/mc_att_control/AttitudeControl/AttitudeControl.cpp</code> の <code>AttitudeControl::update()</code>（v1.18.0。コメントの一部は省略）</p>
-    <pre><code>	// calculate reduced desired attitude neglecting vehicle's yaw to prioritize roll and pitch
-	const Vector3f e_z = qzaxis(q);
-	const Vector3f e_z_d = qzaxis(qd);
-	Quatf qd_red(e_z, e_z_d);
+    <pre><code>// calculate reduced desired attitude neglecting vehicle's yaw to prioritize roll and pitch
+const Vector3f e_z = qzaxis(q);
+const Vector3f e_z_d = qzaxis(qd);
+Quatf qd_red(e_z, e_z_d);
 
-	if (fabsf(qd_red(1)) &gt; (1.f - 1e-5f) || fabsf(qd_red(2)) &gt; (1.f - 1e-5f)) {
-		// ...
-		qd_red = qd;
+if (fabsf(qd_red(1)) &gt; (1.f - 1e-5f) || fabsf(qd_red(2)) &gt; (1.f - 1e-5f)) {
+	// ...
+	qd_red = qd;
 
-	} else {
-		// ...
-		qd_red *= q;
-	}</code></pre>
+} else {
+	// ...
+	qd_red *= q;
+}</code></pre>
     <p><code>qd_red</code> は、機首の向きを無視して、推力の向き（機体の上下の軸）だけを目標に合わせた姿勢です。このあと、残るヨーの差を <code>MC_YAW_WEIGHT</code> で縮めて <code>qd_red</code> と組み合わせます。姿勢の差から角速度の目標を求める計算は、<a href="tips.html#s4-7">Tips集の4-7</a>で扱っています。できた角速度の目標は、<code>MC_ROLLRATE_MAX</code>、<code>MC_PITCHRATE_MAX</code>（既定は 220 度毎秒）、<code>MC_YAWRATE_MAX</code>（同 200 度毎秒）で制限されます。VTOL の起動スクリプトは、<code>MC_ROLLRATE_MAX</code> と <code>MC_YAWRATE_MAX</code> を 120 度毎秒に下げ、<code>MC_ROLL_P</code> と <code>MC_YAW_P</code> も別の値にします。</p>
 
     <h3 id="s3-3">3-3. Stabilized のスティック</h3>
@@ -602,14 +602,14 @@
     <h3 id="s6-2">6-2. 対気速度によるスケーリング</h3>
     <p>舵の効きは、速く飛ぶほど強くなります。そこで <code>fw_rate_control</code> は、調整した速さ（<code>FW_AIRSPD_TRIM</code>。既定は 15 m/s）を基準に、出力の大きさを対気速度で変えます（<code>FW_ARSP_SCALE_EN</code>。既定は有効）。</p>
     <p class="code-label">抜粋: <code>src/modules/fw_rate_control/FixedwingRateControl.cpp</code> の <code>get_airspeed_and_update_scaling()</code> の後半（v1.18.0）</p>
-    <pre><code>	if (_param_fw_arsp_scale_en.get()) {
-		const float min_airspeed = math::max(_param_fw_airspd_stall.get(), 0.1f);
-		const float airspeed_constrained = math::max(airspeed, min_airspeed);
-		_airspeed_scaling = _param_fw_airspd_trim.get() / airspeed_constrained;
+    <pre><code>if (_param_fw_arsp_scale_en.get()) {
+	const float min_airspeed = math::max(_param_fw_airspd_stall.get(), 0.1f);
+	const float airspeed_constrained = math::max(airspeed, min_airspeed);
+	_airspeed_scaling = _param_fw_airspd_trim.get() / airspeed_constrained;
 
-	} else {
-		_airspeed_scaling = 1.0f;
-	}</code></pre>
+} else {
+	_airspeed_scaling = 1.0f;
+}</code></pre>
     <p><code>_airspeed_scaling</code> は、<code>FW_AIRSPD_TRIM</code> を対気速度で割った値です（分母は失速の速さ <code>FW_AIRSPD_STALL</code> より小さくしません）。角速度の制御の出力には、この値の2乗を掛けます。たとえば基準の2倍の速さで飛ぶと、この値は 1/2 になり、P、I、D の出力は 1/4 になります。フィードフォワードだけは、ゲインが正なら先にこの値で割っておくので、1/4 ではなく 1/2 になります。</p>
     <p>対気速度を使わない設定（<code>FW_USE_AIRSPD</code> が 0）や、対気速度が 1 秒以上届かないときは、<code>FW_AIRSPD_TRIM</code> で飛んでいるとみなすので、補正はかかりません。例外として、VTOL がマルチコプターとして飛んでいる間（切り替えの途中を除く）は、失速の速さとみなします。</p>
     <p>固定翼には、出力の振動を検知してゲインを下げる<strong>ゲイン圧縮</strong>があります（<code>FW_GC_EN</code>。既定は有効）。マルチコプターにはありません。</p>
@@ -772,7 +772,7 @@
 
   <section class="chapter-section sources" aria-labelledby="sources">
     <h2 id="sources">出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは原文のままです。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul>
       <li>公式の文書（v1.18）: <a href="https://docs.px4.io/v1.18/en/flight_stack/controller_diagrams">Controller Diagrams</a>、<a href="https://docs.px4.io/v1.18/en/config/autotune_mc">Auto-tuning (Multicopter)</a>、<a href="https://docs.px4.io/v1.18/en/config_mc/pid_tuning_guide_multicopter_basic">MC PID Tuning (Manual/Basic)</a>、<a href="https://docs.px4.io/v1.18/en/config_mc/pid_tuning_guide_multicopter">MC PID Tuning Guide</a>、<a href="https://docs.px4.io/v1.18/en/config_mc/filter_tuning">MC Filter Tuning</a>、<a href="https://docs.px4.io/v1.18/en/config_fw/pid_tuning_guide_fixedwing">FW PID Tuning</a>、<a href="https://docs.px4.io/v1.18/en/features_fw/gain_compression">Gain compression</a>、<a href="https://docs.px4.io/v1.18/en/flight_modes/offboard">Offboard Mode</a>、<a href="https://docs.px4.io/v1.18/en/config/safety">Safety (Failsafe) Configuration</a>、<a href="https://docs.px4.io/v1.18/en/neural_networks/">Neural Networks</a>、<a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4 v1.18 Release Notes</a></li>
       <li>マルチコプターの制御（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mc_rate_control">mc_rate_control/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/lib/rate_control">lib/rate_control/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mc_att_control">mc_att_control/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mc_pos_control">mc_pos_control/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mc_hover_thrust_estimator">mc_hover_thrust_estimator/</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mc_autotune_attitude_control">mc_autotune_attitude_control/</a></li>
