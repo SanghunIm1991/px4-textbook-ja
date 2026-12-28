@@ -369,7 +369,7 @@ for (size_t j = 0; j &lt; 3; j++) {
     </ol>
     <p>値が <code>NAN</code> の端子は、ディスアーム時の値（<code>DIS</code>）になります。サーボは、中央の値（<code>CENT</code>）を別に指定できます。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>逆に回せないモーターの端子には、<code>REV</code> を指定しないでください。値の向きが逆になるので、推力 0 の指令で最大の値が出ます。</p></div>
-    <p><strong><code>THR_MDL_FAC</code></strong>: モーターの推力は、信号に比例せず、2乗に近い曲線になります。割り当ては推力が指令に比例すると考えて計算するので、ずれをここで直します。モデルは「推力 = f × 信号² + (1 - f) × 信号」（f が <code>THR_MDL_FAC</code>）で、この式を逆に解いて信号を求めます。補正するのは <code>FunctionMotors</code> です。既定の 0 は補正しません。目安と調整は<a href="ch11-controllers.html#s5-1">第11章の5節</a>で扱いました。値を変えると制御の効き方が変わるので、角速度の調整を見直します。</p>
+    <p><strong><code>THR_MDL_FAC</code></strong>: モーターの推力は、信号に比例せず、2乗に近い曲線になります。割り当ては推力が指令に比例すると考えて計算するので、ずれをここで直します。モデルは「推力 = f × 信号² + (1 - f) × 信号」（f が <code>THR_MDL_FAC</code>）で、この式を逆に解いて信号を求めます。補正するのは <code>FunctionMotors</code> です。既定の 0 は補正しません。目安と調整は<a href="ch11-controllers.html#s5">第11章の5節</a>で扱いました。値を変えると制御の効き方が変わるので、角速度の調整を見直します。</p>
 
     <h3 id="s4-3">4-3. 状態と出力</h3>
     <p>モーターが回るか止まるかは、<code>actuator_armed</code> の状態で決まります。<code>MixingOutput</code> は、まずキルと lockdown を調べ、次に飛行の終了を調べます。lockdown は、手で投げて離陸させる機能を使うときに、投げられるまで出力を止めておく状態です。</p>

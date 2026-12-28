@@ -1,2 +1,9 @@
-# bash は CRLF のスクリプトを実行できないので、改行を LF に固定する
+# bash は CRLF のスクリプトを実行できないので、改行を LF に固定する。ほかの文章とコードも LF にそろえ、コミットのたびの改行の警告を出さない
 *.sh text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+LICENSE text eol=lf

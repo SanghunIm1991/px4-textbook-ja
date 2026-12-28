@@ -2,7 +2,7 @@
 
 見るもの（docs/workflow.md の手順5〜7のうち、機械で判定できるものだけ）:
   申し送りの状態、使った量の実績の行、QA表のレビューの記録、使い終わった控え、目次からのリンク、
-  略語集の候補に判断の付いていない語、正式名称の説明の重なり。
+  略語集の候補に判断の付いていない語、正式名称の説明の重なり（そのままでよいものは、理由を付けて tools/expand_ok.txt に書く）。
 目次から公開済みの章（最後にコミットした index.html にリンクがある）を直すときは、書いたときの記録である、申し送りの状態と実績の行は見ない。
 抜けがあれば1行ずつ出して終了コード 1。書いてあるかだけを見るので、中身の正しさは読んで確かめる。間章と付録は対象外。
 --self-test  作り物の記録で、抜けを1つずつ見つけることを確かめる
@@ -21,7 +21,20 @@ def linked(number, index):
     return bool(re.search(rf'href="chapters/ch{number:02d}-[^"]+\.html"', index))
 
 
-def missing(number, docs, abbr, expand, published=False):
+def allowed(lines):
+    """expand_ok.txt を {語: 章の集まり} にする。書式が違えば ValueError（黙って許さない）。"""
+    found = {}
+    for line in lines:
+        if not line.strip() or line.startswith("#"):
+            continue
+        m = re.fullmatch(r"(\S+)((?: ch\d\d)+)  # \S.*", line.strip())
+        if not m or m[1] in found:
+            raise ValueError(f"expand_ok.txt の書式が違うか、語が重なっている: {line.strip()}")
+        found[m[1]] = set(m[2].split())
+    return found
+
+
+def missing(number, docs, abbr, expand, published=False, ok=None):
     """抜けの一覧を返す。docs は {名前: 中身}、abbr と expand は check_chapter.py の出力。"""
     name, key, out = f"第{number}章", f"ch{number:02d}", []
 
@@ -42,7 +55,13 @@ def missing(number, docs, abbr, expand, published=False):
     if words:
         out.append(f"略語集の候補に、判断の付いていない語がある（載せるか、tools/not_abbr.txt に理由を書く）: {'、'.join(words)}")
     twice = [line for line in expand.splitlines() if key + "-" in line and not re.search(r": 1か所", line)]
-    out += [f"同じ正式名称を2か所以上で説明している: {line}" for line in twice]
+    ok, words = ok or {}, set()
+    for line in twice:
+        word = line.split(": ")[0]
+        words.add(word)
+        if not set(re.findall(r"\bch\d\d(?=-)", line)) <= ok.get(word, set()):
+            out.append(f"同じ正式名称を2か所以上で説明している（直すか、tools/expand_ok.txt に理由を書く）: {line}")
+    out += [f"tools/expand_ok.txt の語が重なっていない（消す）: {w}" for w in sorted(ok) if key in ok[w] and w not in words]
     return out
 
 
@@ -69,6 +88,18 @@ def self_test():
     assert linked(15, docs["index"]) and not linked(1, docs["index"])
     assert len(missing(15, docs, abbr.replace("ch14", "ch15"), expand)) == 1
     assert len(missing(15, docs, abbr, expand.replace("ch04", "ch15"))) == 1
+    twice = expand.replace("ch04", "ch15")
+    assert missing(15, docs, abbr, twice, ok={"DDS": {"ch01", "ch15"}}) == []
+    assert len(missing(15, docs, abbr, twice, ok={"DDS": {"ch15"}})) == 1  # 書いていない章でも説明している
+    assert len(missing(15, docs, abbr, expand, ok={"DDS": {"ch15"}})) == 1  # 重なりが無くなった
+    assert missing(15, docs, abbr, expand, ok={"DDS": {"ch04"}}) == []  # ほかの章の行は見ない
+    assert allowed(["# x", "", "DDS ch01 ch04  # 理由"]) == {"DDS": {"ch01", "ch04"}}
+    for broken in (["DDS ch01"], ["DDS ch01  # "], ["DDS  # 理由"], ["DDS ch01  # a", "DDS ch02  # b"]):
+        try:
+            allowed(broken)
+        except ValueError:
+            continue
+        raise AssertionError(f"書式の誤りで止まらない: {broken}")
     print("自己点検: 成功")
 
 
@@ -87,7 +118,9 @@ def main():
     published = head.returncode == 0 and linked(int(sys.argv[1]), head.stdout)
     if published:
         print("公開済みの章: 申し送りの状態と、使った量の実績の行は見ていない")
-    found = missing(int(sys.argv[1]), docs, run("--abbr"), run("--expand"), published)
+    with open(os.path.join(ROOT, "tools", "expand_ok.txt"), encoding="utf-8") as f:
+        ok = allowed(f)
+    found = missing(int(sys.argv[1]), docs, run("--abbr"), run("--expand"), published, ok)
     print("\n".join(found + [f"抜け {len(found)} 件"]))
     sys.exit(1 if found else 0)
 

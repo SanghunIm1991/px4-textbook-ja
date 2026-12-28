@@ -4,6 +4,7 @@
 # 止まってもステージは残る。余分なファイルは git restore --staged <ファイル> で外してから、もう一度実行する。
 # 削除と改名は、git rm・git mv を使わず作業ツリーで行い、消えたパスと新しいパスの両方を名指しする。
 # 書き終えた章（chapters/ の、コミット済みのページ）を直したときは、--compare と --seams の結果（work/<章>-compare.txt・-seams.txt）が章より新しくなければ、ステージする前に止まる。
+# 本編の章（chapters/chNN-）を名指ししたときは、check_done.py を動かし、抜けが 0 件でなければ、ステージする前に止まる。残すなら、理由を決まった一覧（tools/expand_ok.txt など）に書く。
 # 見ていないこと: ファイルの中身、比較の結果や図の画像を読んだか。push はしない。
 set -u -o pipefail
 [ $# -ge 3 ] || { echo "使い方: commit.sh \"<要約>\" \"<Co-Authored-By の行>\" <ファイル...>"; exit 2; }
@@ -21,6 +22,13 @@ for file in "$@"; do
   done
 done
 [ $stale = 0 ] || { echo "py -3.13 -I tools/check_chapter.py --compare / --seams <work/ の控え> <章> を行い、結果を読んでから、もう一度実行する"; exit 1; }
+
+numbers=$(for file in "$@"; do file="${file#./}"; [[ "$file" =~ ^chapters/ch([0-9][0-9])- && -f "$file" ]] && echo "${BASH_REMATCH[1]}"; done | sort -u)
+if [ -n "$numbers" ]; then
+  # 1章に約1秒かかるので、4つずつ同時に動かす。抜けのある章だけを出す
+  echo "$numbers" | xargs -P 4 -I{} bash -c 'out=$(py -3.13 -I tools/check_done.py "$1" 2>&1) || { printf "== 第%d章\n%s\n" "$((10#$1))" "$out"; exit 1; }' _ {} \
+    || { echo "仕上げの抜けがあるので止めた。直すか、理由を一覧に書いてから、もう一度実行する"; exit 1; }
+fi
 
 git add -- "$@" || { echo "git add に失敗したので止めた"; exit 1; }
 staged=$(git -c core.quotepath=off diff --cached --name-only --no-renames | LC_ALL=C sort)
