@@ -1,6 +1,6 @@
 """章の HTML を点検する（章は変えない。--shared・--compare・--seams は、結果を work/<章>-<種類>.txt に上書きで残す）。使い方: py -3.13 -I tools/check_chapter.py chapters/ch04-communication.html [...]
 
-見るもの: 避ける語、文体の候補、項目の箱の形（前の説明、「拡張する場所」の名前）、濃い枠と薄い枠の意味が書いていない図、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
+見るもの: 避ける語、文体の候補、項目の箱の形（前の説明、「拡張する場所」の名前）、濃い枠と薄い枠の意味が書いていない図、幅の広い字体で箱からはみ出しうる図の文字、全部の行に字下げが残るコード、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
 「要確認」は誤りとは限らない（MAVLink の規格の名前など、px4-src に無くて正しいものもある）。
 指摘が 0 件でも、次は見ていない: 名前の意味・既定値・使い方、下線の無い名前、外部の URL が開けるか、
 「3・4節」のように並べた参照（最後の節だけを、そのページ自身の節として照らす）。
@@ -67,6 +67,13 @@ SHADE_OK = {
     ("ch10", "図10-3"): "薄い枠は1つだけで、箱に「送信機」と書いてある。濃い枠は機体の側の状態",
     ("tips", "図1"): "薄い枠は始めと終わりの向き、濃い枠は番号付きの回転だと、箱の文字で分かる",
 }
+# 図の文字の幅（文字の大きさの何%か。空白から ~ まで）。Meiryo の実測を5%広げた値: 細い字、太い字。
+# iPad・Mac の字体は手元に無く、Windows の Yu Gothic UI より幅が広いと見込んで、広めに測る（2026-12-28、図8-3 のはみ出しを Edge の描画で見落とした）
+ASCII_WIDTH = [[int(w) for w in row.split(",")] for row in (
+    "36,40,47,84,65,108,76,27,46,46,65,84,37,46,37,47,65,65,65,65,65,65,65,65,65,65,45,45,84,84,84,56,107,71,71,71,79,65,60,76,78,42,47,69,58,87,78,80,63,80,72,67,67,77,72,105,70,66,68,46,65,46,84,65,65,61,64,53,64,61,35,64,65,27,35,58,27,101,65,62,64,64,43,52,40,65,59,87,58,59,53,63,46,63,84",
+    "35,40,56,87,71,120,87,31,52,52,71,87,36,49,36,62,71,71,71,71,71,71,71,71,71,71,42,42,87,87,87,61,105,78,77,72,83,69,65,81,85,53,53,78,63,95,85,84,72,84,79,71,69,82,77,110,77,74,71,52,71,52,87,71,71,66,70,57,70,65,41,70,71,32,39,66,32,108,71,68,70,70,49,58,45,71,64,94,67,64,60,68,52,68,87")]
+FIT_MARGIN = 2  # 箱の端までの余白が、広めの見積もりでこの値より小さい文字を知らせる
+OMISSION = re.compile(r"(?://|#)\s*(?:\.\.\.|…)|\.\.\.|…")  # 抜粋の省略の印。行頭に置くので、字下げを数えるときに除く
 WORK = os.path.join(ROOT, "work")
 PART, FOLD = 12000, 200  # 分けるファイルの大きさと、折り返す幅（文字数）。Read で1回に読める大きさにする
 WIDE = 40  # --shared の語がこの行数を超えて出たら、広すぎて読み切れないとみなす
@@ -135,6 +142,62 @@ def shade_notes(raw, page):
             notes.append(f"SHADE_OK の {name} は要らない（濃淡の説明がある）")
         elif not told and (page, name) not in SHADE_OK:
             notes.append(f"要確認: {line}行 {name} に、濃い枠と薄い枠の意味が書いていない（箱の文字か位置の説明で分かる図は、理由を付けて SHADE_OK に足す）")
+    return notes
+
+
+def indent_notes(raw):
+    """全部の行（省略の印を除く）に共通の字下げが残るコードを返す。一部の行だけが深いもの（関数の後半と閉じ括弧など）は見ない。"""
+    notes = []
+    for m in re.finditer(r"<pre[^>]*>(?:<code[^>]*>)?(.*?)</pre>", raw, flags=re.S):
+        lines = [l for l in re.sub(r"<[^>]+>", "", m[1]).splitlines() if l.strip() and not OMISSION.match(l)]
+        if lines and os.path.commonprefix([re.match(r"[ \t]*", l)[0] for l in lines]):
+            notes.append(f"{raw.count(chr(10), 0, m.start()) + 1}行 コードの全部の行に字下げが残っている（共通の分を取る）")
+    return notes
+
+
+def text_width(text, names):
+    """図の文字の幅を、広めに見積もる。names は text のクラス。全角は文字の大きさ、等幅の半角は 0.63 倍。"""
+    size = 15 if "t-b" in names else 14 if "t" in names else 12
+    table = ASCII_WIDTH["t-b" in names]
+    return size * sum(1 if not " " <= c <= "~" else 0.63 if "t-m" in names else table[ord(c) - 32] / 100 for c in text)
+
+
+def fit_notes(raw):
+    """箱（無ければ図の端）からはみ出しうる図の文字の候補を返す。箱は、文字の位置を含むいちばん小さい四角とみなす。
+    見ないもの: 回した文字と、回した組の中の文字、文字どうしの重なり、線との重なり、縦のはみ出し。"""
+    notes = []
+    for m in re.finditer(r"<figure.*?</figure>", raw, flags=re.S):
+        name = (re.findall(r"<figcaption[^>]*>\s*(図\d+(?:-\d+)?)", m[0]) or ["番号の無い図"])[0]
+        svg = re.sub(r"<defs>.*?</defs>", "", m[0], flags=re.S)
+        view = re.search(r'viewBox="([^"]+)"', svg)
+        if not view:
+            continue
+        rects, texts, stack = [tuple(map(float, view[1].split()))], [], [(0.0, 0.0, False)]
+        for tag in re.finditer(r"<(/?)(g|rect|text)\b([^>]*?)(/?)>([^<]*(?:<tspan.*?</text>)?)", svg, flags=re.S):
+            if tag[1]:
+                if tag[2] == "g":
+                    stack.pop()
+                continue
+            a = dict(re.findall(r'([\w-]+)="([^"]*)"', tag[3]))
+            move, turn = re.search(r"translate\(([^)]*)\)", a.get("transform", "")), "rotate" in a.get("transform", "")
+            by = [float(v) for v in re.split(r"[ ,]+", move[1].strip())] if move else [0.0]
+            dx, dy, turned = stack[-1][0] + by[0], stack[-1][1] + (by[1] if len(by) > 1 else 0), stack[-1][2] or turn
+            if tag[2] == "g" and not tag[4]:
+                stack.append((dx, dy, turned))
+            elif tag[2] != "g" and not turned:
+                x, y = float(a.get("x", 0)) + dx, float(a.get("y", 0)) + dy
+                if tag[2] == "rect":
+                    rects.append((x, y, float(a.get("width", 0)), float(a.get("height", 0))))
+                else:
+                    texts.append((x, y, a, html.unescape(re.sub(r"<[^>]+>", "", tag[5])).strip()))
+        for x, y, a, text in texts:
+            width = text_width(text, a.get("class", "").split())
+            left = x - {"middle": width / 2, "end": width}.get(a.get("text-anchor"), 0)
+            around = [r for r in rects if r[0] <= x <= r[0] + r[2] and r[1] <= y - 4 <= r[1] + r[3]]
+            box = min(around or rects[:1], key=lambda r: r[2] * r[3])
+            margin = min(left - box[0], box[0] + box[2] - left - width)
+            if margin < FIT_MARGIN:
+                notes.append(f"要確認: {name} の「{text}」が、幅の広い字体で箱か図の端からはみ出しうる（余白の見積もり {margin:.1f}）")
     return notes
 
 
@@ -348,7 +411,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
     for i, line in enumerate(no_footer.split("\n"), 1):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
 
-    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + shade_notes(raw, page_key(path))
+    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + shade_notes(raw, page_key(path)) + indent_notes(raw) + fit_notes(raw)
     notes += default_notes(raw, sitl_defaults(), known_defaults(read(KNOWN_DEFAULTS).splitlines()).get(num, set()))
     names, skipped = names_in(raw)
     missing, confirmed = sorted(names & absent), known.get(num, set())
@@ -688,6 +751,20 @@ def self_test(src_files, own_files):
         missed.append("SITL の起動スクリプトの読み取り")
     if [len(spelling_notes(t)) for t in ("<p>淡い枠</p>", "<p>薄い枠</p>")] != [1, 0]:
         missed.append("表記「淡い」")
+    pre = "<pre><code>{0}</code></pre>"
+    got = [len(indent_notes(pre.format(c))) for c in ("\tA;\n\tB;", "\tA;\r\n\r\n\t\tB;", "\t\tA;\n// ...\n\t\tB;", "  - a\n  # ...\n\n  - b", "\t<b>A</b>;",
+                                                     "void f()\n{\n\tA;\n}", "\tA;\n}", "A;", "")]
+    if got != [1, 1, 1, 1, 1, 0, 0, 0, 0]:
+        missed.append(f"コードの字下げ {got}")
+    draw = '<figure><svg viewBox="0 0 800 99">{0}</svg><figcaption>図9-9 題</figcaption></figure>'
+    word = '<rect class="box" x="{0}" y="10" width="175" height="48"/><text class="t-s" x="{1}" y="49" text-anchor="{2}">{3}</text>'
+    long, short = "200 ms（EKF2_DELAY_MAX）", "200 ms（同じ時点）"
+    got = [len(fit_notes(draw.format(c))) for c in (
+        word.format(410, 497, "middle", long), word.format(410, 415, "start", long), word.format(410, 580, "end", long), '<g transform="translate(9 0)">' + word.format(410, 497, "middle", long) + "</g>",
+        '<text class="t-b" x="700" y="49">図の右の端で切れる長い文</text>', word.format(410, 497, "middle", "<tspan>" + long + "</tspan>"),
+        word.format(410, 497, "middle", short), '<text class="t-s" x="20" y="49">' + long + "</text>", '<g transform="rotate(9)">' + word.format(410, 497, "middle", long) + "</g>")]
+    if got != [1, 1, 1, 1, 1, 1, 0, 0, 0]:
+        missed.append(f"図の文字の幅 {got}")
     if missed or extra:
         sys.exit(f"自己点検: 失敗。見つけられなかった: {missed}、誤って指摘した: {extra}")
     print(f"自己点検: 成功（{len(expect)} 種類の誤りを見つけ、ほかは指摘しない。壊れた一覧で止まる）")
