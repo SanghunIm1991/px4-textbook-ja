@@ -1,7 +1,7 @@
 このリポジトリのライセンスは、対象によって2つに分かれます。
 
 1. 文章と図: CC BY 4.0
-   対象: index.html と chapters/ の文章・表・図（SVG）、README.md、CLAUDE.md、docs/ の文章
+   対象: index.html と chapters/ の文章・表・図（SVG）、redirects/ の文章、README.md、CLAUDE.md、docs/ の文章
    Copyright (c) 2026 SanghunIm1991
    Creative Commons Attribution 4.0 International
    https://creativecommons.org/licenses/by/4.0/legalcode
@@ -9,7 +9,7 @@
 2. コード: MIT License（下の全文）
    対象: assets/style.css、tools/ のスクリプト、_config.yml、
          本文のコード例（PX4 のソースと公式の文書からの抜粋を除く）、
-         index.html・chapters/・docs/chapter-template.html の HTML の枠組み（文章と図を除く）
+         index.html・chapters/・redirects/・docs/chapter-template.html の HTML の枠組み（文章と図を除く）
 
 第三者のもの:
    本文は、PX4 の公式の文書（docs.px4.io、CC BY 4.0）とソースコード（BSD-3-Clause）などを
