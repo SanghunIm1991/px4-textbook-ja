@@ -281,10 +281,10 @@ if (!_accel_sub.registerCallback()) { return false; }</code></pre>
   <section class="chapter-section" aria-labelledby="s4">
     <h2 id="s4">4. メッセージのバージョン管理</h2>
     <p>PX4 と <a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリは、別々に更新されます。<code>.msg</code> の定義が変わると、古い定義で作ったアプリは、新しい PX4 と通信できなくなります。そこで v1.16 から、メッセージの定義に番号を付けて、バージョン管理するようになりました。</p>
-    <p>対象は、<a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリとの互換性を保ちたいメッセージだけです。定義を <code>msg/versioned/</code> に置き、<code>uint32 MESSAGE_VERSION = 4</code> のようにバージョン番号を書きます。<code>sensor_combined</code> や <code>failsafe_flags</code> は、<a class="term-link" href="https://www.ros.org/">ROS 2</a> に送っていても対象外です。</p>
+    <p id="s4-1">対象は、<a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリとの互換性を保ちたいメッセージだけです。バージョン管理をすると、定義を変えるたびに変換のコードも書くことになり、手間が増えます。定義を <code>msg/versioned/</code> に置き、<code>uint32 MESSAGE_VERSION = 4</code> のようにバージョン番号を書きます。<code>sensor_combined</code> や <code>failsafe_flags</code> は、<a class="term-link" href="https://www.ros.org/">ROS 2</a> に送っていても対象外です。</p>
     <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> から見たトピック名には、<code>_v4</code> のようにバージョン番号が付きます。ただし、0 のものには付きません。v1.18.0 では、<code>vehicle_status</code> は 4 なので <code>/fmu/out/vehicle_status_v4</code>、<code>vehicle_attitude</code> は 0 なので <code>/fmu/out/vehicle_attitude</code> になります。PX4 を新しくしたら <a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリにトピックが届かなくなった、というときは、この番号の違いを疑ってください。アプリでは、トピック名を直接書かず、メッセージの型の <code>MESSAGE_VERSION</code> から組み立てると、番号が上がっても書き直さずに済みます。</p>
-    <p>PX4 とアプリでは、定義のバージョンをそろえるのが基本です。それができないときは、間に translation node を入れます。<a class="term-link" href="https://www.ros.org/">ROS 2</a> の側で動き、食い違うメッセージを変換して渡すプログラムです。ただし、実験的（Experimental）な機能とされています。<a class="term-link" href="https://www.ros.org/">ROS 2</a> とのつなぎ方は、第4章で説明します。</p>
-    <div class="callout ref">
+    <p>PX4 とアプリでは、定義のバージョンをそろえるのが基本です。それができないときは、間に translation node を入れます。<a class="term-link" href="https://www.ros.org/">ROS 2</a> の側で動き、バージョンの違うメッセージを変換して渡すプログラムです。バージョン管理の対象外のメッセージは変換できません。また、公式の文書では、実験的（Experimental）な機能とされています。<a class="term-link" href="https://www.ros.org/">ROS 2</a> とのつなぎ方は、第4章で説明します。</p>
+    <div class="callout ref" id="s4-2">
       <p class="callout-label">参考: メッセージの定義の変え方と、translation node の制限</p>
       <p>PX4 のメッセージの定義を自分で変えるときや、translation node を使うときに役立つ内容です。この先の章を読むのには必要ありません。</p>
       <p><strong>バージョン管理しているメッセージの定義を変える手順</strong></p>
