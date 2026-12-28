@@ -6,6 +6,24 @@
 <title>11. 特集: 制御器 — PX4の教科書</title>
 <meta name="description" content="PX4 の位置、姿勢、角速度の制御器が、目標値をトルクと推力の指令に直す流れと、調整と調べ方を、v1.18 のソースに沿って追います。">
 <link rel="stylesheet" href="../assets/style.css">
+<style>
+/* ページ内の移動（見本。この章だけ）。長い章で、まとめ・用語集・各節へ、スクロールせずに移るため。
+   幅 1180px 以上: 章の目次を左に固定する（本文の幅 880px と目次 290px が並ぶ最小の幅）。帯は目次と重なるので出さない。
+   それより狭い幅: 上に細い帯を固定する。印刷では、どちらも固定しない。 */
+.jump,.toc-extra{display:none}
+@media screen and (max-width:1179.98px){
+  html{scroll-padding-top:60px} /* 移った先の見出しが、帯の下に隠れないようにする */
+  .jump{display:block;position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--line)}
+  .jump ul{list-style:none;padding:0;flex-direction:row;flex-wrap:wrap;gap:0;margin-left:-8px}
+  .jump a{display:flex;align-items:center;min-height:44px;padding:0 8px;font-size:14px}
+}
+@media screen and (min-width:1180px){
+  body{padding-left:290px}
+  nav.toc{position:fixed;top:0;bottom:0;left:0;width:290px;overflow-y:auto;border-radius:0;border-right:1px solid var(--line);padding:24px 20px;font-size:15px;line-height:1.5}
+  nav.toc ol{gap:8px}
+  .toc-extra{display:block;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+}
+</style>
 </head>
 <body>
 
@@ -18,6 +36,14 @@
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
 </div></header>
+
+<nav class="jump" aria-label="ページ内の移動"><div class="wrap"><ul>
+  <li><a href="#toc-h">目次</a></li>
+  <li><a href="#summary">まとめ</a></li>
+  <li><a href="#glossary">用語集</a></li>
+  <li><a href="#sources">出典</a></li>
+  <li><a href="abbreviations.html">略語集（付録）</a></li>
+</ul></div></nav>
 
 <main><div class="wrap">
 
@@ -42,6 +68,7 @@
       <li><a href="#glossary">用語集</a></li>
       <li><a href="#sources">出典</a></li>
     </ol>
+    <p class="toc-extra"><a href="abbreviations.html">略語集（付録）</a></p>
   </nav>
 
   <section class="chapter-section" aria-labelledby="s0">
