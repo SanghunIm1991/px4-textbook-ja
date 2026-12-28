@@ -581,7 +581,7 @@ set -e</code></pre>
     <h2 id="s8">8. つまずきやすい点</h2>
     <ul>
       <li><strong>例を動かしてもアームしない</strong>: 地上局がつながっていないか、合図が届いていないことが考えられます。<code>listener offboard_control_mode</code> で、合図が届いているかを見ます。</li>
-      <li><strong>トピックは見えるのに、値が来ない</strong>: QoS（送り直しなどの設定）の不一致（<a href="ch04-communication.html#s5-4">第4章の5-4節</a>）や、版の付いたトピック名（<a href="ch03-uorb-modules.html#s4">第3章の4節</a>）を確かめます。</li>
+      <li><strong>トピックは見えるのに、値が来ない</strong>: QoS（送り直しなどの設定）の不一致（<a href="ch04-communication.html#s5-4">第4章の5-4節</a>）や、バージョンの番号が付いたトピック名（<a href="ch03-uorb-modules.html#s4">第3章の4節</a>）を確かめます。</li>
       <li><strong><code>px4_msgs</code> を <code>main</code> のまま v1.18.0 の PX4 と使う</strong>: メッセージの定義が食い違うことがあります。</li>
       <li><strong>上昇させるつもりで、z に正の値を入れる</strong>: NED では下がる指令です。</li>
       <li><strong>自作のモジュールがコマンドに無い</strong>: <code>.px4board</code> への追加と、<code>MAIN</code> の名前を確かめます。</li>

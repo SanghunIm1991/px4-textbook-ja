@@ -4,6 +4,7 @@
      --accent        … リンク・見出しの番号・現在地など、操作と案内の色（飾りには使わない）
      --point / --point-bg … 「ポイント」の囲み（要点の念押し）
      --warn  / --warn-bg  … 「注意」の囲み（誤解・事故につながる点）
+     （「参考」の囲みは、色を付けず --bg と --box-line の細い線にする。必読の囲みより控えめに見せるため）
      --flow-in / --flow-out … 特集の仕様の欄で、「入力」と「出力」の見出しだけに使う予約の色
      --box-line      … 図の薄い枠の線だけに使う色（地の色と 3:1 以上、濃い枠の --ink と見分けられる濃さ）
      --ink / --sub / --line / --surface … 中立の文字・線・面
@@ -95,6 +96,7 @@ nav.toc ol{gap:2px}
 .callout.point > .callout-label{color:var(--point)}
 .callout.warn{border-color:var(--warn);background:var(--warn-bg)}
 .callout.warn > .callout-label{color:var(--warn)}
+.callout.ref{border:1px solid var(--box-line);background:var(--bg)}
 
 /* 表 */
 .table-wrap{overflow-x:auto}

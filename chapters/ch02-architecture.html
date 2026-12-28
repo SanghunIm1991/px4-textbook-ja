@@ -217,7 +217,7 @@
     <p><code>vehicle_local_position</code> には、機体の位置と速度の推定値が入っています。受け取るモジュールが増えても減っても、<code>ekf2</code> のコードを直す必要はありません。右の3つは、更新されるたびに動くか、自分で待って受け取るかが違います。この違いは4節で説明します。</p>
 
     <h3 id="s3-1">3-1. トピックの定義と性質</h3>
-    <p>トピックの中身は、<code>msg/</code> の <code>.msg</code> ファイルで定義します。ファイル名は大文字で単語を区切り、トピック名は小文字と下線で書きます。<code>VehicleLocalPosition.msg</code> が定義するのは、<code>vehicle_local_position</code> です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> など外部のプログラムとの互換性を保つために、版を管理しているメッセージもあります。<code>VehicleAttitude.msg</code> や <code>VehicleLocalPosition.msg</code> がその例で、<code>msg/versioned/</code> に置かれています。どのメッセージにも、時刻を入れる <code>timestamp</code> の項目が必要です。ログに記録するときに使うためです。</p>
+    <p>トピックの中身は、<code>msg/</code> の <code>.msg</code> ファイルで定義します。ファイル名は大文字で単語を区切り、トピック名は小文字と下線で書きます。<code>VehicleLocalPosition.msg</code> が定義するのは、<code>vehicle_local_position</code> です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> など外部のプログラムとの互換性を保つために、バージョン管理しているメッセージもあります。<code>VehicleAttitude.msg</code> や <code>VehicleLocalPosition.msg</code> がその例で、<code>msg/versioned/</code> に置かれています。どのメッセージにも、時刻を入れる <code>timestamp</code> の項目が必要です。ログに記録するときに使うためです。</p>
     <p>トピックを使うときは、次の3点を知っておいてください。</p>
     <ul>
       <li>既定では、最新の値を1つだけ持ちます。読む前に次の値が来ると、前の値は上書きされます。</li>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3. uORBとモジュールの実際 — PX4の教科書</title>
-<meta name="description" content="メッセージの定義（.msg）、publish / subscribe のクラス、メッセージの版の管理、モジュールの骨組み、シェルでの調べ方を、v1.18 のソースコードに沿って説明する章。">
+<meta name="description" content="メッセージの定義（.msg）、publish / subscribe のクラス、メッセージのバージョン管理、モジュールの骨組み、シェルでの調べ方を、v1.18 のソースコードに沿って説明する章。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body class="with-toc">
@@ -39,7 +39,7 @@
       <li><a href="#s1">全体像</a></li>
       <li><a href="#s2">メッセージの定義（.msg）</a></li>
       <li><a href="#s3">publish と subscribe のクラス</a></li>
-      <li><a href="#s4">メッセージの版の管理</a></li>
+      <li><a href="#s4">メッセージのバージョン管理</a></li>
       <li><a href="#s5">モジュールの骨組み</a></li>
       <li><a href="#s6">動いている機体を調べる</a></li>
       <li><a href="#s7">つまずきやすい点</a></li>
@@ -54,7 +54,7 @@
     <h2 id="s0">0. この章で分かるようになること</h2>
     <ol>
       <li><code>.msg</code> ファイルを読み書きでき、そこからビルドで何が作られるかを説明できる。</li>
-      <li>キューの長さ、複数のトピック名、メッセージの版が、それぞれ何のためにあるかを説明できる。</li>
+      <li>キューの長さ、複数のトピック名、メッセージのバージョン管理が、それぞれ何のためにあるかを説明できる。</li>
       <li>subscribe に使う3つのクラスを、場面に合わせて選べる。</li>
       <li><code>updated()</code>、<code>update()</code>、<code>copy()</code> の違いと、キューがあるトピックの読み方を説明できる。</li>
       <li>モジュールのソースコードを開いて、起動、繰り返しの処理、停止がどこに書かれているかを見つけられる。</li>
@@ -138,7 +138,7 @@
         <tr><td>定数</td><td><code>uint8 ORB_QUEUE_LENGTH = 8</code></td><td>構造体の定数になる。C++ では <code>vehicle_status_s::ARMING_STATE_ARMED</code> のように書いて使う</td></tr>
         <tr><td>入れ子</td><td><code>PositionSetpoint current</code></td><td>別の <code>.msg</code> で定義した型を、項目として持つ</td></tr>
         <tr><td>コメント</td><td><code># [m/s] 説明</code></td><td><code>#</code> から行の終わりまで。先頭の <code>[]</code> に単位を書く。単位が無い値は <code>[-]</code>、選択肢から選ぶ値は <code>[@enum 名前]</code>、無効を表す値は <code>[@invalid NaN]</code> と書く</td></tr>
-        <tr><td>特別な意味を持つ名前</td><td><code>timestamp</code>、<code>MESSAGE_VERSION</code>、<code>ORB_QUEUE_LENGTH</code>、<code># TOPICS</code> の行</td><td>順に、時刻、版（4節）、キューの長さ（2-3節）、複数のトピック名（2-2節）</td></tr>
+        <tr><td>特別な意味を持つ名前</td><td><code>timestamp</code>、<code>MESSAGE_VERSION</code>、<code>ORB_QUEUE_LENGTH</code>、<code># TOPICS</code> の行</td><td>順に、時刻、バージョンの番号（4節）、キューの長さ（2-3節）、複数のトピック名（2-2節）</td></tr>
       </tbody>
     </table></div>
     <p><code>uint64 timestamp</code> は、すべてのメッセージに必要です。publish するときに、PX4 が起動してからの時間をマイクロ秒で入れます。ログに記録するときに、この時刻を使います。</p>
@@ -279,18 +279,28 @@ if (!_accel_sub.registerCallback()) { return false; }</code></pre>
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
-    <h2 id="s4">4. メッセージの版の管理</h2>
-    <p>PX4 と <a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリは、別々に更新されます。<code>.msg</code> の定義が変わると、古い定義で作ったアプリは、新しい PX4 と通信できなくなります。そこで v1.16 から、メッセージに版を付け、版の違いを変換できるようになりました。</p>
-    <h3 id="s4-1">4-1. 版の付け方と変換</h3>
-    <ul>
-      <li><strong>定義</strong>: 版を管理するメッセージは <code>msg/versioned/</code> に置き、<code>uint32 MESSAGE_VERSION = 4</code> のように版を書きます。古い定義は、<code>VehicleStatusV3.msg</code> のように版を付けた名前で、<code>msg/px4_msgs_old/msg/</code> に残します。</li>
-      <li><strong>変換</strong>: 古い版と新しい版の間の変換を、<code>msg/translation_node/translations/</code> に C++ で書きます。</li>
-      <li><strong>translation node</strong>: <a class="term-link" href="https://www.ros.org/">ROS 2</a> の側で動かすプログラムです。版が違う PX4 とアプリの間に入り、メッセージを変換して渡します。公式の文書では、実験的（Experimental）な機能とされています。</li>
-    </ul>
-    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> から見たトピック名には、<code>_v4</code> のように版が付きます。ただし、版が 0 のものには付きません。v1.18.0 では、<code>vehicle_status</code> は版が 4 なので <code>/fmu/out/vehicle_status_v4</code>、<code>vehicle_attitude</code> は版が 0 なので <code>/fmu/out/vehicle_attitude</code> になります。PX4 を新しくしたら <a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリにトピックが届かなくなった、というときは、この版の違いを疑ってください。</p>
-    <h3 id="s4-2">4-2. 版のある定義を変えるとき</h3>
-    <p>版のあるメッセージを変えるには、古い定義を <code>px4_msgs_old</code> に写し、<code>MESSAGE_VERSION</code> を1つ上げ、変換のコードを書いて <code>all_translations.h</code> から読み込みます。ほかのメッセージの項目として使われている定義なら、それを含むメッセージの版も上げます。手間がかかるので、版を管理するのは、<a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリとの互換性を保ちたいメッセージだけです。<code>sensor_combined</code> や <code>failsafe_flags</code> のように、<a class="term-link" href="https://www.ros.org/">ROS 2</a> に送っていても版の無いものもあります。</p>
-    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリでは、トピック名を直接書かず、メッセージの型の <code>MESSAGE_VERSION</code> から組み立てると、版が上がっても書き直さずに済みます。translation node には、できないこともあります。別々の版を使う2つのアプリが、同じトピックを互いに publish / subscribe する構成は扱えません。サービス（要求を送って返事を受け取る、<a class="term-link" href="https://www.ros.org/">ROS 2</a> の通信の形）の変換は、<a class="term-link" href="https://www.ros.org/">ROS 2</a> Humble では動きません。<a class="term-link" href="https://www.ros.org/">ROS 2</a> とのつなぎ方は、第4章で説明します。</p>
+    <h2 id="s4">4. メッセージのバージョン管理</h2>
+    <p>PX4 と <a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリは、別々に更新されます。<code>.msg</code> の定義が変わると、古い定義で作ったアプリは、新しい PX4 と通信できなくなります。そこで v1.16 から、メッセージの定義に番号を付けて、バージョン管理するようになりました。</p>
+    <p>バージョン管理しているのは、<a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリとの互換性を保ちたいメッセージだけです。定義を <code>msg/versioned/</code> に置き、<code>uint32 MESSAGE_VERSION = 4</code> のようにバージョンの番号を書きます。<code>sensor_combined</code> や <code>failsafe_flags</code> のように、<a class="term-link" href="https://www.ros.org/">ROS 2</a> に送っていても、バージョン管理していないものもあります。</p>
+    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> から見たトピック名には、<code>_v4</code> のようにバージョンの番号が付きます。ただし、番号が 0 のものには付きません。v1.18.0 では、<code>vehicle_status</code> は 4 なので <code>/fmu/out/vehicle_status_v4</code>、<code>vehicle_attitude</code> は 0 なので <code>/fmu/out/vehicle_attitude</code> になります。PX4 を新しくしたら <a class="term-link" href="https://www.ros.org/">ROS 2</a> のアプリにトピックが届かなくなった、というときは、このバージョンの違いを疑ってください。アプリでは、トピック名を直接書かず、メッセージの型の <code>MESSAGE_VERSION</code> から組み立てると、バージョンが上がっても書き直さずに済みます。</p>
+    <p>PX4 とアプリでは、同じバージョンの定義を使うのが基本です。そろえられないときは、translation node を間に入れます。<a class="term-link" href="https://www.ros.org/">ROS 2</a> の側で動かすプログラムで、バージョンの違うメッセージを変換して渡します。ただし、translation node は実験的（Experimental）な機能とされています。<a class="term-link" href="https://www.ros.org/">ROS 2</a> とのつなぎ方は、第4章で説明します。</p>
+    <div class="callout ref">
+      <p class="callout-label">参考: メッセージの定義の変え方と、translation node の制限</p>
+      <p>PX4 のメッセージの定義を自分で変えるときや、translation node を使うときに役立つ内容です。この先の章を読むのには必要ありません。</p>
+      <p><strong>バージョン管理しているメッセージの定義を変える手順</strong></p>
+      <ol>
+        <li>今の定義を <code>msg/px4_msgs_old/msg/</code> に写し、<code>VehicleStatusV4.msg</code> のように、ファイル名に今のバージョンの番号を付けます。</li>
+        <li><code>msg/translation_node/translations/</code> にある変換のコードのうち、今の定義を使っているものを、写した定義を使うように直します。</li>
+        <li><code>msg/versioned/</code> の定義の <code>MESSAGE_VERSION</code> を1つ上げ、項目を変えます。</li>
+        <li>写した定義と新しい定義の間の変換を C++ で書き、<code>all_translations.h</code> から読み込みます。</li>
+      </ol>
+      <p>ほかのメッセージの項目として使われている定義なら、それを含むメッセージのバージョンも上げます。</p>
+      <p><strong>translation node にできないこと</strong></p>
+      <ul>
+        <li>別々のバージョンを使う2つのアプリが、同じトピックを互いに publish / subscribe する構成は扱えません。</li>
+        <li>サービス（要求を送って返事を受け取る、<a class="term-link" href="https://www.ros.org/">ROS 2</a> の通信の形）の変換は、<a class="term-link" href="https://www.ros.org/">ROS 2</a> Humble では動きません。</li>
+      </ul>
+    </div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
@@ -571,7 +581,7 @@ work_item_example: interval: 12040 events, 1250.00us avg, min 800us max 4200us 3
       <li>ビルドで、C++ の構造体、トピックの情報、ログ用と DDS 用の情報が作られる。新しい <code>.msg</code> は <code>msg/CMakeLists.txt</code> にも書く。</li>
       <li>読んだ位置を進めるのは <code>update()</code> と <code>copy()</code>。キューのあるトピックは、更新が無くなるまで繰り返し読む。</li>
       <li><code>SubscriptionCallbackWorkItem</code> を使うと、トピックの更新で <code>Run()</code> が動く。ただし、publish の回数だけ動くとは限らない。</li>
-      <li><a class="term-link" href="https://www.ros.org/">ROS 2</a> と互換性を保ちたいメッセージは <code>msg/versioned/</code> に置いて版を付ける。版が違うと、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から見たトピック名も変わる。</li>
+      <li><a class="term-link" href="https://www.ros.org/">ROS 2</a> と互換性を保ちたいメッセージは <code>msg/versioned/</code> に置いてバージョン管理する。バージョンが違うと、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から見たトピック名も変わる。</li>
       <li>モジュールは <code>ModuleBase</code>、<code>ModuleParams</code>、<code>ScheduledWorkItem</code> を継承する。処理を調べるときは <code>Run()</code> から、専用のタスクで動くものは <code>run()</code> から読む。</li>
       <li>調べる順番は、publish されているか、値は正しいか、受け取る側は動いているか、間に合っているか。</li>
     </ul>
@@ -601,7 +611,7 @@ work_item_example: interval: 12040 events, 1250.00us avg, min 800us max 4200us 3
       <dt>perf カウンタ</dt>
       <dd><span class="origin">元の語: performance counter〈performance=性能、counter=数えるもの〉</span><br>回数、処理時間、間隔を測る仕組み。シェルの <code>perf</code> で見る。</dd>
       <dt>translation node</dt>
-      <dd><span class="origin">元の語: translation node〈translation=翻訳、node=ROS 2 で動くプログラムの単位〉</span><br>版の違うメッセージを変換する、ROS 2 のプログラム。</dd>
+      <dd><span class="origin">元の語: translation node〈translation=翻訳、node=ROS 2 で動くプログラムの単位〉</span><br>バージョンの違うメッセージを変換する、ROS 2 のプログラム。</dd>
       <dt>パディング</dt>
       <dd><span class="origin">元の語: padding〈詰め物〉</span><br>構造体の項目の間に入る、使わないバイト。</dd>
       <dt>シェル（nsh、pxh&gt;）</dt>
@@ -619,9 +629,9 @@ work_item_example: interval: 12040 events, 1250.00us avg, min 800us max 4200us 3
     <h2 id="sources">出典</h2>
     <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。</p>
     <ul class="sources">
-      <li><a href="https://docs.px4.io/v1.18/en/middleware/uorb">PX4 Guide (v1.18): uORB Messaging</a>（.msg の書式、複数のトピック、キュー長、版の管理、複数インスタンス、<code>listener</code>、<code>uorb top</code>）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/middleware/uorb">PX4 Guide (v1.18): uORB Messaging</a>（.msg の書式、複数のトピック、キュー長、バージョン管理、複数インスタンス、<code>listener</code>、<code>uorb top</code>）</li>
       <li><a href="https://docs.px4.io/v1.18/en/uorb/uorb_documentation">PX4 Guide (v1.18): uORB Documentation Standard</a>（コメントの書き方）</li>
-      <li><a href="https://docs.px4.io/v1.18/en/ros2/px4_ros2_msg_translation_node">PX4 Guide (v1.18): PX4 ROS 2 Message Translation Node</a>（版つきの定義、翻訳ノード、トピック名の接尾辞）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/ros2/px4_ros2_msg_translation_node">PX4 Guide (v1.18): PX4 ROS 2 Message Translation Node</a>（定義のバージョン管理、translation node、定義を変える手順、トピック名の接尾辞）</li>
       <li><a href="https://docs.px4.io/v1.18/en/ros2/user_guide">PX4 Guide (v1.18): ROS 2 User Guide</a>（px4_msgs）</li>
       <li><a href="https://docs.px4.io/v1.18/en/modules/module_template">PX4 Guide (v1.18): Module Template for Full Applications</a>、<a href="https://docs.px4.io/v1.18/en/modules/hello_sky">First Application Tutorial (Hello Sky)</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/concept/architecture">PX4 Guide (v1.18): Architectural Overview</a>（タスクとワークキュータスク）</li>
