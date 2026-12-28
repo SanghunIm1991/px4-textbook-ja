@@ -13,7 +13,7 @@
   <h1><span class="chapter-no">付録</span>Tips集</h1>
   <dl class="meta">
     <div><dt>使い方</dt><dd>気になる話題だけ読む</dd></div>
-    <div><dt>前提</dt><dd>1・2節は第1章、3・4節は第0章、5節は第14章、6節は第13章</dd></div>
+    <div><dt>前提</dt><dd>1・2節は第1章、3・4節は第0章、5節は第15章、6節は第13章と第14章</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
 </div></header>
@@ -290,7 +290,7 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
     <ol>
       <li>大きい変更は、作り込む前に<a class="term-link" href="https://discuss.px4.io/">フォーラム</a>か GitHub の Issues で相談することを勧めます。</li>
       <li>リポジトリをフォーク（自分のアカウントに複製）して、<code>main</code> から作業用のブランチを作ります。新しい機能が入るのは <code>main</code> で、リリースのブランチに入るのは不具合の修正です。この教科書は v1.18.0 に沿っているので、<code>main</code> では中身が変わっている所があります。</li>
-      <li>コードを直し、<code>make format</code> で書式をそろえ、<code>make tests</code> で単体テストを通します（<a href="ch14-testing.html#s5-2">第14章の5-2節</a>）。</li>
+      <li>コードを直し、<code>make format</code> で書式をそろえ、<code>make tests</code> で単体テストを通します（<a href="ch15-testing.html#s5-2">第15章の5-2節</a>）。</li>
       <li><code>type(scope): 説明</code> の形の題でコミットします。<code>type</code> は変更の種類、<code>scope</code> は影響する部分です。たとえば <code>feat(ekf2): add height fusion timeout</code> です。<code>git commit -s</code> で、署名の行（<code>Signed-off-by:</code>）を付けます。名前とメールアドレスは公開の履歴に残るので、何を載せるかを先に確かめてください。</li>
       <li>push して pull request（変更を取り込んでもらう依頼）を出します。題もコミットと同じ形にします。コミットをまとめて取り込む場合は、この題が <code>main</code> のコミットの題になります。本文には、解決する問題と試した方法を書き、ログへのリンクを付けます。</li>
       <li>CI（変更を出すたびに自動で走るビルドと試験）を通し、レビューを受けます。レビューする人は、承認の前に、テストかテストの証拠があるかを確かめます。<code>main</code> が進んだら、rebase（自分のコミットを最新の <code>main</code> の上に積み直す操作）で追いつきます。PX4 は、履歴を一直線に保つことを目指しています。</li>
@@ -322,7 +322,7 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
         <tr><th scope="rowgroup" rowspan="4">起動</th><td>機体の種類と、動かす制御のモジュール</td><td><code>SYS_AUTOSTART</code> を変えて再起動する。前の機体で調整した値も消す</td><td><a href="ch02-architecture.html#s7-2">第2章の7-2節</a>、<a href="ch06-parameters.html#s4-3">第6章の4-3節</a></td></tr>
         <tr><td>基板と機体に合わせた既定値</td><td>SD カードの <code>etc/config.txt</code> に <code>param set-default</code> を書いて再起動する</td><td><a href="ch06-parameters.html#s4-1">第6章の4-1節</a></td></tr>
         <tr><td>起動のときにだけ読まれるパラメータ（<code>EKF2_MULTI_IMU</code>、<code>SDLOG_PROFILE</code> など）</td><td>値を変えて再起動する</td><td><a href="ch06-parameters.html#s5-4">第6章の5-4節</a></td></tr>
-        <tr><td>ログに足すトピック</td><td>SD カードの <code>etc/logging/logger_topics.txt</code> に書いて再起動する</td><td><a href="ch13-comms-logging.html#s4-3">第13章の4-3節</a></td></tr>
+        <tr><td>ログに足すトピック</td><td>SD カードの <code>etc/logging/logger_topics.txt</code> に書いて再起動する</td><td><a href="ch14-logging.html#s2-3">第14章の2-3節</a></td></tr>
         <tr><th scope="rowgroup" rowspan="2">実行中</th><td>制御のゲインなど、そのほかの多くのパラメータ</td><td>値を変えると、すぐに効く。端子の機能や、センサの一部の設定は、ディスアーム中に反映される</td><td><a href="ch06-parameters.html#s5-4">第6章の5-4節</a>、<a href="ch12-outputs.html#s4-2">第12章の4-2節</a></td></tr>
         <tr><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で送る stream の頻度</td><td><code>mavlink stream</code> で変える。再起動すると元に戻る</td><td><a href="ch13-comms-logging.html#s2-3">第13章の2-3節</a></td></tr>
       </tbody>

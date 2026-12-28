@@ -18,7 +18,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HEADING = "## 依頼文に入れる値"
-PARTS = [(6, "第1部 基礎"), (13, "第2部 コンポーネントの特集"), (15, "第3部 実践")]
+PARTS = [(6, "第1部 基礎"), (14, "第2部 コンポーネントの特集"), (16, "第3部 実践")]
 
 
 def read(*path):
@@ -83,10 +83,10 @@ def stages(text):
 def self_test():
     tail = f"\n{HEADING}\n- 前提: 第4章\n- クラス: Logger\n- 略語: なし\n- 外部: なし\n"
     text = build("write", 13, "章の目的: 甲【乙】" + tail, "")
-    assert "章の目的: 甲【乙】" in text and "第13章「特集: 通信とログ」" in text and "ch12-outputs.html" in text and "第14章 テストと検証（作成中）" in text
+    assert "章の目的: 甲【乙】" in text and "第13章「特集: 通信」" in text and "ch12-outputs.html" in text and "第14章 特集: ログ（作成中）" in text
     assert '<a class="prev" href="ch12-outputs.html">← 12. ' in text
-    last = build("write", 15, "甲" + tail, "")
-    assert "次: なし" in last and '<a class="prev" href="ch14-testing.html">← 14. ' in last and "chapters\\ch14-testing.html" in last
+    last = build("write", 16, "甲" + tail, "")
+    assert "次: なし" in last and '<a class="prev" href="ch15-testing.html">← 15. ' in last and "chapters\\ch15-testing.html" in last
     assert "https://example.com/ だけで" in build("review", 13, "甲" + tail.replace("外部: なし", "外部: https://example.com/"), "a. 点")
     first, second = stages(build("review", 13, "甲" + tail, "a. 点"))
     assert "ch13-" in first and "a. 点" not in first and "a. 点" in second and "px4-src" in second

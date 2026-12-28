@@ -605,7 +605,7 @@ if (_param_com_rc_in_mode.get() != int32_t(RcInMode::DisableManualControl) &amp;
       <li><code>NAV_RCL_ACT</code> の 7（Hold。フェイルセーフにしない）は、手動のモードで飛行中に入力が途切れたら、ふつうのモードの切り替えとして Hold にします。自律のモードと Offboard では、途切れを無視します。</li>
       <li>特定のモードでだけ、途切れを無視することもできます。手動操縦の入力は <code>COM_RCL_EXCEPT</code>、地上局との通信は <code>COM_DLL_EXCEPT</code> で、そのモードを指定します。地上局との通信の途切れは、ディスアーム中と、着陸（Land、精密着陸）の間も無視されます。</li>
       <li>手動操縦の入力が無いままアームした場合、一度入力がつながるまでは、途切れたとはみなしません。</li>
-      <li>Offboard の信号が途切れ、手動操縦の入力も無いときは、手動のモードの代わりに <code>NAV_RCL_ACT</code> の動作になります（詳しくは<a href="ch15-frontier.html#s2-3">第15章の2-3節</a>）。</li>
+      <li>Offboard の信号が途切れ、手動操縦の入力も無いときは、手動のモードの代わりに <code>NAV_RCL_ACT</code> の動作になります（詳しくは<a href="ch16-frontier.html#s2-3">第16章の2-3節</a>）。</li>
       <li>表に無いものもあります。モーターの故障は <code>COM_ACT_FAIL_ACT</code>、パラシュートの異常は <code>COM_PARACHUTE</code>、VTOL が固定翼で飛べなくなった場合（quad-chute）は <code>COM_QC_ACT</code> で動作を選びます。ただし、この動作が行われるのは、Mission、Hold、Takeoff、VTOL Takeoff で飛んでいるときだけです。Position や Stabilized などでは、機体がマルチコプターに変わるだけで、モードは変わりません（<a href="ch11-controllers.html#s7-2">第11章の7-2節</a>）。</li>
     </ul>
 
@@ -627,7 +627,7 @@ if (_param_com_rc_in_mode.get() != int32_t(RcInMode::DisableManualControl) &amp;
     <p>アームできるかどうかも、残量で変わります。既定では、Low なら警告が出るだけでアームでき、Critical 以上ではアームできません。<code>COM_ARM_BAT_MIN</code> に残量の割合を設定すると、段階ではなく、その値を下回るかどうかで決まります。小さい値にすれば、Critical でもアームできます。ただし、アームした時点ですでに Low や Critical だった場合、その段階のままでは警告しか出ません。帰還や着陸をするのは、次の段階に進んだときです。</p>
 
     <h3 id="s6-7">6-7. 実機の前に確かめる</h3>
-    <p>条件が重なったときの動きは、公式の Failsafe State Machine Simulation で試せます。機体と同じコードをブラウザで動かし、パラメータ、機体の状態、異常のフラグを変えて、選ばれる動作を見られます。公式のページに埋め込まれた版は、最新のコードに合わせて更新されます。v1.18.0 の動きを確かめるには、v1.18.0 のソースで <code>make run_failsafe_web_server</code> を実行して、手元で動かします。シミュレータで故障を起こして試す方法は、第14章で扱います。</p>
+    <p>条件が重なったときの動きは、公式の Failsafe State Machine Simulation で試せます。機体と同じコードをブラウザで動かし、パラメータ、機体の状態、異常のフラグを変えて、選ばれる動作を見られます。公式のページに埋め込まれた版は、最新のコードに合わせて更新されます。v1.18.0 の動きを確かめるには、v1.18.0 のソースで <code>make run_failsafe_web_server</code> を実行して、手元で動かします。シミュレータで故障を起こして試す方法は、第15章で扱います。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s7">
@@ -663,7 +663,7 @@ if (_param_com_rc_in_mode.get() != int32_t(RcInMode::DisableManualControl) &amp;
     <ul>
       <li><strong>アームの点検を足す</strong>: <code>checks/</code> に <code>HealthAndArmingCheckBase</code> の派生クラスを作ります。<code>HealthAndArmingChecks.hpp</code> でメンバーにして <code>_checks</code> の配列に加え、<code>HealthAndArmingChecks</code> の <code>CMakeLists.txt</code> にソースを足します。</li>
       <li><strong>フェイルセーフを足す</strong>: <code>msg/FailsafeFlags.msg</code> にフラグを足し、点検でそのフラグを設定し、<code>Failsafe::checkStateAndMode()</code> に <code>CHECK_FAILSAFE</code> の行を足します。<code>failsafe/failsafe_test.cpp</code> に、期待する動作のテストを足します。</li>
-      <li><strong>飛行モードを足す</strong>: commander を変える前に、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から外部モードを登録する方法を検討してください（第15章）。</li>
+      <li><strong>飛行モードを足す</strong>: commander を変える前に、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から外部モードを登録する方法を検討してください（第16章）。</li>
     </ul>
     <p>外部モードも、アームの点検を追加できます。その結果は、<code>ExternalChecks</code> というクラスが受け取ります。</p>
   </section>
@@ -702,7 +702,7 @@ INFO  [commander] in failsafe: no</code></pre>
     </table></div>
 
     <h3 id="s9-3">9-3. ログで見る値</h3>
-    <p>飛行のあとで調べるときは、ログの次の値を時間の順に並べると、何が先に起きたかが分かります。ログの開き方は第13章で扱います。</p>
+    <p>飛行のあとで調べるときは、ログの次の値を時間の順に並べると、何が先に起きたかが分かります。ログの開き方は第14章で扱います。</p>
     <ul>
       <li><code>vehicle_status</code> の <code>nav_state</code> と <code>nav_state_user_intention</code>: 実際のモードと指定のモード。</li>
       <li><code>vehicle_status</code> の <code>failsafe</code> と <code>failsafe_and_user_took_over</code>: フェイルセーフ中か、操縦者が引き継いだか。</li>

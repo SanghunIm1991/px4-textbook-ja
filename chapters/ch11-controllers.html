@@ -668,11 +668,11 @@ if (fabsf(qd_red(1)) &gt; (1.f - 1e-5f) || fabsf(qd_red(2)) &gt; (1.f - 1e-5f)) 
         <tr><td>VTOL の切り替え方を変える、型を足す</td><td><code>VtolType</code> を継承したクラスで、<code>update_vtol_state()</code>、<code>update_transition_state()</code>、<code>fill_actuator_outputs()</code>、<code>parameters_update()</code> を実装する。どのクラスを使うかは、<code>VtolAttitudeControl</code> のコンストラクタが <code>VT_TYPE</code> の値で選ぶので、型を足すときは、列挙 <code>vtol_type</code>（<code>vtol_type.h</code>）と、このコンストラクタ、<code>VT_TYPE</code> の定義にも足す</td></tr>
         <tr><td>自動調整のゲインの決め方を変える</td><td><code>McAutotuneAttitudeControl::Run()</code>。機体の反応から求めたモデルを <code>pid_design::computePidGmvc()</code> に渡して、角速度のゲインを計算している</td></tr>
         <tr><td>目標の作り方を変える</td><td>FlightTask（<a href="ch10-navigation-modes.html#s7">第10章の7節</a>）</td></tr>
-        <tr><td>外部から、ある段の目標を送る</td><td>Offboard モード（第15章）</td></tr>
+        <tr><td>外部から、ある段の目標を送る</td><td>Offboard モード（第16章）</td></tr>
         <tr><td>制御器を丸ごと置き換える</td><td>外部モード。例の <code>mc_nn_control</code>、<code>mc_raptor</code> は、目標の種類にアクチュエータを直接動かす方式を指定して、途中の段を働かせない</td></tr>
       </tbody>
     </table></div>
-    <p><code>mc_nn_control</code> と <code>mc_raptor</code> は実験的なモジュールで、fmu-v6x、fmu-v6c、SITL の標準のビルドには含まれません。変えた制御器は、実機の前に SITL で試します（第14章）。</p>
+    <p><code>mc_nn_control</code> と <code>mc_raptor</code> は実験的なモジュールで、fmu-v6x、fmu-v6c、SITL の標準のビルドには含まれません。変えた制御器は、実機の前に SITL で試します（第15章）。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">

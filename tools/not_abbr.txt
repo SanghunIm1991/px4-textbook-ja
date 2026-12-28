@@ -4,8 +4,8 @@ ch01 PC URL  # 一般の語
 ch02 PC LF ICM  # 一般の語、改行の形式の名前、型番の一部（ICM-42688-P）
 ch03 PC  # 一般の語
 ch01 ULog  # ログの形式の名前。その場で説明している
-ch02 ULog  # ログの形式の名前。主題として扱うのは第13章
-ch03 ULog  # ログの形式の名前。主題として扱うのは第13章
+ch02 ULog  # ログの形式の名前。主題として扱うのは第14章
+ch03 ULog  # ログの形式の名前。主題として扱うのは第14章
 ch04 PC  # 一般の語
 ch04 STX LEN INC CMP SEQ SYS COMP MSGID PAYLOAD SIG 0xFD 0xFE  # MAVLink のパケットの欄の名前と値。図と表の中で説明している
 ch04 DEP WIP SUPERSEDED degE7 RELIABLE  # メッセージの定義と QoS の、値や印の名前
@@ -22,12 +22,13 @@ tips CET URL  # その場で意味を書いた時刻の名前、一般の語
 ch09 HEARTBEAT  # MAVLink のメッセージの名前
 ch11 NAN RT  # 数でないことを表す値（コードの表記。本文で説明済み）、型番の一部（i.MX RT）
 ch12 AUX MAIN KM PX PY  # 端子の名前と、パラメータ名の一部（CA_ROTOR0_PX など。本文と表で意味を説明済み）
-ch13 PC AUX1 GB LF FAT32 F7 H7 ULog  # 一般の語、手動操縦の入力の名前、容量の単位、改行とファイルシステムの形式の名前、マイコンの型番の一部、ログの形式の名前（用語集にある）
+ch13 LF ULog  # 改行の形式の名前、ログの形式の名前（主題は第14章）
+ch14 PC AUX1 GB FAT32 F7 H7 ULog  # 一般の語、手動操縦の入力の名前、容量の単位、ファイルシステムの形式の名前、マイコンの型番の一部、ログの形式の名前（用語集にある）
 flight-law GHz ETC JU PSE LAN  # 周波数の単位、一般の語、登録記号の文字、その場で説明しているマークの名前、総務省の案内の題名の一部
-ch14 PC COM MAIN  # 一般の語、Windows のシリアルポートの名前、端子の名前
-ch14 EKF GTest LiDAR ULog WSL2  # EKF2 の行に正式名称がある語、その場で説明している道具の名前、測距センサの一般の名前、ログの形式の名前（主題は第13章）、WSL の行に正式名称がある語
-ch15 PC README  # 一般の語
-ch15 TELEM2  # 端子の名前
+ch15 PC COM MAIN  # 一般の語、Windows のシリアルポートの名前、端子の名前
+ch15 EKF GTest LiDAR ULog WSL2  # EKF2 の行に正式名称がある語、その場で説明している道具の名前、測距センサの一般の名前、ログの形式の名前（主題は第14章）、WSL の行に正式名称がある語
+ch16 PC README  # 一般の語
+ch16 TELEM2  # 端子の名前
 parts-assembly AS150 AS300 BLHeli CLIK DS GH H7 JST KV380 KV700 KV920 M10 MN3508 PM02 PM02D PM06 PM07 SH V2 V3 X500 XT120 XT30 XT60 XT90  # 製品・コネクタ・規格の名前と型番、またはその一部（KV は略語集にある）
 parts-assembly DAYSCAPE MOTOR  # 店の名前と、製品の名前（T-MOTOR）の一部
 parts-assembly GPS1 GPS2 OUT POWER TELEM  # 端子の名前

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>14. テストと検証 — PX4の教科書</title>
+<title>15. テストと検証 — PX4の教科書</title>
 <meta name="description" content="単体テスト、SITL、基板の上のシミュレーション、飛行試験で何を確かめられるかと、故障の起こし方、ログによる比較を、PX4 v1.18 のソースに沿って説明します。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
@@ -11,9 +11,9 @@
 
 <header class="masthead" id="top"><div class="wrap">
   <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 第3部 実践</p>
-  <h1><span class="chapter-no">第14章</span>テストと検証</h1>
+  <h1><span class="chapter-no">第15章</span>テストと検証</h1>
   <dl class="meta">
-    <div><dt>前提</dt><dd>第1部、第9章、第13章、C++ のクラスと継承</dd></div>
+    <div><dt>前提</dt><dd>第1部、第9章、第13章、第14章、C++ のクラスと継承</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
 </div></header>
@@ -68,12 +68,12 @@
 
   <section class="chapter-section" aria-labelledby="s1">
     <h2 id="s1">1. 全体像: 早い段階で見つけ、次の段階へ渡す</h2>
-    <p>変更を確かめる場所は、4つの段階に分けて考えられます。単体テストは、変えた計算だけを PC で動かします。SITL（PC の上で PX4 を動かすシミュレーション）は、PX4 のほぼ全体を PC で動かします。基板の上のシミュレーションは、本物のフライトコントローラで PX4 を動かし、機体の動きだけを計算で作ります。飛行試験は実機を飛ばします（図14-1）。</p>
+    <p>変更を確かめる場所は、4つの段階に分けて考えられます。単体テストは、変えた計算だけを PC で動かします。SITL（PC の上で PX4 を動かすシミュレーション）は、PX4 のほぼ全体を PC で動かします。基板の上のシミュレーションは、本物のフライトコントローラで PX4 を動かし、機体の動きだけを計算で作ります。飛行試験は実機を飛ばします（図15-1）。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 370" role="img" aria-label="左から右へ、単体テスト、SITL、基板の上のシミュレーション、飛行試験と進むほど、本物になるものが、変えた計算、PX4 のほぼ全体、マイコンと NuttX、センサとモーターと機体と風の順に増える。飛行試験のログから、単体テストと SITL へ戻る">
           <defs>
-            <marker id="ah141" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="ah151" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
           <rect class="box" x="20" y="20" width="160" height="80" rx="8"/>
           <text class="t-b" x="100" y="56" text-anchor="middle">単体テスト</text>
@@ -88,9 +88,9 @@
           <rect class="box" x="620" y="20" width="160" height="80" rx="8"/>
           <text class="t-b" x="700" y="56" text-anchor="middle">飛行試験</text>
           <text class="t-s" x="700" y="80" text-anchor="middle">実機</text>
-          <line class="line" x1="180" y1="60" x2="220" y2="60" marker-end="url(#ah141)"/>
-          <line class="line" x1="380" y1="60" x2="420" y2="60" marker-end="url(#ah141)"/>
-          <line class="line" x1="580" y1="60" x2="620" y2="60" marker-end="url(#ah141)"/>
+          <line class="line" x1="180" y1="60" x2="220" y2="60" marker-end="url(#ah151)"/>
+          <line class="line" x1="380" y1="60" x2="420" y2="60" marker-end="url(#ah151)"/>
+          <line class="line" x1="580" y1="60" x2="620" y2="60" marker-end="url(#ah151)"/>
 
           <rect class="box-sub" x="20" y="116" width="160" height="28" rx="6"/>
           <text class="t-s" x="100" y="135" text-anchor="middle">変えた計算</text>
@@ -116,18 +116,18 @@
 
           <rect class="box" x="320" y="305" width="160" height="50" rx="8"/>
           <text class="t-b" x="400" y="335" text-anchor="middle">飛行のログ</text>
-          <path class="line" d="M700,262 L700,330 L480,330" marker-end="url(#ah141)"/>
-          <path class="line" d="M320,330 L100,330 L100,144" marker-end="url(#ah141)"/>
-          <path class="line" d="M300,330 L300,178" marker-end="url(#ah141)"/>
+          <path class="line" d="M700,262 L700,330 L480,330" marker-end="url(#ah151)"/>
+          <path class="line" d="M320,330 L100,330 L100,144" marker-end="url(#ah151)"/>
+          <path class="line" d="M300,330 L300,178" marker-end="url(#ah151)"/>
           <text class="t-s" x="200" y="348" text-anchor="middle">手前の段階の試験に足す</text>
         </svg>
       </div>
-      <figcaption>図14-1 確かめる段階と、本物になるもの</figcaption>
+      <figcaption>図15-1 確かめる段階と、本物になるもの</figcaption>
     </figure>
-    <p>図14-1は左から右へ読みます。濃い枠は段階と動かす場所、その下の薄い枠はその段階で本物になるものです。右へ進むと本物が1つずつ増えます。下の「飛行のログ」を通る線は、飛行で見つけた問題を、単体テストや SITL の試験に足して戻す流れです。</p>
-    <p>段階ごとに確かめられることと、確かめられないことは違います（表14-1）。</p>
+    <p>図15-1は左から右へ読みます。濃い枠は段階と動かす場所、その下の薄い枠はその段階で本物になるものです。右へ進むと本物が1つずつ増えます。下の「飛行のログ」を通る線は、飛行で見つけた問題を、単体テストや SITL の試験に足して戻す流れです。</p>
+    <p>段階ごとに確かめられることと、確かめられないことは違います（表15-1）。</p>
     <div class="table-wrap"><table>
-      <caption>表14-1 段階ごとに、確かめられることと、確かめられないこと</caption>
+      <caption>表15-1 段階ごとに、確かめられることと、確かめられないこと</caption>
       <thead><tr><th>段階</th><th>動く場所</th><th>本物のもの</th><th>作り物のもの</th><th>見つけやすい問題</th><th>見つからない問題</th></tr></thead>
       <tbody>
         <tr><td>単体テスト</td><td>PC</td><td>変えた計算</td><td>入力の値と時刻</td><td>式や条件の分け方の誤り</td><td>モジュールのつなぎの誤り、時間に間に合わないこと</td></tr>
@@ -144,9 +144,9 @@
     <p>単体テストは、コードの小さな部分に入力を与え、返ってきた値が期待どおりかを自動で比べるプログラムです。PX4 では GTest（Google Test。C++ 用のテストの枠組み）を使います。</p>
 
     <h3 id="s2-1">2-1. 3つの種類</h3>
-    <p>テストが何を必要とするかで、書き方を選びます（表14-2）。</p>
+    <p>テストが何を必要とするかで、書き方を選びます（表15-2）。</p>
     <div class="table-wrap"><table>
-      <caption>表14-2 単体テストの3つの種類</caption>
+      <caption>表15-2 単体テストの3つの種類</caption>
       <thead><tr><th>種類</th><th>向く対象</th><th>登録のしかた</th><th>テストの名前</th></tr></thead>
       <tbody>
         <tr><td>GTest（unit）</td><td>計算だけのコード。uORB やパラメータを使わない</td><td><code>px4_add_unit_gtest()</code></td><td><code>unit-</code> で始まる</td></tr>
@@ -232,7 +232,7 @@ make tests TESTFILTER=rate_control</code></pre>
     <pre><code>make px4_sitl gz_x500
 make px4_sitl_sih sihsim_quadx</code></pre>
     <div class="table-wrap"><table>
-      <caption>表14-3 Gazebo と SIH の違い</caption>
+      <caption>表15-3 Gazebo と SIH の違い</caption>
       <thead><tr><th>観点</th><th>Gazebo</th><th>SIH</th></tr></thead>
       <tbody>
         <tr><td>機体の動きを計算するもの</td><td>外部のシミュレータ</td><td>PX4 の中のモジュール</td></tr>
@@ -250,9 +250,9 @@ make px4_sitl_sih sihsim_quadx</code></pre>
     <pre><code>PX4_SIM_SPEED_FACTOR=2 make px4_sitl_sih sihsim_quadx</code></pre>
 
     <h3 id="s3-3">3-3. 起動の流れと、設定が残ること</h3>
-    <p><code>make</code> でビルドすると、<code>px4</code> の実行ファイルが起動します。<code>px4</code> は起動スクリプトの <code>init.d-posix/rcS</code> を実行します。このスクリプトは、機体の設定（airframe）を読み込み、環境変数の <code>PX4_PARAM_*</code> でパラメータを書き換えてから、シミュレータと各モジュールを順に起動します（起動の流れは<a href="ch02-architecture.html#s7">第2章の7節</a>）。起動のしかたは、環境変数で変えられます（表14-4）。<code>変数=値 make …</code> の形で書きます。</p>
+    <p><code>make</code> でビルドすると、<code>px4</code> の実行ファイルが起動します。<code>px4</code> は起動スクリプトの <code>init.d-posix/rcS</code> を実行します。このスクリプトは、機体の設定（airframe）を読み込み、環境変数の <code>PX4_PARAM_*</code> でパラメータを書き換えてから、シミュレータと各モジュールを順に起動します（起動の流れは<a href="ch02-architecture.html#s7">第2章の7節</a>）。起動のしかたは、環境変数で変えられます（表15-4）。<code>変数=値 make …</code> の形で書きます。</p>
     <div class="table-wrap"><table>
-      <caption>表14-4 主な環境変数</caption>
+      <caption>表15-4 主な環境変数</caption>
       <thead><tr><th>環境変数</th><th>働き</th></tr></thead>
       <tbody>
         <tr><td><code>PX4_SIM_SPEED_FACTOR</code></td><td>シミュレーションの速さの倍率。あわせて、通信や操縦入力の途切れを判定する時間も、倍率に合わせて書き換える</td></tr>
@@ -268,9 +268,9 @@ make px4_sitl_sih sihsim_quadx</code></pre>
         <li>機体を切り替えて起動すると、センサの校正などを除いて、パラメータは既定に戻ります。</li>
       </ul>
     </div>
-    <p>SITL の起動スクリプトは、試験をしやすくするために、いくつかの既定を実機と変えています（表14-5）。そのため、SITL で働いたフェイルセーフが、実機でも働くとは限りません。実機のパラメータの値を SITL で試すときは、この差を確かめてください。</p>
+    <p>SITL の起動スクリプトは、試験をしやすくするために、いくつかの既定を実機と変えています（表15-5）。そのため、SITL で働いたフェイルセーフが、実機でも働くとは限りません。実機のパラメータの値を SITL で試すときは、この差を確かめてください。</p>
     <div class="table-wrap"><table>
-      <caption>表14-5 SITL が変えている主な既定値</caption>
+      <caption>表15-5 SITL が変えている主な既定値</caption>
       <thead><tr><th>パラメータ</th><th>定義の既定</th><th>SITL</th><th>試験への影響</th></tr></thead>
       <tbody>
         <tr><td><code>SDLOG_MODE</code></td><td>0</td><td>1</td><td>起動からログが残る</td></tr>
@@ -309,12 +309,12 @@ make px4_sitl_sih sihsim_quadx</code></pre>
     <p class="code-label">SITL のシェル（<code>pxh&gt;</code>）での実行</p>
     <pre><code>failure gps off
 failure gps ok</code></pre>
-    <p>指定した内容は <code>vehicle_command</code> になり、管理のモジュール <code>failure_injection_manager</code>（クラスは <code>FailureInjectionManager</code>）が受け取って、<code>failure_injection</code> トピックで知らせます。このトピックを読む部品だけが、動きを変えます（図14-2）。</p>
+    <p>指定した内容は <code>vehicle_command</code> になり、管理のモジュール <code>failure_injection_manager</code>（クラスは <code>FailureInjectionManager</code>）が受け取って、<code>failure_injection</code> トピックで知らせます。このトピックを読む部品だけが、動きを変えます（図15-2）。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 190" role="img" aria-label="failure コマンドは管理のモジュールが受け付けて、failure_injection トピックを出す。そのトピックを読む部品は動きが変わり、読まない部品は何も変わらない">
           <defs>
-            <marker id="ah142" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="ah152" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
           <rect class="box" x="10" y="30" width="150" height="60" rx="8"/>
           <text class="t-m" x="85" y="58" text-anchor="middle">failure</text>
@@ -331,19 +331,19 @@ failure gps ok</code></pre>
           <rect class="box" x="630" y="110" width="160" height="60" rx="8"/>
           <text class="t-b" x="710" y="136" text-anchor="middle">読まない部品</text>
           <text class="t-s" x="710" y="158" text-anchor="middle">何も変わらない</text>
-          <line class="line" x1="160" y1="60" x2="200" y2="60" marker-end="url(#ah142)"/>
-          <line class="line" x1="400" y1="60" x2="440" y2="60" marker-end="url(#ah142)"/>
-          <path class="line" d="M590,60 L610,60 L610,50 L630,50" marker-end="url(#ah142)"/>
-          <path class="line" d="M300,90 L300,140 L85,140 L85,90" marker-end="url(#ah142)"/>
+          <line class="line" x1="160" y1="60" x2="200" y2="60" marker-end="url(#ah152)"/>
+          <line class="line" x1="400" y1="60" x2="440" y2="60" marker-end="url(#ah152)"/>
+          <path class="line" d="M590,60 L610,60 L610,50 L630,50" marker-end="url(#ah152)"/>
+          <path class="line" d="M300,90 L300,140 L85,140 L85,90" marker-end="url(#ah152)"/>
           <text class="t-s" x="192" y="160" text-anchor="middle">受け付けたと返す</text>
         </svg>
       </div>
-      <figcaption>図14-2 故障の指示がたどる道。受け付けたと返っても、読む部品が無ければ何も起きない</figcaption>
+      <figcaption>図15-2 故障の指示がたどる道。受け付けたと返っても、読む部品が無ければ何も起きない</figcaption>
     </figure>
-    <p>図14-2は左から右へ読みます。濃い枠は指示や処理をする部分、薄い枠は知らせに使うトピックです。下の線は、コマンドを打った側への返事です。返事は、読む部品があるかどうかを見ずに返ります。</p>
-    <p>v1.18.0 の SITL で実際に効く組み合わせは限られます（表14-6）。</p>
+    <p>図15-2は左から右へ読みます。濃い枠は指示や処理をする部分、薄い枠は知らせに使うトピックです。下の線は、コマンドを打った側への返事です。返事は、読む部品があるかどうかを見ずに返ります。</p>
+    <p>v1.18.0 の SITL で実際に効く組み合わせは限られます（表15-6）。</p>
     <div class="table-wrap"><table>
-      <caption>表14-6 v1.18.0 の SITL で failure が効く組み合わせ</caption>
+      <caption>表15-6 v1.18.0 の SITL で failure が効く組み合わせ</caption>
       <thead><tr><th>故障（部品と種類）</th><th>Gazebo（<code>gz_x500</code> など）</th><th class="min-col">SIH</th><th>補足</th></tr></thead>
       <tbody>
         <tr><td><code>gps</code>（<code>off</code>、<code>stuck</code>、<code>wrong</code>）</td><td>効かない</td><td>効く</td><td></td></tr>
@@ -355,13 +355,13 @@ failure gps ok</code></pre>
       </tbody>
     </table></div>
     <p>番号を <code>-i</code> で指定しないと、同じ種類のすべてが対象になります。モーターを1つだけ止めるときは、<code>failure motor off -i 1</code> のように必ず番号を付けます。番号を付けないと、すべてのモーターが止まります。止めたモーターは <code>failure motor ok -i 1</code> で戻ります。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>表14-6で「効かない」とした組み合わせでも、コマンドは受け付けられたと返ります。「何も起きなかったから耐えた」と読まないでください。<code>listener</code> で、狙ったトピックが止まったか、値が変わったかを必ず確かめます。たとえば <code>failure gps off</code> が効いていれば、<code>listener sensor_gps</code> の <code>timestamp</code> は進みません。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>表15-6で「効かない」とした組み合わせでも、コマンドは受け付けられたと返ります。「何も起きなかったから耐えた」と読まないでください。<code>listener</code> で、狙ったトピックが止まったか、値が変わったかを必ず確かめます。たとえば <code>failure gps off</code> が効いていれば、<code>listener sensor_gps</code> の <code>timestamp</code> は進みません。</p></div>
     <p>起こした故障は、<code>ok</code> を送るか PX4 を起動し直すまで残ります。ディスアームしても消えません。</p>
 
     <h3 id="s4-3">4-3. failure のほかの起こし方</h3>
-    <p>パラメータや操作で起こせる故障もあります（表14-7）。表は、マルチコプターの <code>gz_x500</code> と <code>sihsim_quadx</code> を飛ばしている状態を想定しています。</p>
+    <p>パラメータや操作で起こせる故障もあります（表15-7）。表は、マルチコプターの <code>gz_x500</code> と <code>sihsim_quadx</code> を飛ばしている状態を想定しています。</p>
     <div class="table-wrap"><table>
-      <caption>表14-7 failure を使わない起こし方</caption>
+      <caption>表15-7 failure を使わない起こし方</caption>
       <thead><tr><th>起こしたいこと</th><th>起こし方</th><th>戻し方</th><th>起きるはずの動き</th></tr></thead>
       <tbody>
         <tr><td>GPS を失う（<a class="term-link" href="https://gazebosim.org/home">Gazebo</a>）</td><td><code>param set SIM_GPS_USED 0</code>（4 未満で fix が無くなる。飛行中に変えても、次に届く GPS の値から効く）</td><td><code>param set SIM_GPS_USED 10</code></td><td>約5秒（<code>EKF2_NOAID_TOUT</code> の定義の既定）たって水平位置の推定が無効になると、Position は Altitude に下がり、Mission は水平位置を保たずに降下する（<a href="ch09-commander-safety.html#s5-2">第9章の5-2節</a>）。推定が回復すると、指定のモードに戻る</td></tr>
@@ -409,9 +409,9 @@ test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --sp
     </ul>
 
     <h3 id="s5-2">5-2. CI</h3>
-    <p>CI（Continuous Integration。変更を出すたびに、ビルドと試験を自動で実行する仕組み）は、PX4 では GitHub に出した変更（pull request）に対して動きます。主な確認は表14-8です。</p>
+    <p>CI（Continuous Integration。変更を出すたびに、ビルドと試験を自動で実行する仕組み）は、PX4 では GitHub に出した変更（pull request）に対して動きます。主な確認は表15-8です。</p>
     <div class="table-wrap"><table>
-      <caption>表14-8 PX4 の CI の主な確認と、手元で同じことをするコマンド</caption>
+      <caption>表15-8 PX4 の CI の主な確認と、手元で同じことをするコマンド</caption>
       <thead><tr><th>ワークフロー</th><th>確かめること</th><th>手元のコマンド</th></tr></thead>
       <tbody>
         <tr><td><code>checks.yml</code></td><td>書式、単体テスト、モジュールの設定と文書の生成</td><td><code>make check_format</code>、<code>make tests</code>、<code>make validate_module_configs</code></td></tr>
@@ -429,9 +429,9 @@ test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --sp
     <p>CI は、基板向けのファームウェアをビルドしますが、基板で動かしてはいません。ここからは、本物のマイコンで動かして確かめる方法を扱います。</p>
 
     <h3 id="s6-1">6-1. SIH を基板で動かす</h3>
-    <p>基板の上の SIH では、本物のマイコンと <a class="term-link" href="https://nuttx.apache.org/">NuttX</a> で、起動、CPU の使用率、メモリ、モジュールの有無を、機体を飛ばさずに確かめられます。ただし、実物のセンサのドライバと、FMU の端子に出力する <code>pwm_out</code> と <code>dshot</code> は動かず、代わりにシミュレータが CPU を使います。CPU の使用率は実機と同じにはなりません。基板の上でシミュレーションをするかどうかは、<code>SYS_HITL</code> で決まります（表14-9）。変えたら再起動が要ります。</p>
+    <p>基板の上の SIH では、本物のマイコンと <a class="term-link" href="https://nuttx.apache.org/">NuttX</a> で、起動、CPU の使用率、メモリ、モジュールの有無を、機体を飛ばさずに確かめられます。ただし、実物のセンサのドライバと、FMU の端子に出力する <code>pwm_out</code> と <code>dshot</code> は動かず、代わりにシミュレータが CPU を使います。CPU の使用率は実機と同じにはなりません。基板の上でシミュレーションをするかどうかは、<code>SYS_HITL</code> で決まります（表15-9）。変えたら再起動が要ります。</p>
     <div class="table-wrap"><table>
-      <caption>表14-9 この章で使う SYS_HITL の値</caption>
+      <caption>表15-9 この章で使う SYS_HITL の値</caption>
       <thead><tr><th><code>SYS_HITL</code></th><th>意味</th></tr></thead>
       <tbody>
         <tr><td>0（定義の既定）</td><td>シミュレーションを使わない（実機）</td></tr>
@@ -523,9 +523,9 @@ make px4_sitl none</code></pre>
     <p>制御のゲインや出力の割り当てを変えたときは、Position から始めず、変えた段を直接使う手動のモードで確かめます。自律のモードや Position は外側の制御も重なるので、原因を分けにくいためです（<a href="ch11-controllers.html#s1-2">第11章の1-2節</a>）。</p>
 
     <h3 id="s8-3">8-3. 公式のテストカード</h3>
-    <p>テストカードは、決まった手順の飛行試験です。PX4 の試験チームがリリースのときに行い、大きな変更の提案でも使います。マルチコプターの主なものは表14-10です。</p>
+    <p>テストカードは、決まった手順の飛行試験です。PX4 の試験チームがリリースのときに行い、大きな変更の提案でも使います。マルチコプターの主なものは表15-10です。</p>
     <div class="table-wrap"><table>
-      <caption>表14-10 マルチコプターの主なテストカード</caption>
+      <caption>表15-10 マルチコプターの主なテストカード</caption>
       <thead><tr><th>カード</th><th>目的</th><th>主な確認項目</th></tr></thead>
       <tbody>
         <tr><td>MC_01 手動のモード</td><td>手動系のモードが期待どおりに動くか</td><td>Stabilized、Altitude、Position の応答と保持。Position で着陸し、接地から2秒以内に自動でディスアームする。着地で跳ねない。どのモードでも振れない</td></tr>
@@ -543,17 +543,17 @@ make px4_sitl none</code></pre>
       <p>定義の既定のままでは、このとおりに動きません。たとえば <code>NAV_DLL_ACT</code> は 0 なので、通信が途切れても何もしません。飛ばす前に、実機の値を <code>param show</code> で確かめてカードに合わせ、同じ設定を SITL で試します。送信機や通信を戻しても帰還は続くので、モードを切り替えるなどして操縦を引き継ぎます（<a href="ch09-commander-safety.html#s6-3">第9章の6-3節</a>、<a href="ch09-commander-safety.html#s6-4">第9章の6-4節</a>）。</p></div>
 
     <h3 id="s8-4">8-4. ログで前後を比べる</h3>
-    <p>同じ機体、同じ重さ、近い風の条件で、同じ動きをした2つのログを比べます（表14-11）。読み方は、各章の節にあります。</p>
+    <p>同じ機体、同じ重さ、近い風の条件で、同じ動きをした2つのログを比べます（表15-11）。読み方は、各章の節にあります。</p>
     <div class="table-wrap"><table>
-      <caption>表14-11 ログで前後を比べる項目</caption>
+      <caption>表15-11 ログで前後を比べる項目</caption>
       <thead><tr><th>見ること</th><th>良い変化</th><th>悪い変化のしるし</th></tr></thead>
       <tbody>
         <tr><td>追従（<a href="ch11-controllers.html#s9-2">第11章の9-2節</a>）</td><td>目標と推定のずれや遅れが小さくなる</td><td>ずれや遅れが大きくなる、振れが出る</td></tr>
         <tr><td>出力（<a href="ch12-outputs.html#s8-3">第12章の8-3節</a>）</td><td>モーターが上限や下限に張り付く時間が減る</td><td>飽和が増える、出力の振れが増える</td></tr>
         <tr><td>推定（<a href="ch08-estimation.html#s9-2">第8章の9-2節</a>）</td><td>test ratio が小さく安定する</td><td>test ratio が大きくなる、推定が切り替わる</td></tr>
-        <tr><td>振動（<a href="ch13-comms-logging.html#s6-3">第13章の6-3節</a>）</td><td>FFT の山が小さくなる</td><td>新しい山が出る、大きくなる</td></tr>
+        <tr><td>振動（<a href="ch14-logging.html#s4-3">第14章の4-3節</a>）</td><td>FFT の山が小さくなる</td><td>新しい山が出る、大きくなる</td></tr>
         <tr><td>CPU（<code>cpuload</code>、<a href="ch05-hardware.html#s5-6">第5章の5-6節</a>）</td><td>余裕が変わらない、または増える</td><td>使用率が上がる</td></tr>
-        <tr><td>警告と欠け（<a href="ch13-comms-logging.html#s6-1">第13章の6-1節</a>）</td><td>新しい警告や欠けが無い</td><td>新しい警告、欠けが増える</td></tr>
+        <tr><td>警告と欠け（<a href="ch14-logging.html#s4-1">第14章の4-1節</a>）</td><td>新しい警告や欠けが無い</td><td>新しい警告、欠けが増える</td></tr>
       </tbody>
     </table></div>
     <p>1回の飛行の差は風でも出るので、同じ試験を何回か繰り返します。変更を提案するときは、変えたこと、試験の内容、ログのリンクを添えます。公式は、提案に試験の情報と飛行ログを添えることを求めています。ログには飛行した場所も含まれるので、公開してよいかを先に確かめてください（<a href="ch01-overview.html#s5-7">第1章の5-7節</a>）。</p>
@@ -561,9 +561,9 @@ make px4_sitl none</code></pre>
 
   <section class="chapter-section" aria-labelledby="s9">
     <h2 id="s9">9. 変えたものから、試し方を選ぶ</h2>
-    <p>この章のまとめとして、変えた場所ごとの確かめ方を表14-12に示します。</p>
+    <p>この章のまとめとして、変えた場所ごとの確かめ方を表15-12に示します。</p>
     <div class="table-wrap"><table>
-      <caption>表14-12 変えたものと、試し方</caption>
+      <caption>表15-12 変えたものと、試し方</caption>
       <thead><tr><th>変えたもの</th><th>単体テスト</th><th>SITL</th><th>基板の上</th><th>飛行</th></tr></thead>
       <tbody>
         <tr><td>計算だけのクラス（ゲインの式など）</td><td>直す前に失敗し、直したあとに通るテストを足す</td><td>使っているモードで、目標への追従を見る</td><td>処理時間が変わるなら、CPU を測る</td><td>変えた段を使う手動のモードから</td></tr>
@@ -580,7 +580,7 @@ make px4_sitl none</code></pre>
   <section class="chapter-section" aria-labelledby="s10">
     <h2 id="s10">10. 困ったときの調べ方</h2>
     <div class="table-wrap"><table>
-      <caption>表14-13 症状と、最初に見るもの</caption>
+      <caption>表15-13 症状と、最初に見るもの</caption>
       <thead><tr><th>症状</th><th>最初に見るもの</th><th>よくある原因</th></tr></thead>
       <tbody>
         <tr><td>前の試験と結果が違う</td><td><code>param show -c</code></td><td>前の試験のパラメータが残っている（<a href="#s3-3">3-3節</a>）</td></tr>
@@ -687,9 +687,9 @@ make px4_sitl none</code></pre>
   </section>
 
   <nav class="pager" aria-label="章の移動">
-    <a class="prev" href="ch13-comms-logging.html">← 13. 特集: 通信とログ</a>
+    <a class="prev" href="ch14-logging.html">← 14. 特集: ログ</a>
     <a href="../index.html">目次</a>
-    <a class="next" href="ch15-frontier.html">15. 開発の最前線へ →</a>
+    <a class="next" href="ch16-frontier.html">16. 開発の最前線へ →</a>
   </nav>
 
 </div></main>

@@ -154,7 +154,7 @@
     <h3 id="s2-1">2-1. 想定する読者</h3>
     <p>PX4 を2時間ほど触ったことがある人に向けて書いています。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a>（機体の設定、状態の表示、ミッションの作成をする地上局のアプリ）で機体に接続し、シミュレーションか実機でアーム（モーターを回せる状態にすること）して、離陸と着陸を試したことがあれば十分です。PX4 のソースコードを読んだ経験や、パラメータを調整した経験は要りません。</p>
     <p>プログラミングでは、C++ のクラスと継承の概念を知っていることを前提にします。第3章と第2部で、PX4 のソースコードを読むためです。C++ の文法は説明しません。</p>
-    <p>機体の組み立て、電池の扱い、キャリブレーションの手順は、本編（第0〜15章）では扱いません。日本で飛ばすときの法律は、本編のあとの<a href="flight-law.html">実機編1（飛ばす前に確かめる法律）</a>で、概要だけを説明します。部品の選び方と組み立て、電池の安全の基本は、<a href="parts-assembly.html">実機編2（部品を選んで組み立てる）</a>にあります。この教科書で学ぶのは、飛ばせるようになった後の「なぜそう動くのか」「うまく動かないとき、どこを見ればよいのか」です。</p>
+    <p>機体の組み立て、電池の扱い、キャリブレーションの手順は、本編（第0〜16章）では扱いません。日本で飛ばすときの法律は、本編のあとの<a href="flight-law.html">実機編1（飛ばす前に確かめる法律）</a>で、概要だけを説明します。部品の選び方と組み立て、電池の安全の基本は、<a href="parts-assembly.html">実機編2（部品を選んで組み立てる）</a>にあります。この教科書で学ぶのは、飛ばせるようになった後の「なぜそう動くのか」「うまく動かないとき、どこを見ればよいのか」です。</p>
 
     <h3 id="s2-2">2-2. 読み終えたときの到達点</h3>
     <p>次のような会話の意味が分かり、自分でも調べ始められるようになることを目指します。</p>
@@ -184,15 +184,16 @@
         <tr><td>4. 通信規格</td><td><a class="term-link" href="https://mavlink.io/en/">MAVLink</a>、uXRCE-DDS と <a class="term-link" href="https://www.ros.org/">ROS 2</a>、RC、機体の中のバス、ESC のプロトコル</td></tr>
         <tr><td>5. ハードウェアとマイコンへの要求</td><td>フライトコントローラの構成、<a class="term-link" href="https://pixhawk.org/">Pixhawk</a> の標準、マイコンに求められる性能</td></tr>
         <tr><td>6. パラメータの使い方</td><td>値の調べ方と安全な変え方、既定値の決まり方、保存、自分での定義</td></tr>
-        <tr><td rowspan="7">第2部 コンポーネントの特集</td><td>7. センサ系</td><td>センサのドライバ、sensors モジュール、電池の監視</td></tr>
+        <tr><td rowspan="8">第2部 コンポーネントの特集</td><td>7. センサ系</td><td>センサのドライバ、sensors モジュール、電池の監視</td></tr>
         <tr><td>8. 状態推定</td><td>EKF2、着陸の検出</td></tr>
         <tr><td>9. 司令塔と安全機能</td><td>commander、アームの可否、フェイルセーフ、手動の操縦入力</td></tr>
         <tr><td>10. ミッションと飛行モード</td><td>navigator、flight_mode_manager、dataman</td></tr>
         <tr><td>11. 制御器</td><td>位置・姿勢・角速度の制御</td></tr>
         <tr><td>12. 出力</td><td>制御の割り当て、PWM・DShot、IO プロセッサ、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a></td></tr>
-        <tr><td>13. 通信とログ</td><td>mavlink、uxrce_dds_client、logger</td></tr>
-        <tr><td rowspan="2">第3部 実践</td><td>14. テストと検証</td><td>SITL・HITL、自動テスト、ログ解析、飛行試験の進め方</td></tr>
-        <tr><td>15. 開発の最前線へ</td><td>オフボード制御、<a class="term-link" href="https://www.ros.org/">ROS 2</a> 連携、外部の飛行モード、自作のモジュール</td></tr>
+        <tr><td>13. 通信</td><td>mavlink、uxrce_dds_client</td></tr>
+        <tr><td>14. ログ</td><td>logger、ログの開き方、原因の絞り方</td></tr>
+        <tr><td rowspan="2">第3部 実践</td><td>15. テストと検証</td><td>SITL・HITL、自動テスト、ログ解析、飛行試験の進め方</td></tr>
+        <tr><td>16. 開発の最前線へ</td><td>オフボード制御、<a class="term-link" href="https://www.ros.org/">ROS 2</a> 連携、外部の飛行モード、自作のモジュール</td></tr>
         <tr><td>実機編</td><td>1. 飛ばす前に確かめる法律</td><td>航空法・電波法・小型無人機等飛行禁止法の概要、屋内と屋外の違い、自作機の登録、輸入品で確かめること</td></tr>
         <tr><td>実機編</td><td>2. 部品を選んで組み立てる</td><td>マルチコプターの部品の合わせ方、コネクタの規格、買う前の照合、国内のネット販売、組み立てと最初の通電、電池の安全</td></tr>
       </tbody>
@@ -370,9 +371,9 @@
         <tr><td>ESC</td><td>Electronic Speed Controller の略。フライトコントローラの指令に合わせて、モーターへ送る電力を変える回路</td><td>第12章（出力）</td></tr>
         <tr><td>モーター・プロペラ</td><td>推力を作る。ブラシレスモーターを ESC で駆動する構成が多い</td><td>第12章（出力）</td></tr>
         <tr><td>RC 送信機・受信機</td><td>操縦者の操作を、地上の送信機から機体の受信機へ無線で送る</td><td>第4章（通信規格）、第9章（手動の操縦入力）</td></tr>
-        <tr><td>テレメトリ無線</td><td>地上局と機体を無線でつなぎ、双方向に通信する</td><td>第4章（通信規格）、第13章（通信とログ）</td></tr>
+        <tr><td>テレメトリ無線</td><td>地上局と機体を無線でつなぎ、双方向に通信する</td><td>第4章（通信規格）、第13章（通信）</td></tr>
         <tr><td>GNSS</td><td>衛星からの電波で、地球上での位置を測る受信機</td><td>第7章（センサ系）、第8章（状態推定）</td></tr>
-        <tr><td>コンパニオンコンピュータ</td><td>機体に載せるもう1台のコンピュータ。画像処理などの重い計算を受け持つ</td><td>第4章（通信規格）、第15章（開発の最前線へ）</td></tr>
+        <tr><td>コンパニオンコンピュータ</td><td>機体に載せるもう1台のコンピュータ。画像処理などの重い計算を受け持つ</td><td>第4章（通信規格）、第16章（開発の最前線へ）</td></tr>
       </tbody>
     </table></div>
 
@@ -387,7 +388,7 @@
     <p>GNSS の受信機は、コンパスと一体になったモジュールを、フライトコントローラから離して取り付けるのが一般的です。電源の配線や大電流が流れるモーターの近くでは磁場が乱れ、コンパスの値が狂うためです。外付けにして離せば、フライトコントローラに内蔵されたコンパスより影響を受けにくくなります。</p>
     <h3 id="s6-4">6-4. コンパニオンコンピュータ</h3>
     <p>コンパニオンコンピュータは、フライトコントローラとは別に機体へ載せる小型のコンピュータで、ふつうは Linux で動きます。画像認識や経路計画のような重い計算はコンパニオンコンピュータに任せ、機体を安定して飛ばす仕事は、フライトコントローラの PX4 が続けます。</p>
-    <p>2台は、シリアル通信、イーサネット、Wi-Fi のいずれかでつなぎます。コンパニオンコンピュータのプログラムからは、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で機体と通信するライブラリの <a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a> や、ロボット用のソフトウェア基盤である <a class="term-link" href="https://www.ros.org/">ROS 2</a> を使って、機体とやり取りします。詳しくは第4章（通信規格）と第15章（開発の最前線へ）で扱います。</p>
+    <p>2台は、シリアル通信、イーサネット、Wi-Fi のいずれかでつなぎます。コンパニオンコンピュータのプログラムからは、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で機体と通信するライブラリの <a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a> や、ロボット用のソフトウェア基盤である <a class="term-link" href="https://www.ros.org/">ROS 2</a> を使って、機体とやり取りします。詳しくは第4章（通信規格）と第16章（開発の最前線へ）で扱います。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> は、既定の設定では、メッセージを送ってきた相手を確かめません。機体と通信できる機器なら、シェルの操作や飛行の終了のような危険なコマンドも送れてしまいます。実際に運用する機体では、署名の機能を有効にして、知らない相手からのコマンドを受け付けないようにします。設定は第4章（通信規格）で扱います。</p></div>
   </section>
 
@@ -410,7 +411,7 @@
     </table></div>
     <p>PX4 のトピックは、メッセージの定義に断りが無い限り、NED と FRD で値を表します。そのため、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から PX4 へ位置の指令（<code>TrajectorySetpoint</code>）を送るときは ENU から NED へ、推力の指令（<code>VehicleThrustSetpoint</code>）を送るときは FLU から FRD へ変換します。回転として書くと、ENU から NED へは z 軸まわりに90度、続けて x 軸まわりに180度、FLU から FRD へは x 軸まわりに180度です。変換の関数は、公式のライブラリ <code>px4_ros_com</code> の <code>frame_transforms</code> に用意されています。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> では、座標系がメッセージごとに違います。位置の指令を送るメッセージのように、座標系の種類を指定する欄を持つものもあります。「PX4 だからすべて NED」と思い込まず、使うメッセージの定義を見てください。定義の読み方は、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージは第4章、PX4 の内部のメッセージは第3章で扱います。</p></div>
-    <p>座標系の取り違えは、事故につながります。<a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラムが ENU の速度指令を変換せずに送ると、東へ行くつもりの機体が北へ進みます。高度の符号を間違えれば、上昇のつもりが降下になります。こうした間違いを防ぐには、座標系の変換をプログラムの1か所にまとめ、そこを重点的にテストします。実際の手順は、<a href="ch15-frontier.html#s3-4">第15章の3-4節</a>で扱います。</p>
+    <p>座標系の取り違えは、事故につながります。<a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラムが ENU の速度指令を変換せずに送ると、東へ行くつもりの機体が北へ進みます。高度の符号を間違えれば、上昇のつもりが降下になります。こうした間違いを防ぐには、座標系の変換をプログラムの1か所にまとめ、そこを重点的にテストします。実際の手順は、<a href="ch16-frontier.html#s3-4">第16章の3-4節</a>で扱います。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">

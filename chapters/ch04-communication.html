@@ -175,7 +175,7 @@
       </div>
       <figcaption>図4-1 PX4 と周りの機器の接続（簡略化した図。矢印の上がプロトコル、下が接続。濃い枠は PX4 の中で通信を受け持つモジュール、薄い枠は外の機器）</figcaption>
     </figure>
-    <p>たとえば地上局とは、UART（テレメトリ無線を間に挟む場合も含む）、UDP、USB のどれでつないでも、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で通信します。UDP（User Datagram Protocol）は、Wi-Fi や Ethernet で使う、届いたかを確かめずにデータを送る方式です。コンパニオンコンピュータとは、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> と uXRCE-DDS のどちらでも通信できます。中央に書いたモジュールの中身は、第12章（出力）と第13章（通信とログ）で読みます。</p>
+    <p>たとえば地上局とは、UART（テレメトリ無線を間に挟む場合も含む）、UDP、USB のどれでつないでも、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で通信します。UDP（User Datagram Protocol）は、Wi-Fi や Ethernet で使う、届いたかを確かめずにデータを送る方式です。コンパニオンコンピュータとは、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> と uXRCE-DDS のどちらでも通信できます。中央に書いたモジュールの中身は、第12章（出力）と第13章（通信）で読みます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
@@ -567,7 +567,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
         <tr><td>座標系</td><td>メッセージごとに違う（3-4節）</td><td>定義に別の説明が無い限り、FRD と NED</td></tr>
       </tbody>
     </table></div>
-    <p>1台の機体で、両方を使って構いません。地上局とは <a class="term-link" href="https://mavlink.io/en/">MAVLink</a>、コンパニオンコンピュータの <a class="term-link" href="https://www.ros.org/">ROS 2</a> とは uXRCE-DDS という組み合わせがよく使われます。<a class="term-link" href="https://www.ros.org/">ROS 2</a> を使わずに自分のプログラムから機体を動かすなら、<a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a>（第1章の5-3節）が手軽です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> から機体を動かす手順は、第15章（開発の最前線へ）で扱います。</p>
+    <p>1台の機体で、両方を使って構いません。地上局とは <a class="term-link" href="https://mavlink.io/en/">MAVLink</a>、コンパニオンコンピュータの <a class="term-link" href="https://www.ros.org/">ROS 2</a> とは uXRCE-DDS という組み合わせがよく使われます。<a class="term-link" href="https://www.ros.org/">ROS 2</a> を使わずに自分のプログラムから機体を動かすなら、<a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a>（第1章の5-3節）が手軽です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> から機体を動かす手順は、第16章（開発の最前線へ）で扱います。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">

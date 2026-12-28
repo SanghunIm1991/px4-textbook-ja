@@ -168,10 +168,10 @@
         <tr><td>Position</td><td>作らない</td><td>ManualAcceleration（<code>MPC_POS_MODE</code> が 4 の場合）</td></tr>
         <tr><td>Altitude</td><td>作らない</td><td>ManualAltitudeSmoothVel（<code>MPC_POS_MODE</code> が 4 の場合）</td></tr>
         <tr><td>Stabilized、Acro</td><td>作らない</td><td>なし。姿勢や角速度の制御器（<code>mc_att_control</code>、<code>mc_rate_control</code>。第11章）がスティックを直接使う</td></tr>
-        <tr><td>Offboard</td><td>作らない</td><td>なし。外部の計算機が目標値を送る（第15章）</td></tr>
+        <tr><td>Offboard</td><td>作らない</td><td>なし。外部の計算機が目標値を送る（第16章）</td></tr>
       </tbody>
     </table></div>
-    <p>固定翼と、固定翼として飛んでいる VTOL では、flight_mode_manager はどの FlightTask も動かしません。固定翼の制御は、<code>fw_</code> で始まるモジュール（<code>fw_mode_manager</code> など）が、navigator の出す <code>position_setpoint_triplet</code> を直接読みます。外部モード（<code>NAVIGATION_STATE_EXTERNAL1</code>〜<code>8</code>）でも FlightTask は動きません（第15章）。</p>
+    <p>固定翼と、固定翼として飛んでいる VTOL では、flight_mode_manager はどの FlightTask も動かしません。固定翼の制御は、<code>fw_</code> で始まるモジュール（<code>fw_mode_manager</code> など）が、navigator の出す <code>position_setpoint_triplet</code> を直接読みます。外部モード（<code>NAVIGATION_STATE_EXTERNAL1</code>〜<code>8</code>）でも FlightTask は動きません（第16章）。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
@@ -537,7 +537,7 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
       </div>
       <figcaption>図10-3 手動操縦の入力が途切れてから、帰還して着陸するまで（マルチコプターを横から見た模式図。飛び方の物理の計算はしていない）</figcaption>
     </figure>
-    <p>図10-3の上の段は、PX4 が帰還を始めるまでの流れです。入力の途切れを判定したら、すぐには帰らず、Hold でその場に 5 秒とどまります（<a href="ch09-commander-safety.html#s6-2">第9章の6-2節</a>）。帰還が始まると、番号の順に飛びます。地上局との通信だけが途切れた場合は、定義の既定では帰還しません（<code>NAV_DLL_ACT</code> が 0）。SITL の <code>gz_x500</code> は 2 なので、帰還します（<a href="ch14-testing.html#s3-3">第14章の3-3節</a>）。</p>
+    <p>図10-3の上の段は、PX4 が帰還を始めるまでの流れです。入力の途切れを判定したら、すぐには帰らず、Hold でその場に 5 秒とどまります（<a href="ch09-commander-safety.html#s6-2">第9章の6-2節</a>）。帰還が始まると、番号の順に飛びます。地上局との通信だけが途切れた場合は、定義の既定では帰還しません（<code>NAV_DLL_ACT</code> が 0）。SITL の <code>gz_x500</code> は 2 なので、帰還します（<a href="ch15-testing.html#s3-3">第15章の3-3節</a>）。</p>
     <p><code>RTL_RETURN_ALT</code> と書いた矢印は飛行の経路ではなく、帰還先の地点から測った高さを表します。</p>
     <p>マルチコプターが帰還先の近くにいる場合は、高く上がる必要がないので、低い高さになります。<code>computeReturnAltitude()</code> は、<code>RTL_CONE_ANG</code>（既定 45 度）が 0 より大きいとき、次のように決めます。</p>
     <ul>
@@ -684,7 +684,7 @@ if ((_param_mpc_auto_nudging.get() &amp; 2) &amp;&amp; _sticks.checkAndUpdateSti
       <li>手動や自律の目標値の作り方を足す: <code>tasks/</code> にフォルダを作って <code>FlightTask</code> の派生クラスと <code>CMakeLists.txt</code> を置き、<code>flight_mode_manager/CMakeLists.txt</code> の一覧に名前を足し、<code>start_flight_task()</code> で選ぶ条件を書きます。</li>
       <li>自律飛行のモードを足す: <code>NavigatorMode</code> の派生クラスを作り、<code>navigator/CMakeLists.txt</code> にファイルを足します。<code>navigator.h</code> にそのオブジェクトを持たせ、<code>navigator_main.cpp</code> の <code>Navigator</code> のコンストラクタで <code>_navigation_mode_array</code> に加えます（要素の数は <code>NAVIGATOR_MODE_ARRAY_SIZE</code> まで）。最後に、<code>Navigator::run()</code> の <code>switch</code> に <code>nav_state</code> の場合を足します。新しい <code>nav_state</code> には、commander の側の定義も要ります。</li>
     </ul>
-    <p>本体を変える前に、外部の計算機で動く <a class="term-link" href="https://www.ros.org/">ROS 2</a> の外部モードで実現できないかを検討してください（第15章）。</p>
+    <p>本体を変える前に、外部の計算機で動く <a class="term-link" href="https://www.ros.org/">ROS 2</a> の外部モードで実現できないかを検討してください（第16章）。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
@@ -719,7 +719,7 @@ INFO  [flight_mode_manager] Running, active flight task: 0</code></pre>
     </table></div>
 
     <h3 id="s8-3">8-3. ログで見る値</h3>
-    <p>飛行のあとで調べるときは、次の値を時間の順に並べます。ログの開き方は第13章で扱います。</p>
+    <p>飛行のあとで調べるときは、次の値を時間の順に並べます。ログの開き方は第14章で扱います。</p>
     <ul>
       <li><code>position_setpoint_triplet</code>: navigator が指した行き先。</li>
       <li><code>trajectory_setpoint</code> と <code>vehicle_local_position</code>: 目標と実際の位置と速さ。</li>

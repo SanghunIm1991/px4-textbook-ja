@@ -1,4 +1,4 @@
-# GitHub Pages（Jekyll）の設定。HTML は front matter を持たないので、そのまま配られる。
+# GitHub Pages（Jekyll）の設定。HTML は front matter を持たないので、そのまま配られる（例外は redirects/。permalink で、前の URL に案内のページを出す）。
 # 記録用のファイルはサイトに載せない。
 exclude:
   - CLAUDE.md

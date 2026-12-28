@@ -16,14 +16,14 @@ sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPENDIX = "付録の略語集"
 README_TEXT = {
-    13: f"第1部（第0〜6章、基礎）と、第2部（第7〜13章、コンポーネントの特集）と、{APPENDIX}、Tips集を公開しています。第3部（第14・15章、実践）は作成中です。",
-    14: f"第1部（第0〜6章、基礎）と、第2部（第7〜13章、コンポーネントの特集）と、第3部（第14・15章、実践）の第14章と、{APPENDIX}、Tips集を公開しています。第15章は作成中です。",
-    15: f"本編の第0〜15章と、実機編の「飛ばす前に確かめる法律」、{APPENDIX}、Tips集を公開しています。",
+    14: f"第1部（第0〜6章、基礎）と、第2部（第7〜14章、コンポーネントの特集）と、{APPENDIX}、Tips集を公開しています。第3部（第15・16章、実践）は作成中です。",
+    15: f"第1部（第0〜6章、基礎）と、第2部（第7〜14章、コンポーネントの特集）と、第3部（第15・16章、実践）の第15章と、{APPENDIX}、Tips集を公開しています。第16章は作成中です。",
+    16: f"本編の第0〜16章と、実機編の「飛ばす前に確かめる法律」、{APPENDIX}、Tips集を公開しています。",
 }
 CH00_TEXT = {
-    13: f"いま読めるのは、第1部（第0〜6章）と第2部（第7〜13章）、{APPENDIX}と Tips集です。残りの章は作成中です。",
-    14: f"いま読めるのは、第1部（第0〜6章）と第2部（第7〜13章）、第14章、{APPENDIX}と Tips集です。第15章は作成中です。",
-    15: f"すべての章と、{APPENDIX}、Tips集を読めます。",
+    14: f"いま読めるのは、第1部（第0〜6章）と第2部（第7〜14章）、{APPENDIX}と Tips集です。残りの章は作成中です。",
+    15: f"いま読めるのは、第1部（第0〜6章）と第2部（第7〜14章）、第15章、{APPENDIX}と Tips集です。第16章は作成中です。",
+    16: f"すべての章と、{APPENDIX}、Tips集を読めます。",
 }
 
 
@@ -75,44 +75,44 @@ def write(changes):
 
 def self_test():
     pages = {
-        "index.html": '<li><span class="ch-title">13. 甲<span class="status-draft">作成中</span></span></li>',
-        "README.md": "## 公開の状況\r\n\r\n第1部（第0〜6章、基礎）と、第2部の第7〜12章を公開しています。残りは作成中です。\r\n",
+        "index.html": '<li><span class="ch-title">14. 甲<span class="status-draft">作成中</span></span></li>',
+        "README.md": "## 公開の状況\r\n\r\n第1部（第0〜6章、基礎）と、第2部の第7〜13章を公開しています。残りは作成中です。\r\n",
         "chapters/ch00-a.html": "<p>いま読めるのは、第1部です。残りの章は作成中です。公開の状況は目次で。</p>",
-        "chapters/ch12-b.html": '<span class="next">次: 第13章 甲（作成中）</span>',
-        "chapters/ch13-c.html": '<a class="prev" href="ch12-b.html">',
+        "chapters/ch13-b.html": '<span class="next">次: 第14章 甲（作成中）</span>',
+        "chapters/ch14-c.html": '<a class="prev" href="ch13-b.html">',
     }
     with tempfile.TemporaryDirectory() as root:
         os.mkdir(os.path.join(root, "chapters"))
         for name, text in pages.items():
             with open(os.path.join(root, name), "w", encoding="utf-8", newline="") as f:
                 f.write(text)
-        write(plan(root, 13))
+        write(plan(root, 14))
         got = {name: read(os.path.join(root, name)) for name in pages}
-        assert got["index.html"] == '<li><a class="ch-title" href="chapters/ch13-c.html">13. 甲</a></li>', got["index.html"]
-        assert got["chapters/ch12-b.html"] == '<a class="next" href="ch13-c.html">13. 甲 →</a>', got["chapters/ch12-b.html"]
-        assert got["README.md"] == f"## 公開の状況\r\n\r\n{README_TEXT[13]}\r\n", got["README.md"]
-        assert got["chapters/ch00-a.html"] == f"<p>{CH00_TEXT[13]}公開の状況は目次で。</p>", got["chapters/ch00-a.html"]
-        for number in (12, 13, 14):  # 文が決まっていない、つなぎ済み、ファイルが無い
+        assert got["index.html"] == '<li><a class="ch-title" href="chapters/ch14-c.html">14. 甲</a></li>', got["index.html"]
+        assert got["chapters/ch13-b.html"] == '<a class="next" href="ch14-c.html">14. 甲 →</a>', got["chapters/ch13-b.html"]
+        assert got["README.md"] == f"## 公開の状況\r\n\r\n{README_TEXT[14]}\r\n", got["README.md"]
+        assert got["chapters/ch00-a.html"] == f"<p>{CH00_TEXT[14]}公開の状況は目次で。</p>", got["chapters/ch00-a.html"]
+        for number in (13, 14, 15):  # 文が決まっていない、つなぎ済み、ファイルが無い
             try:
                 plan(root, number)
             except ValueError:
                 continue
             raise AssertionError(f"第{number}章で止まらない")
     pages = {
-        "index.html": '<li><span class="ch-title">15. 甲<span class="status-draft">作成中</span></span></li>',
-        "README.md": README_TEXT[14],
-        "chapters/ch00-a.html": CH00_TEXT[14],
-        "chapters/ch14-b.html": '<span class="next">次: 第15章 甲（作成中）</span>',
-        "chapters/ch15-c.html": '<a class="prev" href="ch14-b.html">',
+        "index.html": '<li><span class="ch-title">16. 甲<span class="status-draft">作成中</span></span></li>',
+        "README.md": README_TEXT[15],
+        "chapters/ch00-a.html": CH00_TEXT[15],
+        "chapters/ch15-b.html": '<span class="next">次: 第16章 甲（作成中）</span>',
+        "chapters/ch16-c.html": '<a class="prev" href="ch15-b.html">',
     }
     with tempfile.TemporaryDirectory() as root:  # 本編の最後の章
         os.mkdir(os.path.join(root, "chapters"))
         for name, text in pages.items():
             with open(os.path.join(root, name), "w", encoding="utf-8", newline="") as f:
                 f.write(text)
-        write(plan(root, 15))
-        assert read(os.path.join(root, "chapters/ch14-b.html")) == '<a class="next" href="ch15-c.html">15. 甲 →</a>'
-        assert read(os.path.join(root, "README.md")) == README_TEXT[15]
+        write(plan(root, 16))
+        assert read(os.path.join(root, "chapters/ch15-b.html")) == '<a class="next" href="ch16-c.html">16. 甲 →</a>'
+        assert read(os.path.join(root, "README.md")) == README_TEXT[16]
     print("自己点検: 成功")
 
 

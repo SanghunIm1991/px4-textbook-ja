@@ -295,7 +295,7 @@ if (!_accel_sub.registerCallback()) { return false; }</code></pre>
 
   <section class="chapter-section" aria-labelledby="s5">
     <h2 id="s5">5. モジュールの骨組み</h2>
-    <p>モジュールは、シェルから <code>名前 start</code>、<code>名前 stop</code>、<code>名前 status</code> で操作できるプログラムです。ここでは、ワークキューで動く最小限のサンプル <code>src/examples/work_item</code> を題材に、モジュールの骨組みを読みます。第2部で大きなモジュールを読むときも、この骨組みを先に見つければ迷いません。モジュールを一から作る手順は、第15章（開発の最前線へ）で扱います。</p>
+    <p>モジュールは、シェルから <code>名前 start</code>、<code>名前 stop</code>、<code>名前 status</code> で操作できるプログラムです。ここでは、ワークキューで動く最小限のサンプル <code>src/examples/work_item</code> を題材に、モジュールの骨組みを読みます。第2部で大きなモジュールを読むときも、この骨組みを先に見つければ迷いません。モジュールを一から作る手順は、第16章（開発の最前線へ）で扱います。</p>
 
     <h3 id="s5-1">5-1. ModuleBase: シェルからの操作を受ける</h3>
     <p>シェルでモジュールの名前を打つと、<code>&lt;名前&gt;_main</code> という関数が呼ばれます。中では <code>ModuleBase::main()</code> を呼ぶだけです。<code>ModuleBase</code> は、モジュールに共通の操作を受け持つクラスで、1つ目の引数に応じて次のように動きます。</p>

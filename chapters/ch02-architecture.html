@@ -28,7 +28,7 @@
 
 <main><div class="wrap">
 
-  <p class="lead">ログに出てきた値を、どのモジュールが計算しているのか。機能を足したいとき、どこを書き換えればよいのか。PX4 の設計を知っていれば、どちらも見当をつけられます。この章では、まず PX4 がどんな部品に分かれているかを見て、部品どうしのデータの受け渡し方と、部品が動くタイミングを説明します。そのあと、電源を入れてからモジュールが起動するまでの流れと、ファームウェアに入れるモジュールの選び方をたどり、最後にソースツリーの地図を作ります。第2部（第7〜13章）でモジュールを1つずつ詳しく見るときは、この章の図と地図に戻ってきてください。</p>
+  <p class="lead">ログに出てきた値を、どのモジュールが計算しているのか。機能を足したいとき、どこを書き換えればよいのか。PX4 の設計を知っていれば、どちらも見当をつけられます。この章では、まず PX4 がどんな部品に分かれているかを見て、部品どうしのデータの受け渡し方と、部品が動くタイミングを説明します。そのあと、電源を入れてからモジュールが起動するまでの流れと、ファームウェアに入れるモジュールの選び方をたどり、最後にソースツリーの地図を作ります。第2部（第7〜14章）でモジュールを1つずつ詳しく見るときは、この章の図と地図に戻ってきてください。</p>
   <p class="name-hint">名前の手がかり: アーキテクチャ（architecture）は、もとは「建築」の意味。ここでは、ソフトウェアをどんな部品に分け、どうつなぐかという構造を指す</p>
 
   <nav class="toc" aria-labelledby="toc-h">
@@ -334,7 +334,7 @@ listener sensor_accel -n 5</code></pre>
       <li><strong>ミッションと目標値</strong>（第10章）: <code>navigator</code> がミッションや帰還の経路を作り、<code>flight_mode_manager</code> が位置の制御への目標値を作る。</li>
       <li><strong>制御</strong>（第11章）: マルチコプターでは、位置、姿勢、角速度の3つのモジュールに分かれる。固定翼は <code>fw_att_control</code> や <code>fw_rate_control</code> など、VTOL は <code>vtol_att_control</code> が受け持つ。</li>
       <li><strong>出力</strong>（第12章）: <code>control_allocator</code> が、モーターの数と位置（<code>CA_ROTOR_COUNT</code>、<code>CA_ROTOR0_PX</code> など）に合わせて指令を割り当て、出力のドライバが信号に変える。</li>
-      <li><strong>通信とログ</strong>（第13章）: <code>mavlink</code> と <code>uxrce_dds_client</code> がトピックの中身を機体の外とやり取りし、<code>logger</code> が ULog に記録する。</li>
+      <li><strong>通信とログ</strong>（第13・14章）: <code>mavlink</code> と <code>uxrce_dds_client</code> がトピックの中身を機体の外とやり取りし、<code>logger</code> が ULog に記録する。</li>
     </ul>
   </section>
 
@@ -456,7 +456,7 @@ CONFIG_MODULES_MC_RATE_CONTROL=y
     <p>はじめの2行は、ビルドに使うコンパイラと CPU の種類です。その下で、IMU の ICM-42688-P のドライバ、PWM の出力、<code>commander</code> などを選んでいます。メニューの画面で選ぶこともできます。</p>
     <p class="code-label">メニューで設定する（Python の kconfiglib が必要）</p>
     <pre><code>make px4_fmu-v5_default boardconfig</code></pre>
-    <p>設定を変えるのは、主に2つの場面です。使わないモジュールを外して、フラッシュと RAM の空きを増やすとき（第5章）と、自作のモジュールを加えるとき（第15章）です。</p>
+    <p>設定を変えるのは、主に2つの場面です。使わないモジュールを外して、フラッシュと RAM の空きを増やすとき（第5章）と、自作のモジュールを加えるとき（第16章）です。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p><code>.px4board</code> に書いた名前の綴りが間違っていても、エラーは出ず、その行は無視されます。モジュールを足したはずなのに動かないときは、<code>CONFIG_</code> の後ろの名前が、フォルダの場所と合っているかを確かめてください。</p></div>
   </section>
 
@@ -478,7 +478,7 @@ CONFIG_MODULES_MC_RATE_CONTROL=y
         <tr><td><code>ROMFS</code></td><td>ファームウェアに組み込む起動スクリプトと機体の設定（<code>px4fmu_common</code>、<code>cannode</code>、<code>px4fmu_test</code> など）</td><td>起動の順序や機体の初期値を調べたい</td></tr>
         <tr><td><code>posix-configs</code></td><td>Linux が動く一部の基板（<code>rpi</code>、<code>bbblue</code>）の起動の設定</td><td>Linux 系の基板の起動を調べたい</td></tr>
         <tr><td><code>Tools</code></td><td>補助のスクリプト（書き込み、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のシェル、ログの補助、<code>bench_test</code>、<code>uorb_graph</code> など）</td><td>開発の補助の道具を探したい</td></tr>
-        <tr><td><code>test</code></td><td>試験用のもの（<code>mavsdk_tests</code>、<code>ros_tests</code>、<code>fuzztest</code> など）</td><td>自動試験の中身を知りたい（第14章（テストと検証））</td></tr>
+        <tr><td><code>test</code></td><td>試験用のもの（<code>mavsdk_tests</code>、<code>ros_tests</code>、<code>fuzztest</code> など）</td><td>自動試験の中身を知りたい（第15章（テストと検証））</td></tr>
         <tr><td><code>Makefile</code>、<code>Kconfig</code>、<code>cmake</code></td><td>ビルドの入口と設定</td><td>ビルドの仕組みを調べたい</td></tr>
       </tbody>
     </table></div>

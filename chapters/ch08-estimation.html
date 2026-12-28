@@ -514,7 +514,7 @@ _instance[i].warning = (combined_test_ratio &gt;= 1.f);</code></pre>
     <ol>
       <li><code>ekf2 status</code> で、どの EKF2 が、どの IMU と磁気センサを使っているかを確かめる（9-1節）。</li>
       <li>切り替え前の EKF2 が使っていた IMU について、<code>listener vehicle_imu_status</code> で振動とクリッピングを見る（第7章の4-2節）。</li>
-      <li>飛行ログで、切り替わった時刻の前後の test ratio と IMU の値を調べる（第13章）。</li>
+      <li>飛行ログで、切り替わった時刻の前後の test ratio と IMU の値を調べる（第14章）。</li>
     </ol>
   </section>
 
@@ -606,7 +606,7 @@ public:
 	virtual bool update(Ekf &amp;ekf, const estimator::imuSample &amp;imu_delayed) = 0;
 
 	virtual void reset() = 0;</code></pre>
-    <p>変更は、実機の前に単体テストとシミュレーションで確かめます。飛行ログを使って EKF2 の計算をやり直す方法（replay）は、第14章で扱います。</p>
+    <p>変更は、実機の前に単体テストとシミュレーションで確かめます。飛行ログを使って EKF2 の計算をやり直す方法（replay）は、第15章で扱います。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">
@@ -644,7 +644,7 @@ listener estimator_sensor_bias</code></pre>
       </tbody>
     </table></div>
     <p>振動への対策をしても高さがずれる場合の調整として、高さの基準の観測のゲート（気圧計なら <code>EKF2_BARO_GATE</code>）を2倍にし、<code>EKF2_ACC_NOISE</code> を 0.5 に上げる方法があります。それでもずれるときは、<code>EKF2_ACC_NOISE</code> を 0.1 ずつ上げますが、1.0 は超えないようにします。どちらの方法も、GNSS の上下の速度や気圧の誤差の影響を受けやすくなります。</p>
-    <p>ログをまとめて調べる道具として、PX4 のリポジトリの <code>Tools/ecl_ekf/</code> に、<code>.ulg</code> ファイルから EKF2 の解析の報告を作るスクリプト（<code>process_logdata_ekf.py</code>）があります。ログの開き方は第13章で扱います。</p>
+    <p>ログをまとめて調べる道具として、PX4 のリポジトリの <code>Tools/ecl_ekf/</code> に、<code>.ulg</code> ファイルから EKF2 の解析の報告を作るスクリプト（<code>process_logdata_ekf.py</code>）があります。ログの開き方は第14章で扱います。</p>
 
     <h3 id="s9-3">9-3. 地上でアームできないとき</h3>
     <p><code>estimator_status</code> の <code>pre_flt_fail_innov_heading</code> や <code>pre_flt_fail_innov_vel_horiz</code> などは、対応する test ratio が 0.5 を超えると <code>true</code> になります。アームしていないときに <code>commander</code> がこれを調べ、「Preflight Fail: heading estimate invalid」のような警告を出します。方位なら磁気センサの校正と周りの鉄や電流を、速度や位置なら GNSS の受信と機体が静止しているかを調べます。どの飛行モードでアームが拒否されるかは、第9章で扱います。</p>
