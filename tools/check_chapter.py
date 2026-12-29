@@ -393,6 +393,16 @@ def names_in(raw):
     return names, skipped
 
 
+def missing_tables(raw, body, num):
+    """本文が指すのに、題の無い表の番号を返す。見るのは、そのページの章の番号か目印（表PARTS.1 など）の付いた表だけ。"""
+    number = r"表((?:LAW|PARTS|TIPS|ABBR|\d+)[.-]\d+)"
+    mark = re.search(r"<h2[^>]*>\s*(?:<span class=\"sec-no\">)?(LAW|PARTS|TIPS|ABBR)\.", raw)
+    own = mark[1] if mark else num
+    titled = set(re.findall(rf"<caption[^>]*>\s*{number}", raw))
+    called = set(re.findall(number, html.unescape(re.sub(r"<[^>]+>", "", body))))
+    return [f"表の題が無い: 表{t}" for t in sorted(called - titled) if own is not None and t.startswith((f"{own}-", f"{own}."))]
+
+
 def old_numbers(raw):
     """新しい番号の形のページに残った、前の形の番号と、リンクの無い3つ組の番号を返す。"""
     if not re.search(r"<h[23][^>]*>\s*(?:<span class=\"sec-no\">)?(?:LAW|PARTS|TIPS|ABBR|\d+)\.\d+(?:</span>)? ", raw):
@@ -400,8 +410,9 @@ def old_numbers(raw):
     raw = re.sub(r"<head>.*?</head>|<footer.*?</footer>|<pre.*?</pre>|<h[23].*?</h[23]>", "", raw, flags=re.S)
     plain = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s))
     old = re.findall(r"(?:第\d+章の)?\d+(?:-\d+)?節|[図表]\d+-\d+", plain(raw) + " ".join(re.findall(r'aria-label="([^"]*)"', raw)))
-    # 図と表の番号（図LAW.1）と、「Humble では 2.4.2」（Micro XRCE-DDS Agent の版）は、場所の番号でないので除く
-    bare = re.findall(r"(?<![A-Za-z0-9_.図表])(?<!Humble では )(?:(?:LAW|PARTS|TIPS|ABBR)(?:\.\d+)+|\d{1,2}\.\d{1,2}\.\d{1,2})(?![A-Za-z0-9_.])", plain(re.sub(r"<a\b.*?</a>|<code>.*?</code>", " ", raw, flags=re.S)))
+    # 図と表の番号（図LAW.1。図3.2.1 のような形は誤りなので残す）と、「Humble では 2.4.2」（Micro XRCE-DDS Agent の版）は、場所の番号でないので除く
+    text = re.sub(r"[図表](?:LAW|PARTS|TIPS|ABBR|\d+)\.\d+(?!\.?\d)", " ", plain(re.sub(r"<a\b.*?</a>|<code>.*?</code>", " ", raw, flags=re.S)))
+    bare = re.findall(r"(?<![A-Za-z0-9_.])(?<!Humble では )(?:(?:LAW|PARTS|TIPS|ABBR)(?:\.\d+)+|\d{1,2}\.\d{1,2}\.\d{1,2})(?![A-Za-z0-9_.])", text)
     return [f"古い番号の形: {n}" for n in sorted(set(old))] + [f"リンクの無い番号: {n}" for n in sorted(set(bare))]
 
 
@@ -446,9 +457,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
         if base + ".md" not in src_files and base + "/index.md" not in src_files:
             notes.append(f"出典の文書が無い: {p}")
 
-    titled = set(re.findall(r"<caption[^>]*>\s*表(\d+[.-]\d+)", raw))
-    called = set(re.findall(r"表(\d+[.-]\d+)", html.unescape(re.sub(r"<[^>]+>", "", body))))
-    notes += [f"表の題が無い: 表{t}" for t in sorted(called - titled) if num is not None and t.startswith((f"{num}-", f"{num}."))]
+    notes += missing_tables(raw, body, num)
     notes += old_numbers(raw)
 
     ids = set(re.findall(r'id="([^"]+)"', raw))
@@ -676,6 +685,11 @@ def self_test(src_files, own_files):
         missed.append(f"古い番号の形 {old_numbers(renumbered)}")
     if old_numbers('<h2 id="s1">LAW.1 甲</h2><p>図LAW.1と表LAW.2、Humble では 2.4.2 です。詳しくはLAW.1.1で、<a href="#s1">LAW.1</a>、1節</p>') != ["古い番号の形: 1節", "リンクの無い番号: LAW.1.1"]:
         missed.append("目印の付いた番号")
+    if old_numbers('<h2 id="s1">3.1 甲</h2><p>図3.1、表3.12と、図3.2.1、表LAW.3.1</p>') != ["リンクの無い番号: 3.2.1", "リンクの無い番号: LAW.3.1"]:
+        missed.append("図と表の、ありえない番号")
+    table = '<h2 id="s1"><span class="sec-no">PARTS.1</span> 甲</h2><table><caption>表PARTS.1 乙</caption></table><p>表PARTS.1と表PARTS.9と表3.9</p>'
+    if missing_tables(table, table, None) != ["表の題が無い: 表PARTS.9"] or missing_tables("<p>表3.9と表4.9</p>", "<p>表3.9と表4.9</p>", 3) != ["表の題が無い: 表3.9"]:
+        missed.append("目印の付いたページの表の題")
     if [re.findall(FIGURE, f"<figcaption>{n} 題") for n in ("図3-1", "図3.1", "図LAW.1", "図1")] != [["図3-1"], ["図3.1"], ["図LAW.1"], ["図1"]]:
         missed.append("図の題の番号")
     if len(appendix) != 1 or "節が無い 9-9節" not in appendix[0]:

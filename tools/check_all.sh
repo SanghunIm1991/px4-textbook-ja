@@ -3,7 +3,7 @@
 # 動かすもの: 書式と文体（check_chapter.py）、HTML（static-checks.sh）、全ページのリンク、用語のリンクの抜け、略語集との照合、tools/ の自己点検。
 # 全文は work/check-<名前>.txt。画面には、点検は60行まで（超えたら全文の場所も）、自己点検は最後の1行を出す。
 # 書式と文体・HTML は、最後にコミットした版と比べて増えた指摘だけを出し、前からある指摘は件数にする（tools/new_notes.py）。変えていないページと新しいページは全部を出す。
-# 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。リンク切れと、用語のリンクの抜けも 1。ほかの指摘があるだけなら 0。
+# 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。リンク切れと、用語のリンクの抜けも 1。ほかの指摘があるだけなら 0。ほかの check_all.sh が動いているときは 3。
 # --before を付けると、同じ名前の控えとの --compare と --seams も動かし、消えたもの・参照の行と、つなぎ目の数を出す。つなぎ目は全文（work/<章>-seams.txt）を読む。
 # 含まないもの: --expand、--shared、図の描画。別に行う。
 set -u -o pipefail
@@ -16,6 +16,10 @@ for page in "$@"; do
 done
 static=~/.claude/skills/pages-html-page/references/static-checks.sh
 mkdir -p work
+# 結果のファイル（work/check-*.txt）は1組だけなので、2つ同時に動くと混ざる。動いている間だけ印を置き、2つ目は止める
+lock=work/check-all.lock
+mkdir "$lock" 2>/dev/null || { echo "ほかの check_all.sh が動いているので止めた。動いていないのに出るときは、強制終了で残った印なので、消してからやり直す: rmdir $lock"; exit 3; }
+trap 'wait; rmdir "$lock"' EXIT  # 途中で止められても、裏の点検が書き終わるまで印を残す
 names=()
 differ() {  # differ <ページ>: 控えとの比較とつなぎ目。画面には、読む行だけを出す
   local out; out=$(py -3.13 -I tools/check_chapter.py --compare "$before/$(basename "$1")" "$1") || return 1

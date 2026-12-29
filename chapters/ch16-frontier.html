@@ -226,7 +226,7 @@
       <thead><tr><th>部品</th><th>役割</th><th>版</th></tr></thead>
       <tbody>
         <tr><td>PX4（SITL）</td><td>機体の代わりになる PX4</td><td>v1.18.0</td></tr>
-        <tr><td>Micro XRCE-DDS Agent</td><td>PX4 と <a class="term-link" href="https://www.ros.org/">ROS 2</a> の間でトピックを受け渡すプログラム（エージェント）。この受け渡しの仕組みが uXRCE-DDS です</td><td>Humble では 2.4.2（<a href="ch04-communication.html#s5-5">4.5.5</a>）</td></tr>
+        <tr><td>Micro XRCE-DDS Agent</td><td>PX4 と <a class="term-link" href="https://www.ros.org/">ROS 2</a> の間でトピックを受け渡すプログラム（エージェント）。この受け渡しの仕組みが uXRCE-DDS です</td><td>Humble では 2.4.2（説明は <a href="ch04-communication.html#s5-5">4.5.5</a>）</td></tr>
         <tr><td><code>px4_msgs</code></td><td>PX4 のメッセージを <a class="term-link" href="https://www.ros.org/">ROS 2</a> で使うための定義</td><td>タグ <code>v1.18.0</code></td></tr>
         <tr><td><code>px4_ros_com</code></td><td>Offboard の例のプログラム</td><td>公式の手順は <code>main</code></td></tr>
         <tr><td><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a></td><td>地上局</td><td>—</td></tr>
@@ -506,7 +506,7 @@ uORB::Subscription                 _vehicle_status_sub{ORB_ID(vehicle_status)}; 
     <pre><code>set +e
 my_module start
 set -e</code></pre>
-    <p>実機で使うときは、その基板の <code>.px4board</code> にも設定の行が必要です（<a href="ch02-architecture.html#s8-2">2.8.2</a>）。ビルドからやり直すものと、再起動で済むものの一覧は、<a href="tips.html#s6">TIPS.6</a> にあります。</p>
+    <p>実機で使うときは、その基板の <code>.px4board</code> にも設定の行が必要です（<a href="ch02-architecture.html#s8-2">2.8.2</a>）。ビルドからやり直すものと、再起動で済むものの一覧は、付録の <a href="tips.html#s6">TIPS.6</a> にあります。</p>
 
     <h3 id="s5-4"><span class="sec-no">16.5.4</span> PX4 の外にフォルダを置く</h3>
     <p>会社の独自のモジュールのように、PX4 のリポジトリに混ぜたくないコードは、別のフォルダに置いてビルドできます。これを out-of-tree のモジュールと呼びます。フォルダは、次の形にします。</p>
@@ -581,7 +581,7 @@ set -e</code></pre>
     <h2 id="s8"><span class="sec-no">16.8</span> つまずきやすい点</h2>
     <ul>
       <li><strong>例を動かしてもアームしない</strong>: 地上局がつながっていないか、合図が届いていないことが考えられます。<code>listener offboard_control_mode</code> で、合図が届いているかを見ます。</li>
-      <li><strong>トピックは見えるのに、値が来ない</strong>: QoS（送り直しなどの設定）の不一致（<a href="ch04-communication.html#s5-4">4.5.4</a>）や、バージョン番号が付いたトピック名（<a href="ch03-uorb-modules.html#s4">3.4</a>）を確かめます。</li>
+      <li><strong>トピックは見えるのに、値が来ない</strong>: QoS（送り直しなどの設定）の不一致（<a href="ch04-communication.html#s5-4">4.5.4</a>）や、バージョン番号が付いたトピック名（説明は <a href="ch03-uorb-modules.html#s4">3.4</a>）を確かめます。</li>
       <li><strong><code>px4_msgs</code> を <code>main</code> のまま v1.18.0 の PX4 と使う</strong>: メッセージの定義が食い違うことがあります。</li>
       <li><strong>上昇させるつもりで、z に正の値を入れる</strong>: NED では下がる指令です。</li>
       <li><strong>自作のモジュールがコマンドに無い</strong>: <code>.px4board</code> への追加と、<code>MAIN</code> の名前を確かめます。</li>
