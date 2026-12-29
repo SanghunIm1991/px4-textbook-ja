@@ -2,11 +2,13 @@
 # push の前の点検。PC 共通の点検（機密語・メールアドレス・パス・作成者・公開範囲）と、「公開の前に」と決めた約束の表示を、続けて行う。使い方: bash tools/check_push.sh
 # 約束は、docs/handoff.md の「公開の前に」を含む行をそのまま出す。済んだかは判定しないので、読んで決める（docs/workflow.md の手順9）。
 # 読むだけで、push はしない。終了コードは共通の点検のもの（0 = 止める理由なし、1 = 確かめが要る、2 = 動いていない）。約束を読めなければ 2。
+# 結果は work/push-<HEAD>.txt にも残す（レビュー役が、点検をしたかを確かめられるように。work/ は Git 管理外）。
 # 見ていないこと: 別の言葉で書いた約束、QA表だけに書いた約束。
 set -u -o pipefail
 [ $# -eq 0 ] || { echo "使い方: bash tools/check_push.sh"; exit 2; }
 cd "$(git rev-parse --show-toplevel)" || exit 2
 
+main() {
 bash ~/.claude/skills/git-conventions/references/push_scan_core.sh --expect-public origin/master..HEAD
 code=$?
 
@@ -18,4 +20,8 @@ case $? in
   *) echo "  読めなかった"; code=2 ;;
 esac
 echo "終了コード $code"
-exit $code
+return $code
+}
+mkdir -p work
+main 2>&1 | tee "work/push-$(git rev-parse --short HEAD).txt"
+exit "${PIPESTATUS[0]}"

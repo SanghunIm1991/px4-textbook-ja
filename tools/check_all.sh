@@ -4,7 +4,7 @@
 # 全文は work/check-<名前>.txt。画面には、点検は60行まで（超えたら全文の場所も）、自己点検は最後の1行を出す。
 # 書式と文体・HTML は、最後にコミットした版と比べて増えた指摘だけを出し、前からある指摘は件数にする（tools/new_notes.py）。変えていないページと新しいページは全部を出す。
 # 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。リンク切れと、用語のリンクの抜けも 1。ほかの指摘があるだけなら 0。ほかの check_all.sh が動いているときは 3。
-# --before を付けると、同じ名前の控えとの --compare と --seams も動かし、消えたもの・参照の行と、つなぎ目の数を出す。つなぎ目は全文（work/<章>-seams.txt）を読む。
+# --before を付けると、同じ名前の控えとの --compare と --seams も動かし、消えたもの（文を含む）・参照の行と、つなぎ目の数を出す。つなぎ目は全文（work/<章>-seams.txt）を読む。
 # 含まないもの: --expand、--shared、図の描画。別に行う。
 set -u -o pipefail
 before=""; [ "${1-}" != --before ] || { before="${2-}"; shift 2 || exit 2; }
@@ -23,7 +23,7 @@ trap 'wait; rmdir "$lock"' EXIT  # 途中で止められても、裏の点検が
 names=()
 differ() {  # differ <ページ>: 控えとの比較とつなぎ目。画面には、読む行だけを出す
   local out; out=$(py -3.13 -I tools/check_chapter.py --compare "$before/$(basename "$1")" "$1") || return 1
-  echo "$out" | grep -E '^(名前|リンク|節の番号): 消えた [1-9]|^消えた見出し|^  |^足した参照'
+  echo "$out" | grep -E '^(名前|リンク|節の番号): 消えた [1-9]|^消えた文 [1-9]|^消えた見出し|^  |^足した参照'
   out=$(py -3.13 -I tools/check_chapter.py --seams "$before/$(basename "$1")" "$1") || return 1
   echo "$out" | grep '^変わった所'
 }
