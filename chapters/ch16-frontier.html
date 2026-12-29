@@ -327,9 +327,10 @@ float yaw_enu_to_ned(float yaw_enu)
 	std::cout &lt;&lt; time_str() &lt;&lt; "Target position reached" &lt;&lt; std::endl;
 }</code></pre>
     <p>先に <code>set_position_ned()</code> で目標を渡してから、<code>start()</code> を呼んでいます。SITL の PX4 は、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> を UDP（ネットワークでデータを送る方式の1つ）の 14540 番へ送ってくるので、プログラムはこのポートで待ち受けます。</p>
-
-    <h3 id="s3-6"><span class="sec-no">16.3.6</span> 複数の機体</h3>
-    <p>SITL で2台以上を動かすと、2台目以降のトピック名の先頭に、<code>px4_1</code> のような名前空間が付きます。アームや切り替えの指令（<code>VehicleCommand</code>）は、<code>target_system</code> を相手の機体の <code>MAV_SYS_ID</code>（2台目なら 2）に合わせないと無視されます。<a href="#s3-3">16.3.3</a> の例は 1 に固定しています。エージェントは1つで足ります。詳しい手順は、公式の Multi-Vehicle Simulation with ROS 2 のページを見てください。</p>
+    <div class="callout ref" id="s3-6">
+      <p class="callout-label">参考: 複数の機体</p>
+      <p>SITL で2台以上を動かすと、2台目以降のトピック名の先頭に、<code>px4_1</code> のような名前空間が付きます。アームや切り替えの指令（<code>VehicleCommand</code>）は、<code>target_system</code> を相手の機体の <code>MAV_SYS_ID</code>（2台目なら 2）に合わせないと無視されます。<a href="#s3-3">16.3.3</a> の例は 1 に固定しています。エージェントは1つで足ります。詳しい手順は、公式の Multi-Vehicle Simulation with ROS 2 のページを見てください。</p>
+    </div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
@@ -440,9 +441,10 @@ public:
     <p>v1.18.0 のソースでは、通信の途切れなどで応答なしになり、同じプログラムからの返答がまた届くと、モードの指定を変えていなければ、機体は帰還をやめて外部モードに戻ります。応答なしの判定が 4 回になると、返答が届いても戻りません。落ちたプログラムを飛行中に起動し直した場合は、定義の既定ではアーム中の登録が断られるので、外部モードには戻りません。引き継ぐときは、返答が戻るかどうかを待たず、モードのスイッチか地上局でモードを切り替えてください。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>見張られているのは、確認への返答だけです。返答は続けているのに目標を送らなくなった、という状態は、この見張りでは分かりません。v1.18 のメッセージの定義 <code>SetpointConfig</code> には、目標が来ないときにフェイルセーフにする時間の項目（<code>timeout_ms</code>）がありますが、v1.18.0 の commander には、この値を使う処理がありません。これを当てにしないでください。自分のプログラムの側で、目標を作れなくなったらモードを終える処理を入れます。</p></div>
     <div class="callout warn"><p class="callout-label">注意</p><p>多くの外部モードでは、スティックを素早く動かしても Position に切り替わりません。v1.18.0 のソースでは、この引き継ぎが働くのは、自律のモードと Offboard で飛んでいるときです。外部モードが自律のモードとして扱われるのは、目標の種類が <code>PositionTriplet</code>（navigator が出すのと同じ、前・今・次の行き先の組）のときだけです。<a href="#s4-2">16.4.2</a> の例のように、角速度や位置の目標を直接送るモードでは働きません。引き継ぎはモードのスイッチで行い、実機に進む前に SITL で確かめてください。</p></div>
-
-    <h3 id="s4-4"><span class="sec-no">16.4.4</span> そのほかの入口</h3>
-    <p>ライブラリには、VIO（カメラと慣性センサで位置を求める方法）などで <a class="term-link" href="https://www.ros.org/">ROS 2</a> の側が求めた位置を EKF2（PX4 の状態推定）に渡す Navigation Interface と、<a class="term-link" href="https://www.ros.org/">ROS 2</a> の側で経由点を順に飛ぶ仕組みもあります。どちらも実験的な機能です。</p>
+    <div class="callout ref" id="s4-4">
+      <p class="callout-label">参考: 位置を EKF2 に渡す仕組みと、経由点を順に飛ぶ仕組み</p>
+      <p>ライブラリには、VIO（カメラと慣性センサで位置を求める方法）などで <a class="term-link" href="https://www.ros.org/">ROS 2</a> の側が求めた位置を EKF2（PX4 の状態推定）に渡す Navigation Interface と、<a class="term-link" href="https://www.ros.org/">ROS 2</a> の側で経由点を順に飛ぶ仕組みもあります。どちらも実験的な機能です。</p>
+    </div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
@@ -507,24 +509,25 @@ uORB::Subscription                 _vehicle_status_sub{ORB_ID(vehicle_status)}; 
 my_module start
 set -e</code></pre>
     <p>実機で使うときは、その基板の <code>.px4board</code> にも設定の行が必要です（<a href="ch02-architecture.html#s8-2">2.8.2</a>）。ビルドからやり直すものと、再起動で済むものの一覧は、付録の <a href="tips.html#s6">TIPS.6</a> にあります。</p>
-
-    <h3 id="s5-4"><span class="sec-no">16.5.4</span> PX4 の外にフォルダを置く</h3>
-    <p>会社の独自のモジュールのように、PX4 のリポジトリに混ぜたくないコードは、別のフォルダに置いてビルドできます。これを out-of-tree のモジュールと呼びます。フォルダは、次の形にします。</p>
-    <pre><code>my_external/
+    <div class="callout ref" id="s5-4">
+      <p class="callout-label">参考: PX4 の外にフォルダを置く</p>
+      <p>会社の独自のモジュールのように、PX4 のリポジトリに混ぜたくないコードは、別のフォルダに置いてビルドできます。これを out-of-tree のモジュールと呼びます。フォルダは、次の形にします。</p>
+      <pre><code>my_external/
 └── src/
     ├── CMakeLists.txt        # ビルドするモジュールの一覧
     └── modules/
         └── my_module/        # モジュール本体</code></pre>
-    <p class="code-label"><code>my_external/src/CMakeLists.txt</code>（公式の文書 <code>docs/en/advanced/out_of_tree_modules.md</code> の例をもとに作成、CC BY 4.0）</p>
-    <pre><code>set(config_module_list_external
+      <p class="code-label"><code>my_external/src/CMakeLists.txt</code>（公式の文書 <code>docs/en/advanced/out_of_tree_modules.md</code> の例をもとに作成、CC BY 4.0）</p>
+      <pre><code>set(config_module_list_external
     modules/my_module
     PARENT_SCOPE
     )</code></pre>
-    <p><code>modules/my_module/CMakeLists.txt</code> の <code>px4_add_module()</code> の中には、<code>EXTERNAL</code> という1行を足します。PX4 の中のモジュールとは、名前が重ならないようにします。<a href="#s5-1">16.5.1</a> で作った <code>my_module</code> を外へ移すときは、<code>src/modules/my_module</code> と、<code>default.px4board</code> に足した行を取り除きます。公式の手順は、ビルドのフォルダがまだ無いことを前提にしています。前にビルドしていれば <code>build/px4_sitl_default</code> を削除してから、次のように実行します。</p>
-    <pre><code>make px4_sitl EXTERNAL_MODULES_LOCATION=&lt;my_external の絶対パス&gt;</code></pre>
-    <p>この形にすると、PX4 の版を上げやすくなります。その代わり、PX4 の内部の API が変わったときは、自分で直します。</p>
+      <p><code>modules/my_module/CMakeLists.txt</code> の <code>px4_add_module()</code> の中には、<code>EXTERNAL</code> という1行を足します。PX4 の中のモジュールとは、名前が重ならないようにします。<a href="#s5-1">16.5.1</a> で作った <code>my_module</code> を外へ移すときは、<code>src/modules/my_module</code> と、<code>default.px4board</code> に足した行を取り除きます。公式の手順は、ビルドのフォルダがまだ無いことを前提にしています。前にビルドしていれば <code>build/px4_sitl_default</code> を削除してから、次のように実行します。</p>
+      <pre><code>make px4_sitl EXTERNAL_MODULES_LOCATION=&lt;my_external の絶対パス&gt;</code></pre>
+      <p>この形にすると、PX4 の版を上げやすくなります。その代わり、PX4 の内部の API が変わったときは、自分で直します。</p>
+    </div>
 
-    <h3 id="s5-5"><span class="sec-no">16.5.5</span> 確かめる</h3>
+    <h3 id="s5-5"><span class="sec-no">16.5.4</span> 確かめる</h3>
     <p>できたモジュールは、<a href="ch15-testing.html#s9">15.9</a> の表で、変えたものに合う試し方を選んで確かめます。</p>
   </section>
 

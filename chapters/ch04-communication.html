@@ -606,11 +606,12 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
       <li><strong><code>crsf_rc</code>、<code>sbus_rc</code>、<code>dsm_rc</code>、<code>ghst_rc</code></strong>: 1つのプロトコルだけを読みます。<code>RC_CRSF_PRT_CFG</code> のようなパラメータで UART を割り当てると動きます。FMUv6X のファームウェアには4つとも入っていて、FMUv6C には入っていません。</li>
     </ul>
     <p>CRSF のように送信と受信の2本を使う受信機は、フライトコントローラの TX を受信機の RX に、RX を TX につなぎます。</p>
+    <div class="callout ref" id="s6-3">
+      <p class="callout-label">参考: 送信機に機体の状態を表示する</p>
+      <p>CRSF と GHST は、機体から送信機へもデータを送れます。電池の電圧や位置を、手元の送信機に表示できます。CRSF で使うには、受信機を空いている UART につなぎ、<code>RC_CRSF_PRT_CFG</code> にそのポートを、<code>RC_CRSF_TEL_EN</code> に 1 を設定します。FMUv6X なら既定のファームウェアで使えますが、<code>crsf_rc</code> の入っていない基板では、ファームウェアをビルドし直す必要があります。v1.18 からは、<code>crsf_rc</code> を使っていれば、地上局の操作で受信機と送信機を組にすることもできます（バインド）。</p>
+    </div>
 
-    <h3 id="s6-3"><span class="sec-no">4.6.3</span> 送信機に機体の状態を表示する</h3>
-    <p>CRSF と GHST は、機体から送信機へもデータを送れます。電池の電圧や位置を、手元の送信機に表示できます。CRSF で使うには、受信機を空いている UART につなぎ、<code>RC_CRSF_PRT_CFG</code> にそのポートを、<code>RC_CRSF_TEL_EN</code> に 1 を設定します。FMUv6X なら既定のファームウェアで使えますが、<code>crsf_rc</code> の入っていない基板では、ファームウェアをビルドし直す必要があります。v1.18 からは、<code>crsf_rc</code> を使っていれば、地上局の操作で受信機と送信機を組にすることもできます（バインド）。</p>
-
-    <h3 id="s6-4"><span class="sec-no">4.6.4</span> ジョイスティックとの切り替えと、信号が途切れたとき</h3>
+    <h3 id="s6-4"><span class="sec-no">4.6.3</span> ジョイスティックとの切り替えと、信号が途切れたとき</h3>
     <p>地上局につないだジョイスティックでも操縦できます。このときの操作は、<code>MANUAL_CONTROL</code> という <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージで届きます。RC とジョイスティックのどちらを使うかは、<code>COM_RC_IN_MODE</code> で決めます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">COM_RC_IN_MODE の値</caption>

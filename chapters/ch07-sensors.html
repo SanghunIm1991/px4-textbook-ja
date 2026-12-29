@@ -244,7 +244,7 @@ public:
         <tr><td><code>VehicleAngularVelocity</code></td><td><code>sensor_gyro</code> または <code>sensor_gyro_fifo</code></td><td><code>vehicle_angular_velocity</code></td><td><a href="#s5">7.5</a></td></tr>
         <tr><td><code>VehicleAcceleration</code></td><td><code>sensor_accel</code></td><td><code>vehicle_acceleration</code></td><td><a href="#s5">7.5</a> の加速度版</td></tr>
         <tr><td><code>VotedSensorsUpdate</code></td><td><code>vehicle_imu</code></td><td><code>sensor_selection</code></td><td><a href="#s7">7.7</a></td></tr>
-        <tr><td><code>VehicleGPSPosition</code></td><td><code>sensor_gps</code></td><td><code>vehicle_gps_position</code></td><td><a href="#s7-4">7.7.4</a>、<a href="#s8-1">7.8.1</a></td></tr>
+        <tr><td><code>VehicleGPSPosition</code></td><td><code>sensor_gps</code></td><td><code>vehicle_gps_position</code></td><td><a href="#s7-4">参考の枠</a>、<a href="#s8-1">7.8.1</a></td></tr>
         <tr><td><code>VehicleAirData</code></td><td><code>sensor_baro</code></td><td><code>vehicle_air_data</code></td><td><a href="#s8-2">7.8.2</a></td></tr>
         <tr><td><code>VehicleMagnetometer</code></td><td><code>sensor_mag</code></td><td><code>vehicle_magnetometer</code></td><td><a href="#s8-3">7.8.3</a></td></tr>
         <tr><td><code>VehicleOpticalFlow</code></td><td><code>sensor_optical_flow</code></td><td><code>vehicle_optical_flow</code></td><td><a href="#s8-5">7.8.5</a></td></tr>
@@ -404,12 +404,13 @@ public:
     <h3 id="s6-2"><span class="sec-no">7.6.2</span> 基板とセンサの向き</h3>
     <p>フライトコントローラを、前向き以外の向きで取り付けたときは、<code>SENS_BOARD_ROT</code> で向きを設定します。数度の傾きは、水平の校正で直します。結果は <code>SENS_BOARD_X_OFF</code> と <code>SENS_BOARD_Y_OFF</code> に入ります。</p>
     <p>外付けのセンサには <code>SENS_BOARD_ROT</code> は使われず、<code>CAL_MAG0_ROT</code> のような、センサごとの設定が使われます。GNSS と一体になった磁気センサがその例です。フライトコントローラの向きを変えても、外付けのセンサの向きは変わりません。</p>
+    <div class="callout ref" id="s6-3">
+      <p class="callout-label">参考: 温度の補正</p>
+      <p>センサのずれは、温度によっても変わります。<code>temperature_compensation</code> モジュールは、前もって測っておいた温度とずれの関係から、いまの温度でのずれを計算し、<code>sensor_correction</code> に出します。<code>Correct()</code> は、これもオフセットと一緒に引きます。</p>
+      <p>寒い場所や暑い場所で飛ばす機体、電源を入れてすぐに飛ばす機体で効果があります。FMUv6X のように IMU をヒーターで一定の温度に保つ基板では、あまり必要ありません。FMUv6X と FMUv6C の標準のビルドには入っていないので、使うときは <code>CONFIG_MODULES_TEMPERATURE_COMPENSATION=y</code> を足してビルドします。測り方は、公式の文書の Thermal Calibration and Compensation にあります。</p>
+    </div>
 
-    <h3 id="s6-3"><span class="sec-no">7.6.3</span> 温度の補正</h3>
-    <p>センサのずれは、温度によっても変わります。<code>temperature_compensation</code> モジュールは、前もって測っておいた温度とずれの関係から、いまの温度でのずれを計算し、<code>sensor_correction</code> に出します。<code>Correct()</code> は、これもオフセットと一緒に引きます。</p>
-    <p>寒い場所や暑い場所で飛ばす機体、電源を入れてすぐに飛ばす機体で効果があります。FMUv6X のように IMU をヒーターで一定の温度に保つ基板では、あまり必要ありません。FMUv6X と FMUv6C の標準のビルドには入っていないので、使うときは <code>CONFIG_MODULES_TEMPERATURE_COMPENSATION=y</code> を足してビルドします。測り方は、公式の文書の Thermal Calibration and Compensation にあります。</p>
-
-    <h3 id="s6-4"><span class="sec-no">7.6.4</span> 自動で直されるずれ</h3>
+    <h3 id="s6-4"><span class="sec-no">7.6.3</span> 自動で直されるずれ</h3>
     <p>小さなずれは、PX4 が自動で直します。校正の値が、知らないうちに少し変わっていることがあるのは、このためです。</p>
     <ul>
       <li><strong>ジャイロ</strong>: アームしていないときに機体が静止していると、<code>gyro_calibration</code> モジュールがオフセットを更新する（<code>IMU_GYRO_CAL_EN</code>）。</li>
@@ -418,7 +419,7 @@ public:
       <li><strong>気圧計</strong>: 地上で、GNSS の高度に合わせる（<a href="#s8-2">7.8.2</a>）。</li>
     </ul>
 
-    <h3 id="s6-5"><span class="sec-no">7.6.5</span> 校正をやり直すとき</h3>
+    <h3 id="s6-5"><span class="sec-no">7.6.4</span> 校正をやり直すとき</h3>
     <p>校正は、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の Sensors の画面から行います。次のときにやり直します。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">校正の種類と、やり直すとき</caption>
@@ -509,9 +510,10 @@ public:
 
     <h3 id="s7-3"><span class="sec-no">7.7.3</span> 磁気センサと気圧計</h3>
     <p>磁気センサと気圧計も、<code>DataValidator</code> と優先度を使って、1つを選びます。どちらも外付けのほうが優先されます。磁気センサは、基板の中より、電源の線やモーターから離れた場所に付けたほうが正確だからです。外付けの磁気センサがある機体で校正をすると、基板の中のものは自動で無効になります。</p>
-
-    <h3 id="s7-4"><span class="sec-no">7.7.4</span> GNSS を2台使う</h3>
-    <p>GNSS を2台つなぐと、<code>VehicleGPSPosition</code> が2台の値を混ぜて、1つの位置にします。精度のよいほうが重く扱われます。混ぜるかどうかは <code>SENS_GPS_MASK</code> で決まり、既定では混ぜます。0 にすると、1台だけを使います。どちらを優先するかは <code>SENS_GPS_PRIME</code> で決めます。RTK の受信機と普通の受信機のように精度が大きく違う組み合わせでは、混ぜずに、精度のよいほうを優先する設定を考えます。</p>
+    <div class="callout ref" id="s7-4">
+      <p class="callout-label">参考: GNSS を2台使う</p>
+      <p>GNSS を2台つなぐと、<code>VehicleGPSPosition</code> が2台の値を混ぜて、1つの位置にします。精度のよいほうが重く扱われます。混ぜるかどうかは <code>SENS_GPS_MASK</code> で決まり、既定では混ぜます。0 にすると、1台だけを使います。どちらを優先するかは <code>SENS_GPS_PRIME</code> で決めます。RTK の受信機と普通の受信機のように精度が大きく違う組み合わせでは、混ぜずに、精度のよいほうを優先する設定を考えます。</p>
+    </div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
@@ -573,7 +575,7 @@ sensor #1, prio: 50, state: OK
       <thead><tr><th>症状</th><th>原因</th><th>直し方</th></tr></thead>
       <tbody>
         <tr><td>姿勢の表示が、機体の動きと違う向きに動く</td><td>基板の向きの設定が違う</td><td><code>SENS_BOARD_ROT</code> を直し、校正をやり直す（<a href="#s6-2">7.6.2</a>）</td></tr>
-        <tr><td>方位がずれる、円を描くように流れる</td><td>磁気センサが、電流や鉄の影響を受けている</td><td>取り付ける場所を変え、校正をやり直す（<a href="#s6-5">7.6.5</a>、<a href="#s8-3">7.8.3</a>）</td></tr>
+        <tr><td>方位がずれる、円を描くように流れる</td><td>磁気センサが、電流や鉄の影響を受けている</td><td>取り付ける場所を変え、校正をやり直す（<a href="#s6-5">7.6.4</a>、<a href="#s8-3">7.8.3</a>）</td></tr>
         <tr><td>「clipping, not safe to fly!」と出る</td><td>振動が大きすぎる</td><td>すぐに着陸する。プロペラ、モーター、取り付けを調べる（<a href="#s4-2">7.4.2</a>）</td></tr>
         <tr><td>「Gyro #1 fail」のような警告が出る</td><td>IMU の故障か、通信のエラー（<code>SENS_IMU_MODE</code> が 1 のときに出る）</td><td>すぐに着陸する。<code>sensors status</code> で状態を見る（<a href="#s7-2">7.7.2</a>）</td></tr>
         <tr><td>センサを交換したら、値がずれる</td><td>前の部品の校正が使われているか、校正されていない</td><td>校正をやり直す（<a href="#s2-3">7.2.3</a>）</td></tr>

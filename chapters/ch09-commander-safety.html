@@ -468,7 +468,7 @@ if (!modeCanRun(status_flags, user_intended_mode)) {
       <li><strong>Position で飛んでいた場合</strong>: Position は緩い条件なので、推定の精度が落ちただけでは変わりません。<a href="ch08-estimation.html#s4-6">8.4.6</a> で扱ったように、観測が無いまま <code>EKF2_NOAID_TOUT</code>（既定は 5 秒）が過ぎて水平位置の推定が無効になると、Altitude に下がります。位置は保たれず、風で流れるので、操縦者が操作する必要があります。</li>
       <li><strong>Mission で飛んでいた場合</strong>: 同じように水平位置の推定が無効になると、帰還も Land も実行できないので、Descend になります。水平位置を保たずに降りるので、風で流れます。推定が有効なまま、誤差だけがしきい値を超えたとき（<code>EKF2_NOAID_TOUT</code> を長くした場合や、速度を測る別のセンサがある場合など）は、帰還は実行できませんが、緩い条件の Land は実行できるので、Land になります。</li>
     </ul>
-    <p>RC の信号が途切れたとき（<a href="ch04-communication.html#s6-4">4.6.4</a>）に機体がどう動くかは、<a href="#s6">9.6</a> で扱います。</p>
+    <p>RC の信号が途切れたとき（<a href="ch04-communication.html#s6-4">4.6.3</a>）に機体がどう動くかは、<a href="#s6">9.6</a> で扱います。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>代わりのモードへの切り替えは、原因が無くなると解除されます。推定が回復すると、操作をしなくても、指定していた Position や Mission に戻ります。飛行中に推定が不安定なら、操縦者が Altitude などの要求の少ないモードを指定してください。</p></div>
   </section>
 

@@ -409,19 +409,22 @@ test/mavsdk_tests/mavsdk_test_runner.py test/mavsdk_tests/configs/sitl.json --sp
     </ul>
 
     <h3 id="s5-2"><span class="sec-no">15.5.2</span> CI</h3>
-    <p>CI（Continuous Integration。変更を出すたびに、ビルドと試験を自動で実行する仕組み）は、PX4 では GitHub に出した変更（pull request）に対して動きます。主な確認は表15.8です。</p>
-    <div class="table-wrap"><table>
-      <caption>表15.8 PX4 の CI の主な確認と、手元で同じことをするコマンド</caption>
-      <thead><tr><th>ワークフロー</th><th>確かめること</th><th>手元のコマンド</th></tr></thead>
-      <tbody>
-        <tr><td><code>checks.yml</code></td><td>書式、単体テスト、モジュールの設定と文書の生成</td><td><code>make check_format</code>、<code>make tests</code>、<code>make validate_module_configs</code></td></tr>
-        <tr><td><code>clang-tidy.yml</code></td><td>静的な点検（コードを実行せずに、問題になりそうな書き方を探す）</td><td><code>make clang-tidy</code></td></tr>
-        <tr><td><code>build_all_targets.yml</code></td><td>全部の基板向けのビルド</td><td>自分の基板だけなら <code>make &lt;基板&gt;_default</code></td></tr>
-        <tr><td><code>sitl_tests.yml</code></td><td>Gazebo Classic の <code>iris</code> で <a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a> の試験（v1.18.0 では VTOL は止めてある）</td><td><a href="#s5-1">15.5.1</a> のコマンド</td></tr>
-        <tr><td><code>ros_integration_tests.yml</code></td><td><a class="term-link" href="https://www.ros.org/">ROS 2</a> と組み合わせた試験（<code>iris</code>）</td><td><code>test/ros_test_runner.py</code></td></tr>
-      </tbody>
-    </table></div>
+    <p>CI（Continuous Integration。変更を出すたびに、ビルドと試験を自動で実行する仕組み）は、PX4 では GitHub に出した変更（pull request）に対して動きます。</p>
     <div class="callout point"><p class="callout-label">ポイント</p><p>CI が全部通っても、<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> の基板では一度も起動していません（ビルドするだけです）。飛行の試験はマルチコプターの1機種だけです。固定翼、VTOL、<a class="term-link" href="https://gazebosim.org/home">Gazebo</a>（新しい版）、SIH の飛行は自動では確かめられていないので、変えた人が自分で試します。変更の出し方は、付録の <a href="tips.html#s5-5">TIPS.5.5</a> にあります。</p></div>
+    <div class="callout ref">
+      <p class="callout-label">参考: CI の主な確認と、手元で同じことをするコマンド</p>
+      <div class="table-wrap"><table>
+        <caption>表15.8 PX4 の CI の主な確認と、手元で同じことをするコマンド</caption>
+        <thead><tr><th>ワークフロー</th><th>確かめること</th><th>手元のコマンド</th></tr></thead>
+        <tbody>
+          <tr><td><code>checks.yml</code></td><td>書式、単体テスト、モジュールの設定と文書の生成</td><td><code>make check_format</code>、<code>make tests</code>、<code>make validate_module_configs</code></td></tr>
+          <tr><td><code>clang-tidy.yml</code></td><td>静的な点検（コードを実行せずに、問題になりそうな書き方を探す）</td><td><code>make clang-tidy</code></td></tr>
+          <tr><td><code>build_all_targets.yml</code></td><td>全部の基板向けのビルド</td><td>自分の基板だけなら <code>make &lt;基板&gt;_default</code></td></tr>
+          <tr><td><code>sitl_tests.yml</code></td><td>Gazebo Classic の <code>iris</code> で <a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a> の試験（v1.18.0 では VTOL は止めてある）</td><td><a href="#s5-1">15.5.1</a> のコマンド</td></tr>
+          <tr><td><code>ros_integration_tests.yml</code></td><td><a class="term-link" href="https://www.ros.org/">ROS 2</a> と組み合わせた試験（<code>iris</code>）</td><td><code>test/ros_test_runner.py</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">

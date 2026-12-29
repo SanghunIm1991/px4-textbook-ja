@@ -261,17 +261,20 @@
 
     <h3 id="s3-1"><span class="sec-no">5.3.1</span> 標準で決まっていること</h3>
     <p><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> の標準は、基板に使うマイコンやセンサと、そのつなぎ方を決めたものです。同じ版の標準に従った基板なら、メーカーが違っても、同じ PX4 のファームウェアが動くことを目指しています。設計の資料は公開されていて、メーカーはそれをもとに、用途に合う形の基板を作れます。名前の「<a class="term-link" href="https://pixhawk.org/">Pixhawk</a>」は商標なので、製品に付けるには許可が必要です。</p>
-    <p>標準の文書は、GitHub の <code>pixhawk/Pixhawk-Standards</code> で公開されています。自分で基板や周辺機器を設計するときは、次の文書を読みます。</p>
-    <div class="table-wrap"><table>
-      <caption class="sr-only">Pixhawk の標準の主な文書</caption>
-      <thead><tr><th>番号</th><th>内容</th></tr></thead>
-      <tbody>
-        <tr><td>DS-009</td><td>コネクタの種類と、ピンの並び</td></tr>
-        <tr><td>DS-010</td><td>FMU の基板とベースボードをつなぐコネクタ（PAB。<a href="#s3-4">5.3.4</a>）</td></tr>
-        <tr><td>DS-011、012、018、020</td><td>順に、FMUv5X、FMUv6X、FMUv6C、FMUv6X-RT の設計</td></tr>
-        <tr><td>DS-014</td><td>カメラなど、機体に載せる機器をつなぐバス</td></tr>
-      </tbody>
-    </table></div>
+    <div class="callout ref">
+      <p class="callout-label">参考: <a class="term-link" href="https://pixhawk.org/">Pixhawk</a> の標準の文書</p>
+      <p>標準の文書は、GitHub の <code>pixhawk/Pixhawk-Standards</code> で公開されています。自分で基板や周辺機器を設計するときは、次の文書を読みます。</p>
+      <div class="table-wrap"><table>
+        <caption class="sr-only">Pixhawk の標準の主な文書</caption>
+        <thead><tr><th>番号</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>DS-009</td><td>コネクタの種類と、ピンの並び</td></tr>
+          <tr><td>DS-010</td><td>FMU の基板とベースボードをつなぐコネクタ（PAB。<a href="#s3-4">5.3.4</a>）</td></tr>
+          <tr><td>DS-011、012、018、020</td><td>順に、FMUv5X、FMUv6X、FMUv6C、FMUv6X-RT の設計</td></tr>
+          <tr><td>DS-014</td><td>カメラなど、機体に載せる機器をつなぐバス</td></tr>
+        </tbody>
+      </table></div>
+    </div>
 
     <h3 id="s3-2"><span class="sec-no">5.3.2</span> FMU の版を比べる</h3>
     <p>FMUv6X のような FMU の版は、どのファームウェアを書き込むかを決めます。版ごとのマイコンとメモリは次のとおりです。</p>
@@ -416,22 +419,23 @@
       </tbody>
     </table></div>
     <p>FMUv2 には、<a class="term-link" href="https://www.ros.org/">ROS 2</a> とつなぐ <code>uxrce_dds_client</code> や、カメラの向きを変える <code>gimbal</code> が入っていません。<code>top</code>、<code>listener</code>、<code>perf</code> のような調べるためのコマンドも外されています。<code>ekf2</code> も、オプティカルフローや測距センサを使う機能が外れています。機能を外すと、その機能のパラメータも無くなります。手順書に書かれたパラメータが見つからないときは、まずこれを疑います。</p>
+    <div class="callout ref" id="s6-2">
+      <p class="callout-label">参考: 機能を減らす設定</p>
+      <p>モジュールを1つずつ外すほかに、多くの場所をまとめて小さくする設定があります。</p>
+      <div class="table-wrap"><table>
+        <caption class="sr-only">機能を減らす設定と、その効果</caption>
+        <thead><tr><th>設定</th><th>効果（v1.18.0）</th></tr></thead>
+        <tbody>
+          <tr><td><code>CONFIG_BOARD_CONSTRAINED_FLASH</code></td><td>フラッシュを節約する。GNSS は u-blox の受信機だけに対応する。<a class="term-link" href="https://www.ros.org/">ROS 2</a> などの外部のプログラムから飛行モードを追加する機能が無くなる。<code>ekf2</code> の推定は1つだけになる</td></tr>
+          <tr><td><code>CONFIG_BOARD_CONSTRAINED_MEMORY</code></td><td>RAM を節約する。uORB の同じトピックを並べられる数が、10 から 4 に減る。<code>ekf2</code> の推定は1つだけになる</td></tr>
+          <tr><td><code>CONFIG_BOARD_NO_HELP</code></td><td>シェルのコマンドの使い方が表示されなくなる。代わりに公式の文書の URL が出る</td></tr>
+          <tr><td><code>CONFIG_BOARD_EXTERNAL_METADATA</code></td><td>パラメータなどの説明のデータをファームウェアに入れない</td></tr>
+        </tbody>
+      </table></div>
+      <p>FMUv2 は、上の2つの両方を使っています。FMUv3 と FMUv4 は RAM だけ、Kakute F7 はフラッシュだけです。ソースコードで影響を調べるときは、先頭の <code>CONFIG_BOARD_</code> を外した <code>CONSTRAINED_FLASH</code> や <code>CONSTRAINED_MEMORY</code> で検索します。<code>#if defined(CONSTRAINED_FLASH)</code> のように書かれた場所が見つかります。</p>
+    </div>
 
-    <h3 id="s6-2"><span class="sec-no">5.6.2</span> 機能を減らす設定</h3>
-    <p>モジュールを1つずつ外すほかに、多くの場所をまとめて小さくする設定があります。</p>
-    <div class="table-wrap"><table>
-      <caption class="sr-only">機能を減らす設定と、その効果</caption>
-      <thead><tr><th>設定</th><th>効果（v1.18.0）</th></tr></thead>
-      <tbody>
-        <tr><td><code>CONFIG_BOARD_CONSTRAINED_FLASH</code></td><td>フラッシュを節約する。GNSS は u-blox の受信機だけに対応する。<a class="term-link" href="https://www.ros.org/">ROS 2</a> などの外部のプログラムから飛行モードを追加する機能が無くなる。<code>ekf2</code> の推定は1つだけになる</td></tr>
-        <tr><td><code>CONFIG_BOARD_CONSTRAINED_MEMORY</code></td><td>RAM を節約する。uORB の同じトピックを並べられる数が、10 から 4 に減る。<code>ekf2</code> の推定は1つだけになる</td></tr>
-        <tr><td><code>CONFIG_BOARD_NO_HELP</code></td><td>シェルのコマンドの使い方が表示されなくなる。代わりに公式の文書の URL が出る</td></tr>
-        <tr><td><code>CONFIG_BOARD_EXTERNAL_METADATA</code></td><td>パラメータなどの説明のデータをファームウェアに入れない</td></tr>
-      </tbody>
-    </table></div>
-    <p>FMUv2 は、上の2つの両方を使っています。FMUv3 と FMUv4 は RAM だけ、Kakute F7 はフラッシュだけです。ソースコードで影響を調べるときは、先頭の <code>CONFIG_BOARD_</code> を外した <code>CONSTRAINED_FLASH</code> や <code>CONSTRAINED_MEMORY</code> で検索します。<code>#if defined(CONSTRAINED_FLASH)</code> のように書かれた場所が見つかります。</p>
-
-    <h3 id="s6-3"><span class="sec-no">5.6.3</span> 自分の基板に機能があるかを調べる</h3>
+    <h3 id="s6-3"><span class="sec-no">5.6.2</span> 自分の基板に機能があるかを調べる</h3>
     <ol>
       <li>実機のシェルで、モジュールの名前を打つ。<code>command not found</code> なら入っていない。パラメータは <code>param find 名前</code> で調べる（<a href="ch06-parameters.html#s2-4">6.2.4</a>）。</li>
       <li>ビルドのターゲット名（<a href="#s3-5">5.3.5</a>）から、設定ファイルを開く。<code>px4_fmu-v6x_default</code> なら <code>boards/px4/fmu-v6x/default.px4board</code> になる。</li>
@@ -470,7 +474,7 @@
         <tr><td>大きく、故障したときの影響も大きい機体</td><td>IMU が3つ、気圧計が2つあり、IMU ごとにバスと電源を分けてある FMUv6X</td><td><a href="#s2-2">5.2.2</a>、<a href="#s3-3">5.3.3</a></td></tr>
         <tr><td>小さく軽くしたい</td><td>Mini などの小型の基板。IO の有無と、外されている機能を確かめる</td><td><a href="#s2-1">5.2.1</a>、<a href="#s6">5.6</a></td></tr>
         <tr><td>コンパニオンコンピュータと大量のデータをやり取りする</td><td>Ethernet のある FMUv6X か FMUv6X-RT</td><td><a href="#s3-3">5.3.3</a></td></tr>
-        <tr><td>ローバーや水中の機体に使う</td><td>その機体用の設定（<code>rover</code>、<code>uuv</code>）がある基板</td><td><a href="#s6-3">5.6.3</a></td></tr>
+        <tr><td>ローバーや水中の機体に使う</td><td>その機体用の設定（<code>rover</code>、<code>uuv</code>）がある基板</td><td><a href="#s6-3">5.6.2</a></td></tr>
         <tr><td>BDShot を使いたい</td><td>STM32H7 か i.MX RT の基板</td><td><a href="#s5-5">5.5.5</a></td></tr>
       </tbody>
     </table></div>
@@ -484,7 +488,7 @@
     <h4 id="s8-2-2">コマンドやパラメータが見つからない</h4>
     <p><strong>症状</strong>: <code>listener</code> などが <code>command not found</code> になる。手順書にあるパラメータが見つからない。</p>
     <p><strong>原因</strong>: その機能が、基板のファームウェアに入っていません（<a href="#s6">5.6</a>）。</p>
-    <p><strong>確かめ方</strong>: <a href="#s6-3">5.6.3</a> の順に調べます。</p>
+    <p><strong>確かめ方</strong>: <a href="#s6-3">5.6.2</a> の順に調べます。</p>
 
     <h4 id="s8-2-3">MAIN につないだ ESC が動かない</h4>
     <p><strong>症状</strong>: 基板の <code>MAIN</code> の端子につないだのに、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の <code>MAIN</code> の欄で割り当てても動かない。</p>

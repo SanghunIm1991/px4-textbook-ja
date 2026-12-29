@@ -145,7 +145,11 @@
       <figcaption>図8.1 状態推定の入力と出力</figcaption>
     </figure>
     <p>図は、EKF2 を複数動かすときの流れです。1つだけ動かすときは <code>EKF2Selector</code> を使わず、<code>ekf2</code> が <code>vehicle_attitude</code> などを直接出します（<a href="#s3-1">8.3.1</a>）。角速度の制御が使う <code>vehicle_angular_velocity</code> は、EKF2 を通りません。<code>sensors</code> がジャイロの値から作ります。EKF2 から受け取るのは、ずれ（バイアス）の推定値と、どのジャイロを使うかの指定（<code>sensor_selection</code>）です（<a href="ch07-sensors.html#s5">7.5</a>、<a href="ch07-sensors.html#s7-1">7.7.1</a>）。</p>
-    <p>既定の推定器は EKF2（<code>EKF2_EN</code>）で、この章では EKF2 だけを扱います。PX4 には、姿勢だけを推定する <code>attitude_estimator_q</code>（<code>ATT_EN</code>）と、非推奨の <code>local_position_estimator</code>（<code>LPE_EN</code>）もありますが、FMUv6X と FMUv6C の標準のビルドには、どちらも入っていません。ほかの推定器を使うときも、有効にするのは1つだけにします。2つ以上を有効にすると、先に publish した側の値が使われます。</p>
+    <p>既定の推定器は EKF2（<code>EKF2_EN</code>）で、この章では EKF2 だけを扱います。</p>
+    <div class="callout ref">
+      <p class="callout-label">参考: EKF2 のほかの推定器</p>
+      <p>PX4 には、姿勢だけを推定する <code>attitude_estimator_q</code>（<code>ATT_EN</code>）と、非推奨の <code>local_position_estimator</code>（<code>LPE_EN</code>）もありますが、FMUv6X と FMUv6C の標準のビルドには、どちらも入っていません。ほかの推定器を使うときも、有効にするのは1つだけにします。2つ以上を有効にすると、先に publish した側の値が使われます。</p>
+    </div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
@@ -520,7 +524,7 @@ _instance[i].warning = (combined_test_ratio &gt;= 1.f);</code></pre>
 
   <section class="chapter-section" aria-labelledby="s6">
     <h2 id="s6"><span class="sec-no">8.6</span> 推定したずれを校正に戻す</h2>
-    <p>EKF2 が推定したジャイロ、加速度センサ、磁気センサのバイアスは、校正の値を直すためにも使われます（<a href="ch07-sensors.html#s6-4">7.6.4</a>）。EKF2 は、推定値が使ってよいほど安定したかを判断して、<code>estimator_sensor_bias</code> に印を付けます。</p>
+    <p>EKF2 が推定したジャイロ、加速度センサ、磁気センサのバイアスは、校正の値を直すためにも使われます（<a href="ch07-sensors.html#s6-4">7.6.3</a>）。EKF2 は、推定値が使ってよいほど安定したかを判断して、<code>estimator_sensor_bias</code> に印を付けます。</p>
     <p>判断は <code>UpdateCalibration()</code> で行います。分散が十分に小さく、計算の数値や加速度の異常（<code>filter_fault_flags</code>）が無く、値の変化が上限の1割以内であれば、その時間を足していきます。合計が 10 秒を超えると、<code>gyro_bias_stable</code> などが <code>true</code> になります。異常が出たとき、値が大きく変わったとき、離陸したときは、0 から数え直します。</p>
     <p><code>sensors</code> は、アーム中にこの安定した値を受け取っておき、アームを解除したあとに校正の値へ書き込みます。ジャイロと加速度センサは <code>SENS_IMU_AUTOCAL</code>、磁気センサは <code>SENS_MAG_AUTOCAL</code> で有効にします。校正の値が変わると、EKF2 はそのセンサのバイアスの推定を最初からやり直します。</p>
     <p>EKF2 の側の主な設定は2つです。<code>EKF2_IMU_CTRL</code> は、ジャイロと加速度センサのバイアスを推定するかを決めます（既定はどちらも推定する）。<code>EKF2_ABL_LIM</code>（既定は 0.4 m/s²）は、推定する加速度センサのバイアスの上限です。推定値が上限に張り付くようなら、EKF2 で吸収しきれないずれがあるので、加速度センサの校正をやり直します。</p>

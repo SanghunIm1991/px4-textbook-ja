@@ -43,7 +43,7 @@
       <li><a href="#s6"><span class="sec-no">6.6</span> 保存と持ち出し</a></li>
       <li><a href="#s7"><span class="sec-no">6.7</span> 内部の流れ</a></li>
       <li><a href="#s8"><span class="sec-no">6.8</span> 自分でパラメータを定義する</a></li>
-      <li><a href="#s9"><span class="sec-no">6.9</span> 版上げと移行</a></li>
+      <li><a href="#s9"><span class="sec-no">6.9</span> PX4 の版を上げるとき</a></li>
       <li><a href="#s10"><span class="sec-no">6.10</span> 安全な変え方とつまずきやすい点</a></li>
       <li><a href="#summary"><span class="sec-no">6.11</span> まとめ</a></li>
       <li><a href="#glossary"><span class="sec-no">6.12</span> 用語集</a></li>
@@ -151,7 +151,7 @@
 
     <h3 id="s2-4"><span class="sec-no">6.2.4</span> 使われていないパラメータは表示されない</h3>
     <p><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> と <code>param show</code> に出るのは、いま動いているモジュールが使っているパラメータだけです。機能を有効にして再起動すると、その機能のパラメータが新しく現れることがあります。</p>
-    <p>探しているパラメータが出てこないときは、シェルで <code>param find 名前</code> を実行します。見つかれば、パラメータはあるものの、使うモジュールが動いていません。見つからなければ、その機能がファームウェアに入っていないか、版が違って名前が変わっています（<a href="ch05-hardware.html#s6-3">5.6.3</a>、この章の <a href="#s9">6.9</a>）。</p>
+    <p>探しているパラメータが出てこないときは、シェルで <code>param find 名前</code> を実行します。見つかれば、パラメータはあるものの、使うモジュールが動いていません。見つからなければ、その機能がファームウェアに入っていないか、版が違って名前が変わっています（<a href="ch05-hardware.html#s6-3">5.6.2</a>、この章の <a href="#s9">6.9</a>）。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
@@ -293,7 +293,7 @@ reboot</code></pre>
         <tr><td><code>x</code></td><td>動いているモジュールが使っている</td></tr>
         <tr><td><code>+</code></td><td>既定値から変えてあり、保存済み</td></tr>
         <tr><td><code>*</code></td><td>変えたが、まだ保存していない</td></tr>
-        <tr><td><code>l</code></td><td>変えられないように固定されている（<a href="#s8-4">6.8.4</a>）</td></tr>
+        <tr><td><code>l</code></td><td>変えられないように固定されている（<a href="#s8-4">参考の枠</a>）</td></tr>
       </tbody>
     </table></div>
     <p><code>+</code> も <code>*</code> も付いていなければ、既定値のままです。ここでの既定値は、②と③まで反映した値です。</p>
@@ -427,21 +427,22 @@ x *   COM_CPU_MAX [91,483] : 90.0000
       <li><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> でつながった地上局に、新しい値が送られる。シェルで変えた値が <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> にも表示されるのは、このため。</li>
     </ul>
     <p>シェルで値が変わっていて、機体の動きだけが変わらないなら、モジュールが読み直していません。再起動が必要なパラメータでないかを確かめます。</p>
+    <div class="callout ref" id="s7-2">
+      <p class="callout-label">参考: 地上局がパラメータの読み書きに使うメッセージ</p>
+      <p>地上局は、つながると、機体のパラメータの一覧を <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で受け取ります。自分で地上局や設定のツールを作るときは、次の3つのメッセージを使います。</p>
+      <div class="table-wrap"><table>
+        <caption class="sr-only">パラメータに使う MAVLink のメッセージ</caption>
+        <thead><tr><th>メッセージ</th><th>役割</th></tr></thead>
+        <tbody>
+          <tr><td><code>PARAM_REQUEST_LIST</code></td><td>地上局が、一覧を送るように頼む</td></tr>
+          <tr><td><code>PARAM_VALUE</code></td><td>PX4 が、パラメータの名前と値を1つずつ送る</td></tr>
+          <tr><td><code>PARAM_SET</code></td><td>地上局が、値を変えるように頼む。PX4 は、変えたあとの値を <code>PARAM_VALUE</code> で返す。名前が無いときや型が違うときは、エラーを返す</td></tr>
+        </tbody>
+      </table></div>
+      <p>PX4 は、一覧の最初に、全体から計算した1つの数字（ハッシュ）を送ります。前につないだときと同じなら、地上局は残りを受け取らずに済みます。初めてつなぐ機体では、すべての値を受け取るので、テレメトリ無線では時間がかかります。</p>
+    </div>
 
-    <h3 id="s7-2"><span class="sec-no">6.7.2</span> 地上局との通信</h3>
-    <p>地上局は、つながると、機体のパラメータの一覧を <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で受け取ります。自分で地上局や設定のツールを作るときは、次の3つのメッセージを使います。</p>
-    <div class="table-wrap"><table>
-      <caption class="sr-only">パラメータに使う MAVLink のメッセージ</caption>
-      <thead><tr><th>メッセージ</th><th>役割</th></tr></thead>
-      <tbody>
-        <tr><td><code>PARAM_REQUEST_LIST</code></td><td>地上局が、一覧を送るように頼む</td></tr>
-        <tr><td><code>PARAM_VALUE</code></td><td>PX4 が、パラメータの名前と値を1つずつ送る</td></tr>
-        <tr><td><code>PARAM_SET</code></td><td>地上局が、値を変えるように頼む。PX4 は、変えたあとの値を <code>PARAM_VALUE</code> で返す。名前が無いときや型が違うときは、エラーを返す</td></tr>
-      </tbody>
-    </table></div>
-    <p>PX4 は、一覧の最初に、全体から計算した1つの数字（ハッシュ）を送ります。前につないだときと同じなら、地上局は残りを受け取らずに済みます。初めてつなぐ機体では、すべての値を受け取るので、テレメトリ無線では時間がかかります。</p>
-
-    <h3 id="s7-3"><span class="sec-no">6.7.3</span> 説明や選択肢が画面に出る仕組み</h3>
+    <h3 id="s7-3"><span class="sec-no">6.7.2</span> 説明や選択肢が画面に出る仕組み</h3>
     <p><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> に出る説明、単位、選択肢は、パラメータの定義から作られたデータ（メタデータ）で、ファームウェアに入っています（図6.3）。</p>
     <figure>
       <div class="diagram">
@@ -528,15 +529,17 @@ parameters:
       <li><code>default</code>: 既定値。必ず書く。</li>
     </ul>
     <p>次に、モジュールの <code>CMakeLists.txt</code> の <code>px4_add_module</code> に、<code>MODULE_CONFIG module.yaml</code> の行を足します。ファイルを新しく足したときは、<code>make clean</code> をしてからビルドします。</p>
+    <div class="callout ref" id="s8-2">
+      <p class="callout-label">参考: C のファイルによる古い書き方</p>
+      <p>以前の PX4 では、<code>*_params.c</code> という C のファイルに、<code>PARAM_DEFINE_FLOAT</code> や <code>PARAM_DEFINE_INT32</code> で定義を書いていました。v1.18.0 の PX4 本体は、すべて YAML に変わっています。古い記事や社内のコードで見かけたら、同じ内容を YAML に書き直します。</p>
+    </div>
 
-    <h3 id="s8-2"><span class="sec-no">6.8.2</span> 古い書き方</h3>
-    <p>以前の PX4 では、<code>*_params.c</code> という C のファイルに、<code>PARAM_DEFINE_FLOAT</code> や <code>PARAM_DEFINE_INT32</code> で定義を書いていました。v1.18.0 の PX4 本体は、すべて YAML に変わっています。古い記事や社内のコードで見かけたら、同じ内容を YAML に書き直します。</p>
-
-    <h3 id="s8-3"><span class="sec-no">6.8.3</span> コードから読む</h3>
+    <h3 id="s8-3"><span class="sec-no">6.8.2</span> コードから読む</h3>
     <p>モジュールでは、<code>ModuleParams</code> と <code>DEFINE_PARAMETERS</code> を使います（<a href="ch03-uorb-modules.html#s5-3">3.5.3</a>）。C の関数の <code>param_find("名前")</code> と <code>param_get()</code> でも読めますが、<code>param_find()</code> は名前を探す処理に時間がかかります。起動のときに1回だけ呼び、返ってきた番号を使い回してください。</p>
-
-    <h3 id="s8-4"><span class="sec-no">6.8.4</span> 変えられないように固定する</h3>
-    <p>製品に組み込むときなど、利用者に変えさせたくないパラメータは固定できます。基板のフォルダに <code>readonly_params.yaml</code> を置き、名前を並べてビルドします。起動スクリプトが終わった時点で固定され、シェルからも地上局からも変えられなくなります。どれが固定されているかは、<code>param show -l</code> で分かります。</p>
+    <div class="callout ref" id="s8-4">
+      <p class="callout-label">参考: 変えられないように固定する</p>
+      <p>製品に組み込むときなど、利用者に変えさせたくないパラメータは固定できます。基板のフォルダに <code>readonly_params.yaml</code> を置き、名前を並べてビルドします。起動スクリプトが終わった時点で固定され、シェルからも地上局からも変えられなくなります。どれが固定されているかは、<code>param show -l</code> で分かります。</p>
+    </div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">
