@@ -64,10 +64,10 @@ SPELLING = [
 ]
 # 濃い枠と薄い枠の意味を書かなくてよいと決めた図（docs/writing-rules.md の「図の枠の濃淡」の例外）: 理由
 SHADE_OK = {
-    ("ch02", "図2-2"): "薄い枠は1つだけで、箱に「トピック」と書いてある",
-    ("ch09", "図9-1"): "本文が、大きな箱と中の小さな箱を位置で説明している",
-    ("ch10", "図10-3"): "薄い枠は1つだけで、箱に「送信機」と書いてある。濃い枠は機体の側の状態",
-    ("tips", "図1"): "薄い枠は始めと終わりの向き、濃い枠は番号付きの回転だと、箱の文字で分かる",
+    ("ch02", "図2.2"): "薄い枠は1つだけで、箱に「トピック」と書いてある",
+    ("ch09", "図9.1"): "本文が、大きな箱と中の小さな箱を位置で説明している",
+    ("ch10", "図10.3"): "薄い枠は1つだけで、箱に「送信機」と書いてある。濃い枠は機体の側の状態",
+    ("tips", "図TIPS.1"): "薄い枠は始めと終わりの向き、濃い枠は番号付きの回転だと、箱の文字で分かる",
 }
 # 図の文字の幅（文字の大きさの何%か。空白から ~ まで）。Meiryo の実測を5%広げた値: 細い字、太い字。
 # iPad・Mac の字体は手元に無く、Windows の Yu Gothic UI より幅が広いと見込んで、広めに測る（2026-12-28、図8-3 のはみ出しを Edge の描画で見落とした）
@@ -400,7 +400,8 @@ def old_numbers(raw):
     raw = re.sub(r"<head>.*?</head>|<footer.*?</footer>|<pre.*?</pre>|<h[23].*?</h[23]>", "", raw, flags=re.S)
     plain = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s))
     old = re.findall(r"(?:第\d+章の)?\d+(?:-\d+)?節|[図表]\d+-\d+", plain(raw) + " ".join(re.findall(r'aria-label="([^"]*)"', raw)))
-    bare = re.findall(r"(?<![A-Za-z0-9_.])(?:(?:LAW|PARTS|TIPS|ABBR)(?:\.\d+)+|\d{1,2}\.\d{1,2}\.\d{1,2})(?![A-Za-z0-9_.])", plain(re.sub(r"<a\b.*?</a>|<code>.*?</code>", " ", raw, flags=re.S)))
+    # 図と表の番号（図LAW.1）と、「Humble では 2.4.2」（Micro XRCE-DDS Agent の版）は、場所の番号でないので除く
+    bare = re.findall(r"(?<![A-Za-z0-9_.図表])(?<!Humble では )(?:(?:LAW|PARTS|TIPS|ABBR)(?:\.\d+)+|\d{1,2}\.\d{1,2}\.\d{1,2})(?![A-Za-z0-9_.])", plain(re.sub(r"<a\b.*?</a>|<code>.*?</code>", " ", raw, flags=re.S)))
     return [f"古い番号の形: {n}" for n in sorted(set(old))] + [f"リンクの無い番号: {n}" for n in sorted(set(bare))]
 
 
@@ -579,7 +580,7 @@ def page_key(path):
 
 # 略語集の候補から、どの章でも外す語（製品・会社・OS の名前、型番、単位だけ。章の主題になりうる語は入れない）。ほかの語は tools/not_abbr.txt に章ごとに書く
 NOT_ABBR_FILE = os.path.join(ROOT, "tools", "not_abbr.txt")
-NOT_ABBR = re.compile(r"FMUv\d\w*|V6X|STM32\w*|INA\d+|ICM\d\w*|RT\d+|DShot\d+|BDShot\d*|PX4|[KM]B|MHz|"
+NOT_ABBR = re.compile(r"LAW|PARTS|TIPS|ABBR|FMUv\d\w*|V6X|STM32\w*|INA\d+|ICM\d\w*|RT\d+|DShot\d+|BDShot\d*|PX4|[KM]B|MHz|"
                       r"VOXL|NXP|CUAV|ARK|TBS|GNU|UNIX|HoTT|(?:QGround|Express|Immersion|Modal)\w+|macOS|jMAVSim")
 
 
@@ -673,7 +674,7 @@ def self_test(src_files, own_files):
     marked = renumbered.replace("3.1 甲", '<span class="sec-no">3.1</span> 甲')
     if old_numbers(marked) != old_numbers(renumbered) or old_numbers(renumbered) != ["古い番号の形: 図3-1", "古い番号の形: 第4章の5-4節", "リンクの無い番号: 3.2.2"] or old_numbers(renumbered.replace("3.1 甲", "1. 甲")):
         missed.append(f"古い番号の形 {old_numbers(renumbered)}")
-    if old_numbers('<h2 id="s1">LAW.1 甲</h2><p>詳しくはLAW.1.1で、<a href="#s1">LAW.1</a>、1節</p>') != ["古い番号の形: 1節", "リンクの無い番号: LAW.1.1"]:
+    if old_numbers('<h2 id="s1">LAW.1 甲</h2><p>図LAW.1と表LAW.2、Humble では 2.4.2 です。詳しくはLAW.1.1で、<a href="#s1">LAW.1</a>、1節</p>') != ["古い番号の形: 1節", "リンクの無い番号: LAW.1.1"]:
         missed.append("目印の付いた番号")
     if [re.findall(FIGURE, f"<figcaption>{n} 題") for n in ("図3-1", "図3.1", "図LAW.1", "図1")] != [["図3-1"], ["図3.1"], ["図LAW.1"], ["図1"]]:
         missed.append("図の題の番号")
@@ -748,10 +749,10 @@ def self_test(src_files, own_files):
         missed.append(f"項目の箱 {got}")
     figure = '<figure><svg><rect class="box" stroke-width="2" width="150"/>{4}<rect class="{1}" width="{2}"/></svg><figcaption>{0} 題</figcaption></figure>\n<p>{3}</p>\n<p>乙</p>\n<p>薄い</p>\n'
     fig = lambda *a: figure.format(*a, '<rect class="box" width="14"/>' if a[2] == 14 else "")
-    got = shade_notes(fig("図9-1", "box-sub", 150, "甲") + fig("図9-2", "box-sub", 150, "甲") + fig("図9-3", "box-sub", 14, "甲")
+    got = shade_notes(fig("図9.1", "box-sub", 150, "甲") + fig("図9-2", "box-sub", 150, "甲") + fig("図9-3", "box-sub", 14, "甲")
                       + fig("図9-4", "box-sub", 150, "濃い枠は甲") + fig("図9-5", "box", 150, "甲"), "ch09")
     apart = shade_notes(fig("図9-6", "box-sub", 30, "</p><h3>次</h3><p>濃い枠"), "ch09")
-    stale = shade_notes(fig("図9-1", "box-sub", 150, "濃い枠は甲"), "ch09")
+    stale = shade_notes(fig("図9.1", "box-sub", 150, "濃い枠は甲"), "ch09")
     if len(got) != 1 or "5行 図9-2" not in got[0] or len(apart) != 1 or len(stale) != 1 or "要らない" not in stale[0]:
         missed.append(f"図の濃淡 {got} {stale}")
     got = default_notes("<p>既定は <code>A_B</code> が 0</p>\n<p>定義の既定は <code>A_B</code> が 0</p>\n<p>SITL の既定は <code>A_B</code></p>\n<p><code>A_B</code> を使う</p>\n"

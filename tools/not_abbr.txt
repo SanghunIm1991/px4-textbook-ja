@@ -32,5 +32,5 @@ ch16 TELEM2  # 端子の名前
 parts-assembly AS150 AS300 BLHeli CLIK DS GH H7 JST KV380 KV700 KV920 M10 MN3508 PM02 PM02D PM06 PM07 SH V2 V3 X500 XT120 XT30 XT60 XT90  # 製品・コネクタ・規格の名前と型番、またはその一部（KV は略語集にある）
 parts-assembly DAYSCAPE MOTOR  # 店の名前と、製品の名前（T-MOTOR）の一部
 parts-assembly GPS1 GPS2 OUT POWER TELEM  # 端子の名前
-parts-assembly CTS GND RTS SCL SDA VCC  # 信号の線の名前。4-1節の本文で説明している
+parts-assembly CTS GND RTS SCL SDA VCC  # 信号の線の名前。PARTS.4.1 の本文で説明している
 parts-assembly IC LED  # 一般の語

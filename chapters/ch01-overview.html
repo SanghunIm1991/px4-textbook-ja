@@ -34,23 +34,23 @@
   <nav class="toc" aria-labelledby="toc-h">
     <p class="toc-top"><a href="#top">ページの先頭</a></p>
     <h2 id="toc-h">この章の目次</h2>
-    <ol start="0">
-      <li><a href="#s0">この章で分かるようになること</a></li>
-      <li><a href="#s1">全体像</a></li>
-      <li><a href="#s2">PX4 と Pixhawk、運営する団体</a></li>
-      <li><a href="#s3">ライセンスと製品への組み込み</a></li>
-      <li><a href="#s4">対応する機体と OS</a></li>
-      <li><a href="#s5">場面ごとに使う道具</a></li>
-      <li><a href="#s6">リリースと版の選び方</a></li>
-      <li><a href="#summary">まとめ</a></li>
-      <li><a href="#glossary">用語集</a></li>
-      <li><a href="#sources">出典</a></li>
+    <ol class="numbered">
+      <li><a href="#s0"><span class="sec-no">1.0</span> この章で分かるようになること</a></li>
+      <li><a href="#s1"><span class="sec-no">1.1</span> 全体像</a></li>
+      <li><a href="#s2"><span class="sec-no">1.2</span> PX4 と Pixhawk、運営する団体</a></li>
+      <li><a href="#s3"><span class="sec-no">1.3</span> ライセンスと製品への組み込み</a></li>
+      <li><a href="#s4"><span class="sec-no">1.4</span> 対応する機体と OS</a></li>
+      <li><a href="#s5"><span class="sec-no">1.5</span> 場面ごとに使う道具</a></li>
+      <li><a href="#s6"><span class="sec-no">1.6</span> リリースと版の選び方</a></li>
+      <li><a href="#summary"><span class="sec-no">1.7</span> まとめ</a></li>
+      <li><a href="#glossary"><span class="sec-no">1.8</span> 用語集</a></li>
+      <li><a href="#sources"><span class="sec-no">1.9</span> 出典</a></li>
     </ol>
     <p class="toc-extra"><a href="abbreviations.html">略語集</a></p>
   </nav>
 
   <section class="chapter-section" aria-labelledby="s0">
-    <h2 id="s0">0. この章で分かるようになること</h2>
+    <h2 id="s0"><span class="sec-no">1.0</span> この章で分かるようになること</h2>
     <ol>
       <li>やりたいことに合わせて、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a>、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a>、<a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a>、<a class="term-link" href="https://www.ros.org/">ROS 2</a>、シミュレータ、<a class="term-link" href="https://logs.px4.io/">Flight Review</a> のどれを使うかを選べる。</li>
       <li>PX4 と <a class="term-link" href="https://pixhawk.org/">Pixhawk</a> の違いを説明できる。</li>
@@ -61,8 +61,8 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s1">
-    <h2 id="s1">1. 全体像</h2>
-    <p>PX4 は、機体の上で動くファームウェアです。開発では PX4 だけでなく、機体を設定する地上局、重い計算を受け持つコンパニオンコンピュータ、実機の前に試すシミュレータ、PX4 を載せる基板を組み合わせて使います。その関係を図1-1 に示します。矢印に添えた名前は、そこで使う通信やデータの種類です。</p>
+    <h2 id="s1"><span class="sec-no">1.1</span> 全体像</h2>
+    <p>PX4 は、機体の上で動くファームウェアです。開発では PX4 だけでなく、機体を設定する地上局、重い計算を受け持つコンパニオンコンピュータ、実機の前に試すシミュレータ、PX4 を載せる基板を組み合わせて使います。その関係を図1.1 に示します。矢印に添えた名前は、そこで使う通信やデータの種類です。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 400" role="img" aria-label="PX4を中央に置き、左に地上局のQGroundControl、右にコンパニオンコンピュータ、上にシミュレータ、下にハードウェアを配置し、PX4と地上局の間はMAVLink、PX4とコンパニオンコンピュータの間はMAVLinkとuXRCE-DDS、PX4とシミュレータの間はGazebo APIまたはSimulator MAVLink APIが流れることを示した図。地上局から左下のFlight Reviewへログが渡る">
@@ -107,30 +107,30 @@
           <text class="t-s" x="120" y="350" text-anchor="middle">ログの解析（Web）</text>
         </svg>
       </div>
-      <figcaption>図1-1 PX4 と一緒に使う道具（簡略化した図。ULog の矢印は、QGroundControl でダウンロードしたログを、人が Flight Review にアップロードする流れを表す。PX4 の内部で物理を計算するシミュレータの SIH は、外の箱としては描いていない）</figcaption>
+      <figcaption>図1.1 PX4 と一緒に使う道具（簡略化した図。ULog の矢印は、QGroundControl でダウンロードしたログを、人が Flight Review にアップロードする流れを表す。PX4 の内部で物理を計算するシミュレータの SIH は、外の箱としては描いていない）</figcaption>
     </figure>
-    <p>中央の PX4 は、左の地上局とも右のコンパニオンコンピュータとも、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で通信できます。コンパニオンコンピュータで <a class="term-link" href="https://www.ros.org/">ROS 2</a> を使うときは、uXRCE-DDS という別の通信も使います。シミュレータは本物の機体の代わりです。計算したセンサの値を PX4 に送り、PX4 からモーターなどへの出力を受け取ります。飛行を終えたら、ULog という形式のログを <a class="term-link" href="https://logs.px4.io/">Flight Review</a> で調べます。それぞれの道具は、5節で使う場面と一緒に説明します。</p>
+    <p>中央の PX4 は、左の地上局とも右のコンパニオンコンピュータとも、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で通信できます。コンパニオンコンピュータで <a class="term-link" href="https://www.ros.org/">ROS 2</a> を使うときは、uXRCE-DDS という別の通信も使います。シミュレータは本物の機体の代わりです。計算したセンサの値を PX4 に送り、PX4 からモーターなどへの出力を受け取ります。飛行を終えたら、ULog という形式のログを <a class="term-link" href="https://logs.px4.io/">Flight Review</a> で調べます。それぞれの道具は、<a href="#s5">1.5</a> で使う場面と一緒に説明します。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
-    <h2 id="s2">2. PX4 と Pixhawk、運営する団体</h2>
-    <h3 id="s2-1">2-1. PX4 はソフトウェア、Pixhawk はハードウェアの標準</h3>
+    <h2 id="s2"><span class="sec-no">1.2</span> PX4 と Pixhawk、運営する団体</h2>
+    <h3 id="s2-1"><span class="sec-no">1.2.1</span> PX4 はソフトウェア、Pixhawk はハードウェアの標準</h3>
     <p>PX4 と <a class="term-link" href="https://pixhawk.org/">Pixhawk</a> は、よく混同されます。PX4 は、フライトコントローラの上で動くソフトウェアです。<a class="term-link" href="https://pixhawk.org/">Pixhawk</a> は、ドローン用のハードウェアの仕様を公開している標準の名前で、フライトコントローラのほかに、カメラなどの搭載機器やバッテリーの仕様も含みます。「Pixhawk 6X」のように、この標準に沿った製品の名前にも使われています。</p>
     <p>PX4 は <a class="term-link" href="https://pixhawk.org/">Pixhawk</a> の標準に沿った基板で動きますが、Linux が動くコンピュータなど、ほかの基板でも動きます。基板の標準は、第5章（ハードウェアとマイコンへの要求）で詳しく扱います。</p>
-    <h3 id="s2-2">2-2. 特定の会社のものではない</h3>
+    <h3 id="s2-2"><span class="sec-no">1.2.2</span> 特定の会社のものではない</h3>
     <p>PX4 を運営しているのは、Linux Foundation の共同プロジェクトである <a class="term-link" href="https://dronecode.org/">Dronecode Foundation</a> という財団です。PX4 の商標はこの財団が持っていて、1つの会社が PX4 の名前や開発の方針を独占することはできません。PX4 を製品の土台に選ぶ会社にとっては、競合する会社の都合で方針を変えられる心配が小さいという利点があります。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a>、<a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a>、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a>、<a class="term-link" href="https://pixhawk.org/">Pixhawk</a> も、同じ財団のプロジェクトです。</p>
     <p>PX4 が生まれた経緯と、よく比べられるオートパイロットの <a class="term-link" href="https://ardupilot.org/ardupilot/">ArduPilot</a> との違いは、付録の <a href="tips.html">Tips集</a>にまとめています。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
-    <h2 id="s3">3. ライセンスと製品への組み込み</h2>
+    <h2 id="s3"><span class="sec-no">1.3</span> ライセンスと製品への組み込み</h2>
     <p>PX4 のソースコードは、BSD 3-Clause というライセンスで公開されています。使用、改変、再配布のどれも認める、条件のゆるいライセンスです。守る条件は次の3つです。</p>
     <ul>
       <li>ソースコードを再配布するときは、著作権の表示、条件の一覧、免責の文を残す。</li>
       <li>ファームウェアのようなバイナリで再配布するときは、同じ内容を、付属の文書などに載せる。</li>
       <li>著作権者や貢献者の名前を、許可なく製品の宣伝に使わない。</li>
     </ul>
-    <h3 id="s3-1">3-1. 製品に組み込むとき</h3>
+    <h3 id="s3-1"><span class="sec-no">1.3.1</span> 製品に組み込むとき</h3>
     <p>BSD 3-Clause では、改変したソースコードを公開する義務はありません。たとえば、PX4 に独自の飛行モードやドライバを加え、機体に組み込んで販売する場合も、上の条件を守れば、加えた部分のソースコードは非公開のままで構いません。</p>
     <p>ただし、一緒に使うソフトウェアがすべて同じ条件とは限りません。たとえば <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> のリポジトリには、Apache-2.0 と GPL-3.0 の2つのライセンスの文書が置かれています。GPL（GNU General Public License）は、改変したかどうかにかかわらず、バイナリを配布するときに、受け取った人がソースコードを入手できるようにすることを求めるライセンスです。製品に組み込む前に、使う部品を洗い出し、1つずつライセンスを確かめてください。判断に迷うときは、法律の専門家に相談します。</p>
     <p>部品の洗い出しには、SBOM（Software Bill of Materials、ソフトウェア部品表）が役に立ちます。ソフトウェアに何が含まれているかを一覧にしたファイルです。v1.18 からは、ファームウェアをビルドするたびに SPDX（Software Package Data Exchange）という標準の形式の SBOM も、既定で作られます。取引先や認証機関に「このファームウェアには何が入っているのか」と聞かれたときの資料にもなります。</p>
@@ -138,16 +138,16 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
-    <h2 id="s4">4. 対応する機体と OS</h2>
-    <h3 id="s4-1">4-1. 機体の種類</h3>
+    <h2 id="s4"><span class="sec-no">1.4</span> 対応する機体と OS</h2>
+    <h3 id="s4-1"><span class="sec-no">1.4.1</span> 機体の種類</h3>
     <p>PX4 が主に対応している機体は、マルチコプター、固定翼、VTOL（Vertical Take-off and Landing）の3つです。VTOL は、マルチコプターのように垂直に離着陸し、巡航中は固定翼機として飛ぶ機体です。ヘリコプター、ローバー（地上を走る機体）、飛行船、オートジャイロ、気球、潜水艇でも動きますが、公式の文書の目次では「実験的（experimental）」と表示されています。</p>
     <p>機体の種類ごとに別の PX4 があるわけではありません。どの機体も同じソースコードを使い、動かすモジュールの組み合わせと設定を変えて対応しています。モジュールを組み合わせる仕組みは、第2章（設計思想とアーキテクチャ）で説明します。</p>
-    <h3 id="s4-2">4-2. 動作する OS</h3>
+    <h3 id="s4-2"><span class="sec-no">1.4.2</span> 動作する OS</h3>
     <p>PX4 は、<a class="term-link" href="https://nuttx.apache.org/">NuttX</a>、Linux、macOS で動きます。フライトコントローラの多くが使っているのは <a class="term-link" href="https://nuttx.apache.org/">NuttX</a> です。決められた時間内に処理を終えることを重視した、マイコン向けの小さな OS です。Linux は、Linux が動く基板に PX4 を載せるときと、PC の上でシミュレーションをするときに使います。macOS は、主に開発とシミュレーションに使います。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
-    <h2 id="s5">5. 場面ごとに使う道具</h2>
+    <h2 id="s5"><span class="sec-no">1.5</span> 場面ごとに使う道具</h2>
     <p>まず、場面と道具の対応を表で見ます。そのあと、道具ごとの役割と、詳しく扱う章を説明します。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">開発の場面と使う道具・詳しく扱う章</caption>
@@ -163,25 +163,25 @@
       </tbody>
     </table></div>
 
-    <h3 id="s5-1">5-1. 機体を設定する: QGroundControl</h3>
+    <h3 id="s5-1"><span class="sec-no">1.5.1</span> 機体を設定する: QGroundControl</h3>
     <p><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a>（QGC）は、第0章でも触れた地上局のアプリです。機体の設定、ミッションの作成、飛行中の監視のほかに、飛行ログのダウンロードもできます。開発では、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージの中身を表示する機能と、PX4 のシェルにつなぐコンソールをよく使います。Windows、macOS、Linux、Android で動き、PX4 だけでなく <a class="term-link" href="https://ardupilot.org/ardupilot/">ArduPilot</a> の機体にも対応しています。</p>
     <p>PX4 で使える地上局は、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> だけではありません。たとえば、操縦者向けに作られた Auterion Mission Control もあります。この教科書で <a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> を使うのは、PX4 と同じ Dronecode の地上局で、公式の設定手順の多くもこれを使って説明しているからです。</p>
 
-    <h3 id="s5-2">5-2. ほかの機器と通信する: MAVLink</h3>
+    <h3 id="s5-2"><span class="sec-no">1.5.2</span> ほかの機器と通信する: MAVLink</h3>
     <p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> は、地上局、コンパニオンコンピュータ、カメラなどと PX4 が通信するときの規格です。機体の姿勢や電池の状態は、機体から次々に送り続けます。一方、パラメータやミッションは、途中で欠けると困るので、届いたことを相手と確かめ合いながら送ります。</p>
     <p>どんなメッセージがあり、それぞれにどんな値が入るかは、<code>common.xml</code> のような定義ファイルで決まっています。使うメッセージの意味を調べるときは、この定義を見ます。メッセージの構造や、相手を確かめる署名の仕組みは、第4章で説明します。</p>
 
-    <h3 id="s5-3">5-3. 自分のアプリから機体を動かす: MAVSDK</h3>
+    <h3 id="s5-3"><span class="sec-no">1.5.3</span> 自分のアプリから機体を動かす: MAVSDK</h3>
     <p>自分のアプリから機体に離陸を指示したり、位置を読み取ったりするときは、<a class="term-link" href="https://mavsdk.mavlink.io/main/en/">MAVSDK</a> を使えます。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージを自分で組み立てなくても、関数を呼び出すだけで機体とやり取りできるライブラリです。本体は C++ で書かれていて、Python や Swift などからも使えます。PC、スマートフォン、コンパニオンコンピュータのどれでも動きます。</p>
 
-    <h3 id="s5-4">5-4. ROS 2 とつなぐ: uXRCE-DDS</h3>
+    <h3 id="s5-4"><span class="sec-no">1.5.4</span> ROS 2 とつなぐ: uXRCE-DDS</h3>
     <p>自律移動や画像認識のプログラムを <a class="term-link" href="https://www.ros.org/">ROS 2</a> で書いているなら、uXRCE-DDS を使って PX4 とつなぎます。<a class="term-link" href="https://www.ros.org/">ROS 2</a> は、DDS（Data Distribution Service）という通信の仕組みの上で動いています。uXRCE-DDS は、マイコンのような小さな機器を DDS に参加させるための規格です。PX4 の中で動くクライアントと、コンパニオンコンピュータで動くエージェントが、PX4 と <a class="term-link" href="https://www.ros.org/">ROS 2</a> の間でデータを受け渡します。</p>
     <p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> との大きな違いは、PX4 の内部のデータを、<a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラムからそのまま扱えることです。その代わり、PX4 と <a class="term-link" href="https://www.ros.org/">ROS 2</a> の両方で、メッセージの定義をそろえておく必要があります。つなぎ方は第4章、PX4 側のクライアントの中身は第13章で説明します。</p>
 
-    <h3 id="s5-5">5-5. 基板を選ぶ: Pixhawk の標準</h3>
+    <h3 id="s5-5"><span class="sec-no">1.5.5</span> 基板を選ぶ: Pixhawk の標準</h3>
     <p>フライトコントローラの製品を調べると、「FMUv6X」「FMUv6C」のようなラベルが出てきます。FMU は、PX4 が動くマイコンとその周りの回路のことで、ラベルはその設計の版を表します。会社が違っても、ラベルが同じなら基本の設計は同じです。たとえば、Holybro の Pixhawk 6X と CUAV の Pixhawk V6X は、どちらも FMUv6X です。基板を比べるときは、まずこのラベルを見てください。</p>
 
-    <h3 id="s5-6">5-6. 実機の前に試す: シミュレータ</h3>
+    <h3 id="s5-6"><span class="sec-no">1.5.6</span> 実機の前に試す: シミュレータ</h3>
     <p>書き換えたコードは、実機で飛ばす前にシミュレーションで試します。PX4 をどこで動かし、機体の動きを誰が計算するかによって、3つのやり方があります。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">シミュレーションの3つのやり方</caption>
@@ -194,15 +194,15 @@
     </table></div>
     <p>ふだんの開発では、基板が無くても試せる SITL を最もよく使います。PX4 の開発チームが保守しているシミュレータは、<a class="term-link" href="https://gazebosim.org/home">Gazebo</a> と SIH です。カメラや地形まで再現したいときは <a class="term-link" href="https://gazebosim.org/home">Gazebo</a> を、画面なしで手早く試したいときは SIH を選びます。ネットの記事には Gazebo Classic を使う手順も多く残っていますが、これは古い版で、開発チームは今後の保守をしないとしています。HITL も、開発チームではなくコミュニティが保守しています。</p>
 
-    <h3 id="s5-7">5-7. 飛んだ結果を調べる: ULog と Flight Review</h3>
+    <h3 id="s5-7"><span class="sec-no">1.5.7</span> 飛んだ結果を調べる: ULog と Flight Review</h3>
     <p>PX4 は、既定の設定では、アームすると記録を始め、ディスアームすると止めます。記録は、ULog という形式のファイルで SD カードに残ります。飛行中に何が起きたかは、このファイルを見て調べます。</p>
     <p>まず使うのは <a class="term-link" href="https://logs.px4.io/">Flight Review</a>（<code>logs.px4.io</code>）です。Web のページにログをアップロードすると、目標と実際の姿勢のずれ、振動の大きさ、GPS の精度などがグラフで表示されます。特定の値を細かく追いたいときは、<a class="term-link" href="https://github.com/PlotJuggler/PlotJuggler">PlotJuggler</a> や、Python のツールの <a class="term-link" href="https://github.com/PX4/pyulog">pyulog</a> を使います。</p>
     <div class="callout point"><p class="callout-label">ポイント</p><p>原因が分からず人に尋ねるときは、まず公式の<a class="term-link" href="https://discuss.px4.io/">フォーラム</a>（<code>discuss.px4.io</code>）に、<a class="term-link" href="https://logs.px4.io/">Flight Review</a> の URL を添えて質問します。ほかの人が同じグラフを見ながら考えられるので、答えを得やすくなります。アップロードしたログには飛行した場所も含まれるので、公開してよい飛行かどうかを先に確かめてください。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
-    <h2 id="s6">6. リリースと版の選び方</h2>
-    <h3 id="s6-1">6-1. 新しい機能は main に入る</h3>
+    <h2 id="s6"><span class="sec-no">1.6</span> リリースと版の選び方</h2>
+    <h3 id="s6-1"><span class="sec-no">1.6.1</span> 新しい機能は main に入る</h3>
     <p>PX4 の新しい機能は、すべて main ブランチに入ります。公開の時期が近づくと、main から <code>release/1.18</code> のようなリリース用のブランチを分けます。そのあと、リリース用のブランチに入るのは不具合の修正だけです。試験を重ねながら、版の名前は次の順に進みます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">リリースの段階と版の名前</caption>
@@ -215,13 +215,13 @@
       </tbody>
     </table></div>
     <p>新しい安定版を出す間隔は、約6か月が目標です。ただし、試験の結果によって前後します。この教科書が対象にしている v1.18.0 は、2026年11月24日に公開されました。</p>
-    <h3 id="s6-2">6-2. どの版を使うか</h3>
+    <h3 id="s6-2"><span class="sec-no">1.6.2</span> どの版を使うか</h3>
     <p>製品の開発や実機の飛行には、最新の安定版を使います。v1.18.1 のような修正版が出ていれば、そちらを使います。main は、まだ安定版に入っていない機能を試すときや、PX4 の開発に参加するときに使います。main は毎日変わるので、昨日動いたものが今日も動くとは限りません。</p>
     <p>版を決めたら、公式の文書も同じ版に切り替えて読んでください。版が変わると、パラメータの名前や動作が変わることがあるためです。たとえば、操縦者がスティックを動かして自動飛行に割り込む動作の設定は、以前は <code>COM_RC_OVERRIDE</code> でしたが、v1.18 で廃止され、<code>MAN_OVERRIDE_SPD</code> に置き換わりました。新しいパラメータの値は、スティックをどれだけ速く動かしたら割り込むかを表します。値の意味が違うので、古い値をそのまま写してはいけません。古い記事のとおりに設定しようとしてパラメータが見つからないときは、版の違いを疑ってください。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="summary">
-    <h2 id="summary">まとめ</h2>
+    <h2 id="summary"><span class="sec-no">1.7</span> まとめ</h2>
     <ul>
       <li>PX4 はソフトウェア、<a class="term-link" href="https://pixhawk.org/">Pixhawk</a> はハードウェアの標準。どちらも <a class="term-link" href="https://dronecode.org/">Dronecode Foundation</a> のプロジェクトで、特定の会社のものではない。</li>
       <li>PX4 のソースコードは BSD 3-Clause。条件を守れば、改変した部分を公開せずに製品へ組み込める。一緒に使う道具のライセンスは、別に確かめる。</li>
@@ -233,7 +233,7 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="glossary">
-    <h2 id="glossary">用語集</h2>
+    <h2 id="glossary"><span class="sec-no">1.8</span> 用語集</h2>
     <dl class="glossary">
       <dt>オートパイロット</dt>
       <dd><span class="origin">元の語: autopilot〈auto=自動の、pilot=操縦士〉</span><br>機体を自動で操縦するソフトウェアまたは装置。PX4 はその1つ。</dd>
@@ -265,7 +265,7 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="sources">
-    <h2 id="sources">出典</h2>
+    <h2 id="sources"><span class="sec-no">1.9</span> 出典</h2>
     <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。</p>
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/">PX4 Guide (v1.18): トップページ</a>（概要、対応機体、ライセンス、Dronecode との関係）</li>

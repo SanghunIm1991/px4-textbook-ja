@@ -7,7 +7,7 @@
 <meta name="description" content="PX4 の navigator と flight_mode_manager が、ミッション、帰還、ジオフェンス、飛行の目標値をどう扱うかを、v1.18 のソースに沿って追います。">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
-/* 図10-3: 20 秒で1周（1 秒 = 5%）。0〜2.5 秒は手動、2.5 秒で入力が途切れ、3 秒で判定、8 秒まで Hold（ここまでは実際の長さ）。
+/* 図10.3: 20 秒で1周（1 秒 = 5%）。0〜2.5 秒は手動、2.5 秒で入力が途切れ、3 秒で判定、8 秒まで Hold（ここまでは実際の長さ）。
    8〜10.5 秒で上昇、14 秒まで水平に移動、18 秒で着陸（帰還は早送り）。止まった図は、途切れた時点の絵。 */
 .rtl-now{fill:none;stroke:var(--accent);stroke-width:4;opacity:0}
 .rtl-link{stroke-dasharray:5 5}
@@ -76,26 +76,26 @@
   <nav class="toc" aria-labelledby="toc-h">
     <p class="toc-top"><a href="#top">ページの先頭</a></p>
     <h2 id="toc-h">この章の目次</h2>
-    <ol start="0">
-      <li><a href="#s0">この章で分かるようになること</a></li>
-      <li><a href="#s1">全体像</a></li>
-      <li><a href="#s2">自律飛行の行き先を決める: navigator</a></li>
-      <li><a href="#s3">ミッション</a></li>
-      <li><a href="#s4">帰還: RTL</a></li>
-      <li><a href="#s5">ジオフェンス</a></li>
-      <li><a href="#s6">目標値を作る: flight_mode_manager と FlightTask</a></li>
-      <li><a href="#s7">飛び方を足す場所</a></li>
-      <li><a href="#s8">困ったときの調べ方</a></li>
-      <li><a href="#s9">つまずきやすい点</a></li>
-      <li><a href="#summary">まとめ</a></li>
-      <li><a href="#glossary">用語集</a></li>
-      <li><a href="#sources">出典</a></li>
+    <ol class="numbered">
+      <li><a href="#s0"><span class="sec-no">10.0</span> この章で分かるようになること</a></li>
+      <li><a href="#s1"><span class="sec-no">10.1</span> 全体像</a></li>
+      <li><a href="#s2"><span class="sec-no">10.2</span> 自律飛行の行き先を決める: navigator</a></li>
+      <li><a href="#s3"><span class="sec-no">10.3</span> ミッション</a></li>
+      <li><a href="#s4"><span class="sec-no">10.4</span> 帰還: RTL</a></li>
+      <li><a href="#s5"><span class="sec-no">10.5</span> ジオフェンス</a></li>
+      <li><a href="#s6"><span class="sec-no">10.6</span> 目標値を作る: flight_mode_manager と FlightTask</a></li>
+      <li><a href="#s7"><span class="sec-no">10.7</span> 飛び方を足す場所</a></li>
+      <li><a href="#s8"><span class="sec-no">10.8</span> 困ったときの調べ方</a></li>
+      <li><a href="#s9"><span class="sec-no">10.9</span> つまずきやすい点</a></li>
+      <li><a href="#summary"><span class="sec-no">10.10</span> まとめ</a></li>
+      <li><a href="#glossary"><span class="sec-no">10.11</span> 用語集</a></li>
+      <li><a href="#sources"><span class="sec-no">10.12</span> 出典</a></li>
     </ol>
     <p class="toc-extra"><a href="abbreviations.html">略語集</a></p>
   </nav>
 
   <section class="chapter-section" aria-labelledby="s0">
-    <h2 id="s0">0. この章で分かるようになること</h2>
+    <h2 id="s0"><span class="sec-no">10.0</span> この章で分かるようになること</h2>
     <ol>
       <li>飛行モードが決まったあと、navigator と flight_mode_manager のどちらが目標値を作るかを説明できる。</li>
       <li>地上局で作ったミッションが機体に保存され、項目ごとに実行され、終了、中断、再開するまでを追える。</li>
@@ -107,8 +107,8 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s1">
-    <h2 id="s1">1. 全体像</h2>
-    <p>commander が決めた飛行モードは、<code>vehicle_status</code> の <code>nav_state</code> として配られます。ミッションや帰還のような自律飛行では、まず navigator が「次の行き先」を決め、次に flight_mode_manager がそれを、位置の制御に渡す細かい目標値に直します。図10-1に、その流れを示します。</p>
+    <h2 id="s1"><span class="sec-no">10.1</span> 全体像</h2>
+    <p>commander が決めた飛行モードは、<code>vehicle_status</code> の <code>nav_state</code> として配られます。ミッションや帰還のような自律飛行では、まず navigator が「次の行き先」を決め、次に flight_mode_manager がそれを、位置の制御に渡す細かい目標値に直します。図10.1に、その流れを示します。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 280" role="img" aria-label="commander、navigator、flight_mode_manager、位置の制御が左から右に並ぶ図。navigator には下から dataman がつながり、dataman には mavlink がミッションを書き込む。flight_mode_manager には下から手動操縦の入力が入る">
@@ -153,14 +153,14 @@
           <line class="line" x1="525" y1="180" x2="525" y2="120" marker-end="url(#ah101)"/>
         </svg>
       </div>
-      <figcaption>図10-1 モードが決まってから目標値ができるまで</figcaption>
+      <figcaption>図10.1 モードが決まってから目標値ができるまで</figcaption>
     </figure>
-    <p>図10-1は左から右へ読みます。濃い枠の箱はモジュールで、下の段の薄い箱はトピックです。箱の下の行は、そのモジュールが主に出すトピックです。ミッションとジオフェンスは、下の段を左から右へ進んで dataman に保存され、navigator が読みます。手動操縦のモードでは navigator は行き先を作らず、flight_mode_manager がスティックの値を使います。flight_mode_manager も <code>vehicle_status</code> を読みますが、図では線を省いています。</p>
+    <p>図10.1は左から右へ読みます。濃い枠の箱はモジュールで、下の段の薄い箱はトピックです。箱の下の行は、そのモジュールが主に出すトピックです。ミッションとジオフェンスは、下の段を左から右へ進んで dataman に保存され、navigator が読みます。手動操縦のモードでは navigator は行き先を作らず、flight_mode_manager がスティックの値を使います。flight_mode_manager も <code>vehicle_status</code> を読みますが、図では線を省いています。</p>
 
-    <h3 id="s1-1">1-1. モードごとの担当</h3>
-    <p>どのモードで、どちらが働くかは、表10-1のとおりです。FlightTask は、flight_mode_manager の中で目標値を作るクラスで、飛び方ごとに分かれています（6節）。表10-1の FlightTask の欄は、マルチコプターの場合です。</p>
+    <h3 id="s1-1"><span class="sec-no">10.1.1</span> モードごとの担当</h3>
+    <p>どのモードで、どちらが働くかは、表10.1のとおりです。FlightTask は、flight_mode_manager の中で目標値を作るクラスで、飛び方ごとに分かれています（<a href="#s6">10.6</a>）。表10.1の FlightTask の欄は、マルチコプターの場合です。</p>
     <div class="table-wrap"><table>
-      <caption>表10-1 主なモードと、働く部品（マルチコプター）</caption>
+      <caption>表10.1 主なモードと、働く部品（マルチコプター）</caption>
       <thead><tr><th>モード</th><th>navigator が行き先を作るか</th><th>使う FlightTask</th></tr></thead>
       <tbody>
         <tr><td>Mission、Hold、Return、Takeoff、Land</td><td>作る</td><td>Auto</td></tr>
@@ -175,9 +175,9 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
-    <h2 id="s2">2. 自律飛行の行き先を決める: navigator</h2>
+    <h2 id="s2"><span class="sec-no">10.2</span> 自律飛行の行き先を決める: navigator</h2>
 
-    <h3 id="s2-1">2-1. 役割と構成</h3>
+    <h3 id="s2-1"><span class="sec-no">10.2.1</span> 役割と構成</h3>
     <p>ミッション、帰還、離陸、着陸では、操縦者がスティックで行き先を示しません。代わりに、次にどこへ向かうかを決めるのが <code>navigator</code> です。</p>
     <div class="component">
       <h3 id="c-navigator">navigator</h3>
@@ -190,13 +190,13 @@
         <dt>主なクラス</dt><dd><code>Navigator</code>（<code>ModuleBase</code> と <code>ModuleParams</code> を継承）、<code>NavigatorMode</code> とその派生クラス、<code>Geofence</code>、<code>MissionFeasibilityChecker</code></dd>
         <dt>インターフェース</dt><dd>モードの側は <code>on_activation()</code>、<code>on_active()</code>、<code>on_inactivation()</code>、<code>on_inactive()</code></dd>
         <dt>読み始める関数</dt><dd><code>navigator_main.cpp</code> の <code>Navigator::run()</code></dd>
-        <dt>拡張する場所</dt><dd><code>NavigatorMode</code> の派生クラスを足す（7節）</dd>
+        <dt>拡張する場所</dt><dd><code>NavigatorMode</code> の派生クラスを足す（<a href="#s7">10.7</a>）</dd>
       </dl>
     </div>
     <p>navigator は専用のタスクとして動き、位置などの更新を <code>px4_poll</code> で待ちます（第2章）。更新が来なくても、1000 ms で待つのをやめて先へ進みます。</p>
 
-    <h3 id="s2-2">2-2. モードのクラス</h3>
-    <p>自律飛行のモードは、<code>NavigatorMode</code> を継承したクラスに分かれています。図10-2が、主な継承の関係です。</p>
+    <h3 id="s2-2"><span class="sec-no">10.2.2</span> モードのクラス</h3>
+    <p>自律飛行のモードは、<code>NavigatorMode</code> を継承したクラスに分かれています。図10.2が、主な継承の関係です。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 370" role="img" aria-label="NavigatorMode を頂点とするクラスの継承の図。MissionBlock と RTL が NavigatorMode を継承し、MissionBase、Loiter、Takeoff、Land、PrecLand、RtlDirect が MissionBlock を継承し、Mission と RtlBase が MissionBase を継承する">
@@ -252,9 +252,9 @@
           <text class="t-s" x="452" y="350">薄い枠: 土台のクラスや、ほかのクラスの部品</text>
         </svg>
       </div>
-      <figcaption>図10-2 navigator の主なクラスの継承（矢印は親クラスを指す）</figcaption>
+      <figcaption>図10.2 navigator の主なクラスの継承（矢印は親クラスを指す）</figcaption>
     </figure>
-    <p>図10-2は上から下へ読みます。<code>MissionBlock</code> は、「ある地点へ行く」「そこで旋回する」といった1つの項目を扱い、着いたかどうかを判定する土台です。<code>MissionBase</code> は、項目の列を順に進める仕組みで、<code>Mission</code> と、帰還でミッションの経路を使う <code>RtlBase</code> が継承します。<code>RTL</code> は <code>MissionBlock</code> を継承せず、<code>NavigatorMode</code> を直接継承します。</p>
+    <p>図10.2は上から下へ読みます。<code>MissionBlock</code> は、「ある地点へ行く」「そこで旋回する」といった1つの項目を扱い、着いたかどうかを判定する土台です。<code>MissionBase</code> は、項目の列を順に進める仕組みで、<code>Mission</code> と、帰還でミッションの経路を使う <code>RtlBase</code> が継承します。<code>RTL</code> は <code>MissionBlock</code> を継承せず、<code>NavigatorMode</code> を直接継承します。</p>
     <p><code>Navigator</code> は、モードのオブジェクトを配列 <code>_navigation_mode_array</code> に持ちます。この章で扱うもののほかに、VTOL の離陸などのモードも入っています。どのクラスも、次の <code>run()</code> から呼ばれます。</p>
     <p class="code-label">抜粋: <code>src/modules/navigator/navigator_mode.cpp</code> の <code>NavigatorMode::run()</code>（v1.18.0）</p>
     <pre><code>void
@@ -282,14 +282,14 @@ NavigatorMode::run(bool active)
 
 	_active = active;
 }</code></pre>
-    <p>選ばれたモードは、最初の回に <code>on_activation()</code>、以後は <code>on_active()</code> が呼ばれます。選ばれていないモードも呼ばれ、外れた回に <code>on_inactivation()</code>、以後は <code>on_inactive()</code> が呼ばれます。帰還は、選ばれていない間に帰還先を計算しておきます（4節）。</p>
+    <p>選ばれたモードは、最初の回に <code>on_activation()</code>、以後は <code>on_active()</code> が呼ばれます。選ばれていないモードも呼ばれ、外れた回に <code>on_inactivation()</code>、以後は <code>on_inactive()</code> が呼ばれます。帰還は、選ばれていない間に帰還先を計算しておきます（<a href="#s4">10.4</a>）。</p>
 
-    <h3 id="s2-3">2-3. ループ1回の流れ</h3>
+    <h3 id="s2-3"><span class="sec-no">10.2.3</span> ループ1回の流れ</h3>
     <p><code>Navigator::run()</code> の1回は、おおよそ次の順に進みます。</p>
     <ol>
       <li>位置、機体の状態、ミッションの更新などを読む。</li>
       <li>指令（<code>vehicle_command</code>）を処理する。たとえば、地上局の地図で行き先を指定する操作は <code>VEHICLE_CMD_DO_REPOSITION</code> の指令として届き、アーム中なら Hold の行き先になる。</li>
-      <li>ジオフェンスを点検する（5節）。</li>
+      <li>ジオフェンスを点検する（<a href="#s5">10.5</a>）。</li>
       <li><code>nav_state</code> に応じて、今のモードを選ぶ。</li>
       <li>全モードの <code>run()</code> を呼ぶ。選ばれたモードだけが active になる。</li>
       <li>行き先が変わっていれば、<code>position_setpoint_triplet</code> を publish する。</li>
@@ -316,14 +316,14 @@ if (_vstatus.arming_state != vehicle_status_s::ARMING_STATE_ARMED) {
     <p>ディスアーム中は、どのモードの飛び方も動きません。手動操縦のモードや Descend、Offboard では、選ぶモードがなく、navigator は行き先を無効にして一度だけ publish します。</p>
     <p><code>position_setpoint_triplet</code> は、1つ前（<code>previous</code>）、今の目標（<code>current</code>）、次（<code>next</code>）の3点の組です。各点は、緯度、経度、高度（海抜の高度）などを持ちます。次の点が分かっていると、今の目標で止まらずに、滑らかに次へ曲がれます。</p>
 
-    <h3 id="s2-4">2-4. Hold（Loiter）</h3>
+    <h3 id="s2-4"><span class="sec-no">10.2.4</span> Hold（Loiter）</h3>
     <p>Hold に切り替えると、<code>Loiter</code> クラスがその場を行き先にします。マルチコプターは、今の速さから止まれる距離だけ先の点を目標にして、減速してから止まります。固定翼は、半径 <code>NAV_LOITER_RAD</code>（既定 80 m）で旋回して待ちます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
-    <h2 id="s3">3. ミッション</h2>
+    <h2 id="s3"><span class="sec-no">10.3</span> ミッション</h2>
 
-    <h3 id="s3-1">3-1. 地上局から機体まで</h3>
+    <h3 id="s3-1"><span class="sec-no">10.3.1</span> 地上局から機体まで</h3>
     <p>ミッションは、離陸、経由点、着陸などの項目を順に並べたものです。地上局で作って機体に送っておくと、機体が項目を1つずつ実行します。ここでは、まず機体に届くまでを見ます。</p>
     <div class="component">
       <h3 id="c-mission">Mission（navigator の中）</h3>
@@ -342,7 +342,7 @@ if (_vstatus.arming_state != vehicle_status_s::ARMING_STATE_ARMED) {
     <p>地上局でミッションをアップロードすると、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のミッションの手順で機体に送られます。まず地上局が項目数（<code>MISSION_COUNT</code>）を送ります。機体は項目を1つずつ要求し（<code>MISSION_REQUEST_INT</code>）、地上局はそのたびに項目を返します（<code>MISSION_ITEM_INT</code>）。最後に、機体が受領の応答（<code>MISSION_ACK</code>）を返します。この受け手は、mavlink の <code>MavlinkMissionManager</code> クラスです。</p>
     <p>項目の保存場所は2つあり、交互に使います。新しいミッションは、使っていないほうに書き込みます。全項目を受け取ってから、使う場所を切り替え、<code>mission</code> トピックを publish します。このため、転送が途中で切れても、前のミッションが残ります。ジオフェンスとラリーポイント（帰還先の候補として置く点）も、同じ手順で送ります。</p>
 
-    <h3 id="s3-2">3-2. 保存する場所: dataman</h3>
+    <h3 id="s3-2"><span class="sec-no">10.3.2</span> 保存する場所: dataman</h3>
     <p>受け取った項目は、実行するときまで機体の中に置いておく必要があります。ジオフェンスやラリーポイントも同じです。その保存と読み書きを一手に受け持つのが <code>dataman</code> です。</p>
     <div class="component">
       <h3 id="c-dataman">dataman</h3>
@@ -360,7 +360,7 @@ if (_vstatus.arming_state != vehicle_status_s::ARMING_STATE_ARMED) {
     </div>
     <p>RAM に保存する場合、電源を切るとミッションは消えます。保存できる数には上限があり、ミッションの項目数はビルドの設定 <code>CONFIG_NUM_MISSION_ITMES_SUPPORTED</code> で決まります（<code>ITMES</code> の綴りはソースのとおりです）。定義の既定は 500 ですが、<code>px4/fmu-v6x</code> と <code>px4/fmu-v6c</code> は 1000、<code>px4/sitl</code> は 10000 です。ジオフェンスの点は 64、ラリーポイントは 32 までです。</p>
 
-    <h3 id="s3-3">3-3. 実行できるかの検査</h3>
+    <h3 id="s3-3"><span class="sec-no">10.3.3</span> 実行できるかの検査</h3>
     <p>受け取ったミッションは、実行してよいかを <code>MissionFeasibilityChecker</code> が検査します。検査は、ホームと位置が分かり、ジオフェンスの読み込みが済んでから行います。新しいミッションかジオフェンスを受け取ったときと、Mission モードに入るたびに検査します。</p>
     <p>主に次の場合に、ミッションは無効になります。</p>
     <ul>
@@ -372,14 +372,14 @@ if (_vstatus.arming_state != vehicle_status_s::ARMING_STATE_ARMED) {
     </ul>
     <p>結果は <code>mission_result</code> の <code>valid</code> に入ります。無効だと、commander はミッションがないものとして扱います。何が起きるかは、そのときの状態で違います。</p>
     <ul>
-      <li>アームする前: Mission モードを選べますが、アームはできません（第9章の4-4節）。</li>
-      <li>アーム中に、ほかのモードから Mission に切り替えるとき: 切り替えが拒否され、元のモードのままになります（第9章の5-1節）。公式の文書は、このとき Hold に切り替わると説明していますが、v1.18.0 のソースでは切り替わりません。</li>
+      <li>アームする前: Mission モードを選べますが、アームはできません（<a href="ch09-commander-safety.html#s4-4">9.4.4</a>）。</li>
+      <li>アーム中に、ほかのモードから Mission に切り替えるとき: 切り替えが拒否され、元のモードのままになります（<a href="ch09-commander-safety.html#s5-1">9.5.1</a>）。公式の文書は、このとき Hold に切り替わると説明していますが、v1.18.0 のソースでは切り替わりません。</li>
       <li>Mission で飛行中: 送り直したミッションが無効だったときや、ミッションを消したときは、「No valid mission available, loitering」と表示して、Hold に変わります。</li>
     </ul>
     <p>無効なまま地上局からミッションの開始を指令すると、「Mission start denied! No valid mission」と表示されて拒否されます。</p>
     <p>最初の経由点がホームから <code>MIS_DIST_1WP</code>（既定 10000 m）より遠い場合は、警告を出すだけで、ミッションは有効のままです。</p>
 
-    <h3 id="s3-4">3-4. 項目を順に実行する</h3>
+    <h3 id="s3-4"><span class="sec-no">10.3.4</span> 項目を順に実行する</h3>
     <p>実行中の <code>on_active()</code> は、今の項目に着いたかを調べ、着いていれば次の項目に進みます。</p>
     <p class="code-label">抜粋: <code>src/modules/navigator/mission_base.cpp</code> の <code>MissionBase::on_active()</code>（v1.18.0。途中は省略）</p>
     <pre><code>/* lets check if we reached the current mission item */
@@ -409,7 +409,7 @@ if (_mission_type != MissionType::MISSION_TYPE_NONE &amp;&amp; is_mission_item_r
 
 if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
 
-    <h3 id="s3-5">3-5. 終了、中断、再開</h3>
+    <h3 id="s3-5"><span class="sec-no">10.3.5</span> 終了、中断、再開</h3>
     <p>最後の項目まで終わって、機体がまだ飛んでいれば、navigator はその場で待つ行き先を作り、「Mission finished, loitering」と表示します。commander は、ミッションの終了を受けて、指定のモードを Hold に変えます。着陸で終わる場合は、「Mission finished, landed」と表示します。</p>
     <p>ミッションは、ほかのモードに切り替えると中断します。Mission に戻すと、止めた項目から再開します。撮影の指令で撮影中だった場合は、1つ前の経由点へ戻ってから、同じ区間を撮り直します。</p>
     <p>最後の項目まで飛んで着陸し、ディスアームすると、次に Mission に入ったときは最初の項目から始まります。途中の項目でディスアームした場合は、最初に戻らず、その項目から続きます。公式の文書は、ディスアームするとミッションが最初に戻ると説明していますが、v1.18.0 のソースでは、最後の項目まで進んでいることも条件です。</p>
@@ -417,9 +417,9 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
-    <h2 id="s4">4. 帰還: RTL</h2>
+    <h2 id="s4"><span class="sec-no">10.4</span> 帰還: RTL</h2>
 
-    <h3 id="s4-1">4-1. 役割と構成</h3>
+    <h3 id="s4-1"><span class="sec-no">10.4.1</span> 役割と構成</h3>
     <p>通信が途切れたとき、電池が残り少ないとき、操縦者が帰還を指示したときなど、機体を安全な場所へ戻したい場面はいくつもあります。そのときに、どこへ、どの経路で戻るかを決めるのが <code>RTL</code> です。</p>
     <div class="component">
       <h3 id="c-rtl">RTL（navigator の中）</h3>
@@ -435,12 +435,12 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
         <dt>拡張する場所</dt><dd>帰還先の選び方は <code>findRtlDestination()</code>、飛び方は <code>rtl_direct.cpp</code></dd>
       </dl>
     </div>
-    <p><code>RTL</code> は自分では飛ばず、帰還先まで直接向かう <code>RtlDirect</code> か、ミッションの経路を使うクラス（<code>RtlDirectMissionLand</code>、<code>RtlMissionFast</code>、<code>RtlMissionFastReverse</code>）に任せます。帰還が始まっていない間も、2秒ごとに帰還先を選び直し、帰還にかかる時間の見積もりを <code>rtl_time_estimate</code> に出します。第9章の電池の残量のフェイルセーフは、この見積もりを使います。<code>rtl_time_estimate</code> には、見積もりに <code>RTL_TIME_FACTOR</code>（既定 1.1）をかけて <code>RTL_TIME_MARGIN</code>（既定 100 秒）を足した値も入ります。ただし、<code>RTL_TYPE</code> が 2 か 4 で、ミッションの経路をたどって帰る場合は、見積もりが出ません。残りの飛行時間が帰還にぎりぎりになっても、警告も帰還も働かないので、残量の段階（第9章の6-6節）で判断してください。Return が始まると、帰還先は固定されます。</p>
+    <p><code>RTL</code> は自分では飛ばず、帰還先まで直接向かう <code>RtlDirect</code> か、ミッションの経路を使うクラス（<code>RtlDirectMissionLand</code>、<code>RtlMissionFast</code>、<code>RtlMissionFastReverse</code>）に任せます。帰還が始まっていない間も、2秒ごとに帰還先を選び直し、帰還にかかる時間の見積もりを <code>rtl_time_estimate</code> に出します。第9章の電池の残量のフェイルセーフは、この見積もりを使います。<code>rtl_time_estimate</code> には、見積もりに <code>RTL_TIME_FACTOR</code>（既定 1.1）をかけて <code>RTL_TIME_MARGIN</code>（既定 100 秒）を足した値も入ります。ただし、<code>RTL_TYPE</code> が 2 か 4 で、ミッションの経路をたどって帰る場合は、見積もりが出ません。残りの飛行時間が帰還にぎりぎりになっても、警告も帰還も働かないので、残量の段階（<a href="ch09-commander-safety.html#s6-6">9.6.6</a>）で判断してください。Return が始まると、帰還先は固定されます。</p>
 
-    <h3 id="s4-2">4-2. どこへ帰るか: RTL_TYPE</h3>
-    <p><code>RTL_TYPE</code> で、帰還先と経路の選び方が決まります。定義の既定は 0 で、固定翼と VTOL の起動スクリプトは 1 にしています。表10-2の「着陸の区間」は、ミッションの中の、着陸を始める印（<code>MAV_CMD_DO_LAND_START</code>）から着陸の項目までのことです。印がなければ、着陸の項目だけを指します。着陸の区間を選ぶと、その始まりの項目へ向かい、そこからミッションの順に飛んで着陸します。近さは、着陸の項目の位置までの距離で比べます。</p>
+    <h3 id="s4-2"><span class="sec-no">10.4.2</span> どこへ帰るか: RTL_TYPE</h3>
+    <p><code>RTL_TYPE</code> で、帰還先と経路の選び方が決まります。定義の既定は 0 で、固定翼と VTOL の起動スクリプトは 1 にしています。表10.2の「着陸の区間」は、ミッションの中の、着陸を始める印（<code>MAV_CMD_DO_LAND_START</code>）から着陸の項目までのことです。印がなければ、着陸の項目だけを指します。着陸の区間を選ぶと、その始まりの項目へ向かい、そこからミッションの順に飛んで着陸します。近さは、着陸の項目の位置までの距離で比べます。</p>
     <div class="table-wrap"><table>
-      <caption>表10-2 RTL_TYPE の値</caption>
+      <caption>表10.2 RTL_TYPE の値</caption>
       <thead><tr><th>値</th><th>帰還先と経路</th></tr></thead>
       <tbody>
         <tr><td>0</td><td>ホームかラリーポイントのうち、近いほうへ直接向かう</td></tr>
@@ -475,8 +475,8 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
       <p><code>RTL_TYPE</code> が 5 で、使えるラリーポイントが1つもないと、v1.18.0 のソースは、ホームではなく今いる場所を帰還先にします。マルチコプターは、既定の設定では、その場で降りて着陸します（<code>RTL_CONE_ANG</code> を 0 にしていると、先に <code>RTL_RETURN_ALT</code> の分だけ上昇します）。固定翼は、起動スクリプトの設定のままなら着陸せず、上昇してからその場所で旋回を続けます。v1.18 のリリースノートは、ホームに帰ると説明していて、食い違っています。5 にするときは、飛行の前にラリーポイントを登録し、<code>listener rtl_status</code> の <code>safe_point_index</code> が 255（未選択）でないことを確かめてください。飛行中にその場へ降り始めた場合は、モードを切り替えて操縦を引き継ぎます。</p>
     </div>
 
-    <h3 id="s4-3">4-3. どの高さで帰るか</h3>
-    <p>帰還の高さは、原則として、帰還先の地点から <code>RTL_RETURN_ALT</code> だけ上です。定義の既定は 60 m で、マルチコプターの起動スクリプトは 30 m、固定翼は 100 m にしています。今の高さがそれより高ければ、下げずにその高さで帰ります。図10-3は、マルチコプターを手動で飛ばしている間に操縦の入力が途切れ、既定の設定で帰還する例です。</p>
+    <h3 id="s4-3"><span class="sec-no">10.4.3</span> どの高さで帰るか</h3>
+    <p>帰還の高さは、原則として、帰還先の地点から <code>RTL_RETURN_ALT</code> だけ上です。定義の既定は 60 m で、マルチコプターの起動スクリプトは 30 m、固定翼は 100 m にしています。今の高さがそれより高ければ、下げずにその高さで帰ります。図10.3は、マルチコプターを手動で飛ばしている間に操縦の入力が途切れ、既定の設定で帰還する例です。</p>
     <figure>
       <input class="play-switch" type="checkbox" id="play103" autocomplete="off" checked><label class="play-label" for="play103">図を動かす（太い枠がいまの段階。帰還は早送り）</label>
       <div class="diagram">
@@ -535,9 +535,9 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
           </g></g>
         </svg>
       </div>
-      <figcaption>図10-3 手動操縦の入力が途切れてから、帰還して着陸するまで（マルチコプターを横から見た模式図。飛び方の物理の計算はしていない）</figcaption>
+      <figcaption>図10.3 手動操縦の入力が途切れてから、帰還して着陸するまで（マルチコプターを横から見た模式図。飛び方の物理の計算はしていない）</figcaption>
     </figure>
-    <p>図10-3の上の段は、PX4 が帰還を始めるまでの流れです。入力の途切れを判定したら、すぐには帰らず、Hold でその場に 5 秒とどまります（<a href="ch09-commander-safety.html#s6-2">第9章の6-2節</a>）。帰還が始まると、番号の順に飛びます。地上局との通信だけが途切れた場合は、定義の既定では帰還しません（<code>NAV_DLL_ACT</code> が 0）。SITL の <code>gz_x500</code> は 2 なので、帰還します（<a href="ch15-testing.html#s3-3">第15章の3-3節</a>）。</p>
+    <p>図10.3の上の段は、PX4 が帰還を始めるまでの流れです。入力の途切れを判定したら、すぐには帰らず、Hold でその場に 5 秒とどまります（<a href="ch09-commander-safety.html#s6-2">9.6.2</a>）。帰還が始まると、番号の順に飛びます。地上局との通信だけが途切れた場合は、定義の既定では帰還しません（<code>NAV_DLL_ACT</code> が 0）。SITL の <code>gz_x500</code> は 2 なので、帰還します（<a href="ch15-testing.html#s3-3">15.3.3</a>）。</p>
     <p><code>RTL_RETURN_ALT</code> と書いた矢印は飛行の経路ではなく、帰還先の地点から測った高さを表します。</p>
     <p>マルチコプターが帰還先の近くにいる場合は、高く上がる必要がないので、低い高さになります。<code>computeReturnAltitude()</code> は、<code>RTL_CONE_ANG</code>（既定 45 度）が 0 より大きいとき、次のように決めます。</p>
     <ul>
@@ -551,7 +551,7 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
       <p>帰還の経路は、障害物を避けて曲がりません。飛ぶ前に、<code>RTL_RETURN_ALT</code> を、飛ぶ範囲でいちばん高い建物や木より高くしてください。飛行中に経路に障害物があると分かった場合は、モードを切り替えて操縦を引き継ぎます。</p>
     </div>
 
-    <h3 id="s4-4">4-4. 帰還先までの順番: RtlDirect</h3>
+    <h3 id="s4-4"><span class="sec-no">10.4.4</span> 帰還先までの順番: RtlDirect</h3>
     <p><code>RtlDirect</code> は、次の段階を順に進みます。</p>
     <ol>
       <li><code>CLIMBING</code>: 今の場所で、帰還の高さまで上昇する。</li>
@@ -585,10 +585,10 @@ case RTLState::MOVE_TO_LOITER:
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
-    <h2 id="s5">5. ジオフェンス</h2>
+    <h2 id="s5"><span class="sec-no">10.5</span> ジオフェンス</h2>
 
-    <h3 id="s5-1">5-1. 2種類のジオフェンス</h3>
-    <p>ジオフェンスは、機体が飛んでよい範囲や、入ってはいけない範囲を決める境界です。設定しておくと、操縦の誤りなどで境界を越えたときに、機体が自分で気づきます。ただし、気づくのは越えてからです（5-2節）。</p>
+    <h3 id="s5-1"><span class="sec-no">10.5.1</span> 2種類のジオフェンス</h3>
+    <p>ジオフェンスは、機体が飛んでよい範囲や、入ってはいけない範囲を決める境界です。設定しておくと、操縦の誤りなどで境界を越えたときに、機体が自分で気づきます。ただし、気づくのは越えてからです（<a href="#s5-2">10.5.2</a>）。</p>
     <div class="component">
       <h3 id="c-geofence">Geofence（navigator の中）</h3>
       <dl class="spec">
@@ -610,8 +610,8 @@ case RTLState::MOVE_TO_LOITER:
     </ul>
     <p>どちらも、手動操縦を含むすべてのモードで調べます。</p>
 
-    <h3 id="s5-2">5-2. 違反の見つけ方</h3>
-    <p>navigator は 200 ms ごとに、今の位置がジオフェンスの条件を満たすかを調べます。位置は、<code>GF_SOURCE</code> が 0 なら状態推定の値、1 なら GNSS の受信機の値です。結果は <code>geofence_result</code> で commander に伝わり、<code>GF_ACTION</code>（既定 2: Hold）の動作になります（第9章の6-5節）。</p>
+    <h3 id="s5-2"><span class="sec-no">10.5.2</span> 違反の見つけ方</h3>
+    <p>navigator は 200 ms ごとに、今の位置がジオフェンスの条件を満たすかを調べます。位置は、<code>GF_SOURCE</code> が 0 なら状態推定の値、1 なら GNSS の受信機の値です。結果は <code>geofence_result</code> で commander に伝わり、<code>GF_ACTION</code>（既定 2: Hold）の動作になります（<a href="ch09-commander-safety.html#s6-5">9.6.5</a>）。</p>
     <div class="callout warn">
       <p class="callout-label">出てから気づく</p>
       <p>判定は今の位置で行うので、違反を見つけたときには、すでに範囲の外です。v1.18 は、先を予測して手前で止めることをしません。絶対に入ってはいけない区域があるなら、<code>GF_ACTION</code> を既定の Hold のままにし、止まるまでに進む距離の分だけ、ジオフェンスをその区域から離して描いてください。Hold では、違反を見つけた位置を行き先にして、そこで待ちます。</p>
@@ -622,13 +622,13 @@ case RTLState::MOVE_TO_LOITER:
       <li>ホームが分かっていて、ホームがジオフェンスの条件を満たさない（内側の範囲なのに外にある、入ってはいけない範囲の中にある）。「Geofence invalid, doesn't contain Home position」と表示します。</li>
       <li><code>GF_ACTION</code> が 0 でなく、飛行中で、今の位置がジオフェンスの条件を満たさない。「Geofence invalid, doesn't contain current vehicle position」と表示します。</li>
     </ul>
-    <p>捨てたジオフェンスは働きません。アップロードのあとは、メッセージと <code>navigator status</code> の個数を確かめ、足りなければジオフェンスを直して送り直してください。また、ミッションの経由点がジオフェンスの条件を満たさないと、ミッションは無効になります（3-3節）。</p>
+    <p>捨てたジオフェンスは働きません。アップロードのあとは、メッセージと <code>navigator status</code> の個数を確かめ、足りなければジオフェンスを直して送り直してください。また、ミッションの経由点がジオフェンスの条件を満たさないと、ミッションは無効になります（<a href="#s3-3">10.3.3</a>）。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
-    <h2 id="s6">6. 目標値を作る: flight_mode_manager と FlightTask</h2>
+    <h2 id="s6"><span class="sec-no">10.6</span> 目標値を作る: flight_mode_manager と FlightTask</h2>
 
-    <h3 id="s6-1">6-1. 役割と構成</h3>
+    <h3 id="s6-1"><span class="sec-no">10.6.1</span> 役割と構成</h3>
     <p><code>navigator</code> が決めるのは行き先で、そこまでの細かい動き方は決めません。Position のような手動のモードでは、行き先そのものがありません。マルチコプターでは、どちらの場合も、位置の制御（第11章）が追いかけられる目標値を作るのが <code>flight_mode_manager</code> です。</p>
     <div class="component">
       <h3 id="c-fmm">flight_mode_manager</h3>
@@ -641,12 +641,12 @@ case RTLState::MOVE_TO_LOITER:
         <dt>主なクラス</dt><dd><code>FlightModeManager</code>（<code>ModuleBase</code>、<code>ModuleParams</code>、<code>px4::WorkItem</code> を継承）、<code>FlightTask</code> とその派生クラス</dd>
         <dt>インターフェース</dt><dd><code>FlightTask</code> の <code>activate()</code>、<code>updateInitialize()</code>、<code>update()</code></dd>
         <dt>読み始める関数</dt><dd><code>FlightModeManager::start_flight_task()</code></dd>
-        <dt>拡張する場所</dt><dd><code>tasks/</code> に FlightTask を足す（7節）</dd>
+        <dt>拡張する場所</dt><dd><code>tasks/</code> に FlightTask を足す（<a href="#s7">10.7</a>）</dd>
       </dl>
     </div>
     <p>ワークキュー上で、<code>vehicle_local_position</code> の更新をきっかけに動きます。短くても 20 ms の間隔を空けます。毎回、<code>start_flight_task()</code> が <code>nav_state</code> などから FlightTask を1つ選び、<code>generateTrajectorySetpoint()</code> がその結果を <code>trajectory_setpoint</code> に publish します。</p>
 
-    <h3 id="s6-2">6-2. FlightTask</h3>
+    <h3 id="s6-2"><span class="sec-no">10.6.2</span> FlightTask</h3>
     <p><code>FlightTask</code> は、目標値を作るクラスの基底クラスです。自律飛行なら <code>FlightTaskAuto</code>、Descend なら <code>FlightTaskDescend</code> というように、飛び方ごとに派生クラスがあります。モードを切り替えると、前のタスクの最後の目標値が <code>activate()</code> に渡されます。新しいタスクはそこから始めることで、目標値が急に変わらないようにできます。動いている間は、<code>updateInitialize()</code> で入力をそろえ、<code>update()</code> で目標値を作ります。</p>
     <p class="code-label">抜粋: <code>src/modules/flight_mode_manager/tasks/FlightTask/FlightTask.hpp</code>（v1.18.0。コメントは省略）</p>
     <pre><code>virtual bool activate(const trajectory_setpoint_s &amp;last_setpoint);
@@ -666,20 +666,20 @@ if ((_param_mpc_auto_nudging.get() &amp; 2) &amp;&amp; _sticks.checkAndUpdateSti
 // ...
 } else {
 	_acceleration_setpoint.xy() = matrix::Vector2f(0.f, 0.f); // stay level to minimize horizontal drift</code></pre>
-    <p>ここで <code>_velocity_setpoint(2)</code> の正の値は、下向きの速さです（NED の座標系。第0章の7節）。水平の位置は保たないので、風があると流されます。降下中にスティックで機体を横へ動かせるようにするには、<code>MPC_AUTO_NUDGING</code>（既定 0）のビット1を立てます。あわせて <code>MAN_OVERRIDE_SPD</code> を -1 にし、スティックを動かしてもモードが切り替わらないようにします。</p>
+    <p>ここで <code>_velocity_setpoint(2)</code> の正の値は、下向きの速さです（NED の座標系。説明は <a href="ch00-introduction.html#s7">0.7</a>）。水平の位置は保たないので、風があると流されます。降下中にスティックで機体を横へ動かせるようにするには、<code>MPC_AUTO_NUDGING</code>（既定 0）のビット1を立てます。あわせて <code>MAN_OVERRIDE_SPD</code> を -1 にし、スティックを動かしてもモードが切り替わらないようにします。</p>
 
-    <h3 id="s6-3">6-3. 自律飛行: FlightTaskAuto</h3>
+    <h3 id="s6-3"><span class="sec-no">10.6.3</span> 自律飛行: FlightTaskAuto</h3>
     <p><code>FlightTaskAuto</code> は、<code>position_setpoint_triplet</code> の緯度と経度を、機体の局所の座標（NED）に直します。次に、次の点へ向かう滑らかな目標値を作ります。このとき、速さ、加速度、jerk（加速度の変化の速さ）には上限があります。巡航の速さは、項目の指定があればその値、なければ <code>MPC_XY_CRUISE</code>（既定 5 m/s）です。機首の向きは、既定の <code>MPC_YAW_MODE</code>（0）では経由点の方を向きます。</p>
 
-    <h3 id="s6-4">6-4. 手動のモード</h3>
+    <h3 id="s6-4"><span class="sec-no">10.6.4</span> 手動のモード</h3>
     <p>Position モードでは、既定（<code>MPC_POS_MODE</code> が 4）で <code>FlightTaskManualAcceleration</code> を使います。スティックの傾きは、加速の大きさになります。スティックを戻すと機体は止まり、その位置を保ちます。水平の速さの上限は、<code>MPC_VEL_MANUAL</code>（既定 10 m/s）です。Altitude モードでは <code>FlightTaskManualAltitudeSmoothVel</code> を使い、高さを保ちます。</p>
 
-    <h3 id="s6-5">6-5. タスクが始まらない場合</h3>
+    <h3 id="s6-5"><span class="sec-no">10.6.5</span> タスクが始まらない場合</h3>
     <p>必要な値がそろわないためにタスクを始められない場合、flight_mode_manager は、要求の少ないタスクへ順に下げます。たとえば Auto が始められなければ、Position、Altitude、Descend、Failsafe の順に試します。これは第9章のフェイルセーフとは別の仕組みで、飛行モードは変わりません。アーム中にこうなると、「Matching flight task was not able to run」と表示します。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s7">
-    <h2 id="s7">7. 飛び方を足す場所</h2>
+    <h2 id="s7"><span class="sec-no">10.7</span> 飛び方を足す場所</h2>
     <ul>
       <li>手動や自律の目標値の作り方を足す: <code>tasks/</code> にフォルダを作って <code>FlightTask</code> の派生クラスと <code>CMakeLists.txt</code> を置き、<code>flight_mode_manager/CMakeLists.txt</code> の一覧に名前を足し、<code>start_flight_task()</code> で選ぶ条件を書きます。</li>
       <li>自律飛行のモードを足す: <code>NavigatorMode</code> の派生クラスを作り、<code>navigator/CMakeLists.txt</code> にファイルを足します。<code>navigator.h</code> にそのオブジェクトを持たせ、<code>navigator_main.cpp</code> の <code>Navigator</code> のコンストラクタで <code>_navigation_mode_array</code> に加えます（要素の数は <code>NAVIGATOR_MODE_ARRAY_SIZE</code> まで）。最後に、<code>Navigator::run()</code> の <code>switch</code> に <code>nav_state</code> の場合を足します。新しい <code>nav_state</code> には、commander の側の定義も要ります。</li>
@@ -688,8 +688,8 @@ if ((_param_mpc_auto_nudging.get() &amp; 2) &amp;&amp; _sticks.checkAndUpdateSti
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
-    <h2 id="s8">8. 困ったときの調べ方</h2>
-    <h3 id="s8-1">8-1. シェルで見る</h3>
+    <h2 id="s8"><span class="sec-no">10.8</span> 困ったときの調べ方</h2>
+    <h3 id="s8-1"><span class="sec-no">10.8.1</span> シェルで見る</h3>
     <ul>
       <li><code>navigator status</code>: 読み込まれたジオフェンスの個数。</li>
       <li><code>flight_mode_manager status</code>: 動いている FlightTask の番号（0 は Auto、1 は Descend、2 は Failsafe、3 は ManualAcceleration）。</li>
@@ -702,35 +702,35 @@ if ((_param_mpc_auto_nudging.get() &amp; 2) &amp;&amp; _sticks.checkAndUpdateSti
 INFO  [navigator] Geofence: polygons: 1 inclusion, 0 exclusion, 4 vertices; circles: 0 inclusion, 0 exclusion
 INFO  [flight_mode_manager] Running, active flight task: 0</code></pre>
 
-    <h3 id="s8-2">8-2. 症状から調べる</h3>
+    <h3 id="s8-2"><span class="sec-no">10.8.2</span> 症状から調べる</h3>
     <div class="table-wrap"><table>
       <caption class="sr-only">症状ごとの原因と対処</caption>
       <thead><tr><th>症状と表示</th><th>考えられる原因と、見るもの</th><th>対処</th></tr></thead>
       <tbody>
-        <tr><td>「Mission rejected: …」</td><td>検査で無効と判定された。表示の後ろに理由が出る</td><td>離陸や着陸の項目、高度、指令の種類を直して送り直す（3-3節）</td></tr>
+        <tr><td>「Mission rejected: …」</td><td>検査で無効と判定された。表示の後ろに理由が出る</td><td>離陸や着陸の項目、高度、指令の種類を直して送り直す（<a href="#s3-3">10.3.3</a>）</td></tr>
         <tr><td>「No valid mission available」「Mission start denied! No valid mission」</td><td>有効なミッションがない。<code>mission_result</code> の <code>valid</code></td><td>ホームと位置が分かってから、ミッションを送り直す</td></tr>
         <tr><td>「Geofence violation for waypoint N」</td><td>N 番の経由点がジオフェンスの外にある</td><td>経由点かジオフェンスを直す</td></tr>
-        <tr><td>経由点の手前で曲がる</td><td>到達の半径に入ると次へ進む</td><td><code>NAV_ACC_RAD</code> か項目の半径を小さくする。待ち時間を指定する（3-4節）</td></tr>
+        <tr><td>経由点の手前で曲がる</td><td>到達の半径に入ると次へ進む</td><td><code>NAV_ACC_RAD</code> か項目の半径を小さくする。待ち時間を指定する（<a href="#s3-4">10.3.4</a>）</td></tr>
         <tr><td>経由点で止まる、次に進まない</td><td>高さが <code>NAV_MC_ALT_RAD</code> 以内にならない。機首の向きが <code>MIS_YAW_ERR</code> 以内にならない</td><td><code>position_setpoint_triplet</code> の目標と実際の高さと向きを比べる</td></tr>
-        <tr><td>帰還で高く上がる、上がらない</td><td><code>RTL_RETURN_ALT</code> は帰還先からの高さで、今の高さが上ならそのまま。帰還先の近くでは距離の2倍（4-3節）</td><td><code>rtl_status</code> の種類と、パラメータを確かめる</td></tr>
-        <tr><td>帰還したまま着陸しない</td><td><code>RTL_LAND_DELAY</code> が負の値。固定翼では、起動スクリプトの設定どおりの動き</td><td>マルチコプターなら 0 以上にする。固定翼なら、着陸の項目を含むミッションを送っておくと、その着陸を使って降りる（<code>RTL_TYPE</code> が 1 の場合。4-2節）</td></tr>
-        <tr><td>ジオフェンスが効かない</td><td>読み込むときに捨てられた（5-2節）</td><td>メッセージと <code>navigator status</code> の個数を確かめる</td></tr>
+        <tr><td>帰還で高く上がる、上がらない</td><td><code>RTL_RETURN_ALT</code> は帰還先からの高さで、今の高さが上ならそのまま。帰還先の近くでは距離の2倍（<a href="#s4-3">10.4.3</a>）</td><td><code>rtl_status</code> の種類と、パラメータを確かめる</td></tr>
+        <tr><td>帰還したまま着陸しない</td><td><code>RTL_LAND_DELAY</code> が負の値。固定翼では、起動スクリプトの設定どおりの動き</td><td>マルチコプターなら 0 以上にする。固定翼なら、着陸の項目を含むミッションを送っておくと、その着陸を使って降りる（<code>RTL_TYPE</code> が 1 の場合。<a href="#s4-2">10.4.2</a>）</td></tr>
+        <tr><td>ジオフェンスが効かない</td><td>読み込むときに捨てられた（<a href="#s5-2">10.5.2</a>）</td><td>メッセージと <code>navigator status</code> の個数を確かめる</td></tr>
       </tbody>
     </table></div>
 
-    <h3 id="s8-3">8-3. ログで見る値</h3>
+    <h3 id="s8-3"><span class="sec-no">10.8.3</span> ログで見る値</h3>
     <p>飛行のあとで調べるときは、次の値を時間の順に並べます。ログの開き方は第14章で扱います。</p>
     <ul>
       <li><code>position_setpoint_triplet</code>: navigator が指した行き先。</li>
       <li><code>trajectory_setpoint</code> と <code>vehicle_local_position</code>: 目標と実際の位置と速さ。</li>
-      <li><code>navigator_mission_item</code>: 実行中の項目。帰還先へ直接向かう経路では、<code>sequence_current</code> に、4-4節の段階の番号が入る（0 が <code>CLIMBING</code>、1 が <code>MOVE_TO_LOITER</code>、2 が <code>LOITER_DOWN</code>、3 が <code>LOITER_HOLD</code>、6 が <code>MOVE_TO_LAND_HOVER</code>、7 が <code>LAND</code>）。</li>
+      <li><code>navigator_mission_item</code>: 実行中の項目。帰還先へ直接向かう経路では、<code>sequence_current</code> に、<a href="#s4-4">10.4.4</a> の段階の番号が入る（0 が <code>CLIMBING</code>、1 が <code>MOVE_TO_LOITER</code>、2 が <code>LOITER_DOWN</code>、3 が <code>LOITER_HOLD</code>、6 が <code>MOVE_TO_LAND_HOVER</code>、7 が <code>LAND</code>）。</li>
       <li><code>mission_result</code> の <code>seq_current</code>: 今の項目の番号。</li>
       <li><code>rtl_status</code>: 帰還の種類と、選んだラリーポイント。</li>
     </ul>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">
-    <h2 id="s9">9. つまずきやすい点</h2>
+    <h2 id="s9"><span class="sec-no">10.9</span> つまずきやすい点</h2>
     <ul>
       <li>帰還の高さ <code>RTL_RETURN_ALT</code> は、海抜の高度でも、今の高さに足す量でもありません。帰還先の地点から測る高さです。</li>
       <li>ミッションの項目の高度は、相対の指定ならホームからの高さです。ホームが決まっていないと、相対の高度を使うミッションは無効になります。</li>
@@ -741,7 +741,7 @@ INFO  [flight_mode_manager] Running, active flight task: 0</code></pre>
   </section>
 
   <section class="chapter-section" aria-labelledby="summary">
-    <h2 id="summary">まとめ</h2>
+    <h2 id="summary"><span class="sec-no">10.10</span> まとめ</h2>
     <ul>
       <li>自律飛行では navigator が行き先（<code>position_setpoint_triplet</code>）を作り、flight_mode_manager が位置の制御への目標値（<code>trajectory_setpoint</code>）に直します。</li>
       <li>ミッションは dataman に保存し、有効と判定されたものだけが実行できます。到達の半径に入ると次の項目へ進みます。</li>
@@ -753,7 +753,7 @@ INFO  [flight_mode_manager] Running, active flight task: 0</code></pre>
   </section>
 
   <section class="chapter-section" aria-labelledby="glossary">
-    <h2 id="glossary">用語集</h2>
+    <h2 id="glossary"><span class="sec-no">10.11</span> 用語集</h2>
     <dl class="glossary">
       <dt>ミッション</dt>
       <dd><span class="origin">元の語: mission〈任務〉</span><br>あらかじめ作って機体に送る飛行の計画。</dd>
@@ -773,7 +773,7 @@ INFO  [flight_mode_manager] Running, active flight task: 0</code></pre>
   </section>
 
   <section class="chapter-section" aria-labelledby="sources">
-    <h2 id="sources">出典</h2>
+    <h2 id="sources"><span class="sec-no">10.12</span> 出典</h2>
     <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul>
       <li>公式の文書（v1.18）: <a href="https://docs.px4.io/v1.18/en/flying/missions">Missions</a>、<a href="https://docs.px4.io/v1.18/en/flight_modes_mc/mission">Mission Mode (Multicopter)</a>、<a href="https://docs.px4.io/v1.18/en/flight_modes/return">Return Mode</a>、<a href="https://docs.px4.io/v1.18/en/flight_modes_mc/return">Return Mode (Multicopter)</a>、<a href="https://docs.px4.io/v1.18/en/flying/geofence">Geofence</a>、<a href="https://docs.px4.io/v1.18/en/config/safety">Safety (Failsafe) Configuration</a>、<a href="https://docs.px4.io/v1.18/en/releases/1.18">PX4 v1.18 Release Notes</a></li>

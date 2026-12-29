@@ -33,27 +33,27 @@
   <nav class="toc" aria-labelledby="toc-h">
     <p class="toc-top"><a href="#top">ページの先頭</a></p>
     <h2 id="toc-h">この章の目次</h2>
-    <ol start="0">
-      <li><a href="#s0">この章で分かるようになること</a></li>
-      <li><a href="#s1">全体像: 推定への道と制御への道</a></li>
-      <li><a href="#s2">センサの種類とドライバの起動</a></li>
-      <li><a href="#s3">sensors モジュール</a></li>
-      <li><a href="#s4">IMU: 推定への道</a></li>
-      <li><a href="#s5">角速度: 制御への道</a></li>
-      <li><a href="#s6">補正の中身</a></li>
-      <li><a href="#s7">冗長と選択</a></li>
-      <li><a href="#s8">センサごとの扱い</a></li>
-      <li><a href="#s9">確かめ方</a></li>
-      <li><a href="#s10">つまずきやすい点</a></li>
-      <li><a href="#summary">まとめ</a></li>
-      <li><a href="#glossary">用語集</a></li>
-      <li><a href="#sources">出典</a></li>
+    <ol class="numbered">
+      <li><a href="#s0"><span class="sec-no">7.0</span> この章で分かるようになること</a></li>
+      <li><a href="#s1"><span class="sec-no">7.1</span> 全体像: 推定への道と制御への道</a></li>
+      <li><a href="#s2"><span class="sec-no">7.2</span> センサの種類とドライバの起動</a></li>
+      <li><a href="#s3"><span class="sec-no">7.3</span> sensors モジュール</a></li>
+      <li><a href="#s4"><span class="sec-no">7.4</span> IMU: 推定への道</a></li>
+      <li><a href="#s5"><span class="sec-no">7.5</span> 角速度: 制御への道</a></li>
+      <li><a href="#s6"><span class="sec-no">7.6</span> 補正の中身</a></li>
+      <li><a href="#s7"><span class="sec-no">7.7</span> 冗長と選択</a></li>
+      <li><a href="#s8"><span class="sec-no">7.8</span> センサごとの扱い</a></li>
+      <li><a href="#s9"><span class="sec-no">7.9</span> 確かめ方</a></li>
+      <li><a href="#s10"><span class="sec-no">7.10</span> つまずきやすい点</a></li>
+      <li><a href="#summary"><span class="sec-no">7.11</span> まとめ</a></li>
+      <li><a href="#glossary"><span class="sec-no">7.12</span> 用語集</a></li>
+      <li><a href="#sources"><span class="sec-no">7.13</span> 出典</a></li>
     </ol>
     <p class="toc-extra"><a href="abbreviations.html">略語集</a></p>
   </nav>
 
   <section class="chapter-section" aria-labelledby="s0">
-    <h2 id="s0">0. この章で分かるようになること</h2>
+    <h2 id="s0"><span class="sec-no">7.0</span> この章で分かるようになること</h2>
     <ol>
       <li>ドライバが読んだセンサの値が、推定と制御に届くまでの流れを説明できる。</li>
       <li>値がおかしいときに、ドライバ、校正、フィルタ、センサの選択のどこに原因があるかを調べられる。</li>
@@ -64,8 +64,8 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s1">
-    <h2 id="s1">1. 全体像: 推定に渡す値と、制御に渡す値</h2>
-    <p>ジャイロと加速度センサの値は、推定（第8章）と制御（第11章）の両方で使われますが、必要な形が違います。推定では、値を取りこぼさないことが大切です。姿勢は角速度を足し合わせて求めるので、抜けた分だけ誤差になるからです。制御では、遅れの小ささと、ノイズの少なさが大切です。そこで <code>sensors</code> は、同じセンサの値から、推定用と制御用の2つを別々に作ります（図7-1）。</p>
+    <h2 id="s1"><span class="sec-no">7.1</span> 全体像: 推定に渡す値と、制御に渡す値</h2>
+    <p>ジャイロと加速度センサの値は、推定（第8章）と制御（第11章）の両方で使われますが、必要な形が違います。推定では、値を取りこぼさないことが大切です。姿勢は角速度を足し合わせて求めるので、抜けた分だけ誤差になるからです。制御では、遅れの小ささと、ノイズの少なさが大切です。そこで <code>sensors</code> は、同じセンサの値から、推定用と制御用の2つを別々に作ります（図7.1）。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 400" role="img" aria-label="センサの値が推定と制御に届くまで。左の列はドライバが publish するトピック、中央の列は sensors の中のクラス、右の列は sensors が publish するトピック。IMU のドライバの sensor_accel と sensor_gyro は2つに分かれ、VehicleIMU が推定用の vehicle_imu を、VehicleAngularVelocity と VehicleAcceleration が制御用の vehicle_angular_velocity と vehicle_acceleration を作る。磁気センサ、気圧計、GNSS、オプティカルフローは、それぞれのクラスが校正などをして EKF2 に渡す。">
@@ -124,16 +124,16 @@
           <text class="t-s" x="450" y="384">sensors モジュール</text>
         </svg>
       </div>
-      <figcaption>図7-1 センサの値が推定と制御に届くまで</figcaption>
+      <figcaption>図7.1 センサの値が推定と制御に届くまで</figcaption>
     </figure>
     <p>トピックの名前から、処理の前か後かが分かります。<code>sensor_gyro</code> のように <code>sensor_</code> で始まるものはドライバが出した校正前の値で、<code>vehicle_</code> で始まるものは <code>sensors</code> が校正した値です。値がおかしいときは、先に <code>sensor_</code> のほうを見ます。そこがおかしければドライバや配線、正しければ校正や設定を疑います。</p>
-    <p>例外は <code>sensor_combined</code> です。名前は <code>sensor_</code> で始まりますが、<code>sensors</code> が作る校正済みの値で、推定を1つだけ動かす設定のときに EKF2 が読みます（7-1節）。</p>
+    <p>例外は <code>sensor_combined</code> です。名前は <code>sensor_</code> で始まりますが、<code>sensors</code> が作る校正済みの値で、推定を1つだけ動かす設定のときに EKF2 が読みます（<a href="#s7-1">7.7.1</a>）。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
-    <h2 id="s2">2. センサとドライバ</h2>
+    <h2 id="s2"><span class="sec-no">7.2</span> センサとドライバ</h2>
 
-    <h3 id="s2-1">2-1. センサの種類とトピック</h3>
+    <h3 id="s2-1"><span class="sec-no">7.2.1</span> センサの種類とトピック</h3>
     <p>飛行に必ず要るのは、ジャイロ、加速度センサ、磁気センサ、気圧計です。屋外で位置を保つには GNSS も使います。GNSS の誤差を、地上に置いた基準局の情報で小さくする RTK（Real Time Kinematic）という方式もあります。固定翼と VTOL では対気速度計を使うことが勧められています。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">センサの種類と、値が通るトピック</caption>
@@ -151,7 +151,7 @@
     </table></div>
     <p><code>sensor_gyro_fifo</code> は、センサの中にたまった複数回分の値をまとめて運ぶトピックです。FIFO（First In, First Out）は、先に入れたものから取り出す記憶領域のことです。</p>
 
-    <h3 id="s2-2">2-2. ドライバの起動</h3>
+    <h3 id="s2-2"><span class="sec-no">7.2.2</span> ドライバの起動</h3>
     <p>ドライバは、<code>sensors</code> より先に、起動スクリプトから起動します。基板に載っているセンサのドライバは <code>rc.board_sensors</code>、外付けや任意のセンサのドライバは <code>rc.sensors</code> に書かれています。FMUv6X の <code>rc.board_sensors</code> には、次のような行があります。</p>
     <p class="code-label">boards/px4/fmu-v6x/init/rc.board_sensors（抜粋）</p>
     <pre><code># Internal SPI bus ICM42688p
@@ -165,12 +165,12 @@ fi</code></pre>
     <p>任意のセンサの多くは、<code>SENS_EN_</code> で始まるパラメータを有効にして再起動すると、ドライバが起動します。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>「磁気センサが見つからない」のような警告が出たら、まずドライバが起動しているかを確かめます。シェルで <code>icm42688p status</code> のように、ドライバの名前に <code>status</code> を付けて実行すると分かります。起動していなければ、起動スクリプト、<code>SENS_EN_</code> のパラメータ、配線を調べます。</p></div>
 
-    <h3 id="s2-3">2-3. 校正の値とセンサを結びつける device_id</h3>
+    <h3 id="s2-3"><span class="sec-no">7.2.3</span> 校正の値とセンサを結びつける device_id</h3>
     <p>センサのトピックには、<code>device_id</code> という番号が入っています。バスの種類、バスの番号、アドレス、センサの型番から作られる 32 ビットの数です。</p>
     <p>校正の値は、この番号と組にして保存されます。たとえば <code>CAL_GYRO0_ID</code> に入っている番号と同じ <code>device_id</code> のジャイロに、<code>CAL_GYRO0_XOFF</code> などの値が使われます。別の型番に交換したり別のバスにつなぎ替えたりすると番号が変わり、前の校正は使われなくなります。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p><code>device_id</code> には、部品1つひとつを区別する番号は入っていません。同じ型番の部品に交換して同じ場所につなぐと、番号が変わらず、前の部品の校正がそのまま使われます。センサや基板を交換したら、必ず校正をやり直してください。</p></div>
 
-    <h3 id="s2-4">2-4. ドライバのクラス</h3>
+    <h3 id="s2-4"><span class="sec-no">7.2.4</span> ドライバのクラス</h3>
     <p>IMU のドライバの例として、ICM-42688-P のクラスを見てみます。</p>
     <p class="code-label">src/drivers/imu/invensense/icm42688p/ICM42688P.hpp（抜粋）</p>
     <pre><code>class ICM42688P : public device::SPI, public I2CSPIDriver&lt;ICM42688P&gt;
@@ -191,19 +191,19 @@ public:
       <thead><tr><th>クラス</th><th>関係</th><th>役割</th></tr></thead>
       <tbody>
         <tr><td><code>device::SPI</code></td><td>継承</td><td>SPI でチップのレジスタを読み書きする。I2C のセンサでは <code>device::I2C</code> を使う</td></tr>
-        <tr><td><code>I2CSPIDriver&lt;T&gt;</code></td><td>継承</td><td><code>start</code>、<code>stop</code>、<code>status</code> の処理と、ワークキューでの実行（第2章の4節）を受け持つ。実行のたびに、派生クラスの <code>RunImpl()</code> を呼ぶ</td></tr>
+        <tr><td><code>I2CSPIDriver&lt;T&gt;</code></td><td>継承</td><td><code>start</code>、<code>stop</code>、<code>status</code> の処理と、ワークキューでの実行（<a href="ch02-architecture.html#s4">2.4</a>）を受け持つ。実行のたびに、派生クラスの <code>RunImpl()</code> を呼ぶ</td></tr>
         <tr><td><code>PX4Gyroscope</code>、<code>PX4Accelerometer</code></td><td>メンバー変数</td><td>値に単位の換算と基板の向きの補正をして、<code>sensor_gyro</code> と <code>sensor_accel</code> を publish する</td></tr>
       </tbody>
     </table></div>
     <p>読み始める関数は <code>RunImpl()</code> です。中は <code>switch</code> 文で、チップのリセット、レジスタの設定、値の読み出しという状態を順に進みます。値を読む状態になると、チップが「値がそろった」と知らせる割り込みで <code>DataReady()</code> が呼ばれ、<code>ScheduleNow()</code> が次の <code>RunImpl()</code> を予約します。読んだ値は <code>_px4_gyro.updateFIFO()</code> と <code>_px4_accel.updateFIFO()</code> に渡します。読み出しに続けて失敗すると、チップをリセットしてやり直します。</p>
 
-    <h3 id="s2-5">2-5. 新しいセンサを足す</h3>
+    <h3 id="s2-5"><span class="sec-no">7.2.5</span> 新しいセンサを足す</h3>
     <p>対応していないセンサを使いたいときは、同じ種類で、同じつなぎ方のドライバを手本にして作ります。IMU を足す場合は、次の順に進めます。</p>
     <ol>
       <li><code>src/drivers/imu/</code> の中から近いドライバを選び、フォルダごと写して名前を変える。</li>
       <li><code>src/drivers/drv_sensor.h</code> に、型番を表す <code>DRV_IMU_DEVTYPE_</code> の番号を足す。<code>device_id</code> の一部になる。写したドライバの <code>_main.cpp</code> で終わるファイルでも、<code>BusInstanceIterator</code> に渡す番号を、この番号に替える。</li>
       <li>データシートに合わせて、レジスタの設定と、<code>RunImpl()</code> から呼ばれる読み出しの処理を書き換える。測定の範囲と単位の換算は、<code>PX4Gyroscope</code> の <code>set_range()</code> と <code>set_scale()</code> で設定する。</li>
-      <li>ドライバのフォルダの <code>Kconfig</code> で決めた名前を、基板の <code>.px4board</code> ファイルに <code>=y</code> で書き、ビルドに入れる（第5章の6節）。</li>
+      <li>ドライバのフォルダの <code>Kconfig</code> で決めた名前を、基板の <code>.px4board</code> ファイルに <code>=y</code> で書き、ビルドに入れる（<a href="ch05-hardware.html#s6">5.6</a>）。</li>
       <li>基板の中の SPI につなぐ場合は、基板の <code>src/spi.cpp</code> に <code>initSPIDevice()</code> の行を足し、2 で決めた番号と、CS（チップを選ぶ信号）と DRDY の端子を登録する。登録が無いと、ドライバはセンサを見つけられない。</li>
       <li>基板の <code>rc.board_sensors</code> に、起動する行を足す。</li>
       <li><code>listener sensor_gyro</code> で、機体を傾けたときの値の向きと大きさを確かめる。</li>
@@ -212,9 +212,9 @@ public:
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
-    <h2 id="s3">3. sensors モジュール</h2>
+    <h2 id="s3"><span class="sec-no">7.3</span> sensors モジュール</h2>
 
-    <h3 id="s3-1">3-1. 役割と入出力</h3>
+    <h3 id="s3-1"><span class="sec-no">7.3.1</span> 役割と入出力</h3>
     <p>ドライバが出した値には、センサごとのずれやノイズが残っています。推定や制御が、センサの違いを気にせずに値を使えるように、その間で値を整えるのが <code>sensors</code> です。</p>
     <div class="component">
       <h3 id="c-sensors">sensors</h3>
@@ -227,11 +227,11 @@ public:
         <dt>ソースコード</dt><dd><code>src/modules/sensors</code></dd>
         <dt>インターフェース</dt><dd>名前が <code>Vehicle</code> で始まるクラスは、<code>Start()</code> で動き始め、入力のトピックが更新されると <code>Run()</code> が呼ばれる</dd>
         <dt>読み始める関数</dt><dd><code>Sensors::Run()</code>。センサごとの処理は、それぞれのクラスの <code>Run()</code></dd>
-        <dt>拡張する場所</dt><dd>新しいセンサはドライバの側に足す（2-5節）。校正やフィルタの処理は、<code>VehicleIMU</code> や <code>VehicleAngularVelocity</code> など、センサの種類ごとのクラスで変える（3-2節）</dd>
+        <dt>拡張する場所</dt><dd>新しいセンサはドライバの側に足す（<a href="#s2-5">7.2.5</a>）。校正やフィルタの処理は、<code>VehicleIMU</code> や <code>VehicleAngularVelocity</code> など、センサの種類ごとのクラスで変える（<a href="#s3-2">7.3.2</a>）</dd>
       </dl>
     </div>
 
-    <h3 id="s3-2">3-2. クラスの構成</h3>
+    <h3 id="s3-2"><span class="sec-no">7.3.2</span> クラスの構成</h3>
     <p>モジュールの本体は <code>Sensors</code> クラスです。第3章で見たモジュールと同じく、<code>ModuleBase</code>、<code>ModuleParams</code>、<code>ScheduledWorkItem</code> を継承しています。</p>
     <p class="code-label">src/modules/sensors/sensors.hpp（抜粋）</p>
     <pre><code>class Sensors : public ModuleBase, public ModuleParams, public px4::ScheduledWorkItem</code></pre>
@@ -240,31 +240,31 @@ public:
       <caption class="sr-only">sensors の中のクラスと、それぞれの処理</caption>
       <thead><tr><th>クラス</th><th>読むトピック</th><th>出すトピック</th><th>説明</th></tr></thead>
       <tbody>
-        <tr><td><code>VehicleIMU</code>（IMU 1組に1つ）</td><td><code>sensor_accel</code>、<code>sensor_gyro</code></td><td><code>vehicle_imu</code>、<code>vehicle_imu_status</code></td><td>4節</td></tr>
-        <tr><td><code>VehicleAngularVelocity</code></td><td><code>sensor_gyro</code> または <code>sensor_gyro_fifo</code></td><td><code>vehicle_angular_velocity</code></td><td>5節</td></tr>
-        <tr><td><code>VehicleAcceleration</code></td><td><code>sensor_accel</code></td><td><code>vehicle_acceleration</code></td><td>5節の加速度版</td></tr>
-        <tr><td><code>VotedSensorsUpdate</code></td><td><code>vehicle_imu</code></td><td><code>sensor_selection</code></td><td>7節</td></tr>
-        <tr><td><code>VehicleGPSPosition</code></td><td><code>sensor_gps</code></td><td><code>vehicle_gps_position</code></td><td>7-4節、8-1節</td></tr>
-        <tr><td><code>VehicleAirData</code></td><td><code>sensor_baro</code></td><td><code>vehicle_air_data</code></td><td>8-2節</td></tr>
-        <tr><td><code>VehicleMagnetometer</code></td><td><code>sensor_mag</code></td><td><code>vehicle_magnetometer</code></td><td>8-3節</td></tr>
-        <tr><td><code>VehicleOpticalFlow</code></td><td><code>sensor_optical_flow</code></td><td><code>vehicle_optical_flow</code></td><td>8-5節</td></tr>
+        <tr><td><code>VehicleIMU</code>（IMU 1組に1つ）</td><td><code>sensor_accel</code>、<code>sensor_gyro</code></td><td><code>vehicle_imu</code>、<code>vehicle_imu_status</code></td><td><a href="#s4">7.4</a></td></tr>
+        <tr><td><code>VehicleAngularVelocity</code></td><td><code>sensor_gyro</code> または <code>sensor_gyro_fifo</code></td><td><code>vehicle_angular_velocity</code></td><td><a href="#s5">7.5</a></td></tr>
+        <tr><td><code>VehicleAcceleration</code></td><td><code>sensor_accel</code></td><td><code>vehicle_acceleration</code></td><td><a href="#s5">7.5</a> の加速度版</td></tr>
+        <tr><td><code>VotedSensorsUpdate</code></td><td><code>vehicle_imu</code></td><td><code>sensor_selection</code></td><td><a href="#s7">7.7</a></td></tr>
+        <tr><td><code>VehicleGPSPosition</code></td><td><code>sensor_gps</code></td><td><code>vehicle_gps_position</code></td><td><a href="#s7-4">7.7.4</a>、<a href="#s8-1">7.8.1</a></td></tr>
+        <tr><td><code>VehicleAirData</code></td><td><code>sensor_baro</code></td><td><code>vehicle_air_data</code></td><td><a href="#s8-2">7.8.2</a></td></tr>
+        <tr><td><code>VehicleMagnetometer</code></td><td><code>sensor_mag</code></td><td><code>vehicle_magnetometer</code></td><td><a href="#s8-3">7.8.3</a></td></tr>
+        <tr><td><code>VehicleOpticalFlow</code></td><td><code>sensor_optical_flow</code></td><td><code>vehicle_optical_flow</code></td><td><a href="#s8-5">7.8.5</a></td></tr>
       </tbody>
     </table></div>
-    <p>名前が <code>Vehicle</code> で始まるクラスは、どれも <code>ModuleParams</code> と <code>ScheduledWorkItem</code> を継承し、作りがそろっています。<code>Start()</code> で動き始め、入力のトピックが更新されると <code>Run()</code> が呼ばれます。1つ読めば、ほかのクラスも同じように読めます。5-3節で <code>VehicleAngularVelocity</code> を読んでみます。</p>
+    <p>名前が <code>Vehicle</code> で始まるクラスは、どれも <code>ModuleParams</code> と <code>ScheduledWorkItem</code> を継承し、作りがそろっています。<code>Start()</code> で動き始め、入力のトピックが更新されると <code>Run()</code> が呼ばれます。1つ読めば、ほかのクラスも同じように読めます。<a href="#s5-3">7.5.3</a> で <code>VehicleAngularVelocity</code> を読んでみます。</p>
     <p>クラスごとに、別々のワークキューで動きます。制御に使う <code>VehicleAngularVelocity</code> は、角速度の制御と同じ <code>rate_ctrl</code> で動くので、ほかのセンサの処理を待たずに済みます。</p>
 
-    <h3 id="s3-3">3-3. 載せているセンサの設定と、パラメータが効くとき</h3>
+    <h3 id="s3-3"><span class="sec-no">7.3.3</span> 載せているセンサの設定と、パラメータが効くとき</h3>
     <p>気圧計、GNSS、磁気センサのクラスは、<code>SYS_HAS_BARO</code>、<code>SYS_HAS_GPS</code>、<code>SYS_HAS_MAG</code> が 0 だと作られません。GNSS を載せない屋内の機体などでは、使わないセンサをここで 0 にします。離陸前の点検（第9章）も、この設定をもとにセンサが足りているかを調べます。</p>
-    <p>センサのパラメータには、アームしている間に変えても、アームを解除するまで効かないものがあります。磁気センサの校正などです。一方、角速度のフィルタ（5-2節）とジャイロの校正は、飛行中でもすぐに効きます。飛行中に変えると、機体の動きが急に変わることがあります。センサのパラメータは、必ず着陸してアームを解除してから変えてください。</p>
+    <p>センサのパラメータには、アームしている間に変えても、アームを解除するまで効かないものがあります。磁気センサの校正などです。一方、角速度のフィルタ（<a href="#s5-2">7.5.2</a>）とジャイロの校正は、飛行中でもすぐに効きます。飛行中に変えると、機体の動きが急に変わることがあります。センサのパラメータは、必ず着陸してアームを解除してから変えてください。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
-    <h2 id="s4">4. 推定用の値を作る: VehicleIMU</h2>
-    <h3 id="s4-1">4-1. 積分してから渡す</h3>
+    <h2 id="s4"><span class="sec-no">7.4</span> 推定用の値を作る: VehicleIMU</h2>
+    <h3 id="s4-1"><span class="sec-no">7.4.1</span> 積分してから渡す</h3>
     <p>IMU は1秒に数千回測りますが、EKF2 の計算は1秒に 100 回ほどです。すべての値を渡すと計算が間に合わず、間引くと、その間の動きが失われます。そこで <code>VehicleIMU</code> は値を短い時間ごとに積分します。渡すのは、その間に回った角度（<code>delta_angle</code>）と速度の変化（<code>delta_velocity</code>）です。積分する周期は <code>IMU_INTEG_RATE</code> で決まり、既定では1秒に 200 回です。</p>
     <p>機体が細かく揺れていると、角速度を単純に足すだけでは、姿勢に少しずつ誤差がたまります。積分の処理（<code>Integrator.hpp</code> の <code>IntegratorConing</code>）では、この誤差（コーニング誤差）も補正しています。</p>
 
-    <h3 id="s4-2">4-2. 振動とクリッピングを調べる</h3>
+    <h3 id="s4-2"><span class="sec-no">7.4.2</span> 振動とクリッピングを調べる</h3>
     <p><code>VehicleIMU</code> は、IMU の状態を <code>vehicle_imu_status</code> に出します。機体の振動を調べるときに役立ちます。</p>
     <ul>
       <li><strong>振動の大きさ</strong>: <code>accel_vibration_metric</code> と <code>gyro_vibration_metric</code>。プロペラの釣り合いや、フライトコントローラの取り付け方を変えたときに、前後の値を比べる。</li>
@@ -273,13 +273,13 @@ public:
     </ul>
     <p>クリッピングが続くと、「clipping, not safe to fly!」という警告が出ます。飛行中に出たら、すぐに着陸し、プロペラ、モーター、取り付けを調べてください。</p>
 
-    <h3 id="s4-3">4-3. IMU ごとに分けて動かす</h3>
-    <p><code>VehicleIMU</code> は、IMU 1組に1つ作られます。推定を IMU ごとに動かす設定（7-1節）では、IMU ごとに別のワークキュー（<code>INS0</code>〜<code>INS3</code>）で動きます。作っているのは、<code>sensors.cpp</code> の <code>InitializeVehicleIMU()</code> です。</p>
+    <h3 id="s4-3"><span class="sec-no">7.4.3</span> IMU ごとに分けて動かす</h3>
+    <p><code>VehicleIMU</code> は、IMU 1組に1つ作られます。推定を IMU ごとに動かす設定（<a href="#s7-1">7.7.1</a>）では、IMU ごとに別のワークキュー（<code>INS0</code>〜<code>INS3</code>）で動きます。作っているのは、<code>sensors.cpp</code> の <code>InitializeVehicleIMU()</code> です。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
-    <h2 id="s5">5. 制御用の角速度を作る: VehicleAngularVelocity</h2>
-    <h3 id="s5-1">5-1. フィルタの順番</h3>
+    <h2 id="s5"><span class="sec-no">7.5</span> 制御用の角速度を作る: VehicleAngularVelocity</h2>
+    <h3 id="s5-1"><span class="sec-no">7.5.1</span> フィルタの順番</h3>
     <p>ジャイロの値には、モーターやプロペラの振動が混ざります。そのまま制御に使うと、振動に反応してモーターの出力が細かく揺れ、モーターが熱くなります。フィルタをかければノイズは減りますが、値が遅れ、制御が不安定になりやすくなります。ノイズと遅れのどちらをどこまで許すかを、機体に合わせて決めます。</p>
     <figure>
       <div class="diagram">
@@ -331,23 +331,23 @@ public:
           <text class="t-s" x="215" y="366">値の差から求める（制御の D 項に使う）</text>
         </svg>
       </div>
-      <figcaption>図7-2 角速度のフィルタの順番</figcaption>
+      <figcaption>図7.2 角速度のフィルタの順番</figcaption>
     </figure>
-    <p>図7-2の濃い枠は、ジャイロの値が①から⑦の出力になるまでの流れです。薄い枠は、⑤のあとで分かれて、角加速度を作る処理です。</p>
+    <p>図7.2の濃い枠は、ジャイロの値が①から⑦の出力になるまでの流れです。薄い枠は、⑤のあとで分かれて、角加速度を作る処理です。</p>
     <p>フィルタは2種類あります。<strong>ローパスフィルタ</strong>は、決めた周波数より高い成分を減らします。<strong>ノッチフィルタ</strong>は、決めた周波数の近くだけを減らします。ローパスだけで強く減らすと遅れが大きくなるので、モーターの振動のように周波数の分かるノイズはノッチで取り除き、ローパスは弱めにかけるのが基本の考え方です。</p>
     <p>②と③は、周波数を自動で追いかけるノッチフィルタです。どちらも既定では働いていません。</p>
     <ul>
-      <li>②は、ESC が知らせるモーターの回転数から、振動の周波数を計算する。<code>IMU_GYRO_DNF_EN</code> に 1 を設定すると働く。回転数を返せる ESC と設定（双方向 DShot など。第4章の8節）が必要になる。</li>
+      <li>②は、ESC が知らせるモーターの回転数から、振動の周波数を計算する。<code>IMU_GYRO_DNF_EN</code> に 1 を設定すると働く。回転数を返せる ESC と設定（双方向 DShot など。<a href="ch04-communication.html#s8">4.8</a>）が必要になる。</li>
       <li>③は、ジャイロの値を FFT（Fast Fourier Transform。信号を周波数ごとの強さに分ける計算）で調べ、振動の強い周波数を見つける。<code>IMU_GYRO_DNF_EN</code> に 2 を設定し、<code>IMU_GYRO_FFT_EN</code> で <code>gyro_fft</code> モジュールも起動する。</li>
     </ul>
     <p>両方を使うなら、<code>IMU_GYRO_DNF_EN</code> は足して 3 です。④は、機体のフレームの振動のように、周波数の変わらないノイズに使います。<code>IMU_GYRO_NF0_FRQ</code> と <code>IMU_GYRO_NF1_FRQ</code> に周波数を設定します。</p>
 
-    <h3 id="s5-2">5-2. 周期とフィルタの設定</h3>
+    <h3 id="s5-2"><span class="sec-no">7.5.2</span> 周期とフィルタの設定</h3>
     <p><code>IMU_GYRO_RATEMAX</code> は、<code>vehicle_angular_velocity</code> を出す回数の上限です。角速度の制御はこのトピックを受け取るたびに動くので、制御の周期もこれで決まります。マルチコプターでは、多くの基板で1秒に 800 回です。上げたときの CPU の負荷は、第5章で説明しました。フィルタの計算は、この設定に関係なく、ジャイロから届いたすべての値に対して行います。</p>
     <p>フィルタの設定が変えるのは、制御用の値だけです。推定用の <code>vehicle_imu</code> は変わりません。フィルタの調整の手順は、第11章で扱います。</p>
     <p>基板によっては、②や③を使えません。フラッシュの少ない基板では、②と③がビルドから外れます。FMUv6X と FMUv6C の標準のビルドには <code>gyro_fft</code> が入っていないので、③を使うには、<code>.px4board</code> ファイルに <code>CONFIG_MODULES_GYRO_FFT=y</code> を足してビルドします。</p>
 
-    <h3 id="s5-3">5-3. コードを読む</h3>
+    <h3 id="s5-3"><span class="sec-no">7.5.3</span> コードを読む</h3>
     <p><code>VehicleAngularVelocity</code> の宣言から、入力と出力の部分を抜き出します。</p>
     <p class="code-label">src/modules/sensors/vehicle_angular_velocity/VehicleAngularVelocity.hpp（抜粋。「…」は省略した部分）</p>
     <pre><code>class VehicleAngularVelocity : public ModuleParams, public px4::ScheduledWorkItem
@@ -362,12 +362,12 @@ public:
 	uORB::SubscriptionCallbackWorkItem _sensor_gyro_fifo_sub{this, ORB_ID(sensor_gyro_fifo)};
 
 	calibration::Gyroscope _calibration{};</code></pre>
-    <p><code>SubscriptionCallbackWorkItem</code> で subscribe しているトピックが更新されると、<code>Run()</code> が動きます（第3章の3-5節）。読み始めるのは、この <code>Run()</code> です。次の順に処理します。</p>
+    <p><code>SubscriptionCallbackWorkItem</code> で subscribe しているトピックが更新されると、<code>Run()</code> が動きます（<a href="ch03-uorb-modules.html#s3-5">3.3.5</a>）。読み始めるのは、この <code>Run()</code> です。次の順に処理します。</p>
     <ol>
       <li><code>ParametersUpdate()</code>: パラメータが変わっていれば読み直す。</li>
-      <li><code>SensorSelectionUpdate()</code>: 使うジャイロが変わっていれば切り替える（7節）。</li>
+      <li><code>SensorSelectionUpdate()</code>: 使うジャイロが変わっていれば切り替える（<a href="#s7">7.7</a>）。</li>
       <li><code>SensorBiasUpdate()</code>: EKF2 が推定したジャイロのずれ（バイアス）を受け取る。</li>
-      <li><code>UpdateDynamicNotchEscRpm()</code>、<code>UpdateDynamicNotchFFT()</code>: 図7-2 の②と③の周波数を更新する。</li>
+      <li><code>UpdateDynamicNotchEscRpm()</code>、<code>UpdateDynamicNotchFFT()</code>: 図7.2 の②と③の周波数を更新する。</li>
       <li><code>FilterAngularVelocity()</code>: ②から⑤のフィルタを順にかける。続けて <code>FilterAngularAcceleration()</code> が角加速度を作る。</li>
       <li><code>CalibrateAndPublish()</code>: 校正して publish する。</li>
     </ol>
@@ -386,8 +386,8 @@ public:
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
-    <h2 id="s6">6. 校正</h2>
-    <h3 id="s6-1">6-1. 校正の計算</h3>
+    <h2 id="s6"><span class="sec-no">7.6</span> 校正</h2>
+    <h3 id="s6-1"><span class="sec-no">7.6.1</span> 校正の計算</h3>
     <p>センサには、止まっていても 0 にならないずれ（オフセット）や、感度の違い（スケール）があります。<code>src/lib/sensor_calibration</code> にあるセンサごとのクラスの <code>Correct()</code> が、これらを直します。推定用も制御用も、同じ <code>Correct()</code> を使います。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">センサごとの校正の計算</caption>
@@ -401,24 +401,24 @@ public:
     </table></div>
     <p>これらの値は校正の機能が書き込むので、手で変える必要はありません。</p>
 
-    <h3 id="s6-2">6-2. 基板とセンサの向き</h3>
+    <h3 id="s6-2"><span class="sec-no">7.6.2</span> 基板とセンサの向き</h3>
     <p>フライトコントローラを、前向き以外の向きで取り付けたときは、<code>SENS_BOARD_ROT</code> で向きを設定します。数度の傾きは、水平の校正で直します。結果は <code>SENS_BOARD_X_OFF</code> と <code>SENS_BOARD_Y_OFF</code> に入ります。</p>
     <p>外付けのセンサには <code>SENS_BOARD_ROT</code> は使われず、<code>CAL_MAG0_ROT</code> のような、センサごとの設定が使われます。GNSS と一体になった磁気センサがその例です。フライトコントローラの向きを変えても、外付けのセンサの向きは変わりません。</p>
 
-    <h3 id="s6-3">6-3. 温度の補正</h3>
+    <h3 id="s6-3"><span class="sec-no">7.6.3</span> 温度の補正</h3>
     <p>センサのずれは、温度によっても変わります。<code>temperature_compensation</code> モジュールは、前もって測っておいた温度とずれの関係から、いまの温度でのずれを計算し、<code>sensor_correction</code> に出します。<code>Correct()</code> は、これもオフセットと一緒に引きます。</p>
     <p>寒い場所や暑い場所で飛ばす機体、電源を入れてすぐに飛ばす機体で効果があります。FMUv6X のように IMU をヒーターで一定の温度に保つ基板では、あまり必要ありません。FMUv6X と FMUv6C の標準のビルドには入っていないので、使うときは <code>CONFIG_MODULES_TEMPERATURE_COMPENSATION=y</code> を足してビルドします。測り方は、公式の文書の Thermal Calibration and Compensation にあります。</p>
 
-    <h3 id="s6-4">6-4. 自動で直されるずれ</h3>
+    <h3 id="s6-4"><span class="sec-no">7.6.4</span> 自動で直されるずれ</h3>
     <p>小さなずれは、PX4 が自動で直します。校正の値が、知らないうちに少し変わっていることがあるのは、このためです。</p>
     <ul>
       <li><strong>ジャイロ</strong>: アームしていないときに機体が静止していると、<code>gyro_calibration</code> モジュールがオフセットを更新する（<code>IMU_GYRO_CAL_EN</code>）。</li>
       <li><strong>ジャイロと加速度センサ</strong>: 飛行中に EKF2 が推定したずれを、アームを解除したあとに校正の値へ反映する（<code>SENS_IMU_AUTOCAL</code>）。</li>
-      <li><strong>磁気センサ</strong>: 飛行中に EKF2 が推定したずれを、アームを解除したあとに校正の値へ反映する（8-3節）。</li>
-      <li><strong>気圧計</strong>: 地上で、GNSS の高度に合わせる（8-2節）。</li>
+      <li><strong>磁気センサ</strong>: 飛行中に EKF2 が推定したずれを、アームを解除したあとに校正の値へ反映する（<a href="#s8-3">7.8.3</a>）。</li>
+      <li><strong>気圧計</strong>: 地上で、GNSS の高度に合わせる（<a href="#s8-2">7.8.2</a>）。</li>
     </ul>
 
-    <h3 id="s6-5">6-5. 校正をやり直すとき</h3>
+    <h3 id="s6-5"><span class="sec-no">7.6.5</span> 校正をやり直すとき</h3>
     <p>校正は、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の Sensors の画面から行います。次のときにやり直します。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">校正の種類と、やり直すとき</caption>
@@ -434,10 +434,10 @@ public:
   </section>
 
   <section class="chapter-section" aria-labelledby="s7">
-    <h2 id="s7">7. 複数のセンサの切り替え</h2>
+    <h2 id="s7"><span class="sec-no">7.7</span> 複数のセンサの切り替え</h2>
     <p>FMUv6X のように IMU が3つある基板では、1つが壊れても、残りで飛び続けられます。どの IMU を使うかは、<code>sensors</code> が選ぶ方法と、EKF2 が選ぶ方法があります。</p>
 
-    <h3 id="s7-1">7-1. sensors が選ぶか、EKF2 が選ぶか</h3>
+    <h3 id="s7-1"><span class="sec-no">7.7.1</span> sensors が選ぶか、EKF2 が選ぶか</h3>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 450" role="img" aria-label="使う IMU を選ぶ2つの方法。左は SENS_IMU_MODE が 1 のとき。IMU のドライバと、IMU ごとの VehicleIMU のあと、sensors の中の VotedSensorsUpdate が使う IMU を選び、sensor_combined を出し、EKF2 が1つだけ動く。右は SENS_IMU_MODE が 0 のとき。IMU ごとに EKF2 が1つずつ動き、EKF2 の中の EKF2Selector が最もよい結果を選んで sensor_selection を出し、sensors はそれに従って制御用のジャイロを選ぶ。">
@@ -486,13 +486,13 @@ public:
           <line class="line" x1="600" y1="350" x2="600" y2="372" marker-end="url(#ah73)"/>
         </svg>
       </div>
-      <figcaption>図7-3 使う IMU を選ぶ2つの方法</figcaption>
+      <figcaption>図7.3 使う IMU を選ぶ2つの方法</figcaption>
     </figure>
-    <p>図7-3の薄い枠は、IMU の値を読み出すドライバです。濃い枠は、その値を受け取ったあとの流れです。<code>SENS_IMU_MODE</code> が 1 なら、<code>sensors</code> が IMU を1つ選んでから、EKF2 を1つ動かします。計算は軽く済みます。0 なら、IMU ごとに EKF2 を動かし、推定の結果を比べてよいものを選びます。動かす数の上限は <code>EKF2_MULTI_IMU</code> です。センサの値だけを見ても分からない異常にも気づけますが、CPU とメモリを多く使います。</p>
-    <p>STM32F7、STM32H7、i.MX RT の基板では、起動スクリプトが <code>SENS_IMU_MODE</code> を 0 にするので、多くは EKF2 が選びます。基板による違いは、第6章の4-5節で見ました。シミュレーションでは、<a class="term-link" href="https://gazebosim.org/home">Gazebo</a> は <code>sensors</code> が選び、Gazebo Classic は EKF2 が選びます。</p>
+    <p>図7.3の薄い枠は、IMU の値を読み出すドライバです。濃い枠は、その値を受け取ったあとの流れです。<code>SENS_IMU_MODE</code> が 1 なら、<code>sensors</code> が IMU を1つ選んでから、EKF2 を1つ動かします。計算は軽く済みます。0 なら、IMU ごとに EKF2 を動かし、推定の結果を比べてよいものを選びます。動かす数の上限は <code>EKF2_MULTI_IMU</code> です。センサの値だけを見ても分からない異常にも気づけますが、CPU とメモリを多く使います。</p>
+    <p>STM32F7、STM32H7、i.MX RT の基板では、起動スクリプトが <code>SENS_IMU_MODE</code> を 0 にするので、多くは EKF2 が選びます。基板による違いは、<a href="ch06-parameters.html#s4-5">6.4.5</a> で見ました。シミュレーションでは、<a class="term-link" href="https://gazebosim.org/home">Gazebo</a> は <code>sensors</code> が選び、Gazebo Classic は EKF2 が選びます。</p>
     <p>EKF2 の側の選び方は、第8章で説明します。</p>
 
-    <h3 id="s7-2">7-2. sensors の選び方</h3>
+    <h3 id="s7-2"><span class="sec-no">7.7.2</span> sensors の選び方</h3>
     <p><code>VotedSensorsUpdate</code> は、センサごとに <code>DataValidator</code> というクラスを持ち、値を見張ります。次のどれかが起きると、そのセンサは異常とみなされます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">DataValidator が見つける異常と、sensors status の表示</caption>
@@ -507,23 +507,23 @@ public:
     <p>ふだんは、優先度の高いセンサを使います。優先度は <code>CAL_GYRO0_PRIO</code> などで決まり、100 が最も高く、0 にすると使われません。使っているセンサに異常が起きると、ほかのセンサに切り替わり、「Gyro #1 fail」のような警告が出ます。飛行中に出たら、すぐに着陸してください。<code>SENS_IMU_MODE</code> が 0 の基板では EKF2 が切り替えるので、ふつう、この警告は出ません。代わりに、シェルに「primary EKF changed」と出ます。</p>
     <p><code>sensors</code> は、IMU どうしの値の違いも計算し、<code>sensors_status_imu</code> に出します。違いが大きいと、離陸前の点検（第9章）でアームできなくなります。</p>
 
-    <h3 id="s7-3">7-3. 磁気センサと気圧計</h3>
+    <h3 id="s7-3"><span class="sec-no">7.7.3</span> 磁気センサと気圧計</h3>
     <p>磁気センサと気圧計も、<code>DataValidator</code> と優先度を使って、1つを選びます。どちらも外付けのほうが優先されます。磁気センサは、基板の中より、電源の線やモーターから離れた場所に付けたほうが正確だからです。外付けの磁気センサがある機体で校正をすると、基板の中のものは自動で無効になります。</p>
 
-    <h3 id="s7-4">7-4. GNSS を2台使う</h3>
+    <h3 id="s7-4"><span class="sec-no">7.7.4</span> GNSS を2台使う</h3>
     <p>GNSS を2台つなぐと、<code>VehicleGPSPosition</code> が2台の値を混ぜて、1つの位置にします。精度のよいほうが重く扱われます。混ぜるかどうかは <code>SENS_GPS_MASK</code> で決まり、既定では混ぜます。0 にすると、1台だけを使います。どちらを優先するかは <code>SENS_GPS_PRIME</code> で決めます。RTK の受信機と普通の受信機のように精度が大きく違う組み合わせでは、混ぜずに、精度のよいほうを優先する設定を考えます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
-    <h2 id="s8">8. センサごとの扱い</h2>
-    <h3 id="s8-1">8-1. GNSS</h3>
+    <h2 id="s8"><span class="sec-no">7.8</span> センサごとの扱い</h2>
+    <h3 id="s8-1"><span class="sec-no">7.8.1</span> GNSS</h3>
     <p>GNSS のアンテナは、機体の重心から離れて付いていることが多いものです。機体が傾いたり回ったりすると、その場にとどまっていてもアンテナは動きます。アンテナの位置を <code>SENS_GPS0_OFFX</code>、<code>SENS_GPS0_OFFY</code>、<code>SENS_GPS0_OFFZ</code> に設定すると、EKF2 がこの動きを差し引きます。測ってから値が届くまでの遅れは、<code>SENS_GPS0_DELAY</code> に設定します。</p>
 
-    <h3 id="s8-2">8-2. 気圧計</h3>
+    <h3 id="s8-2"><span class="sec-no">7.8.2</span> 気圧計</h3>
     <p><code>VehicleAirData</code> は、気圧を高度に換算して <code>vehicle_air_data</code> に出します。海面の気圧を 1013.25 hPa（<code>SENS_BARO_QNH</code>）として計算するので、天気によって、地図の標高とは数十 m ずれることがあります。<code>SENS_BAR_AUTOCAL</code> が有効（既定）なら、GNSS の精度がよいときに、地上で自動的に GNSS の高度に合わせます。</p>
     <p>気圧計は、風やプロペラの気流でも値が変わります。離陸や前進のときに高度が揺れるなら、気圧計に風が直接当たっていないかを確かめます。動いたときに機体のカバーの中の圧力が変わることも原因になるので、カバーに通気の穴を開け、発泡材を詰めて変化を小さくします。残ったずれは、<code>EKF2_PCOEF_XP</code> などのパラメータで補正できます。</p>
 
-    <h3 id="s8-3">8-3. 磁気センサ</h3>
+    <h3 id="s8-3"><span class="sec-no">7.8.3</span> 磁気センサ</h3>
     <p>磁気センサは、近くの鉄や、大きな電流の影響を受けます。機体の中で最もトラブルの多いセンサです。設定より先に、取り付ける場所を見直してください。</p>
     <ul>
       <li><strong>向き</strong>: 外付けの磁気センサの向きは、校正のときに自動で見つかる（<code>SENS_MAG_AUTOROT</code>）。基板の中の磁気センサと比べて求めるので、基板に磁気センサが無いときは、<code>CAL_MAG0_ROT</code> を自分で設定する。斜めに取り付けたときも同じ。</li>
@@ -531,23 +531,23 @@ public:
       <li><strong>飛行中のずれ</strong>: EKF2 が推定したずれを、アームを解除したあとに校正の値へ反映する。</li>
     </ul>
 
-    <h3 id="s8-4">8-4. 対気速度</h3>
+    <h3 id="s8-4"><span class="sec-no">7.8.4</span> 対気速度</h3>
     <p>対気速度は、2つのモジュールで処理します。<code>sensors</code> が、差圧（管の前から受ける圧力と、周りの圧力の差）から対気速度を計算し、<code>airspeed</code> に出します。次に <code>airspeed_selector</code> が、その値を信じてよいかを調べ、<code>airspeed_validated</code> に出します。固定翼の制御が使うのは、<code>airspeed_validated</code> です。</p>
     <p>対気速度計の管は、水や虫で詰まることがあります。間違った対気速度で飛ぶと失速の危険があるので、<code>airspeed_selector</code> は、対地速度や加速度と比べて、おかしな値を見つけます。見つけたときに何を代わりに使うかは、<code>ASPD_FALLBACK</code> で決めます。調べる項目は <code>ASPD_DO_CHECKS</code> で選びます。</p>
 
-    <h3 id="s8-5">8-5. オプティカルフローと距離センサ</h3>
+    <h3 id="s8-5"><span class="sec-no">7.8.5</span> オプティカルフローと距離センサ</h3>
     <p>オプティカルフローは、下向きのカメラで地面の模様の動きを測り、GNSS の無い場所で速度を求めるために使います。機体が傾いても模様は動くので、<code>VehicleOpticalFlow</code> がジャイロの値を添えて、EKF2 が回転の分を差し引けるようにします。取り付けの向きは <code>SENS_FLOW_ROT</code> で設定します。速度を求めるには地面までの距離も要るので、距離センサと一緒に使います。</p>
 
-    <h3 id="s8-6">8-6. 電池の監視</h3>
-    <p>電池の電圧と電流は、<code>sensors</code> を通りません。FMUv6X のように I2C の電源モジュールを使う基板では、<code>ina226</code> などのドライバが値を出します。電圧を ADC で読む基板では、<code>battery_status</code> モジュールが計算します。この計算に使う <code>BAT1_V_DIV</code>（電圧）と <code>BAT1_A_PER_V</code>（電流）は、電源モジュールに合わせて設定します（第5章の2-3節）。どこから電池の情報を受け取るかは <code>BAT1_SOURCE</code> で選びます。電源モジュールのほか、CAN や <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で届く情報、ESC が測った値も使えます。残量が減ったときの動きは、第9章で説明します。</p>
+    <h3 id="s8-6"><span class="sec-no">7.8.6</span> 電池の監視</h3>
+    <p>電池の電圧と電流は、<code>sensors</code> を通りません。FMUv6X のように I2C の電源モジュールを使う基板では、<code>ina226</code> などのドライバが値を出します。電圧を ADC で読む基板では、<code>battery_status</code> モジュールが計算します。この計算に使う <code>BAT1_V_DIV</code>（電圧）と <code>BAT1_A_PER_V</code>（電流）は、電源モジュールに合わせて設定します（<a href="ch05-hardware.html#s2-3">5.2.3</a>）。どこから電池の情報を受け取るかは <code>BAT1_SOURCE</code> で選びます。電源モジュールのほか、CAN や <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> で届く情報、ESC が測った値も使えます。残量が減ったときの動きは、第9章で説明します。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">
-    <h2 id="s9">9. 値がおかしいときの調べ方</h2>
-    <p>図7-1 の左から右へ、順に調べます。</p>
+    <h2 id="s9"><span class="sec-no">7.9</span> 値がおかしいときの調べ方</h2>
+    <p>図7.1 の左から右へ、順に調べます。</p>
     <ol>
       <li><strong>ドライバ</strong>: <code>listener sensor_gyro</code> で、値が届いているか、機体を動かすと正しい向きに変わるか、<code>error_count</code> が増え続けていないかを見る。</li>
-      <li><strong>振動</strong>: <code>listener vehicle_imu_status</code> で、振動の大きさとクリッピングの回数を見る（4-2節）。</li>
+      <li><strong>振動</strong>: <code>listener vehicle_imu_status</code> で、振動の大きさとクリッピングの回数を見る（<a href="#s4-2">7.4.2</a>）。</li>
       <li><strong>選択</strong>: <code>sensors status</code> と <code>listener sensor_selection</code> で、どのセンサが使われているか、異常とみなされたセンサが無いかを見る。</li>
       <li><strong>校正とフィルタ</strong>: 機体を静止させて <code>listener vehicle_angular_velocity</code> を見る。0 に近ければよい。<code>sensor_gyro</code> は正しいのにこちらがおかしければ、校正の値と、基板の向きの設定を調べる。</li>
       <li><strong>推定</strong>: ここまで正しければ、EKF2 を調べる（第8章）。</li>
@@ -563,28 +563,28 @@ sensor #0, prio: 50, state: OK
 	val:   0.0003, lp:   0.0004 mean dev:   0.0000 RMS:   0.0002 conf:   1.0000
 sensor #1, prio: 50, state: OK
 	…</code></pre>
-    <p>1行目の <code>selected gyro</code> が、使っているジャイロの <code>device_id</code> です。続いて、センサごとに優先度（<code>prio</code>）、状態（<code>state</code>）、3つの軸の値が並びます。<code>state</code> が <code>OK</code> なら正常で、それ以外は 7-2節の表のとおりです。<code>conf</code> は信頼度で、1 なら問題ありません。</p>
+    <p>1行目の <code>selected gyro</code> が、使っているジャイロの <code>device_id</code> です。続いて、センサごとに優先度（<code>prio</code>）、状態（<code>state</code>）、3つの軸の値が並びます。<code>state</code> が <code>OK</code> なら正常で、それ以外は <a href="#s7-2">7.7.2</a> の表のとおりです。<code>conf</code> は信頼度で、1 なら問題ありません。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s10">
-    <h2 id="s10">10. つまずきやすい点</h2>
+    <h2 id="s10"><span class="sec-no">7.10</span> つまずきやすい点</h2>
     <div class="table-wrap"><table>
       <caption class="sr-only">センサで起きやすい問題と原因</caption>
       <thead><tr><th>症状</th><th>原因</th><th>直し方</th></tr></thead>
       <tbody>
-        <tr><td>姿勢の表示が、機体の動きと違う向きに動く</td><td>基板の向きの設定が違う</td><td><code>SENS_BOARD_ROT</code> を直し、校正をやり直す（6-2節）</td></tr>
-        <tr><td>方位がずれる、円を描くように流れる</td><td>磁気センサが、電流や鉄の影響を受けている</td><td>取り付ける場所を変え、校正をやり直す（6-5節、8-3節）</td></tr>
-        <tr><td>「clipping, not safe to fly!」と出る</td><td>振動が大きすぎる</td><td>すぐに着陸する。プロペラ、モーター、取り付けを調べる（4-2節）</td></tr>
-        <tr><td>「Gyro #1 fail」のような警告が出る</td><td>IMU の故障か、通信のエラー（<code>SENS_IMU_MODE</code> が 1 のときに出る）</td><td>すぐに着陸する。<code>sensors status</code> で状態を見る（7-2節）</td></tr>
-        <tr><td>センサを交換したら、値がずれる</td><td>前の部品の校正が使われているか、校正されていない</td><td>校正をやり直す（2-3節）</td></tr>
-        <tr><td>パラメータを変えたのに、効かない</td><td>再起動が必要か、アームを解除するまで待っている</td><td>3-3節、第6章の5-4節</td></tr>
-        <tr><td>フィルタを変えても、<code>vehicle_imu</code> の値が変わらない</td><td>フィルタは制御用の値だけにかかる</td><td>正常。<code>vehicle_angular_velocity</code> で確かめる（5-2節）</td></tr>
+        <tr><td>姿勢の表示が、機体の動きと違う向きに動く</td><td>基板の向きの設定が違う</td><td><code>SENS_BOARD_ROT</code> を直し、校正をやり直す（<a href="#s6-2">7.6.2</a>）</td></tr>
+        <tr><td>方位がずれる、円を描くように流れる</td><td>磁気センサが、電流や鉄の影響を受けている</td><td>取り付ける場所を変え、校正をやり直す（<a href="#s6-5">7.6.5</a>、<a href="#s8-3">7.8.3</a>）</td></tr>
+        <tr><td>「clipping, not safe to fly!」と出る</td><td>振動が大きすぎる</td><td>すぐに着陸する。プロペラ、モーター、取り付けを調べる（<a href="#s4-2">7.4.2</a>）</td></tr>
+        <tr><td>「Gyro #1 fail」のような警告が出る</td><td>IMU の故障か、通信のエラー（<code>SENS_IMU_MODE</code> が 1 のときに出る）</td><td>すぐに着陸する。<code>sensors status</code> で状態を見る（<a href="#s7-2">7.7.2</a>）</td></tr>
+        <tr><td>センサを交換したら、値がずれる</td><td>前の部品の校正が使われているか、校正されていない</td><td>校正をやり直す（<a href="#s2-3">7.2.3</a>）</td></tr>
+        <tr><td>パラメータを変えたのに、効かない</td><td>再起動が必要か、アームを解除するまで待っている</td><td><a href="#s3-3">7.3.3</a>、<a href="ch06-parameters.html#s5-4">6.5.4</a></td></tr>
+        <tr><td>フィルタを変えても、<code>vehicle_imu</code> の値が変わらない</td><td>フィルタは制御用の値だけにかかる</td><td>正常。<code>vehicle_angular_velocity</code> で確かめる（<a href="#s5-2">7.5.2</a>）</td></tr>
       </tbody>
     </table></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="summary">
-    <h2 id="summary">まとめ</h2>
+    <h2 id="summary"><span class="sec-no">7.11</span> まとめ</h2>
     <ul>
       <li>ドライバが <code>sensor_</code> で始まるトピックを出し、<code>sensors</code> が校正して <code>vehicle_</code> で始まるトピックを出す。IMU の値は、推定用（積分した値）と制御用（フィルタをかけた角速度）に分けて作られる。</li>
       <li>IMU のドライバは <code>RunImpl()</code> から、<code>sensors</code> の中のクラスは <code>Run()</code> から読み始める。新しい IMU を足すときは、ドライバと基板の設定だけを変える。</li>
@@ -597,7 +597,7 @@ sensor #1, prio: 50, state: OK
   </section>
 
   <section class="chapter-section" aria-labelledby="glossary">
-    <h2 id="glossary">用語集</h2>
+    <h2 id="glossary"><span class="sec-no">7.12</span> 用語集</h2>
     <dl class="glossary">
       <dt>device_id</dt>
       <dd><span class="origin">元の語: device identifier〈機器を区別する番号〉</span><br>センサのバスの種類、番号、アドレス、型番から作られる数。校正の値と組にして使う。</dd>
@@ -619,7 +619,7 @@ sensor #1, prio: 50, state: OK
   </section>
 
   <section class="chapter-section" aria-labelledby="sources">
-    <h2 id="sources">出典</h2>
+    <h2 id="sources"><span class="sec-no">7.13</span> 出典</h2>
     <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/sensor/">Sensor Hardware（センサの一覧）</a></li>

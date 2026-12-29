@@ -35,22 +35,22 @@
   <nav class="toc" aria-labelledby="toc-h">
     <p class="toc-top"><a href="#top">ページの先頭</a></p>
     <h2 id="toc-h">この章の目次</h2>
-    <ol start="0">
-      <li><a href="#s0">この章で分かるようになること</a></li>
-      <li><a href="#s1">全体像</a></li>
-      <li><a href="#s2">MAVLink の送受信: mavlink</a></li>
-      <li><a href="#s3">ROS 2 との橋渡し: uxrce_dds_client</a></li>
-      <li><a href="#s4">困ったときの調べ方</a></li>
-      <li><a href="#s5">つまずきやすい点</a></li>
-      <li><a href="#summary">まとめ</a></li>
-      <li><a href="#glossary">用語集</a></li>
-      <li><a href="#sources">出典</a></li>
+    <ol class="numbered">
+      <li><a href="#s0"><span class="sec-no">13.0</span> この章で分かるようになること</a></li>
+      <li><a href="#s1"><span class="sec-no">13.1</span> 全体像</a></li>
+      <li><a href="#s2"><span class="sec-no">13.2</span> MAVLink の送受信: mavlink</a></li>
+      <li><a href="#s3"><span class="sec-no">13.3</span> ROS 2 との橋渡し: uxrce_dds_client</a></li>
+      <li><a href="#s4"><span class="sec-no">13.4</span> 困ったときの調べ方</a></li>
+      <li><a href="#s5"><span class="sec-no">13.5</span> つまずきやすい点</a></li>
+      <li><a href="#summary"><span class="sec-no">13.6</span> まとめ</a></li>
+      <li><a href="#glossary"><span class="sec-no">13.7</span> 用語集</a></li>
+      <li><a href="#sources"><span class="sec-no">13.8</span> 出典</a></li>
     </ol>
     <p class="toc-extra"><a href="abbreviations.html">略語集</a></p>
   </nav>
 
   <section class="chapter-section" aria-labelledby="s0">
-    <h2 id="s0">0. この章で分かるようになること</h2>
+    <h2 id="s0"><span class="sec-no">13.0</span> この章で分かるようになること</h2>
     <ol>
       <li>uORB のトピックが PX4 の外（地上局、<a class="term-link" href="https://www.ros.org/">ROS 2</a>、SD カード）へ出る3つの道を、モジュールと、送る内容と頻度の決まり方で説明できる。</li>
       <li><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の送信と受信、uXRCE-DDS のトピックを、自分で足せる。</li>
@@ -59,8 +59,8 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s1">
-    <h2 id="s1">1. 全体像</h2>
-    <p>PX4 のモジュールどうしは、uORB のトピックでデータを受け渡しています。PX4 の外へ出る主な道は、図13-1の3つのモジュールです。この章では <code>mavlink</code> と <code>uxrce_dds_client</code> を読みます。<code>logger</code> は第14章で読みます。</p>
+    <h2 id="s1"><span class="sec-no">13.1</span> 全体像</h2>
+    <p>PX4 のモジュールどうしは、uORB のトピックでデータを受け渡しています。PX4 の外へ出る主な道は、図13.1の3つのモジュールです。この章では <code>mavlink</code> と <code>uxrce_dds_client</code> を読みます。<code>logger</code> は第14章で読みます。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 300" role="img" aria-label="uORB のトピックを mavlink、uxrce_dds_client、logger の3つのモジュールが読む。mavlink は地上局などと両向きに、uxrce_dds_client はエージェントを通して ROS 2 と両向きにやり取りし、logger は SD カードの ULog ファイルへ書く">
@@ -97,12 +97,12 @@
           <line class="line" x1="480" y1="244" x2="600" y2="244" marker-end="url(#ah131)"/>
         </svg>
       </div>
-      <figcaption>図13-1 uORB のトピックが PX4 の外へ出る3つの道</figcaption>
+      <figcaption>図13.1 uORB のトピックが PX4 の外へ出る3つの道</figcaption>
     </figure>
-    <p>図13-1は左から右へ読みます。濃い枠は PX4 の中、薄い枠は PX4 の外です。両向きの矢印は、外から届いたデータを uORB へ publish することもある、という意味です。</p>
-    <p>3つのモジュールは、機体を制御する計算には加わりません。違うのは、送る内容と頻度を何で決めるかです（表13-1）。</p>
+    <p>図13.1は左から右へ読みます。濃い枠は PX4 の中、薄い枠は PX4 の外です。両向きの矢印は、外から届いたデータを uORB へ publish することもある、という意味です。</p>
+    <p>3つのモジュールは、機体を制御する計算には加わりません。違うのは、送る内容と頻度を何で決めるかです（表13.1）。</p>
     <div class="table-wrap"><table>
-      <caption>表13-1 3つのモジュールの違い</caption>
+      <caption>表13.1 3つのモジュールの違い</caption>
       <thead><tr><th>モジュール</th><th>相手</th><th>送る内容を決めるもの</th><th>内容を変えるときのビルド</th><th>データが届かない理由、粗くなる理由</th></tr></thead>
       <tbody>
         <tr><td><code>mavlink</code></td><td>地上局、コンパニオンコンピュータなど</td><td>モードごとの一覧と、相手からの要求やコマンド</td><td>要らないことが多い</td><td>頻度を下げる、メッセージを捨てる</td></tr>
@@ -114,9 +114,9 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
-    <h2 id="s2">2. MAVLink の送受信: mavlink</h2>
+    <h2 id="s2"><span class="sec-no">13.2</span> MAVLink の送受信: mavlink</h2>
 
-    <h3 id="s2-1">2-1. 役割と2つの流れ</h3>
+    <h3 id="s2-1"><span class="sec-no">13.2.1</span> 役割と2つの流れ</h3>
     <p>地上局に機体の状態が映るのも、地上局からミッションを送れるのも、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> でやり取りしているからです。uORB は機体の中のしくみなので、外へ送るときと外から受け取るときに、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージとの間で値を詰め替える役が要ります。それが <code>mavlink</code> です。</p>
     <div class="component">
       <h3 id="c-mavlink">mavlink</h3>
@@ -124,18 +124,18 @@
         <dt>役割</dt><dd>地上局やコンパニオンコンピュータと、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> でやり取りする。接続ごとに1つのインスタンスが動く</dd>
         <dt class="in">入力</dt><dd>送るメッセージの元になる uORB のトピック（<code>vehicle_attitude</code> など）と、相手から届くメッセージ</dd>
         <dt class="out">出力</dt><dd>相手へ送るメッセージと、受け取った内容を publish するトピック（<code>vehicle_command</code>、<code>manual_control_input</code> など）</dd>
-        <dt>主なパラメータ</dt><dd><code>MAV_n_CONFIG</code>、<code>MAV_n_MODE</code>、<code>MAV_n_RATE</code>（<a href="ch04-communication.html#s3-5">第4章の3-5節</a>）</dd>
+        <dt>主なパラメータ</dt><dd><code>MAV_n_CONFIG</code>、<code>MAV_n_MODE</code>、<code>MAV_n_RATE</code>（<a href="ch04-communication.html#s3-5">4.3.5</a>）</dd>
         <dt>ソースコード</dt><dd><code>src/modules/mavlink/</code></dd>
         <dt>主なクラス</dt><dd><code>Mavlink</code>（<code>ModuleParams</code> を継承。<code>ModuleBase</code> は継承せず、起動と停止の関数を自分で持つ。送信を受け持つ）、<code>MavlinkReceiver</code>（<code>ModuleParams</code> を継承。受信）、<code>MavlinkStream</code>（<code>ListNode&lt;MavlinkStream *&gt;</code> を継承。送るメッセージ1種類ごとに派生クラスがある）</dd>
         <dt>インターフェース</dt><dd><code>MavlinkStream</code> の派生クラスは <code>get_name()</code>、<code>get_id()</code>、<code>get_size()</code>、<code>send()</code> を実装する。uORB の入出力は入力・出力の欄</dd>
         <dt>読み始める関数</dt><dd><code>Mavlink::task_main()</code>（送信）、<code>MavlinkReceiver::run()</code>（受信）</dd>
-        <dt>拡張する場所</dt><dd>送るメッセージは <code>MavlinkStream</code> の派生クラス、受けるメッセージは <code>MavlinkReceiver</code> に足す（2-5節）</dd>
+        <dt>拡張する場所</dt><dd>送るメッセージは <code>MavlinkStream</code> の派生クラス、受けるメッセージは <code>MavlinkReceiver</code> に足す（<a href="#s2-5">13.2.5</a>）</dd>
       </dl>
     </div>
     <p>1つのインスタンスは、送信のタスクと受信のスレッドの2つで動きます。<code>top</code> では、インスタンス0なら <code>mavlink_if0</code> と <code>mavlink_rcv_if0</code> という名前で見えます。</p>
     <p>送信の側では、1種類のメッセージを1つの部品が受け持ちます。PX4 では、この部品を stream と呼びます。送信のタスクは 1.5〜10 ms ごとに起き、すべての stream を順に調べて、送る時刻になったものを送ります。起きる間隔は、送る量の上限の設定が大きいほど短くなります。uORB のトピックが更新されたときに起きるのではありません。</p>
 
-    <h3 id="s2-2">2-2. 送信: 1種類のメッセージに1つのクラス</h3>
+    <h3 id="s2-2"><span class="sec-no">13.2.2</span> 送信: 1種類のメッセージに1つのクラス</h3>
     <p><code>ATTITUDE</code> メッセージを送る <code>MavlinkStreamAttitude</code> の <code>send()</code> を見ます。</p>
     <p class="code-label">抜粋: <code>src/modules/mavlink/streams/ATTITUDE.hpp</code>（v1.18.0）</p>
     <pre><code>bool send() override
@@ -168,7 +168,7 @@
     <p><code>vehicle_attitude</code> に新しい値があれば、姿勢のクォータニオン（<code>q</code>）をオイラー角（ロール、ピッチ、ヨー）に直し、角速度を添え、起動からの時刻をミリ秒にして送ります。新しい値が無ければ <code>false</code> を返します。このとき stream は「送った」とは扱わず、次の回にもう一度 <code>send()</code> を呼びます。</p>
     <p>派生クラスは、<code>get_name()</code>（メッセージの名前）、<code>get_id()</code>（メッセージの番号）、<code>get_size()</code>（送る大きさ）、<code>send()</code> を実装します。あわせて、一覧に登録するための static な関数 <code>new_instance()</code>、<code>get_name_static()</code>、<code>get_id_static()</code> を持ちます。</p>
 
-    <h3 id="s2-3">2-3. 頻度の決まり方</h3>
+    <h3 id="s2-3"><span class="sec-no">13.2.3</span> 頻度の決まり方</h3>
     <p>どの stream をどの頻度で動かすかの既定は、モード（<code>MAV_n_MODE</code>）ごとに <code>Mavlink::configure_streams_to_default()</code> に書かれています。たとえば <code>ATTITUDE</code> は、Normal では 15 Hz、Onboard では 100 Hz です。</p>
     <p>設定した頻度で届くとは限りません。<code>Mavlink::update_rate_mult()</code> は、送るはずの量が送る量の上限を超える見込みになると、各 stream の頻度に同じ倍率（0.05〜1）を掛けて下げます。<code>HEARTBEAT</code> のように <code>const_rate()</code> が <code>true</code> を返す stream は下げません。次のときにも倍率は下がります。</p>
     <ul>
@@ -183,9 +183,9 @@
       <li>実際に届いた頻度は、受け取る側（<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の MAVLink Inspector など）で見る。</li>
       <li><code>uorb top</code> で、元のトピックの頻度を見る。</li>
     </ol>
-    <p>頻度を変える手段は、効く範囲と、いつまで残るかが違います（表13-2）。</p>
+    <p>頻度を変える手段は、効く範囲と、いつまで残るかが違います（表13.2）。</p>
     <div class="table-wrap"><table>
-      <caption>表13-2 stream の頻度を変える手段</caption>
+      <caption>表13.2 stream の頻度を変える手段</caption>
       <thead><tr><th>手段</th><th>効く範囲</th><th>いつまで残るか</th></tr></thead>
       <tbody>
         <tr><td>シェルの <code>mavlink stream</code></td><td>指定した接続</td><td>再起動まで</td></tr>
@@ -197,7 +197,7 @@
     <p><code>etc/extras.txt</code> は、起動スクリプトがポートの設定に従って <code>mavlink</code> を起動したあとに実行します。改行は LF（UNIX 形式）にします。</p>
     <p><code>mavlink stream</code> で <code>-r 0</code> を指定すると、その stream は止まります。モードの既定に戻すには、<code>-r</code> を省きます。コマンドの説明には <code>-r -1</code> で既定の頻度になると表示されますが、v1.18.0 では負の値はエラーになります。</p>
 
-    <h3 id="s2-4">2-4. 受信</h3>
+    <h3 id="s2-4"><span class="sec-no">13.2.4</span> 受信</h3>
     <p><code>MavlinkReceiver::run()</code> は、受け取ったバイトをメッセージに組み立て、<code>handle_message()</code> に渡します。<code>handle_message()</code> は、メッセージの番号（<code>msgid</code>）の <code>switch</code> で、メッセージごとの関数を呼びます。そのあと、同じメッセージを、ミッション（<code>MavlinkMissionManager</code>）、パラメータ（<code>MavlinkParametersManager</code>）、ファイル転送（<code>MavlinkFTP</code>）、ログのダウンロード（<code>MavlinkLogHandler</code>）などの担当にも渡します。</p>
     <p>受信の関数の作り方は、地上局のジョイスティックの入力（<code>MANUAL_CONTROL</code>）を扱う関数を読むと分かります。メッセージから値を取り出し、宛先を確かめます。次に、範囲を確かめながら PX4 の単位に直し、uORB に publish します。</p>
     <p class="code-label">抜粋: <code>src/modules/mavlink/mavlink_receiver.cpp</code> の <code>handle_message_manual_control()</code>（v1.18.0。<code>// ...</code> は省略）</p>
@@ -232,7 +232,7 @@ MavlinkReceiver::handle_message_manual_control(mavlink_message_t *msg)
 	manual_control_setpoint.valid = true;
 	_manual_control_input_pub.publish(manual_control_setpoint);
 }</code></pre>
-    <p>publish 先のトピックは <code>manual_control_input</code> です。<code>manual_control</code> モジュールが、これを RC などほかの入力とまとめます（<a href="ch09-commander-safety.html#s2-1">第9章の2-1節</a>）。</p>
+    <p>publish 先のトピックは <code>manual_control_input</code> です。<code>manual_control</code> モジュールが、これを RC などほかの入力とまとめます（<a href="ch09-commander-safety.html#s2-1">9.2.1</a>）。</p>
     <p><code>z</code>（スロットル）は、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> では 0〜1000 で届き、PX4 の中では -1〜1 に直します。PX4 の中での 0 は、スロットルを絞りきった位置ではなく、中央の位置（<code>z</code> が 500）を表します。範囲の外の値は使われず、その軸は 0 のまま publish されます。スロットルなら中央の扱いになるので、自分で送るプログラムを書くときは、値の範囲を守ります。</p>
     <p>コマンドのメッセージ（<code>COMMAND_LONG</code> と <code>COMMAND_INT</code>）は、多くが <code>vehicle_command</code> トピックに publish されます。<code>commander</code> などの担当するモジュールが <code>vehicle_command_ack</code> で結果を返し、<code>mavlink</code> がそれを <code>COMMAND_ACK</code> メッセージにして相手に返します。頻度の変更のように、<code>mavlink</code> が自分で処理するコマンドや、値が不正で断るコマンドは、<code>vehicle_command</code> には出ず、<code>vehicle_command_ack</code> にだけ出ます。宛先が自分でないコマンドは、返事もせずに無視します。</p>
     <p>「コマンドを送ったのに動かない」ときは、次の2つで切り分けます。</p>
@@ -242,7 +242,7 @@ MavlinkReceiver::handle_message_manual_control(mavlink_message_t *msg)
     </ul>
     <p>どちらにも出なければ、届いていないか、宛先（システム ID、コンポーネント ID）が違います。宛先が違うときは、PX4 のコンソールに <code>Ignore command</code> で始まる行が出ます（ほかの接続の相手に宛てたものとして転送した場合は出ません）。</p>
 
-    <h3 id="s2-5">2-5. メッセージを足す</h3>
+    <h3 id="s2-5"><span class="sec-no">13.2.5</span> メッセージを足す</h3>
     <p><strong>定義のあるメッセージを送る</strong>ときは、次の順に書きます。</p>
     <ol>
       <li><code>src/modules/mavlink/streams/</code> に、<code>MavlinkStream</code> の派生クラスのファイルを作る。</li>
@@ -260,22 +260,22 @@ mavlink status streams</code></pre>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
-    <h2 id="s3">3. ROS 2 との橋渡し: uxrce_dds_client</h2>
+    <h2 id="s3"><span class="sec-no">13.3</span> ROS 2 との橋渡し: uxrce_dds_client</h2>
 
-    <h3 id="s3-1">3-1. 役割と流れ</h3>
-    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラムに、uORB のトピックを <a class="term-link" href="https://www.ros.org/">ROS 2</a> のトピックとして見せるのが <code>uxrce_dds_client</code> です。扱うのは、決まった一覧にあるトピックです（3-2節）。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージに詰め替えないので、それらは PX4 の中のモジュールが使うものと同じ項目でやり取りできます。</p>
+    <h3 id="s3-1"><span class="sec-no">13.3.1</span> 役割と流れ</h3>
+    <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラムに、uORB のトピックを <a class="term-link" href="https://www.ros.org/">ROS 2</a> のトピックとして見せるのが <code>uxrce_dds_client</code> です。扱うのは、決まった一覧にあるトピックです（<a href="#s3-2">13.3.2</a>）。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージに詰め替えないので、それらは PX4 の中のモジュールが使うものと同じ項目でやり取りできます。</p>
     <div class="component">
       <h3 id="c-uxrce">uxrce_dds_client</h3>
       <dl class="spec">
-        <dt>役割</dt><dd>uORB のトピックを、エージェントを通して <a class="term-link" href="https://www.ros.org/">ROS 2</a> とやり取りする（<a href="ch04-communication.html#s5-1">第4章の5-1節</a>）</dd>
+        <dt>役割</dt><dd>uORB のトピックを、エージェントを通して <a class="term-link" href="https://www.ros.org/">ROS 2</a> とやり取りする（<a href="ch04-communication.html#s5-1">4.5.1</a>）</dd>
         <dt class="in">入力</dt><dd><code>dds_topics.yaml</code> の <code>publications</code> にあるトピックと、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から届くデータ</dd>
         <dt class="out">出力</dt><dd><a class="term-link" href="https://www.ros.org/">ROS 2</a> へ送るデータと、<code>subscriptions</code>、<code>subscriptions_multi</code> にあるトピック。サービスで受けたコマンドは <code>vehicle_command</code></dd>
-        <dt>主なパラメータ</dt><dd><code>UXRCE_DDS_CFG</code>（使うポート。定義の既定は 0 で、実機では選ぶまで起動しない。基板の起動スクリプトが Ethernet を選んでいることもある。SITL は自動で起動する）、<code>UXRCE_DDS_TX_TO</code>（3-3節）</dd>
+        <dt>主なパラメータ</dt><dd><code>UXRCE_DDS_CFG</code>（使うポート。定義の既定は 0 で、実機では選ぶまで起動しない。基板の起動スクリプトが Ethernet を選んでいることもある。SITL は自動で起動する）、<code>UXRCE_DDS_TX_TO</code>（<a href="#s3-3">13.3.3</a>）</dd>
         <dt>ソースコード</dt><dd><code>src/modules/uxrce_dds_client/</code></dd>
         <dt>主なクラス</dt><dd><code>UxrceddsClient</code>（<code>ModuleBase</code>、<code>ModuleParams</code> を継承）</dd>
         <dt>インターフェース</dt><dd><code>ModuleBase</code> の <code>run()</code> と <code>print_status()</code> を実装する。uORB の入出力は入力・出力の欄</dd>
         <dt>読み始める関数</dt><dd><code>UxrceddsClient::run()</code></dd>
-        <dt>拡張する場所</dt><dd><code>dds_topics.yaml</code>（3-4節）</dd>
+        <dt>拡張する場所</dt><dd><code>dds_topics.yaml</code>（<a href="#s3-4">13.3.4</a>）</dd>
       </dl>
     </div>
     <p><code>uxrce_dds_client</code> は、専用のタスク1つで動きます。<code>run()</code> は次の順に進みます。</p>
@@ -287,7 +287,7 @@ mavlink status streams</code></pre>
     </ol>
     <p>返事があるまで待ち続けるので、機体とエージェントは、どちらを先に起動してもかまいません。</p>
 
-    <h3 id="s3-2">3-2. dds_topics.yaml からコードへ</h3>
+    <h3 id="s3-2"><span class="sec-no">13.3.2</span> dds_topics.yaml からコードへ</h3>
     <p>どのトピックを扱うかは、YAML（字下げで構造を表すテキストの形式）の <code>dds_topics.yaml</code> に書きます。</p>
     <p class="code-label">抜粋: <code>src/modules/uxrce_dds_client/dds_topics.yaml</code>（v1.18.0。<code># ...</code> は省略）</p>
     <pre><code>- topic: /fmu/out/sensor_combined
@@ -311,7 +311,7 @@ mavlink status streams</code></pre>
       <li><code>subscriptions_multi</code>: <a class="term-link" href="https://www.ros.org/">ROS 2</a> から受けて、トピックの複数のインスタンスに publish する（例: <code>aux_global_position</code>）。</li>
     </ul>
 
-    <h3 id="s3-3">3-3. つながらない、切れる</h3>
+    <h3 id="s3-3"><span class="sec-no">13.3.3</span> つながらない、切れる</h3>
     <p>つながったあと、次のどちらかで切断と判定します。</p>
     <ul>
       <li>エージェントの生存の確認（ping。約1秒ごと）の返事が、3回続けて無い。送りと受けの両方にデータが流れている間は、この確認をしない。</li>
@@ -323,12 +323,12 @@ mavlink status streams</code></pre>
       <li><code>Payload tx</code> と <code>Payload rx</code>（接続中だけ表示）: 送った量と受けた量。rx が 0 でも、<a class="term-link" href="https://www.ros.org/">ROS 2</a> の側が何も送っていないだけのことがある。</li>
       <li><code>timesync converged</code>: エージェントとの時刻合わせができたか。</li>
     </ul>
-    <p>このモジュールは、切れたことを理由に、機体に指示を出すことはありません。ただし、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から届いていたトピックは止まります。Offboard モードで飛んでいるときは、<a class="term-link" href="https://www.ros.org/">ROS 2</a> が送る <code>offboard_control_mode</code> も止まります。<code>COM_OF_LOSS_T</code>（定義の既定は 1 秒）がたつと、Offboard の信号の途切れのフェイルセーフが働きます（<a href="ch09-commander-safety.html#s6-5">第9章の6-5節</a>）。動作は <code>COM_OBL_RC_ACT</code> で選び、定義の既定は Position です。手動操縦の入力も無いときは、手動のモードの代わりに <code>NAV_RCL_ACT</code> の動作になります。</p>
+    <p>このモジュールは、切れたことを理由に、機体に指示を出すことはありません。ただし、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から届いていたトピックは止まります。Offboard モードで飛んでいるときは、<a class="term-link" href="https://www.ros.org/">ROS 2</a> が送る <code>offboard_control_mode</code> も止まります。<code>COM_OF_LOSS_T</code>（定義の既定は 1 秒）がたつと、Offboard の信号の途切れのフェイルセーフが働きます（<a href="ch09-commander-safety.html#s6-5">9.6.5</a>）。動作は <code>COM_OBL_RC_ACT</code> で選び、定義の既定は Position です。手動操縦の入力も無いときは、手動のモードの代わりに <code>NAV_RCL_ACT</code> の動作になります。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>Position などに切り替わったあとで通信が戻り、<code>offboard_control_mode</code> がまた届くと、操縦者がモードを切り替えていないかぎり、機体は Offboard に戻ります。戻らないのは、<code>COM_OBL_RC_ACT</code> が Disarm か Terminate の場合と、手動操縦の入力の途切れなど、別のフェイルセーフの動作が続いている場合です。</p><p>Position に切り替わると、スティックで操縦できます。しかし、スティックを動かしただけでは、指定のモードは Offboard のままです。引き継ぐときは、モードのスイッチを切り替えるか、地上局で Offboard 以外のモードを指定します。モードのスイッチは、位置が変わったときだけ働きます。はじめから Position の位置にあるときは、いったん別の位置に動かしてから戻します。引き継いだら着陸させ、それから原因を調べます。</p><p>再接続を当てにせず、切れたときの動作を飛ぶ前に決め、いつでも手動で引き継げるようにしておきます。</p></div>
 
-    <h3 id="s3-4">3-4. 自作のトピックを ROS 2 に出す</h3>
+    <h3 id="s3-4"><span class="sec-no">13.3.4</span> 自作のトピックを ROS 2 に出す</h3>
     <ol>
-      <li><code>msg/</code> にトピックの定義（<code>.msg</code>）を作る（<a href="ch03-uorb-modules.html#s2">第3章の2節</a>）。</li>
+      <li><code>msg/</code> にトピックの定義（<code>.msg</code>）を作る（<a href="ch03-uorb-modules.html#s2">3.2</a>）。</li>
       <li><code>msg/CMakeLists.txt</code> の一覧に足す。</li>
       <li>モジュールで publish する。</li>
       <li><code>dds_topics.yaml</code> の <code>publications</code> に足す。</li>
@@ -340,31 +340,31 @@ mavlink status streams</code></pre>
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
-    <h2 id="s4">4. 困ったときの調べ方</h2>
+    <h2 id="s4"><span class="sec-no">13.4</span> 困ったときの調べ方</h2>
     <div class="table-wrap"><table>
-      <caption>表13-3 症状と、最初に見るもの</caption>
+      <caption>表13.3 症状と、最初に見るもの</caption>
       <thead><tr><th>症状</th><th>最初に見るもの</th><th>よくある原因</th></tr></thead>
       <tbody>
-        <tr><td>地上局に値が届かない、遅い</td><td><code>mavlink status</code>、<code>mavlink status streams</code></td><td>帯域の不足、stream が無い（<a href="#s2-3">2-3節</a>）</td></tr>
-        <tr><td>コマンドが効かない</td><td><code>listener vehicle_command_ack</code></td><td>断られた、宛先が違う（<a href="#s2-4">2-4節</a>）</td></tr>
-        <tr><td><a class="term-link" href="https://www.ros.org/">ROS 2</a> にトピックが見えない</td><td><code>uxrce_dds_client status</code></td><td>接続していない、<code>dds_topics.yaml</code> に無い（<a href="#s3-3">3-3節</a>）</td></tr>
-        <tr><td>トピックは見えるのにデータが来ない</td><td><a class="term-link" href="https://www.ros.org/">ROS 2</a> の側の QoS（送り直しなどの設定）</td><td>QoS が合わない（<a href="ch04-communication.html#s5-4">第4章の5-4節</a>）</td></tr>
+        <tr><td>地上局に値が届かない、遅い</td><td><code>mavlink status</code>、<code>mavlink status streams</code></td><td>帯域の不足、stream が無い（<a href="#s2-3">13.2.3</a>）</td></tr>
+        <tr><td>コマンドが効かない</td><td><code>listener vehicle_command_ack</code></td><td>断られた、宛先が違う（<a href="#s2-4">13.2.4</a>）</td></tr>
+        <tr><td><a class="term-link" href="https://www.ros.org/">ROS 2</a> にトピックが見えない</td><td><code>uxrce_dds_client status</code></td><td>接続していない、<code>dds_topics.yaml</code> に無い（<a href="#s3-3">13.3.3</a>）</td></tr>
+        <tr><td>トピックは見えるのにデータが来ない</td><td><a class="term-link" href="https://www.ros.org/">ROS 2</a> の側の QoS（送り直しなどの設定）</td><td>QoS が合わない（<a href="ch04-communication.html#s5-4">4.5.4</a>）</td></tr>
       </tbody>
     </table></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
-    <h2 id="s5">5. つまずきやすい点</h2>
+    <h2 id="s5"><span class="sec-no">13.5</span> つまずきやすい点</h2>
     <ul>
       <li><strong><code>mavlink stream</code> で直した頻度が、次の起動で戻っている</strong>: シェルの設定は残りません。</li>
       <li><strong>SITL で通ったメッセージが、実機のビルドに無い</strong>: <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の方言の指定が、SITL と実機で違います。</li>
       <li><strong><code>rate_limit</code> を書かずに、100 Hz のつもりでいる</strong>: 上限は約 250 Hz です。</li>
-      <li><strong>Offboard が途切れて Position になったら、そのまま手動で飛べると考える</strong>: スティックで操縦できていても、モードのスイッチか地上局でモードを切り替えておかないと、通信が戻ったときに Offboard に戻ります（<a href="#s3-3">3-3節</a>）。</li>
+      <li><strong>Offboard が途切れて Position になったら、そのまま手動で飛べると考える</strong>: スティックで操縦できていても、モードのスイッチか地上局でモードを切り替えておかないと、通信が戻ったときに Offboard に戻ります（<a href="#s3-3">13.3.3</a>）。</li>
     </ul>
   </section>
 
   <section class="chapter-section" aria-labelledby="summary">
-    <h2 id="summary">まとめ</h2>
+    <h2 id="summary"><span class="sec-no">13.6</span> まとめ</h2>
     <ul>
       <li>PX4 の外へ出る主な道は、<code>mavlink</code>、<code>uxrce_dds_client</code>、<code>logger</code> の3つで、内容と頻度の決め方が違います。</li>
       <li><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の送信は stream という部品ごとのクラスが行い、受信は <code>handle_message()</code> で振り分けます。</li>
@@ -373,7 +373,7 @@ mavlink status streams</code></pre>
   </section>
 
   <section class="chapter-section" aria-labelledby="glossary">
-    <h2 id="glossary">用語集</h2>
+    <h2 id="glossary"><span class="sec-no">13.7</span> 用語集</h2>
     <dl class="glossary">
       <dt>stream</dt>
       <dd><span class="origin">元の語: stream〈流れ〉</span><br><code>mavlink</code> の中で、1種類のメッセージを決まった間隔で送る部品。</dd>
@@ -385,7 +385,7 @@ mavlink status streams</code></pre>
   </section>
 
   <section class="chapter-section" aria-labelledby="sources">
-    <h2 id="sources">出典</h2>
+    <h2 id="sources"><span class="sec-no">13.8</span> 出典</h2>
     <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul class="sources">
       <li>公式の文書（v1.18）: <a href="https://docs.px4.io/v1.18/en/mavlink/streaming_messages">Streaming MAVLink Messages</a>、<a href="https://docs.px4.io/v1.18/en/mavlink/receiving_messages">Receiving MAVLink Messages</a>、<a href="https://docs.px4.io/v1.18/en/mavlink/adding_messages">Adding MAVLink Messages</a>、<a href="https://docs.px4.io/v1.18/en/middleware/uxrce_dds">uXRCE-DDS</a>、<a href="https://docs.px4.io/v1.18/en/concept/system_startup">System Startup</a>、<a href="https://docs.px4.io/v1.18/en/dev_log/logging">Logging</a></li>

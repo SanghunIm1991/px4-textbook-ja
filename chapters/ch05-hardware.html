@@ -34,25 +34,25 @@
   <nav class="toc" aria-labelledby="toc-h">
     <p class="toc-top"><a href="#top">ページの先頭</a></p>
     <h2 id="toc-h">この章の目次</h2>
-    <ol start="0">
-      <li><a href="#s0">この章で分かるようになること</a></li>
-      <li><a href="#s1">全体像: 基板の上の部品</a></li>
-      <li><a href="#s2">基板の構成</a></li>
-      <li><a href="#s3">Pixhawk の標準と FMU の版</a></li>
-      <li><a href="#s4">基板の分類</a></li>
-      <li><a href="#s5">マイコンへの要求</a></li>
-      <li><a href="#s6">フラッシュとメモリの制約</a></li>
-      <li><a href="#s7">Linux で動く基板</a></li>
-      <li><a href="#s8">基板の選び方とつまずきやすい点</a></li>
-      <li><a href="#summary">まとめ</a></li>
-      <li><a href="#glossary">用語集</a></li>
-      <li><a href="#sources">出典</a></li>
+    <ol class="numbered">
+      <li><a href="#s0"><span class="sec-no">5.0</span> この章で分かるようになること</a></li>
+      <li><a href="#s1"><span class="sec-no">5.1</span> 全体像: 基板の上の部品</a></li>
+      <li><a href="#s2"><span class="sec-no">5.2</span> 基板の構成</a></li>
+      <li><a href="#s3"><span class="sec-no">5.3</span> Pixhawk の標準と FMU の版</a></li>
+      <li><a href="#s4"><span class="sec-no">5.4</span> 基板の分類</a></li>
+      <li><a href="#s5"><span class="sec-no">5.5</span> マイコンへの要求</a></li>
+      <li><a href="#s6"><span class="sec-no">5.6</span> フラッシュとメモリの制約</a></li>
+      <li><a href="#s7"><span class="sec-no">5.7</span> Linux で動く基板</a></li>
+      <li><a href="#s8"><span class="sec-no">5.8</span> 基板の選び方とつまずきやすい点</a></li>
+      <li><a href="#summary"><span class="sec-no">5.9</span> まとめ</a></li>
+      <li><a href="#glossary"><span class="sec-no">5.10</span> 用語集</a></li>
+      <li><a href="#sources"><span class="sec-no">5.11</span> 出典</a></li>
     </ol>
     <p class="toc-extra"><a href="abbreviations.html">略語集</a></p>
   </nav>
 
   <section class="chapter-section" aria-labelledby="s0">
-    <h2 id="s0">0. この章で分かるようになること</h2>
+    <h2 id="s0"><span class="sec-no">5.0</span> この章で分かるようになること</h2>
     <ol>
       <li>基板の写真や仕様書を見て、FMU、IO、センサ、電源、メモリの役割を説明できる。</li>
       <li>FMUv6X のような FMU の版が何を表すかを説明でき、版の違いを比べられる。</li>
@@ -65,8 +65,8 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s1">
-    <h2 id="s1">1. 全体像: 基板の上の部品</h2>
-    <p>FMUv6X を例に、基板に載っている部品を図5-1 に示します。中心にあるのが、PX4 が動くメインのマイコンで、FMU と呼びます。その周りに、センサ、電源の入力、メモリ、もう1つの小さなマイコン（IO）が並びます。</p>
+    <h2 id="s1"><span class="sec-no">5.1</span> 全体像: 基板の上の部品</h2>
+    <p>FMUv6X を例に、基板に載っている部品を図5.1 に示します。中心にあるのが、PX4 が動くメインのマイコンで、FMU と呼びます。その周りに、センサ、電源の入力、メモリ、もう1つの小さなマイコン（IO）が並びます。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 500" role="img" aria-label="フライトコントローラの基板の中の部品。中央に FMU のマイコン。左の3つは、上から IMU（SPI で接続）、気圧計と磁気センサ（I2C で接続）、電源の入力（ADC と I2C で電池の電圧と電流を監視）。右の3つは、上から IO のマイコン（シリアルで接続、メイン出力と RC 入力を担当）、FRAM と EEPROM（SPI と I2C で接続、パラメータと基板の版などを保存）、SD カード（SDIO で接続、ログなどを保存）。FMU の下に外部のポート。">
@@ -126,18 +126,18 @@
           <text class="t-s" x="280" y="478">マイコン（PX4 のプログラムが動く）</text>
         </svg>
       </div>
-      <figcaption>図5-1 フライトコントローラの基板の部品（FMUv6X を簡略化した図。濃い枠はマイコン、薄い枠は部品。矢印はデータが流れる向き）</figcaption>
+      <figcaption>図5.1 フライトコントローラの基板の部品（FMUv6X を簡略化した図。濃い枠はマイコン、薄い枠は部品。矢印はデータが流れる向き）</figcaption>
     </figure>
-    <p>左側の IMU、気圧計、磁気センサ、電源の入力は、測った値を FMU に送ります。右側の IO は、モーターなどへの出力の一部と、RC の入力を受け持ちます。FRAM と EEPROM は、電源を切っても消えない小さなメモリです（2-4節）。下の外部のポートには、GNSS やテレメトリ無線などをつなぎます。</p>
+    <p>左側の IMU、気圧計、磁気センサ、電源の入力は、測った値を FMU に送ります。右側の IO は、モーターなどへの出力の一部と、RC の入力を受け持ちます。FRAM と EEPROM は、電源を切っても消えない小さなメモリです（<a href="#s2-4">5.2.4</a>）。下の外部のポートには、GNSS やテレメトリ無線などをつなぎます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
-    <h2 id="s2">2. 基板の構成</h2>
+    <h2 id="s2"><span class="sec-no">5.2</span> 基板の構成</h2>
 
-    <h3 id="s2-1">2-1. FMU と IO の分担</h3>
+    <h3 id="s2-1"><span class="sec-no">5.2.1</span> FMU と IO の分担</h3>
     <p><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 系の基板の多くには、マイコンが2つ載っています。FMU では PX4 の本体が動き、IO はモーターやサーボへの出力と RC の入力を受け持ちます。2つに分けておくと、FMU が止まったときに IO が気づき、決めておいた値を出力できます。</p>
-    <p>基板の端子では、IO につながった出力に <code>MAIN</code>、FMU につながった出力に <code>AUX</code> と書かれています。DShot のように <code>AUX</code> でしか使えない機能もあるので（第4章の8節）、どちらの端子かを意識してつなぎます。IO のファームウェアは FMU のファームウェアに含まれていて、起動のときに版が違えば自動で書き込まれます。</p>
-    <p>FMU が止まったときの動きを、図5-2 に示します。IO は、FMU からのデータが 500 ミリ秒届かないと、FMU が止まったと判断します。</p>
+    <p>基板の端子では、IO につながった出力に <code>MAIN</code>、FMU につながった出力に <code>AUX</code> と書かれています。DShot のように <code>AUX</code> でしか使えない機能もあるので（<a href="ch04-communication.html#s8">4.8</a>）、どちらの端子かを意識してつなぎます。IO のファームウェアは FMU のファームウェアに含まれていて、起動のときに版が違えば自動で書き込まれます。</p>
+    <p>FMU が止まったときの動きを、図5.2 に示します。IO は、FMU からのデータが 500 ミリ秒届かないと、FMU が止まったと判断します。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 330" role="img" aria-label="FMU と IO の分担と、FMU が止まったときの流れ。上の段は通常の経路で、FMU のマイコンから IO のマイコンへシリアルで指令とアームの状態を送り、IO がメイン出力で ESC とモーターを動かす。下の段は FMU が止まったときで、FMU が止まって指令が来なくなると、IO が 500 ミリ秒指令なしと判断し、条件がそろえば故障時の値をメイン出力に出して ESC とモーターへ送る。">
@@ -184,13 +184,13 @@
           <text class="t-s" x="280" y="308">マイコン</text>
         </svg>
       </div>
-      <figcaption>図5-2 ふだんの出力の流れ（上）と、FMU が止まったときの流れ（下）</figcaption>
+      <figcaption>図5.2 ふだんの出力の流れ（上）と、FMU が止まったときの流れ（下）</figcaption>
     </figure>
     <p>故障時の値が出力されるのは、アームしていて、飛行を終了させる設定が有効なときだけです。設定のしかたは、第9章（司令塔と安全機能）と第12章（出力）で説明します。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>IO の無い基板もあります。FMUv4 や FMUv6U のほか、名前に Mini や nano の付く小型の基板の多くがそうです。Pixhawk 4 Mini のように、IO のある基板とファームウェアが共通の場合は、基板に <code>MAIN</code> と書かれた端子が、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の画面では <code>AUX</code> と表示されます。</p></div>
 
-    <h3 id="s2-2">2-2. 複数のセンサを載せる理由</h3>
-    <p>IMU の値が途切れると、姿勢を推定できず、機体は飛び続けられません。そこで FMUv6X には IMU が3つ載っています。1つの故障でほかの IMU まで使えなくならないように、データを送る SPI バスも、電源も分けてあります。気圧計も2つあり、別々のバスにつながっています。IMU には、温度を一定に保つヒーターと、振動を減らす仕組みも付いています。3つの IMU のつなぎ方を、図5-3に示します。</p>
+    <h3 id="s2-2"><span class="sec-no">5.2.2</span> 複数のセンサを載せる理由</h3>
+    <p>IMU の値が途切れると、姿勢を推定できず、機体は飛び続けられません。そこで FMUv6X には IMU が3つ載っています。1つの故障でほかの IMU まで使えなくならないように、データを送る SPI バスも、電源も分けてあります。気圧計も2つあり、別々のバスにつながっています。IMU には、温度を一定に保つヒーターと、振動を減らす仕組みも付いています。3つの IMU のつなぎ方を、図5.3に示します。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 360" role="img" aria-label="3つの IMU のつなぎ方。左の3つの IMU は、それぞれ別々の SPI バス（SPI1、SPI2、SPI3）と専用の通知線で、中央の sensors モジュールにつながる。sensors は IMU ごとに値をまとめ、vehicle_imu のトピックで右の ekf2 に渡す。ekf2 は IMU ごとに推定し、使うものを1つ選ぶ。">
@@ -230,17 +230,17 @@
           <text class="t-s" x="280" y="352">FMU の中で動くモジュール</text>
         </svg>
       </div>
-      <figcaption>図5-3 3つの IMU のつなぎ方（FMUv6X を簡略化した図。濃い枠は FMU で動くモジュール、薄い枠は部品）</figcaption>
+      <figcaption>図5.3 3つの IMU のつなぎ方（FMUv6X を簡略化した図。濃い枠は FMU で動くモジュール、薄い枠は部品）</figcaption>
     </figure>
     <p>IMU ごとにある通知線（DRDY。data ready）は、新しい値ができたことを FMU に知らせる信号線です。FMU は、この信号を受けて値を読みます。<code>sensors</code> は IMU ごとに値をまとめ、<code>ekf2</code> は IMU ごとに推定をして、最も信頼できるものを選びます。詳しくは第7章（センサ系）と第8章（状態推定）で説明します。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>IMU が複数載っていても、すべてを使って推定するとは限りません。STM32F7、STM32H7、i.MX RT の基板では、最大3つの推定を同時に動かします。性能の低い STM32F4 の基板では、IMU を1つ選んで、推定も1つだけ動かします。手元の基板の設定は、<code>param show SENS_IMU_MODE</code> と <code>param show EKF2_MULTI_IMU</code> で分かります。</p></div>
     <p>同じ FMUv6X でも、製造された時期によって、載っている IMU の種類が違います。PX4 は起動のときに基板の版を調べ、それに合うドライバを起動します。1つのファームウェアで、どの版でも動くのはこのためです。対応は <code>boards/px4/fmu-v6x/init/rc.board_sensors</code> に書かれています。</p>
 
-    <h3 id="s2-3">2-3. 電源と電池の監視</h3>
+    <h3 id="s2-3"><span class="sec-no">5.2.3</span> 電源と電池の監視</h3>
     <p>フライトコントローラは、電源モジュールという部品を通して、電池から電力を受けます。電源モジュールは、電池の電圧を約 5 V に下げると同時に、電圧と電流を測ります。FMUv6X には電源の入力が2つあり、片方が切れても動き続けます。</p>
-    <p>測った値の受け取り方は2通りあります。FMUv6X は、電源モジュールの測定用の IC（INA226 など）から、I2C で数値を受け取ります。FMUv6C などは、電圧や電流に比例した電圧を受け取り、ADC（Analog-to-Digital Converter、電圧を数値に変える回路）で読みます。この場合は、測った電圧を電池の電圧に直すための値が必要です。<code>BAT1_V_DIV</code> と <code>BAT1_A_PER_V</code> を、使っている電源モジュールに合わせてください。合っていないと、電池の残量も正しく出ません。電池の監視は、第7章の8-6節と第9章で扱います。</p>
+    <p>測った値の受け取り方は2通りあります。FMUv6X は、電源モジュールの測定用の IC（INA226 など）から、I2C で数値を受け取ります。FMUv6C などは、電圧や電流に比例した電圧を受け取り、ADC（Analog-to-Digital Converter、電圧を数値に変える回路）で読みます。この場合は、測った電圧を電池の電圧に直すための値が必要です。<code>BAT1_V_DIV</code> と <code>BAT1_A_PER_V</code> を、使っている電源モジュールに合わせてください。合っていないと、電池の残量も正しく出ません。電池の監視は、<a href="ch07-sensors.html#s8-6">7.8.6</a> と第9章で扱います。</p>
 
-    <h3 id="s2-4">2-4. データを保存する場所</h3>
+    <h3 id="s2-4"><span class="sec-no">5.2.4</span> データを保存する場所</h3>
     <p>基板には何種類かのメモリがあり、保存するものによって使い分けています。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">メモリの種類と、保存するもの</caption>
@@ -250,16 +250,16 @@
         <tr><td>RAM</td><td>FMU のマイコンの中（FMUv6X は 1 MB）</td><td>動いている間の変数、スタック、uORB のメッセージ</td><td>消える</td></tr>
         <tr><td>FRAM（Ferroelectric RAM）</td><td>基板の上（FMUv6X は 32 KB）</td><td>パラメータ。利用者が行ったセンサの校正の結果も含む</td><td>残る</td></tr>
         <tr><td>EEPROM（Electrically Erasable Programmable Read-Only Memory）</td><td>基板の上</td><td>基板の版、工場での校正の値</td><td>残る</td></tr>
-        <tr><td>SD カード</td><td>基板のスロット</td><td>飛行ログ、起動時に実行する自分のスクリプト（第2章の7-3節）、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の署名の鍵（第4章の4節）</td><td>残る</td></tr>
+        <tr><td>SD カード</td><td>基板のスロット</td><td>飛行ログ、起動時に実行する自分のスクリプト（<a href="ch02-architecture.html#s7-3">2.7.3</a>）、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の署名の鍵（<a href="ch04-communication.html#s4">4.4</a>）</td><td>残る</td></tr>
       </tbody>
     </table></div>
     <p>ファームウェアを書き直しても、パラメータは別の場所にあるので残ります。SD カードが抜けていたり、接触が悪かったりすると、ログが残りません。飛ばす前に確かめてください。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
-    <h2 id="s3">3. Pixhawk の標準と FMU の版</h2>
+    <h2 id="s3"><span class="sec-no">5.3</span> Pixhawk の標準と FMU の版</h2>
 
-    <h3 id="s3-1">3-1. 標準で決まっていること</h3>
+    <h3 id="s3-1"><span class="sec-no">5.3.1</span> 標準で決まっていること</h3>
     <p><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> の標準は、基板に使うマイコンやセンサと、そのつなぎ方を決めたものです。同じ版の標準に従った基板なら、メーカーが違っても、同じ PX4 のファームウェアが動くことを目指しています。設計の資料は公開されていて、メーカーはそれをもとに、用途に合う形の基板を作れます。名前の「<a class="term-link" href="https://pixhawk.org/">Pixhawk</a>」は商標なので、製品に付けるには許可が必要です。</p>
     <p>標準の文書は、GitHub の <code>pixhawk/Pixhawk-Standards</code> で公開されています。自分で基板や周辺機器を設計するときは、次の文書を読みます。</p>
     <div class="table-wrap"><table>
@@ -267,13 +267,13 @@
       <thead><tr><th>番号</th><th>内容</th></tr></thead>
       <tbody>
         <tr><td>DS-009</td><td>コネクタの種類と、ピンの並び</td></tr>
-        <tr><td>DS-010</td><td>FMU の基板とベースボードをつなぐコネクタ（PAB。3-4節）</td></tr>
+        <tr><td>DS-010</td><td>FMU の基板とベースボードをつなぐコネクタ（PAB。<a href="#s3-4">5.3.4</a>）</td></tr>
         <tr><td>DS-011、012、018、020</td><td>順に、FMUv5X、FMUv6X、FMUv6C、FMUv6X-RT の設計</td></tr>
         <tr><td>DS-014</td><td>カメラなど、機体に載せる機器をつなぐバス</td></tr>
       </tbody>
     </table></div>
 
-    <h3 id="s3-2">3-2. FMU の版を比べる</h3>
+    <h3 id="s3-2"><span class="sec-no">5.3.2</span> FMU の版を比べる</h3>
     <p>FMUv6X のような FMU の版は、どのファームウェアを書き込むかを決めます。版ごとのマイコンとメモリは次のとおりです。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">FMU の版ごとのマイコンとメモリ</caption>
@@ -291,10 +291,10 @@
         <tr><td>FMUv6X-RT</td><td>NXP i.MX RT1176（Cortex-M7 ほか）</td><td>996 MHz</td><td>3968 KB（外付け）</td><td>2 MB</td><td>あり</td></tr>
       </tbody>
     </table></div>
-    <p>FMUv5 以降は、計算の速い Cortex-M7 のマイコンになりました。FMUv2 だけフラッシュが約半分なのは、古い版のマイコンに、フラッシュの後ろ半分を使えない不具合があるからです。このため、FMUv2 のファームウェアでは多くの機能が外されています（6節）。</p>
+    <p>FMUv5 以降は、計算の速い Cortex-M7 のマイコンになりました。FMUv2 だけフラッシュが約半分なのは、古い版のマイコンに、フラッシュの後ろ半分を使えない不具合があるからです。このため、FMUv2 のファームウェアでは多くの機能が外されています（<a href="#s6">5.6</a>）。</p>
     <p>クロックと大きさは、v1.18.0 の基板ごとの設定（<code>boards/px4/</code>）から計算した値です。公式の文書には違う値の載っているページもあります。たとえば FMUv5X と FMUv6U を 400 MHz とするページがありますが、設定では 216 MHz と 480 MHz です。</p>
 
-    <h3 id="s3-3">3-3. FMUv6 の4つの版の違い</h3>
+    <h3 id="s3-3"><span class="sec-no">5.3.3</span> FMUv6 の4つの版の違い</h3>
     <p>FMUv6 には、FMUv6X、FMUv6C、FMUv6U、FMUv6X-RT の4つがあります。文字の違いは、性能の順番ではなく、構成の違いを表します。製品がある3つを比べます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">FMUv6 の版ごとの構成の違い</caption>
@@ -307,18 +307,18 @@
         <tr><td>CAN バス</td><td>3</td><td>2</td><td>2</td></tr>
         <tr><td>FMU の PWM 出力</td><td>12</td><td>8</td><td>8</td></tr>
         <tr><td>セキュアエレメント（暗号の鍵などを守る専用の部品）</td><td>あり</td><td>あり</td><td>なし</td></tr>
-        <tr><td>ベースボードの交換（3-4節）</td><td>できる</td><td>できる</td><td>できない</td></tr>
+        <tr><td>ベースボードの交換（<a href="#s3-4">5.3.4</a>）</td><td>できる</td><td>できる</td><td>できない</td></tr>
       </tbody>
     </table></div>
     <p>FMUv6X と FMUv6C は、マイコンも RAM の量もほとんど同じです。選ぶときは、センサをいくつ載せたいか、Ethernet を使うかで決めます。FMUv6X-RT はマイコンのメーカーが違い、4つの中でクロックが最も高い版です。FMUv6U は PX4 に設定がありますが、標準の文書がまだ草案で、公式の基板の一覧に製品はありません。</p>
 
-    <h3 id="s3-4">3-4. ベースボードと、基板の版の調べ方</h3>
+    <h3 id="s3-4"><span class="sec-no">5.3.4</span> ベースボードと、基板の版の調べ方</h3>
     <p>FMUv5X や FMUv6X には、FMU の載った小さな基板を、コネクタの並んだベースボードに差して使うものがあります。間のコネクタの標準が、PAB（Pixhawk Autopilot Bus）です。標準の小型のベースボードのほか、コンパニオンコンピュータと一体になったものもあり、機体に合わせて選べます。自分の機体に合わせてベースボードを設計することもできます。</p>
     <p>手元の基板の版は、シェルの <code>ver hw</code> で分かります。FMUv6X では、FMU の版（<code>HW FMUM ID</code>）とベースボードの版（<code>HW BASE ID</code>）が表示されます。<code>ver all</code> なら、ファームウェアの版やマイコンの情報もまとめて見られます。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>FMU とベースボードのメーカーが違うと、同じファームウェアでは動かないことがあります。センサやコネクタが製品ごとに違うためです。組み合わせる前に、メーカーの対応の情報を確かめてください。</p></div>
 
-    <h3 id="s3-5">3-5. 書き込むファームウェアの名前</h3>
-    <p>自分でビルドするときは、FMU の版に合うターゲット名を指定します（第2章の8節）。</p>
+    <h3 id="s3-5"><span class="sec-no">5.3.5</span> 書き込むファームウェアの名前</h3>
+    <p>自分でビルドするときは、FMU の版に合うターゲット名を指定します（<a href="ch02-architecture.html#s8">2.8</a>）。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">FMU の版とビルドのターゲット名</caption>
       <thead><tr><th>FMU の版</th><th>ターゲット名</th><th>基板の例</th></tr></thead>
@@ -336,7 +336,7 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
-    <h2 id="s4">4. 基板の分類</h2>
+    <h2 id="s4"><span class="sec-no">5.4</span> 基板の分類</h2>
     <p>公式の文書は、PX4 が動く基板を4つに分けています。分ける基準は、誰が基板の保守をしているかです。長く使う機体や製品では、PX4 の版が上がったときに直してくれる人がいるかどうかが重要です。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">基板の分類と、保守をする人</caption>
@@ -352,40 +352,40 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
-    <h2 id="s5">5. マイコンに必要な性能</h2>
+    <h2 id="s5"><span class="sec-no">5.5</span> マイコンに必要な性能</h2>
     <p>公式の文書に、「CPU は何 MHz 以上」のような基準はありません。必要な性能は、動かす機能によって変わるからです。この節では、何に性能が使われるかと、足りないときに何が起きるかを説明します。</p>
 
-    <h3 id="s5-1">5-1. 小数の計算</h3>
+    <h3 id="s5-1"><span class="sec-no">5.5.1</span> 小数の計算</h3>
     <p>姿勢の推定も制御も、小数の計算の繰り返しです。そのため、PX4 を動かすマイコンには、小数を計算する専用の回路（FPU、Floating Point Unit）が必要です。</p>
     <p>PX4 のソースコードでは、ほとんどの計算に <code>float</code> を使います。32 ビットの小数で、有効な桁は約7桁です。緯度と経度は、7桁では1 m 前後の誤差が出てしまうので、64 ビットの <code>double</code> で持ちます。マイコンの FPU が <code>float</code> にしか対応していないと、<code>double</code> の計算はソフトウェアで行われ、ずっと遅くなります。自分でモジュールを書くときも、<code>1.0</code> ではなく <code>1.0f</code> と書いて、知らないうちに <code>double</code> で計算しないようにします。</p>
 
-    <h3 id="s5-2">5-2. 周期に間に合う速さ</h3>
-    <p>第2章の4-3節で見たように、制御の計算は、決まった時間の中で終わらせる必要があります。最も厳しいのは角速度の制御です。周期は <code>IMU_GYRO_RATEMAX</code> で決まり、マルチコプターでは 800 Hz が標準です。1回の計算に使える時間は 1.25 ミリ秒です。その間に、角速度の制御とモーターへの出力の計算を終わらせます。</p>
-    <p>周期を上げると、外乱に素早く反応できますが、使える時間は短くなります。周期を変えたら、第3章の6節の <code>work_queue status</code> で実際の周期を、<code>perf</code> で処理時間の最大値を確かめてください。</p>
+    <h3 id="s5-2"><span class="sec-no">5.5.2</span> 周期に間に合う速さ</h3>
+    <p><a href="ch02-architecture.html#s4-3">2.4.3</a> で見たように、制御の計算は、決まった時間の中で終わらせる必要があります。最も厳しいのは角速度の制御です。周期は <code>IMU_GYRO_RATEMAX</code> で決まり、マルチコプターでは 800 Hz が標準です。1回の計算に使える時間は 1.25 ミリ秒です。その間に、角速度の制御とモーターへの出力の計算を終わらせます。</p>
+    <p>周期を上げると、外乱に素早く反応できますが、使える時間は短くなります。周期を変えたら、<a href="ch03-uorb-modules.html#s6">3.6</a> の <code>work_queue status</code> で実際の周期を、<code>perf</code> で処理時間の最大値を確かめてください。</p>
     <p>時間のかかる処理が角速度の制御を遅らせないように、ワークキューには優先度があります。角速度の制御（<code>wq:rate_ctrl</code>）が最も高く、IMU を読む SPI のキュー、I2C のキュー、位置と姿勢の制御（<code>wq:nav_and_controllers</code>）の順に低くなります。</p>
 
-    <h3 id="s5-3">5-3. RAM とスタック</h3>
+    <h3 id="s5-3"><span class="sec-no">5.5.3</span> RAM とスタック</h3>
     <p>RAM で気をつけたいのは、スタックです。スタックは、関数の中の変数などを置く場所で、大きさはタスクやワークキューごとに決まっています。たとえば <code>wq:rate_ctrl</code> は 3150 バイトです。大きな配列を関数の中に作ると、簡単に使い切ります。あふれると、ほかのデータを壊して、原因の分かりにくい不具合になります。</p>
     <p>PX4 では <code>load_mon</code> モジュールがスタックの残りを監視し、少なくなると「<code>&lt;名前&gt; low on stack!</code>」と警告します。自分のコードを足したら、この警告が出ていないかと、<code>top</code> で見たスタックの使用量を確かめます。</p>
 
-    <h3 id="s5-4">5-4. フラッシュ</h3>
-    <p>フラッシュの大きさは、ファームウェアに入れられる機能の数を決めます。モジュールやドライバを足すほど、ファームウェアは大きくなります。基板に合わせて、どの機能を入れるかを選ぶ仕組みは、6節で説明します。</p>
+    <h3 id="s5-4"><span class="sec-no">5.5.4</span> フラッシュ</h3>
+    <p>フラッシュの大きさは、ファームウェアに入れられる機能の数を決めます。モジュールやドライバを足すほど、ファームウェアは大きくなります。基板に合わせて、どの機能を入れるかを選ぶ仕組みは、<a href="#s6">5.6</a> で説明します。</p>
 
-    <h3 id="s5-5">5-5. 周辺回路</h3>
+    <h3 id="s5-5"><span class="sec-no">5.5.5</span> 周辺回路</h3>
     <p>マイコンには、CPU のほかに、外の部品とやり取りするための周辺回路が入っています。数が足りなければ、つなげる機器が減ります。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">周辺回路と PX4 での使い道</caption>
       <thead><tr><th>周辺回路</th><th>使い道</th></tr></thead>
       <tbody>
-        <tr><td>SPI、I2C、UART、CAN</td><td>センサや外の機器との通信（第4章の2-1節）</td></tr>
+        <tr><td>SPI、I2C、UART、CAN</td><td>センサや外の機器との通信（<a href="ch04-communication.html#s2-1">4.2.1</a>）</td></tr>
         <tr><td>タイマ</td><td>PWM や DShot の信号を作る。時刻を測る</td></tr>
         <tr><td>DMA（Direct Memory Access）</td><td>CPU を使わずに、周辺回路とメモリの間でデータを運ぶ。DShot の出力などに使う</td></tr>
         <tr><td>ADC</td><td>電池の電圧などを測る</td></tr>
       </tbody>
     </table></div>
-    <p>周辺回路の違いは、使える機能の違いになります。たとえば、DShot と、モーターの回転数を受け取れる BDShot（第4章の8節）は、DMA を使えるタイマにつながった出力でしか使えません。FMUv6X と FMUv6C でも、FMU の出力の 7 番と 8 番では使えません。</p>
+    <p>周辺回路の違いは、使える機能の違いになります。たとえば、DShot と、モーターの回転数を受け取れる BDShot（<a href="ch04-communication.html#s8">4.8</a>）は、DMA を使えるタイマにつながった出力でしか使えません。FMUv6X と FMUv6C でも、FMU の出力の 7 番と 8 番では使えません。</p>
 
-    <h3 id="s5-6">5-6. 余裕を確かめる</h3>
+    <h3 id="s5-6"><span class="sec-no">5.5.6</span> 余裕を確かめる</h3>
     <p>性能が足りないと、最初に周期が乱れます。角速度の制御が遅れると、機体が細かく揺れたり、モーターの音が荒くなったりします。SITL は PC で動くので、この問題は見つかりません。自分のモジュールを足したら、実機で次の点を確かめてください。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">CPU とメモリの余裕の確かめ方</caption>
@@ -401,10 +401,10 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
-    <h2 id="s6">6. 基板によって使える機能が違う理由</h2>
-    <p>ファームウェアに入れるモジュールとドライバは、基板ごとの設定ファイル（<code>.px4board</code>、第2章の8節）で選びます。フラッシュや RAM の少ない基板では、機能を外して収めています。</p>
+    <h2 id="s6"><span class="sec-no">5.6</span> 基板によって使える機能が違う理由</h2>
+    <p>ファームウェアに入れるモジュールとドライバは、基板ごとの設定ファイル（<code>.px4board</code>、<a href="ch02-architecture.html#s8">2.8</a>）で選びます。フラッシュや RAM の少ない基板では、機能を外して収めています。</p>
 
-    <h3 id="s6-1">6-1. 3つの基板を比べる</h3>
+    <h3 id="s6-1"><span class="sec-no">5.6.1</span> 3つの基板を比べる</h3>
     <p>v1.18.0 の、標準のファームウェアの設定（<code>default.px4board</code>）を比べます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">3つの基板の default.px4board の比較</caption>
@@ -417,7 +417,7 @@
     </table></div>
     <p>FMUv2 には、<a class="term-link" href="https://www.ros.org/">ROS 2</a> とつなぐ <code>uxrce_dds_client</code> や、カメラの向きを変える <code>gimbal</code> が入っていません。<code>top</code>、<code>listener</code>、<code>perf</code> のような調べるためのコマンドも外されています。<code>ekf2</code> も、オプティカルフローや測距センサを使う機能が外れています。機能を外すと、その機能のパラメータも無くなります。手順書に書かれたパラメータが見つからないときは、まずこれを疑います。</p>
 
-    <h3 id="s6-2">6-2. 機能を減らす設定</h3>
+    <h3 id="s6-2"><span class="sec-no">5.6.2</span> 機能を減らす設定</h3>
     <p>モジュールを1つずつ外すほかに、多くの場所をまとめて小さくする設定があります。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">機能を減らす設定と、その効果</caption>
@@ -431,10 +431,10 @@
     </table></div>
     <p>FMUv2 は、上の2つの両方を使っています。FMUv3 と FMUv4 は RAM だけ、Kakute F7 はフラッシュだけです。ソースコードで影響を調べるときは、先頭の <code>CONFIG_BOARD_</code> を外した <code>CONSTRAINED_FLASH</code> や <code>CONSTRAINED_MEMORY</code> で検索します。<code>#if defined(CONSTRAINED_FLASH)</code> のように書かれた場所が見つかります。</p>
 
-    <h3 id="s6-3">6-3. 自分の基板に機能があるかを調べる</h3>
+    <h3 id="s6-3"><span class="sec-no">5.6.3</span> 自分の基板に機能があるかを調べる</h3>
     <ol>
-      <li>実機のシェルで、モジュールの名前を打つ。<code>command not found</code> なら入っていない。パラメータは <code>param find 名前</code> で調べる（第6章の2-4節）。</li>
-      <li>ビルドのターゲット名（3-5節）から、設定ファイルを開く。<code>px4_fmu-v6x_default</code> なら <code>boards/px4/fmu-v6x/default.px4board</code> になる。</li>
+      <li>実機のシェルで、モジュールの名前を打つ。<code>command not found</code> なら入っていない。パラメータは <code>param find 名前</code> で調べる（<a href="ch06-parameters.html#s2-4">6.2.4</a>）。</li>
+      <li>ビルドのターゲット名（<a href="#s3-5">5.3.5</a>）から、設定ファイルを開く。<code>px4_fmu-v6x_default</code> なら <code>boards/px4/fmu-v6x/default.px4board</code> になる。</li>
       <li><code>CONFIG_MODULES_</code>、<code>CONFIG_DRIVERS_</code>、<code>CONFIG_SYSTEMCMDS_</code> で始まる行に、使いたい機能の名前があるかを見る。</li>
       <li>無ければ、同じフォルダの別の設定を見る。FMUv6X には、ローバー用の <code>rover</code> や、水中の機体用の <code>uuv</code> などがある。</li>
       <li>どこにも無ければ、<code>make px4_fmu-v6x_default boardconfig</code> のようにして足し、ビルドする。フラッシュに収まらなければ、使わない機能を外す。</li>
@@ -443,39 +443,39 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="s7">
-    <h2 id="s7">7. Linux で動く基板</h2>
+    <h2 id="s7"><span class="sec-no">5.7</span> Linux で動く基板</h2>
     <p>PX4 は、Linux の動く小型コンピュータでも動きます。v1.18.0 には、Raspberry Pi、BeagleBone Blue、ModalAI の VOXL 2 などの設定があります。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">NuttX の基板と Linux の基板の比較</caption>
       <thead><tr><th>比べる点</th><th>NuttX の基板（Pixhawk など）</th><th>Linux の基板</th></tr></thead>
       <tbody>
-        <tr><td>PX4 の動き方</td><td>マイコンで、PX4 と <a class="term-link" href="https://nuttx.apache.org/">NuttX</a> だけが動く</td><td>Linux のプロセスの1つとして動く（第2章の5節）</td></tr>
+        <tr><td>PX4 の動き方</td><td>マイコンで、PX4 と <a class="term-link" href="https://nuttx.apache.org/">NuttX</a> だけが動く</td><td>Linux のプロセスの1つとして動く（<a href="ch02-architecture.html#s5">2.5</a>）</td></tr>
         <tr><td>周期の正確さ</td><td>守りやすい</td><td>Linux の設定や、ほかのプログラムの影響を受ける</td></tr>
         <tr><td>重い計算</td><td>苦手</td><td>画像処理なども同じコンピュータで動かせる</td></tr>
       </tbody>
     </table></div>
-    <p>Raspberry Pi を使う Navio2 や PilotPi、BeagleBone Blue は「実験的」に分類されていて、保守をする人がいません（4節）。VOXL 2 はメーカーが対応しています。PX4 の周期を守る必要のある部分を、センサ用の専用のプロセッサ（DSP、Digital Signal Processor）で動かし、画像処理などは Linux の側で動かす作りです。</p>
-    <p>画像処理のような重い計算をしたいだけなら、<a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 系の基板にコンパニオンコンピュータを足す構成が基本です（第0章の6-4節）。画像処理のプログラムが止まっても、飛行の制御は続きます。</p>
+    <p>Raspberry Pi を使う Navio2 や PilotPi、BeagleBone Blue は「実験的」に分類されていて、保守をする人がいません（<a href="#s4">5.4</a>）。VOXL 2 はメーカーが対応しています。PX4 の周期を守る必要のある部分を、センサ用の専用のプロセッサ（DSP、Digital Signal Processor）で動かし、画像処理などは Linux の側で動かす作りです。</p>
+    <p>画像処理のような重い計算をしたいだけなら、<a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 系の基板にコンパニオンコンピュータを足す構成が基本です（<a href="ch00-introduction.html#s6-4">0.6.4</a>）。画像処理のプログラムが止まっても、飛行の制御は続きます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
-    <h2 id="s8">8. 基板の選び方とつまずきやすい点</h2>
+    <h2 id="s8"><span class="sec-no">5.8</span> 基板の選び方とつまずきやすい点</h2>
 
-    <h3 id="s8-1">8-1. 用途に合わせて選ぶ</h3>
+    <h3 id="s8-1"><span class="sec-no">5.8.1</span> 用途に合わせて選ぶ</h3>
     <div class="table-wrap"><table>
       <caption class="sr-only">用途ごとの基板の選び方</caption>
       <thead><tr><th>用途</th><th>選び方</th><th>参照</th></tr></thead>
       <tbody>
-        <tr><td>初めて買う、学習に使う</td><td><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> の標準の FMUv6X か FMUv6C。資料が多く、新しい版でも試験されている</td><td>4節</td></tr>
-        <tr><td>大きく、故障したときの影響も大きい機体</td><td>IMU が3つ、気圧計が2つあり、IMU ごとにバスと電源を分けてある FMUv6X</td><td>2-2節、3-3節</td></tr>
-        <tr><td>小さく軽くしたい</td><td>Mini などの小型の基板。IO の有無と、外されている機能を確かめる</td><td>2-1節、6節</td></tr>
-        <tr><td>コンパニオンコンピュータと大量のデータをやり取りする</td><td>Ethernet のある FMUv6X か FMUv6X-RT</td><td>3-3節</td></tr>
-        <tr><td>ローバーや水中の機体に使う</td><td>その機体用の設定（<code>rover</code>、<code>uuv</code>）がある基板</td><td>6-3節</td></tr>
-        <tr><td>BDShot を使いたい</td><td>STM32H7 か i.MX RT の基板</td><td>5-5節</td></tr>
+        <tr><td>初めて買う、学習に使う</td><td><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> の標準の FMUv6X か FMUv6C。資料が多く、新しい版でも試験されている</td><td><a href="#s4">5.4</a></td></tr>
+        <tr><td>大きく、故障したときの影響も大きい機体</td><td>IMU が3つ、気圧計が2つあり、IMU ごとにバスと電源を分けてある FMUv6X</td><td><a href="#s2-2">5.2.2</a>、<a href="#s3-3">5.3.3</a></td></tr>
+        <tr><td>小さく軽くしたい</td><td>Mini などの小型の基板。IO の有無と、外されている機能を確かめる</td><td><a href="#s2-1">5.2.1</a>、<a href="#s6">5.6</a></td></tr>
+        <tr><td>コンパニオンコンピュータと大量のデータをやり取りする</td><td>Ethernet のある FMUv6X か FMUv6X-RT</td><td><a href="#s3-3">5.3.3</a></td></tr>
+        <tr><td>ローバーや水中の機体に使う</td><td>その機体用の設定（<code>rover</code>、<code>uuv</code>）がある基板</td><td><a href="#s6-3">5.6.3</a></td></tr>
+        <tr><td>BDShot を使いたい</td><td>STM32H7 か i.MX RT の基板</td><td><a href="#s5-5">5.5.5</a></td></tr>
       </tbody>
     </table></div>
 
-    <h3 id="s8-2">8-2. つまずきやすい点</h3>
+    <h3 id="s8-2"><span class="sec-no">5.8.2</span> つまずきやすい点</h3>
     <h4 id="s8-2-1">ビルドが「flash overflowed」で止まる</h4>
     <p><strong>症状</strong>: ビルドの最後に <code>region 'flash' overflowed by N bytes</code> と出る。</p>
     <p><strong>原因</strong>: ファームウェアが、基板のフラッシュに収まりません。自分で機能を足したなら、その分が超えています。何も変えていないなら、PX4 が対応していない版のコンパイラを使っている可能性が高いです。</p>
@@ -483,35 +483,35 @@
 
     <h4 id="s8-2-2">コマンドやパラメータが見つからない</h4>
     <p><strong>症状</strong>: <code>listener</code> などが <code>command not found</code> になる。手順書にあるパラメータが見つからない。</p>
-    <p><strong>原因</strong>: その機能が、基板のファームウェアに入っていません（6節）。</p>
-    <p><strong>確かめ方</strong>: 6-3節の順に調べます。</p>
+    <p><strong>原因</strong>: その機能が、基板のファームウェアに入っていません（<a href="#s6">5.6</a>）。</p>
+    <p><strong>確かめ方</strong>: <a href="#s6-3">5.6.3</a> の順に調べます。</p>
 
     <h4 id="s8-2-3">MAIN につないだ ESC が動かない</h4>
     <p><strong>症状</strong>: 基板の <code>MAIN</code> の端子につないだのに、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の <code>MAIN</code> の欄で割り当てても動かない。</p>
-    <p><strong>原因</strong>: IO の無い基板で、IO のある基板と共通のファームウェアを使っています（2-1節）。</p>
+    <p><strong>原因</strong>: IO の無い基板で、IO のある基板と共通のファームウェアを使っています（<a href="#s2-1">5.2.1</a>）。</p>
     <p><strong>確かめ方</strong>: 基板の文書で IO があるかを調べます。無ければ、画面の <code>AUX</code> の欄で割り当てます。</p>
 
     <h4 id="s8-2-4">基板のセンサが見つからない</h4>
     <p><strong>症状</strong>: 起動しても、IMU や気圧計の値が出ない。</p>
     <p><strong>原因</strong>: 基板の版が正しく判別されず、違うドライバが起動しているか、別の基板のファームウェアを書き込んでいます。</p>
-    <p><strong>確かめ方</strong>: <code>ver hw</code> で、表示された版が手元の基板と合っているかを見ます。外付けの I2C のセンサなら、<code>i2cdetect</code> で応答があるかを調べます（第4章の2-1節）。</p>
+    <p><strong>確かめ方</strong>: <code>ver hw</code> で、表示された版が手元の基板と合っているかを見ます。外付けの I2C のセンサなら、<code>i2cdetect</code> で応答があるかを調べます（<a href="ch04-communication.html#s2-1">4.2.1</a>）。</p>
 
     <h4 id="s8-2-5">「CPU load too high」でアームできない</h4>
     <p><strong>症状</strong>: アームしようとすると、「CPU load too high」か「RAM usage too high」と表示される。</p>
-    <p><strong>原因</strong>: CPU か RAM の使用率が、上限の 95 % を超えています（5-6節）。</p>
+    <p><strong>原因</strong>: CPU か RAM の使用率が、上限の 95 % を超えています（<a href="#s5-6">5.5.6</a>）。</p>
     <p><strong>確かめ方</strong>: <code>top</code> で、多く使っているタスクを探します。使わないモジュールを止めるか、<code>IMU_GYRO_RATEMAX</code> を下げます。<code>COM_CPU_MAX</code> を上げれば表示は消えますが、余裕が無いことは変わりません。</p>
 
-    <h3 id="s8-3">8-3. 基板を機体に取り付ける</h3>
+    <h3 id="s8-3"><span class="sec-no">5.8.3</span> 基板を機体に取り付ける</h3>
     <ul>
       <li>機体の重心の近くに、基板の矢印を機体の前に向けて取り付けます。別の向きで取り付けたときは、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> で向きを設定します。</li>
       <li>重心から離れた場所に取り付けたときは、<code>EKF2_IMU_POS_X</code>、<code>EKF2_IMU_POS_Y</code>、<code>EKF2_IMU_POS_Z</code> に、重心からの距離を入れます。</li>
       <li>振動を減らすフォームなどは、基板の説明書のとおりに使います。振動が大きすぎないかは、飛行ログを <a class="term-link" href="https://logs.px4.io/">Flight Review</a> で見て確かめます。</li>
-      <li>コンパスは、電源の配線やモーターから離します（第0章の6-3節）。</li>
+      <li>コンパスは、電源の配線やモーターから離します（<a href="ch00-introduction.html#s6-3">0.6.3</a>）。</li>
     </ul>
   </section>
 
   <section class="chapter-section" aria-labelledby="summary">
-    <h2 id="summary">まとめ</h2>
+    <h2 id="summary"><span class="sec-no">5.9</span> まとめ</h2>
     <ul>
       <li><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 系の基板の多くには、PX4 が動く FMU と、出力と RC の入力を受け持つ IO の2つのマイコンがある。IO は、FMU が止まったことに気づき、決めておいた値を出力できる。</li>
       <li>IMU は、1つの故障で全部が使えなくならないように、バスと電源を分けて複数載せる。</li>
@@ -524,7 +524,7 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="glossary">
-    <h2 id="glossary">用語集</h2>
+    <h2 id="glossary"><span class="sec-no">5.10</span> 用語集</h2>
     <dl class="glossary">
       <dt>FMU</dt>
       <dd><span class="origin">元の語: Flight Management Unit〈飛行を管理する装置〉</span><br>PX4 が動くメインのマイコン。FMUv6X のように、基板の設計の版の名前にも使う。</dd>
@@ -552,7 +552,7 @@
   </section>
 
   <section class="chapter-section" aria-labelledby="sources">
-    <h2 id="sources">出典</h2>
+    <h2 id="sources"><span class="sec-no">5.11</span> 出典</h2>
     <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。</p>
     <ul class="sources">
       <li><a href="https://docs.px4.io/v1.18/en/flight_controller/pixhawk_series">PX4 Guide (v1.18): Pixhawk Series</a>、<a href="https://docs.px4.io/v1.18/en/flight_controller/autopilot_pixhawk_standard">Pixhawk Standard Autopilots</a>、<a href="https://docs.px4.io/v1.18/en/flight_controller/autopilot_manufacturer_supported">Manufacturer-Supported Autopilots</a>、<a href="https://docs.px4.io/v1.18/en/flight_controller/autopilot_experimental">Experimental Autopilots</a>、<a href="https://docs.px4.io/v1.18/en/flight_controller/autopilot_discontinued">Discontinued Autopilots</a>、<a href="https://docs.px4.io/v1.18/en/flight_controller/pixhawk_autopilot_bus">Pixhawk Autopilot Bus &amp; Carriers</a>、<a href="https://docs.px4.io/v1.18/en/flight_controller/silicon_errata">Silicon Errata</a></li>
