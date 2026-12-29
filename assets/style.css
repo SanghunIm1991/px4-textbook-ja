@@ -1,7 +1,7 @@
 /* PX4教科書 共通スタイル
    構成: 長い文章を読むための1段組み。本文の幅は約 46em に絞り、表と図は箱の中で横にスクロールさせる。
    色の意味:
-     --accent        … リンク・見出しの番号・現在地など、操作と案内の色（飾りには使わない）
+     --accent        … リンク・章の番号（第N章）・現在地など、操作と案内の色（飾りには使わない）
      --point / --point-bg … 「ポイント」の囲み（要点の念押し）
      --warn  / --warn-bg  … 「注意」の囲み（誤解・事故につながる点）
      （「参考」の囲みは、色を付けず --bg と --box-line の細い線にする。必読の囲みより控えめに見せるため）
@@ -60,6 +60,9 @@ h2,h3,h4{margin:0;line-height:1.45;text-wrap:balance;word-break:auto-phrase}
 h2{font-size:24px}
 h3{font-size:19px;margin-top:10px}
 h4{font-size:17px;margin-top:6px}
+.sec-no{display:inline-block;margin-right:.45em;white-space:nowrap} /* 見出しの番号。題が数字で始まっても、切れ目が分かるように間を広げる。色は題と同じにする */
+nav.toc .sec-no{min-width:2.8em;margin-right:.2em} /* 幅をそろえ、題の始まりを縦にそろえる（14.10 まで入る幅） */
+nav.toc ol.marked .sec-no{min-width:5em} /* 英単語の目印が付くページ（PARTS.10 まで入る幅） */
 p{margin:0}
 ul,ol{margin:0;padding-left:1.6em;display:flex;flex-direction:column;gap:4px}
 strong{font-weight:700}
@@ -68,6 +71,7 @@ strong{font-weight:700}
 nav.toc{background:var(--surface);border-radius:12px;padding:20px clamp(18px,4vw,40px)}
 nav.toc h2{font-size:17px;margin-bottom:8px}
 nav.toc ol{gap:2px}
+nav.toc ol.numbered{list-style:none;padding-left:0} /* 番号を見出しと同じ文字で書いた目次。自動の番号は出さない */
 
 /* ページ内の移動。長い章で、まとめ・用語集・各節へ、スクロールせずに移るため（index.html には入れない）。
    幅 1180px 以上: 章の目次を左に固定する（本文の幅 880px と目次 290px が並ぶ最小の幅）。帯は目次と重なるので出さない。

@@ -46,7 +46,7 @@ def compose(source, css, rule, at=(), only=()):
     if DARK_RULE not in css:
         raise ValueError("style.css に暗い表示の指定が見つからない")
     if only:
-        numbers = {m[1]: f for f in figures if (m := re.search(r"<figcaption[^>]*>\s*図(\d+(?:-\d+)?)", f))}
+        numbers = {m[1]: f for f in figures if (m := re.search(r"<figcaption[^>]*>\s*図((?:[A-Z]+\.)?\d+(?:[.-]\d+)?)", f))}
         if missing := [n for n in only if n not in numbers]:
             raise ValueError(f"図が無い: {missing}（ある図: {list(numbers)}）")
         figures = [numbers[n] for n in only]

@@ -4,6 +4,7 @@
 「要確認」は誤りとは限らない（MAVLink の規格の名前など、px4-src に無くて正しいものもある）。
 指摘が 0 件でも、次は見ていない: 名前の意味・既定値・使い方、下線の無い名前、外部の URL が開けるか、
 「3・4節」のように並べた参照（最後の節だけを、そのページ自身の節として照らす）。
+見出しが新しい番号の形（3.2.1）のページでは、残った前の形（2-1節、図3-1）と、リンクの無い3つ組の番号も出す。リンクの無い2つ組（3.4）は、小数と見分けられないので見ない。
 照合しなかった <code> は件数を表示する（--list を付けると中身も表示する）。
 確かめ済みの名前は tools/known_names.txt に章ごとに書く。その章では件数だけを表示する。
 「SITL の既定」の指摘は、本文が既定を書いた段落に、SITL の起動スクリプト（SITL_FILES）が値を変えるパラメータがあり、「定義の既定」・SITL・起動スクリプトのどれとも書いていないときに出る候補。
@@ -44,6 +45,7 @@ KNOWN_DEFAULTS = os.path.join(ROOT, "tools", "known_defaults.txt")
 # 読者が使う SITL の機体で読み込まれる起動スクリプト: 指摘に出す呼び名
 SITL_FILES = {"init.d-posix/rcS": "SITL", "init.d-posix/px4-rc.simulator": "SITL", "init.d/rc.mc_defaults": "マルチコプター",
               "init.d-posix/airframes/4001_gz_x500": "gz_x500", "init.d-posix/airframes/10040_sihsim_quadx": "sihsim_quadx"}
+FIGURE = r"<figcaption[^>]*>\s*(図(?:[A-Z]+\.)?\d+(?:[.-]\d+)?)"  # 図の題の番号（図3-1、図3.1、図LAW.1、図1）
 AVOID = ["飛行コントローラ", "ユーザー", "Claude", "貼ってほしい", "教えてほしい", "確かめられなかった", "確認できなかった"]
 
 # docs/writing-rules.md の「日本語と用語」「本文に書くこと・書かないこと」のうち、決まった形で拾えるもの
@@ -136,7 +138,7 @@ def shade_notes(raw, page):
         near = "".join(re.findall(r"<p[ >].*?</p>", re.split(r"<h[23][ >]|<figure", raw[m.end():], maxsplit=1)[0], flags=re.S)[:2])
         small = set().union(*(names for names, w in boxes if float(w[1]) < 40))
         told = re.search(r"濃い|薄い", m.group() + near) or {"box", "box-sub"} <= small
-        name = (re.findall(r"<figcaption[^>]*>\s*(図\d+(?:-\d+)?)", m.group()) or ["番号の無い図"])[0]
+        name = (re.findall(FIGURE, m.group()) or ["番号の無い図"])[0]
         line = raw.count("\n", 0, m.start()) + 1
         if told and (page, name) in SHADE_OK:
             notes.append(f"SHADE_OK の {name} は要らない（濃淡の説明がある）")
@@ -167,7 +169,7 @@ def fit_notes(raw):
     見ないもの: 回した文字と、回した組の中の文字、文字どうしの重なり、線との重なり、縦のはみ出し。"""
     notes = []
     for m in re.finditer(r"<figure.*?</figure>", raw, flags=re.S):
-        name = (re.findall(r"<figcaption[^>]*>\s*(図\d+(?:-\d+)?)", m[0]) or ["番号の無い図"])[0]
+        name = (re.findall(FIGURE, m[0]) or ["番号の無い図"])[0]
         svg = re.sub(r"<defs>.*?</defs>", "", m[0], flags=re.S)
         view = re.search(r'viewBox="([^"]+)"', svg)
         if not view:
@@ -278,7 +280,7 @@ def references(old, new, name, pages):
     ([ほかのページの文], [(リンク, 見出し, 無い語)]) を返す。中身が合うかは見ないので、読んで決める。pages は {ファイル名: HTML}。"""
     plain = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", s))).strip()
     drop = lambda s: re.sub(r"<svg.*?</svg>|<nav.*?</nav>|<footer.*?</footer>|<head>.*?</head>", "", s, flags=re.S)
-    heads = lambda s: {re.sub(r"^[\d-]+\. *", "", plain(h)) for h in re.findall(r"<h[23][^>]*>(.*?)</h[23]>", s, flags=re.S)}
+    heads = lambda s: {re.sub(r"^(?:[\d-]+\. +|(?:[A-Z]+|\d+)(?:\.\d+)+ +)", "", plain(h)) for h in re.findall(r"<h[23][^>]*>(.*?)</h[23]>", s, flags=re.S)}
     sentences = lambda s: [x for line in drop(s).split("\n") for x in re.split(r"(?<=。)", line) if x.strip()]
     gone, inbound, targets = sorted(heads(old) - heads(new)), [], []
     if gone:
@@ -391,6 +393,17 @@ def names_in(raw):
     return names, skipped
 
 
+def old_numbers(raw):
+    """新しい番号の形のページに残った、前の形の番号と、リンクの無い3つ組の番号を返す。"""
+    if not re.search(r"<h[23][^>]*>\s*(?:<span class=\"sec-no\">)?(?:LAW|PARTS|TIPS|ABBR|\d+)\.\d+(?:</span>)? ", raw):
+        return []
+    raw = re.sub(r"<head>.*?</head>|<footer.*?</footer>|<pre.*?</pre>|<h[23].*?</h[23]>", "", raw, flags=re.S)
+    plain = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s))
+    old = re.findall(r"(?:第\d+章の)?\d+(?:-\d+)?節|[図表]\d+-\d+", plain(raw) + " ".join(re.findall(r'aria-label="([^"]*)"', raw)))
+    bare = re.findall(r"(?<![A-Za-z0-9_.])(?:(?:LAW|PARTS|TIPS|ABBR)(?:\.\d+)+|\d{1,2}\.\d{1,2}\.\d{1,2})(?![A-Za-z0-9_.])", plain(re.sub(r"<a\b.*?</a>|<code>.*?</code>", " ", raw, flags=re.S)))
+    return [f"古い番号の形: {n}" for n in sorted(set(old))] + [f"リンクの無い番号: {n}" for n in sorted(set(bare))]
+
+
 def section_ids(number):
     files = glob.glob(os.path.join(ROOT, "chapters", "tips.html" if number == "tips" else f"ch{number:02d}-*.html"))
     if len(files) > 1:
@@ -432,9 +445,10 @@ def check(path, src_files, own_files, known, absent, show_list=False):
         if base + ".md" not in src_files and base + "/index.md" not in src_files:
             notes.append(f"出典の文書が無い: {p}")
 
-    titled = set(re.findall(r"<caption[^>]*>\s*表(\d+-\d+)", raw))
-    called = set(re.findall(r"表(\d+-\d+)", html.unescape(re.sub(r"<[^>]+>", "", body))))
-    notes += [f"表の題が無い: 表{t}" for t in sorted(called - titled) if num is not None and t.startswith(f"{num}-")]
+    titled = set(re.findall(r"<caption[^>]*>\s*表(\d+[.-]\d+)", raw))
+    called = set(re.findall(r"表(\d+[.-]\d+)", html.unescape(re.sub(r"<[^>]+>", "", body))))
+    notes += [f"表の題が無い: 表{t}" for t in sorted(called - titled) if num is not None and t.startswith((f"{num}-", f"{num}."))]
+    notes += old_numbers(raw)
 
     ids = set(re.findall(r'id="([^"]+)"', raw))
     for href in sorted(set(re.findall(r'href="([^"]+)"', raw))):
@@ -655,6 +669,14 @@ def self_test(src_files, own_files):
             f.write('<html><head></head><body><h2 id="s1">1. 例</h2><p>1節 9-9節</p></body></html>')
         appendix = check(path, src_files, own_files, known, set())
     missed = [e for e in expect if not any(e in n for n in notes)]
+    renumbered = '<h2 id="s1">3.1 甲</h2><p>v1.18.0 と <a href="#s2-1">3.2.1</a> と 3.2.2 と 3.4 と第4章の5-4節と図3-1と図3.1</p>'
+    marked = renumbered.replace("3.1 甲", '<span class="sec-no">3.1</span> 甲')
+    if old_numbers(marked) != old_numbers(renumbered) or old_numbers(renumbered) != ["古い番号の形: 図3-1", "古い番号の形: 第4章の5-4節", "リンクの無い番号: 3.2.2"] or old_numbers(renumbered.replace("3.1 甲", "1. 甲")):
+        missed.append(f"古い番号の形 {old_numbers(renumbered)}")
+    if old_numbers('<h2 id="s1">LAW.1 甲</h2><p>詳しくはLAW.1.1で、<a href="#s1">LAW.1</a>、1節</p>') != ["古い番号の形: 1節", "リンクの無い番号: LAW.1.1"]:
+        missed.append("目印の付いた番号")
+    if [re.findall(FIGURE, f"<figcaption>{n} 題") for n in ("図3-1", "図3.1", "図LAW.1", "図1")] != [["図3-1"], ["図3.1"], ["図LAW.1"], ["図1"]]:
+        missed.append("図の題の番号")
     if len(appendix) != 1 or "節が無い 9-9節" not in appendix[0]:
         missed.append(f"付録の点検 {appendix}")
     extra = [n for n in notes if not any(e in n for e in expect)]
