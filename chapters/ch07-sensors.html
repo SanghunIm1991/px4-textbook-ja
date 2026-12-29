@@ -244,7 +244,7 @@ public:
         <tr><td><code>VehicleAngularVelocity</code></td><td><code>sensor_gyro</code> または <code>sensor_gyro_fifo</code></td><td><code>vehicle_angular_velocity</code></td><td><a href="#s5">7.5</a></td></tr>
         <tr><td><code>VehicleAcceleration</code></td><td><code>sensor_accel</code></td><td><code>vehicle_acceleration</code></td><td><a href="#s5">7.5</a> の加速度版</td></tr>
         <tr><td><code>VotedSensorsUpdate</code></td><td><code>vehicle_imu</code></td><td><code>sensor_selection</code></td><td><a href="#s7">7.7</a></td></tr>
-        <tr><td><code>VehicleGPSPosition</code></td><td><code>sensor_gps</code></td><td><code>vehicle_gps_position</code></td><td><a href="#s7-4">参考の枠</a>、<a href="#s8-1">7.8.1</a></td></tr>
+        <tr><td><code>VehicleGPSPosition</code></td><td><code>sensor_gps</code></td><td><code>vehicle_gps_position</code></td><td><a href="#s8-1">7.8.1</a></td></tr>
         <tr><td><code>VehicleAirData</code></td><td><code>sensor_baro</code></td><td><code>vehicle_air_data</code></td><td><a href="#s8-2">7.8.2</a></td></tr>
         <tr><td><code>VehicleMagnetometer</code></td><td><code>sensor_mag</code></td><td><code>vehicle_magnetometer</code></td><td><a href="#s8-3">7.8.3</a></td></tr>
         <tr><td><code>VehicleOpticalFlow</code></td><td><code>sensor_optical_flow</code></td><td><code>vehicle_optical_flow</code></td><td><a href="#s8-5">7.8.5</a></td></tr>
@@ -400,15 +400,15 @@ public:
       </tbody>
     </table></div>
     <p>これらの値は校正の機能が書き込むので、手で変える必要はありません。</p>
-
-    <h3 id="s6-2"><span class="sec-no">7.6.2</span> 基板とセンサの向き</h3>
-    <p>フライトコントローラを、前向き以外の向きで取り付けたときは、<code>SENS_BOARD_ROT</code> で向きを設定します。数度の傾きは、水平の校正で直します。結果は <code>SENS_BOARD_X_OFF</code> と <code>SENS_BOARD_Y_OFF</code> に入ります。</p>
-    <p>外付けのセンサには <code>SENS_BOARD_ROT</code> は使われず、<code>CAL_MAG0_ROT</code> のような、センサごとの設定が使われます。GNSS と一体になった磁気センサがその例です。フライトコントローラの向きを変えても、外付けのセンサの向きは変わりません。</p>
     <div class="callout ref" id="s6-3">
       <p class="callout-label">参考: 温度の補正</p>
       <p>センサのずれは、温度によっても変わります。<code>temperature_compensation</code> モジュールは、前もって測っておいた温度とずれの関係から、いまの温度でのずれを計算し、<code>sensor_correction</code> に出します。<code>Correct()</code> は、これもオフセットと一緒に引きます。</p>
       <p>寒い場所や暑い場所で飛ばす機体、電源を入れてすぐに飛ばす機体で効果があります。FMUv6X のように IMU をヒーターで一定の温度に保つ基板では、あまり必要ありません。FMUv6X と FMUv6C の標準のビルドには入っていないので、使うときは <code>CONFIG_MODULES_TEMPERATURE_COMPENSATION=y</code> を足してビルドします。測り方は、公式の文書の Thermal Calibration and Compensation にあります。</p>
     </div>
+
+    <h3 id="s6-2"><span class="sec-no">7.6.2</span> 基板とセンサの向き</h3>
+    <p>フライトコントローラを、前向き以外の向きで取り付けたときは、<code>SENS_BOARD_ROT</code> で向きを設定します。数度の傾きは、水平の校正で直します。結果は <code>SENS_BOARD_X_OFF</code> と <code>SENS_BOARD_Y_OFF</code> に入ります。</p>
+    <p>外付けのセンサには <code>SENS_BOARD_ROT</code> は使われず、<code>CAL_MAG0_ROT</code> のような、センサごとの設定が使われます。GNSS と一体になった磁気センサがその例です。フライトコントローラの向きを変えても、外付けのセンサの向きは変わりません。</p>
 
     <h3 id="s6-4"><span class="sec-no">7.6.3</span> 自動で直されるずれ</h3>
     <p>小さなずれは、PX4 が自動で直します。校正の値が、知らないうちに少し変わっていることがあるのは、このためです。</p>
@@ -510,16 +510,16 @@ public:
 
     <h3 id="s7-3"><span class="sec-no">7.7.3</span> 磁気センサと気圧計</h3>
     <p>磁気センサと気圧計も、<code>DataValidator</code> と優先度を使って、1つを選びます。どちらも外付けのほうが優先されます。磁気センサは、基板の中より、電源の線やモーターから離れた場所に付けたほうが正確だからです。外付けの磁気センサがある機体で校正をすると、基板の中のものは自動で無効になります。</p>
-    <div class="callout ref" id="s7-4">
-      <p class="callout-label">参考: GNSS を2台使う</p>
-      <p>GNSS を2台つなぐと、<code>VehicleGPSPosition</code> が2台の値を混ぜて、1つの位置にします。精度のよいほうが重く扱われます。混ぜるかどうかは <code>SENS_GPS_MASK</code> で決まり、既定では混ぜます。0 にすると、1台だけを使います。どちらを優先するかは <code>SENS_GPS_PRIME</code> で決めます。RTK の受信機と普通の受信機のように精度が大きく違う組み合わせでは、混ぜずに、精度のよいほうを優先する設定を考えます。</p>
-    </div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
     <h2 id="s8"><span class="sec-no">7.8</span> センサごとの扱い</h2>
     <h3 id="s8-1"><span class="sec-no">7.8.1</span> GNSS</h3>
     <p>GNSS のアンテナは、機体の重心から離れて付いていることが多いものです。機体が傾いたり回ったりすると、その場にとどまっていてもアンテナは動きます。アンテナの位置を <code>SENS_GPS0_OFFX</code>、<code>SENS_GPS0_OFFY</code>、<code>SENS_GPS0_OFFZ</code> に設定すると、EKF2 がこの動きを差し引きます。測ってから値が届くまでの遅れは、<code>SENS_GPS0_DELAY</code> に設定します。</p>
+    <div class="callout ref" id="s7-4">
+      <p class="callout-label">参考: GNSS を2台使う</p>
+      <p>GNSS を2台つなぐと、<code>VehicleGPSPosition</code> が2台の値を混ぜて、1つの位置にします。精度のよいほうが重く扱われます。混ぜるかどうかは <code>SENS_GPS_MASK</code> で決まり、既定では混ぜます。0 にすると、1台だけを使います。どちらを優先するかは <code>SENS_GPS_PRIME</code> で決めます。RTK の受信機と普通の受信機のように精度が大きく違う組み合わせでは、混ぜずに、精度のよいほうを優先する設定を考えます。</p>
+    </div>
 
     <h3 id="s8-2"><span class="sec-no">7.8.2</span> 気圧計</h3>
     <p><code>VehicleAirData</code> は、気圧を高度に換算して <code>vehicle_air_data</code> に出します。海面の気圧を 1013.25 hPa（<code>SENS_BARO_QNH</code>）として計算するので、天気によって、地図の標高とは数十 m ずれることがあります。<code>SENS_BAR_AUTOCAL</code> が有効（既定）なら、GNSS の精度がよいときに、地上で自動的に GNSS の高度に合わせます。</p>

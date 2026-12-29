@@ -138,7 +138,7 @@
         <tr><td>定数</td><td><code>uint8 ORB_QUEUE_LENGTH = 8</code></td><td>構造体の定数になる。C++ では <code>vehicle_status_s::ARMING_STATE_ARMED</code> のように書いて使う</td></tr>
         <tr><td>入れ子</td><td><code>PositionSetpoint current</code></td><td>別の <code>.msg</code> で定義した型を、項目として持つ</td></tr>
         <tr><td>コメント</td><td><code># [m/s] 説明</code></td><td><code>#</code> から行の終わりまで。先頭の <code>[]</code> に単位を書く。単位が無い値は <code>[-]</code>、選択肢から選ぶ値は <code>[@enum 名前]</code>、無効を表す値は <code>[@invalid NaN]</code> と書く</td></tr>
-        <tr><td>特別な意味を持つ名前</td><td><code>timestamp</code>、<code>MESSAGE_VERSION</code>、<code>ORB_QUEUE_LENGTH</code>、<code># TOPICS</code> の行</td><td>順に、時刻、バージョン番号（説明は <a href="#s4">3.4</a>）、キューの長さ（<a href="#s2-3">3.2.2</a>）、複数のトピック名（<a href="#s2-2">参考の枠</a>）</td></tr>
+        <tr><td>特別な意味を持つ名前</td><td><code>timestamp</code>、<code>MESSAGE_VERSION</code>、<code>ORB_QUEUE_LENGTH</code>、<code># TOPICS</code> の行</td><td>順に、時刻、バージョン番号（説明は <a href="#s4">3.4</a>）、キューの長さ（<a href="#s2-3">3.2.2</a>）、複数のトピック名（<a href="#s2-2">3.2.1 の参考の枠</a>）</td></tr>
       </tbody>
     </table></div>
     <p><code>uint64 timestamp</code> は、すべてのメッセージに必要です。publish するときに、PX4 が起動してからの時間をマイクロ秒で入れます。ログに記録するときに、この時刻を使います。</p>
@@ -511,7 +511,7 @@ TOPIC NAME     INST #SUB RATE #Q SIZE
 sensor_accel      0    2  800  8   48
 vehicle_attitude  0    9  200  1   56
 （以下略）</code></pre>
-    <p><code>INST</code> はインスタンスの番号（<a href="#s3-6">3.3.6</a>）、<code>#SUB</code> は subscribe している数、<code>RATE</code> は1秒あたりの publish の回数、<code>#Q</code> はキューの長さ、<code>SIZE</code> は構造体の大きさ（バイト）です。例では、<code>sensor_accel</code> が1秒に800回 publish され、2か所で読まれています。見たいトピックが一覧に無いときは、publish されていないか、どこからも subscribe されていません。<code>-a</code> を付けて、どちらかを確かめます。</p>
+    <p><code>INST</code> はインスタンスの番号（<a href="#s3-6">3.3.6</a>）、<code>#SUB</code> は subscribe している数、<code>RATE</code> は1秒あたりの publish の回数、<code>#Q</code> はキューの長さ、<code>SIZE</code> は構造体の大きさ（バイト）です。公式の文書の表示例とは列が違いますが、v1.18.0 のソースコードではこの列になっています。例では、<code>sensor_accel</code> が1秒に800回 publish され、2か所で読まれています。見たいトピックが一覧に無いときは、publish されていないか、どこからも subscribe されていません。<code>-a</code> を付けて、どちらかを確かめます。</p>
     <p><code>listener vehicle_attitude</code> は、中身を1回分表示します。</p>
     <pre><code>TOPIC: vehicle_attitude
     timestamp: 120345678 (0.002000 seconds ago)

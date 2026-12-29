@@ -293,7 +293,7 @@ reboot</code></pre>
         <tr><td><code>x</code></td><td>動いているモジュールが使っている</td></tr>
         <tr><td><code>+</code></td><td>既定値から変えてあり、保存済み</td></tr>
         <tr><td><code>*</code></td><td>変えたが、まだ保存していない</td></tr>
-        <tr><td><code>l</code></td><td>変えられないように固定されている（<a href="#s8-4">参考の枠</a>）</td></tr>
+        <tr><td><code>l</code></td><td>変えられないように固定されている（<a href="#s8-4">6.8.1 の参考の枠</a>）</td></tr>
       </tbody>
     </table></div>
     <p><code>+</code> も <code>*</code> も付いていなければ、既定値のままです。ここでの既定値は、②と③まで反映した値です。</p>
@@ -533,13 +533,13 @@ parameters:
       <p class="callout-label">参考: C のファイルによる古い書き方</p>
       <p>以前の PX4 では、<code>*_params.c</code> という C のファイルに、<code>PARAM_DEFINE_FLOAT</code> や <code>PARAM_DEFINE_INT32</code> で定義を書いていました。v1.18.0 の PX4 本体は、すべて YAML に変わっています。古い記事や社内のコードで見かけたら、同じ内容を YAML に書き直します。</p>
     </div>
-
-    <h3 id="s8-3"><span class="sec-no">6.8.2</span> コードから読む</h3>
-    <p>モジュールでは、<code>ModuleParams</code> と <code>DEFINE_PARAMETERS</code> を使います（<a href="ch03-uorb-modules.html#s5-3">3.5.3</a>）。C の関数の <code>param_find("名前")</code> と <code>param_get()</code> でも読めますが、<code>param_find()</code> は名前を探す処理に時間がかかります。起動のときに1回だけ呼び、返ってきた番号を使い回してください。</p>
     <div class="callout ref" id="s8-4">
       <p class="callout-label">参考: 変えられないように固定する</p>
       <p>製品に組み込むときなど、利用者に変えさせたくないパラメータは固定できます。基板のフォルダに <code>readonly_params.yaml</code> を置き、名前を並べてビルドします。起動スクリプトが終わった時点で固定され、シェルからも地上局からも変えられなくなります。どれが固定されているかは、<code>param show -l</code> で分かります。</p>
     </div>
+
+    <h3 id="s8-3"><span class="sec-no">6.8.2</span> コードから読む</h3>
+    <p>モジュールでは、<code>ModuleParams</code> と <code>DEFINE_PARAMETERS</code> を使います（<a href="ch03-uorb-modules.html#s5-3">3.5.3</a>）。C の関数の <code>param_find("名前")</code> と <code>param_get()</code> でも読めますが、<code>param_find()</code> は名前を探す処理に時間がかかります。起動のときに1回だけ呼び、返ってきた番号を使い回してください。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s9">
