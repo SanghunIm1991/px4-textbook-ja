@@ -54,7 +54,7 @@
     <h2 id="s0"><span class="sec-no">3.0</span> この章で分かるようになること</h2>
     <ol>
       <li><code>.msg</code> ファイルを読み書きでき、そこからビルドで何が作られるかを説明できる。</li>
-      <li>キューの長さ、複数のトピック名、メッセージのバージョン管理が、それぞれ何のためにあるかを説明できる。</li>
+      <li>キューの長さと、メッセージのバージョン管理が、それぞれ何のためにあるかを説明できる。</li>
       <li>subscribe に使う3つのクラスを、場面に合わせて選べる。</li>
       <li><code>updated()</code>、<code>update()</code>、<code>copy()</code> の違いと、キューがあるトピックの読み方を説明できる。</li>
       <li>モジュールのソースコードを開いて、起動、繰り返しの処理、停止がどこに書かれているかを見つけられる。</li>
@@ -138,7 +138,7 @@
         <tr><td>定数</td><td><code>uint8 ORB_QUEUE_LENGTH = 8</code></td><td>構造体の定数になる。C++ では <code>vehicle_status_s::ARMING_STATE_ARMED</code> のように書いて使う</td></tr>
         <tr><td>入れ子</td><td><code>PositionSetpoint current</code></td><td>別の <code>.msg</code> で定義した型を、項目として持つ</td></tr>
         <tr><td>コメント</td><td><code># [m/s] 説明</code></td><td><code>#</code> から行の終わりまで。先頭の <code>[]</code> に単位を書く。単位が無い値は <code>[-]</code>、選択肢から選ぶ値は <code>[@enum 名前]</code>、無効を表す値は <code>[@invalid NaN]</code> と書く</td></tr>
-        <tr><td>特別な意味を持つ名前</td><td><code>timestamp</code>、<code>MESSAGE_VERSION</code>、<code>ORB_QUEUE_LENGTH</code>、<code># TOPICS</code> の行</td><td>順に、時刻、バージョン番号（説明は <a href="#s4">3.4</a>）、キューの長さ（<a href="#s2-3">3.2.3</a>）、複数のトピック名（<a href="#s2-2">3.2.2</a>）</td></tr>
+        <tr><td>特別な意味を持つ名前</td><td><code>timestamp</code>、<code>MESSAGE_VERSION</code>、<code>ORB_QUEUE_LENGTH</code>、<code># TOPICS</code> の行</td><td>順に、時刻、バージョン番号（説明は <a href="#s4">3.4</a>）、キューの長さ（<a href="#s2-3">3.2.2</a>）、複数のトピック名（<a href="#s2-2">参考の枠</a>）</td></tr>
       </tbody>
     </table></div>
     <p><code>uint64 timestamp</code> は、すべてのメッセージに必要です。publish するときに、PX4 が起動してからの時間をマイクロ秒で入れます。ログに記録するときに、この時刻を使います。</p>
@@ -153,16 +153,18 @@ bool exceeded # Tilt is above the limit
 uint8 ORB_QUEUE_LENGTH = 4</code></pre>
     <p>ビルドすると、トピック <code>tilt_warning</code>、構造体 <code>tilt_warning_s</code>、ヘッダ <code>&lt;uORB/topics/tilt_warning.h&gt;</code>、トピックを指す識別子 <code>ORB_ID(tilt_warning)</code> が使えるようになります。新しい <code>.msg</code> を作ったら、<code>msg/CMakeLists.txt</code> の一覧にも書き足してください。書き忘れると、ビルドの対象になりません。</p>
 
-    <h3 id="s2-2"><span class="sec-no">3.2.2</span> 1つの定義から複数のトピック名</h3>
-    <p>同じ形のデータを、用途ごとに別のトピックで送りたいときは、定義の終わりに <code># TOPICS</code> で始まる行を置き、トピック名を空白で区切って並べます。たとえば <code>ActuatorOutputs.msg</code> は、<code>actuator_outputs</code>、<code>actuator_outputs_sim</code>、<code>actuator_outputs_debug</code> の3つのトピックを定義しています。</p>
-    <p>構造体とヘッダは、3つで共通です。コードでは、同じ構造体 <code>actuator_outputs_s</code> を使い、<code>ORB_ID(actuator_outputs_sim)</code> のように識別子だけを変えます。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>複数のトピック名と、複数のインスタンス（<a href="#s3-6">3.3.6</a>）は、別の仕組みです。複数のトピック名は、ビルドのときに決まる、名前の違うトピックです。インスタンスは、名前が同じトピックを複数並べたもので、センサの数などに合わせて実行中に作られます。</p></div>
+    <div class="callout ref" id="s2-2">
+      <p class="callout-label">参考: 1つの定義から複数のトピック名</p>
+      <p>同じ形のデータを、用途ごとに別のトピックで送りたいときは、定義の終わりに <code># TOPICS</code> で始まる行を置き、トピック名を空白で区切って並べます。たとえば <code>ActuatorOutputs.msg</code> は、<code>actuator_outputs</code>、<code>actuator_outputs_sim</code>、<code>actuator_outputs_debug</code> の3つのトピックを定義しています。</p>
+      <p>構造体とヘッダは、3つで共通です。コードでは、同じ構造体 <code>actuator_outputs_s</code> を使い、<code>ORB_ID(actuator_outputs_sim)</code> のように識別子だけを変えます。</p>
+      <p>複数のトピック名と、複数のインスタンス（<a href="#s3-6">3.3.6</a>）は、別の仕組みです。複数のトピック名は、ビルドのときに決まる、名前の違うトピックです。インスタンスは、名前が同じトピックを複数並べたもので、センサの数などに合わせて実行中に作られます。</p>
+    </div>
 
-    <h3 id="s2-3"><span class="sec-no">3.2.3</span> キューの長さ</h3>
+    <h3 id="s2-3"><span class="sec-no">3.2.2</span> キューの長さ</h3>
     <p>トピックは、既定では最新の値を1つだけ持ちます。機体の姿勢や目標値のように最新の値だけが要るなら、これで十分です。しかし、コマンドのように1件も落としたくないデータでは困ります。そこで、定義に <code>uint8 ORB_QUEUE_LENGTH = 4</code> のように書くと、その数だけ値をためておけます。この列をキューと呼びます。長さは、2、4、8 のような2の累乗にします。</p>
     <p>実際の定義では、<code>vehicle_command</code>、<code>vehicle_command_ack</code>、<code>sensor_accel</code>、<code>sensor_gyro</code> が 8、<code>event</code> が 16 です。長くするほど、メモリを多く使います。キューがいっぱいになると、読まれていなくても古い値から消えます。</p>
 
-    <h3 id="s2-4"><span class="sec-no">3.2.4</span> ビルドで生成されるもの</h3>
+    <h3 id="s2-4"><span class="sec-no">3.2.3</span> ビルドで生成されるもの</h3>
     <p>ビルドのときに、<code>.msg</code> から次のものが作られます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">.msg からビルドで生成されるもの</caption>
@@ -177,8 +179,6 @@ uint8 ORB_QUEUE_LENGTH = 4</code></pre>
     <p><a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラムも、同じ <code>.msg</code> を使います。PX4 の版ごとに、定義だけを集めた <code>px4_msgs</code> というパッケージが用意されています。</p>
     <p>構造体の項目は、大きい型から順に並べ替えられ、間にすき間（パディング）が入ることもあります。そのため、<code>listener</code> の表示の順は、<code>.msg</code> に書いた順と違うことがあります。</p>
 
-    <h3 id="s2-5"><span class="sec-no">3.2.5</span> 定義を変えるとき</h3>
-    <p>項目を消したり名前を変えたりするときは、元の行を消さず、<code># DEPRECATED: float32 x</code> のようにコメントにして残します。<code>msg/versioned/ManualControlSetpoint.msg</code> に実例があります。残しておけば、同じ名前の項目を、あとから別の意味で足してしまうことを防げます。単位が変わるときのように、同じ項目の意味が変わるときも、新しい名前の項目を作ります。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s3">
@@ -273,9 +273,10 @@ if (!_accel_sub.registerCallback()) { return false; }</code></pre>
     <p>subscribe する側は、番号を指定します。省くと 0 番です。</p>
     <pre><code>uORB::Subscription _accel1_sub{ORB_ID(sensor_accel), 1};</code></pre>
     <p>番号は10個まで使えます（メモリの少ない基板では4個まで）。すべてのインスタンスを順に読むときは、<code>SubscriptionMultiArray</code> が便利です。複数のセンサのうちどれを使うかは、<code>sensors</code> モジュールが選びます（第7章）。</p>
-
-    <h3 id="s3-7"><span class="sec-no">3.3.7</span> C の関数による書き方</h3>
-    <p><code>orb_subscribe()</code>、<code>orb_copy()</code>、<code>orb_publish()</code> という C の関数もあります。公式の入門用のサンプル <code>src/examples/px4_simple_app</code> は、この C の関数と <code>px4_poll()</code> で書かれています。新しくモジュールを書くときは、この節のクラスを使います。</p>
+    <div class="callout ref" id="s3-7">
+      <p class="callout-label">参考: C の関数による書き方</p>
+      <p><code>orb_subscribe()</code>、<code>orb_copy()</code>、<code>orb_publish()</code> という C の関数もあります。公式の入門用のサンプル <code>src/examples/px4_simple_app</code> は、この C の関数と <code>px4_poll()</code> で書かれています。新しくモジュールを書くときは、この節のクラスを使います。</p>
+    </div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s4">
@@ -286,6 +287,9 @@ if (!_accel_sub.registerCallback()) { return false; }</code></pre>
     <p>PX4 とアプリでは、定義のバージョンをそろえるのが基本です。それができないときは、間に translation node を入れます。<a class="term-link" href="https://www.ros.org/">ROS 2</a> の側で動き、バージョンの違うメッセージを変換して渡すプログラムです。バージョン管理の対象外のメッセージは変換できません。また、公式の文書では、実験的（Experimental）な機能とされています。<a class="term-link" href="https://www.ros.org/">ROS 2</a> とのつなぎ方は、第4章で説明します。</p>
     <div class="callout ref" id="s4-2">
       <p class="callout-label">参考: メッセージの定義の変え方と、translation node の制限</p>
+      <p><strong>項目を消す、名前や意味を変えるとき</strong></p>
+      <p>項目を消したり名前を変えたりするときは、元の行を消さず、<code># DEPRECATED: float32 x</code> のようにコメントにして残します。<code>msg/versioned/ManualControlSetpoint.msg</code> に実例があります。残しておけば、同じ名前の項目を、あとから別の意味で足してしまうことを防げます。単位が変わるときのように、同じ項目の意味が変わるときも、新しい名前の項目を作ります。</p>
+      <p>バージョン管理していないメッセージでも、同じようにします。</p>
       <p><strong>バージョン管理しているメッセージの定義を変える手順</strong></p>
       <ol>
         <li>今の定義を <code>msg/px4_msgs_old/msg/</code> に写し、<code>VehicleStatusV4.msg</code> のように、ファイル名に今のバージョン番号を付けます。</li>
@@ -507,7 +511,7 @@ TOPIC NAME     INST #SUB RATE #Q SIZE
 sensor_accel      0    2  800  8   48
 vehicle_attitude  0    9  200  1   56
 （以下略）</code></pre>
-    <p><code>RATE</code> は1秒あたりの publish の回数、<code>SIZE</code> は構造体の大きさ（バイト）です。例では、<code>sensor_accel</code> が1秒に800回 publish され、2か所で読まれています。見たいトピックが一覧に無いときは、publish されていないか、どこからも subscribe されていません。<code>-a</code> を付けて、どちらかを確かめます。</p>
+    <p><code>INST</code> はインスタンスの番号（<a href="#s3-6">3.3.6</a>）、<code>#SUB</code> は subscribe している数、<code>RATE</code> は1秒あたりの publish の回数、<code>#Q</code> はキューの長さ、<code>SIZE</code> は構造体の大きさ（バイト）です。例では、<code>sensor_accel</code> が1秒に800回 publish され、2か所で読まれています。見たいトピックが一覧に無いときは、publish されていないか、どこからも subscribe されていません。<code>-a</code> を付けて、どちらかを確かめます。</p>
     <p><code>listener vehicle_attitude</code> は、中身を1回分表示します。</p>
     <pre><code>TOPIC: vehicle_attitude
     timestamp: 120345678 (0.002000 seconds ago)

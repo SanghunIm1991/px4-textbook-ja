@@ -70,23 +70,23 @@ def real_number(page, anchor, text):
 
 
 def heading_notes(page, text):
-    """新しい形のページで、見出しの番号が、章の番号と id から決まる番号と違うものを返す。"""
-    heads, major, minor, notes = headings(text), -1 if page.startswith("ch") else 0, 0, []  # 章は 0 から、ほかのページは 1 から数える
+    """新しい形のページで、見出しの番号が、章の番号と並びの順から決まる番号と違うものを返す。id は変えない決まりなので、番号とずれてよい。"""
+    heads, minor, notes = headings(text), 0, []
+    major = -1 if any(h[2] == "s0" for h in heads) else 0  # 章と実機編は 0 から、略語集と Tips集は 1 から数える
     if not any(NEW.match(h[3]) for h in heads):
         return []
     for _, level, anchor, title in heads:
         if anchor.startswith("c-"):
             continue
-        own = re.fullmatch(r"s(\d+)(?:-(\d+))?", anchor)
         if level == "2":
-            major, minor = int(own[1]) if own else major + 1, 0
+            major, minor = major + 1, 0
             want = f"{top_of(page)}.{major}"
         else:
-            minor = int(own[2]) if own and own[2] else minor + 1
-            want = f"{top_of(page)}.{own[1] if own else major}.{minor}"
+            minor += 1
+            want = f"{top_of(page)}.{major}.{minor}"
         said = NEW.match(title)
         if not said or said[1] != want:
-            notes.append(f"見出しの番号の違い「{title}」（id と順番からは {want}）")
+            notes.append(f"見出しの番号の違い「{title}」（並びの順からは {want}）")
     return notes
 
 
@@ -179,7 +179,7 @@ def self_test():
     wrong = [("第13章の4-3節", "ch14-a.html", "s4-3"), ("第14章の4-2節", "ch14-a.html", "s4-3"), ("第14章の5節", "ch14-a.html", "s5-1"), ("第14章の5-1節", "ch14-a.html", "c-fft"),
              ("13. 甲 →", "ch14-a.html", ""), ("実機編2の4節", "flight-law.html", "s4"), ("第14章の4節", "tips.html", "s4")]
     missed = [g for g in good if number_note(*g, ch)] + [w for w in wrong if not number_note(*w, ch)]
-    new = '<h2 id="toc-h">目次</h2><h2 id="s0">14.0 甲</h2><h2 id="s4">14.4 乙</h2><h3 id="s4-3">14.4.3 丙</h3><h3 id="c-fft">丁</h3><h2 id="summary">14.5 まとめ</h2><h2 id="sources">14.6 出典</h2>'
+    new = '<h2 id="toc-h">目次</h2><h2 id="s0">14.0 甲</h2><h2 id="s1">14.1 一</h2><h2 id="s2">14.2 二</h2><h2 id="s3">14.3 三</h2><h2 id="s4">14.4 乙</h2><h3 id="s4-1">14.4.1 四</h3><h3 id="s4-2">14.4.2 五</h3><h3 id="s4-3">14.4.3 丙</h3><h3 id="c-fft">丁</h3><h2 id="summary">14.5 まとめ</h2><h2 id="sources">14.6 出典</h2>'
     law = '<h2 id="s1">LAW.1 甲</h2><h3 id="s1-1">LAW.1.1 乙</h3>'
     good = [("14.4.3", "ch14-a.html", "s4-3", new), ("14.4 乙", "ch14-a.html", "s4", new), ("14.4.3", "ch14-a.html", "c-fft", new), ("14.5 まとめ", "ch14-a.html", "summary", new),
             ("14.4.3", "ch14-a.html", "s4-3", ch), ("LAW.1.1", "flight-law.html", "s1-1", law)]
@@ -189,6 +189,9 @@ def self_test():
     abbr = '<h2 id="index">ABBR.1 索引</h2><h2 id="px4">ABBR.2 甲</h2><h2 id="sources">ABBR.3 出典</h2><h3 id="sources-a">ABBR.3.1 乙</h3><h3 id="sources-b">ABBR.3.2 丙</h3>'
     missed += heading_notes("abbreviations.html", abbr) + heading_notes("flight-law.html", '<h2 id="s0">LAW.0 甲</h2><h2 id="s1">LAW.1 乙</h2><h2 id="summary">LAW.2 まとめ</h2>')
     missed += heading_notes("ch14-a.html", new) + heading_notes("flight-law.html", law) + heading_notes("ch14-a.html", ch)
+    moved = '<h2 id="s0">14.0 甲</h2><h2 id="s1">14.1 乙</h2><h3 id="s1-1">14.1.1 丙</h3><div id="s1-2">枠</div><h3 id="s1-3">14.1.2 丁</h3>'  # 1.2 を枠に移し、id を変えずに番号を詰めた形
+    if heading_notes("ch14-a.html", moved) or number_note("14.1.2", "ch14-a.html", "s1-3", moved) or len(heading_notes("ch14-a.html", moved.replace("14.1.2", "14.1.3"))) != 1:
+        missed.append("節を枠に移した後の番号")
     box = '<div class="component">\n  <h3 id="c-a">{}</h3></div>'
     if box_notes({"a": '<h3 id="s1-1">1-1. 役割: 甲</h3>' + box.format("甲"), "b": '<h2 id="s1">1. 役割</h2><h2 id="s2">2. 役割</h2>' + box.format("乙")}):
         missed.append("箱の見出し: 重なりが無いのに指摘した")

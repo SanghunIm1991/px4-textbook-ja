@@ -234,7 +234,7 @@
 uorb top
 
 listener sensor_accel -n 5</code></pre>
-    <p><code>ls /obj</code> は、いまあるトピックの一覧を出します。<code>listener sensor_accel -n 5</code> は、<code>sensor_accel</code> の中身を5回分表示します。<code>uorb top</code> は、トピックごとの状況を更新しながら表示します。列は、インスタンスの番号（<code>INST</code>）、subscribe している数（<code>#SUB</code>）、1秒あたりの publish の回数（<code>RATE</code>）、キューの長さ（<code>#Q</code>）、データの大きさ（<code>SIZE</code>、バイト）です。公式の文書の表示例とは列が違いますが、v1.18.0 のソースコードではこの列になっています。詳しい読み方は、<a href="ch03-uorb-modules.html#s6">3.6</a> で説明します。</p>
+    <p><code>ls /obj</code> は、いまあるトピックの一覧を出します。<code>listener sensor_accel -n 5</code> は、<code>sensor_accel</code> の中身を5回分表示します。<code>uorb top</code> は、トピックごとの状況を更新しながら表示します。表示の読み方は、<a href="ch03-uorb-modules.html#s6-3">3.6.3</a> で説明します。</p>
     <div class="callout point"><p class="callout-label">ポイント</p><p>どのモジュールがどのトピックを publish / subscribe しているかは、公式の文書の「uORB Publication/Subscription Graph」のページで調べられます。ソースコードから自動で作られた図で、モジュールやトピックの名前で絞り込めます。</p></div>
   </section>
 
@@ -500,10 +500,12 @@ CONFIG_MODULES_MC_RATE_CONTROL=y
         <tr><td>シミュレーション</td><td><code>simulation</code></td></tr>
       </tbody>
     </table></div>
-    <p>トピックを扱っているコードを探すには、<code>ORB_ID(vehicle_local_position)</code> のように、トピック名を入れて検索します。publish する側と subscribe する側の両方が見つかります。uORB そのものの実装は <code>src/modules</code> には無く、<code>platforms/common/uORB</code> にあります。</p>
-    <h3 id="s9-2"><span class="sec-no">2.9.2</span> src/drivers と src/lib の見方</h3>
-    <p><code>src/drivers</code> は、部品の種類ごとに分かれています。センサは <code>imu</code>、<code>magnetometer</code>、<code>barometer</code>、<code>distance_sensor</code>、<code>gps</code>、<code>optical_flow</code>、<code>differential_pressure</code> など、出力は <code>pwm_out</code>、<code>dshot</code>、<code>px4io</code> など、操縦の入力は <code>rc_input</code> と <code>rc</code>、機体の中の通信は <code>uavcan</code> と <code>cyphal</code> です。GNSS の受信機は、多くが <code>gps</code> にありますが、Septentrio の製品だけは <code>gnss</code> にあります。</p>
-    <p><code>src/lib</code> には、複数のモジュールが使う計算が入っています。出力の割り当て（<code>control_allocation</code>）、角速度の制御（<code>rate_control</code>）、PID（<code>pid</code>）、行列や数学（<code>matrix</code>、<code>mathlib</code>）、地理の計算（<code>geo</code>）、センサの校正（<code>sensor_calibration</code>）、固定翼の制御（<code>tecs</code>、<code>npfg</code>）などです。モジュールの中に計算が見当たらないときは、ここを探します。</p>
+    <p>トピックを扱っているコードを探すには、<code>ORB_ID(vehicle_local_position)</code> のように、トピック名を入れて検索します。publish する側と subscribe する側の両方が見つかります。uORB そのものの実装は <code>src/modules</code> には無く、<code>platforms/common/uORB</code> にあります。モジュールの中に計算が見当たらないときは、複数のモジュールが使う計算を集めた <code>src/lib</code> を探します。</p>
+    <div class="callout ref" id="s9-2">
+      <p class="callout-label">参考: src/drivers と src/lib の主なフォルダ</p>
+      <p><code>src/drivers</code> は、部品の種類ごとに分かれています。センサは <code>imu</code>、<code>magnetometer</code>、<code>barometer</code>、<code>distance_sensor</code>、<code>gps</code>、<code>optical_flow</code>、<code>differential_pressure</code> など、出力は <code>pwm_out</code>、<code>dshot</code>、<code>px4io</code> など、操縦の入力は <code>rc_input</code> と <code>rc</code>、機体の中の通信は <code>uavcan</code> と <code>cyphal</code> です。GNSS の受信機は、多くが <code>gps</code> にありますが、Septentrio の製品だけは <code>gnss</code> にあります。</p>
+      <p><code>src/lib</code> には、複数のモジュールが使う計算が入っています。出力の割り当て（<code>control_allocation</code>）、角速度の制御（<code>rate_control</code>）、PID（<code>pid</code>）、行列や数学（<code>matrix</code>、<code>mathlib</code>）、地理の計算（<code>geo</code>）、センサの校正（<code>sensor_calibration</code>）、固定翼の制御（<code>tecs</code>、<code>npfg</code>）などです。</p>
+    </div>
   </section>
 
   <section class="chapter-section" aria-labelledby="summary">
