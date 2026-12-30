@@ -7,45 +7,80 @@
 <meta name="description" content="PX4 の navigator と flight_mode_manager が、ミッション、帰還、ジオフェンス、飛行の目標値をどう扱うかを、v1.18 のソースに沿って追います。">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
-/* 図10.3: 20 秒で1周（1 秒 = 5%）。0〜2.5 秒は手動、2.5 秒で入力が途切れ、3 秒で判定、8 秒まで Hold（ここまでは実際の長さ）。
-   8〜10.5 秒で上昇、14 秒まで水平に移動、18 秒で着陸（帰還は早送り）。止まった図は、途切れた時点の絵。 */
+/* 図10.3: 14 秒で1周。時間は実際の長さではない。2 秒で入力が途切れ、5 秒で途切れと判定して Hold、7 秒から帰還（8.7 秒まで上昇、11 秒まで水平に移動、13 秒で着陸）。
+   途切れと判定するまでは、最後の入力が使われるので、機体は進み続ける。止まった図は、段階3（Hold で待つ）の絵。 */
 .rtl-now{fill:none;stroke:var(--accent);stroke-width:4;opacity:0}
+.rtl-now-3{opacity:1}
 .rtl-link{stroke-dasharray:5 5}
 .rtl-signal{fill:var(--ink)}
 .rtl-signals{opacity:0}
 .rtl-cut{stroke:var(--ink);stroke-width:3;fill:none}
-.rtl-arm,.rtl-leg{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linecap:round}
+.rtl-arm,.rtl-foot{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linecap:round}
 .rtl-tilt{transform-box:fill-box;transform-origin:center}
 @media screen and (prefers-reduced-motion:no-preference){
-  .play-switch:checked ~ .diagram .rtl-drone{animation:rtl-drone 20s linear infinite}
-  .play-switch:checked ~ .diagram .rtl-tilt{animation:rtl-tilt 20s linear infinite}
-  .play-switch:checked ~ .diagram .rtl-signals{animation:rtl-signals 20s linear infinite}
-  .play-switch:checked ~ .diagram .rtl-signal{animation:rtl-signal 1.25s linear infinite}
-  .play-switch:checked ~ .diagram .rtl-signal-2{animation-delay:-.42s}
-  .play-switch:checked ~ .diagram .rtl-signal-3{animation-delay:-.83s}
-  .play-switch:checked ~ .diagram .rtl-cut,.play-switch:checked ~ .diagram .rtl-after{animation:rtl-cut 20s linear infinite}
-  .play-switch:checked ~ .diagram .rtl-now-1{animation:rtl-now-1 20s linear infinite}
-  .play-switch:checked ~ .diagram .rtl-now-2{animation:rtl-now-2 20s linear infinite}
-  .play-switch:checked ~ .diagram .rtl-now-3{animation:rtl-now-3 20s linear infinite}
-  .play-switch:checked ~ .diagram .rtl-now-4{animation:rtl-now-4 20s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-drone{animation:rtl-drone 14s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-tilt{animation:rtl-tilt 14s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-signals{animation:rtl-signals 14s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-cut,.play-switch:checked ~ .diagram .rtl-cut-text{animation:rtl-cut 14s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-start{animation:rtl-start 14s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-now-1{animation:rtl-now-1 14s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-now-2{animation:rtl-now-2 14s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-now-3{animation:rtl-now-3 14s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-now-4{animation:rtl-now-4 14s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-signal-1{animation:rtl-signal-1 1.25s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-signal-2{animation:rtl-signal-2 1.25s linear infinite}
+  .play-switch:checked ~ .diagram .rtl-signal-3{animation:rtl-signal-3 1.25s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-drone{animation:rtl-drone-again 14s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-tilt{animation:rtl-tilt-again 14s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-signals{animation:rtl-signals-again 14s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-cut,.play-switch:not(:checked) ~ .diagram .rtl-cut-text{animation:rtl-cut-again 14s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-start{animation:rtl-start-again 14s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-now-1{animation:rtl-now-1-again 14s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-now-2{animation:rtl-now-2-again 14s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-now-3{animation:rtl-now-3-again 14s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-now-4{animation:rtl-now-4-again 14s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-signal-1{animation:rtl-signal-1-again 1.25s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-signal-2{animation:rtl-signal-2-again 1.25s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .rtl-signal-3{animation:rtl-signal-3-again 1.25s linear infinite}
 }
 @keyframes rtl-drone{
   0%{transform:translate(-60px,0);opacity:0}1%{opacity:1}
-  15%,40%{transform:translate(0,0);animation-timing-function:ease-in-out}
-  52.5%{transform:translate(0,-130px);animation-timing-function:ease-in-out}
-  70%{transform:translate(-440px,-130px);animation-timing-function:ease-in}
-  82%{transform:translate(-440px,29px)}
-  90%,98%{transform:translate(-440px,64px);opacity:1}
+  35.7143%,50.0000%{transform:translate(0,0);animation-timing-function:ease-in-out}
+  62.1429%{transform:translate(0,-130px);animation-timing-function:ease-in-out}
+  78.5714%{transform:translate(-440px,-130px);animation-timing-function:ease-in-out}
+  92.8571%,99%{transform:translate(-440px,64px);opacity:1}
   100%{transform:translate(-440px,64px);opacity:0}
 }
-@keyframes rtl-tilt{0%,14%{transform:rotate(6deg)}16%,52.5%{transform:rotate(0)}54.5%,67%{transform:rotate(-8deg)}70%,100%{transform:rotate(0)}}
-@keyframes rtl-signals{0%,12.49%{opacity:1}12.5%,100%{opacity:0}}
-@keyframes rtl-signal{0%{transform:translate(0,0)}100%{transform:translate(430px,-50px)}}
-@keyframes rtl-cut{0%,12.49%{opacity:0}12.5%,100%{opacity:1}}
-@keyframes rtl-now-1{0%,12.49%{opacity:1}12.5%,100%{opacity:0}}
-@keyframes rtl-now-2{0%,12.49%{opacity:0}12.5%,14.99%{opacity:1}15%,100%{opacity:0}}
-@keyframes rtl-now-3{0%,14.99%{opacity:0}15%,39.99%{opacity:1}40%,100%{opacity:0}}
-@keyframes rtl-now-4{0%,39.99%{opacity:0}40%,98%{opacity:1}100%{opacity:0}}
+@keyframes rtl-tilt{0%,35.7143%{transform:rotate(6deg)}37.8571%,62.1429%{transform:rotate(0)}64.2857%,75.7143%{transform:rotate(-8deg)}78.5714%,100%{transform:rotate(0)}}
+@keyframes rtl-signals{0%,14.2786%{opacity:1}14.2857%,100%{opacity:0}}
+@keyframes rtl-signal-1{0%{transform:translate(0,0)}100%{transform:translate(430px,-50px)}}
+@keyframes rtl-signal-2{0%{transform:translate(146px,-17px)}65.99%{transform:translate(430px,-50px)}66.00%{transform:translate(0,0)}100%{transform:translate(146px,-17px)}}
+@keyframes rtl-signal-3{0%{transform:translate(288px,-34px)}32.99%{transform:translate(430px,-50px)}33.00%{transform:translate(0,0)}100%{transform:translate(288px,-34px)}}
+@keyframes rtl-cut{0%,14.2786%{opacity:0}14.2857%,100%{opacity:1}}
+@keyframes rtl-start{0%,35.7071%{opacity:0}35.7143%,100%{opacity:1}}
+@keyframes rtl-now-1{0%,14.2786%{opacity:1}14.2857%,100%{opacity:0}}
+@keyframes rtl-now-2{0%,14.2786%{opacity:0}14.2857%,35.7071%{opacity:1}35.7143%,100%{opacity:0}}
+@keyframes rtl-now-3{0%,35.7071%{opacity:0}35.7143%,49.9929%{opacity:1}50.0000%,100%{opacity:0}}
+@keyframes rtl-now-4{0%,49.9929%{opacity:0}50.0000%,100%{opacity:1}}
+@keyframes rtl-drone-again{
+  0%{transform:translate(-60px,0);opacity:0}1%{opacity:1}
+  35.7143%,50.0000%{transform:translate(0,0);animation-timing-function:ease-in-out}
+  62.1429%{transform:translate(0,-130px);animation-timing-function:ease-in-out}
+  78.5714%{transform:translate(-440px,-130px);animation-timing-function:ease-in-out}
+  92.8571%,99%{transform:translate(-440px,64px);opacity:1}
+  100%{transform:translate(-440px,64px);opacity:0}
+}
+@keyframes rtl-tilt-again{0%,35.7143%{transform:rotate(6deg)}37.8571%,62.1429%{transform:rotate(0)}64.2857%,75.7143%{transform:rotate(-8deg)}78.5714%,100%{transform:rotate(0)}}
+@keyframes rtl-signals-again{0%,14.2786%{opacity:1}14.2857%,100%{opacity:0}}
+@keyframes rtl-signal-1-again{0%{transform:translate(0,0)}100%{transform:translate(430px,-50px)}}
+@keyframes rtl-signal-2-again{0%{transform:translate(146px,-17px)}65.99%{transform:translate(430px,-50px)}66.00%{transform:translate(0,0)}100%{transform:translate(146px,-17px)}}
+@keyframes rtl-signal-3-again{0%{transform:translate(288px,-34px)}32.99%{transform:translate(430px,-50px)}33.00%{transform:translate(0,0)}100%{transform:translate(288px,-34px)}}
+@keyframes rtl-cut-again{0%,14.2786%{opacity:0}14.2857%,100%{opacity:1}}
+@keyframes rtl-start-again{0%,35.7071%{opacity:0}35.7143%,100%{opacity:1}}
+@keyframes rtl-now-1-again{0%,14.2786%{opacity:1}14.2857%,100%{opacity:0}}
+@keyframes rtl-now-2-again{0%,14.2786%{opacity:0}14.2857%,35.7071%{opacity:1}35.7143%,100%{opacity:0}}
+@keyframes rtl-now-3-again{0%,35.7071%{opacity:0}35.7143%,49.9929%{opacity:1}50.0000%,100%{opacity:0}}
+@keyframes rtl-now-4-again{0%,49.9929%{opacity:0}50.0000%,100%{opacity:1}}
 </style>
 </head>
 <body class="with-toc">
@@ -477,7 +512,7 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
     <h3 id="s4-3"><span class="sec-no">10.4.3</span> どの高さで帰るか</h3>
     <p>帰還の高さは、原則として、帰還先の地点から <code>RTL_RETURN_ALT</code> だけ上です。定義の既定は 60 m で、マルチコプターの起動スクリプトは 30 m、固定翼は 100 m にしています。今の高さがそれより高ければ、下げずにその高さで帰ります。図10.3は、マルチコプターを手動で飛ばしている間に操縦の入力が途切れ、既定の設定で帰還する例です。</p>
     <figure>
-      <input class="play-switch" type="checkbox" id="play103" autocomplete="off" checked><label class="play-label" for="play103">図を動かす（太い枠がいまの段階。帰還は早送り）</label>
+      <input class="play-switch" type="checkbox" id="play103" autocomplete="off" checked><label class="play-label" for="play103"><span>最初から見る</span></label>
       <div class="diagram">
         <svg viewBox="0 0 800 400" role="img" aria-label="手動で飛ばしている機体を横から見た図。送信機からの操縦の入力が途切れると、0.5 秒で途切れと判定し、Hold でその場に 5 秒とどまる。そのあと帰還を始め、RTL_RETURN_ALT の高さまで上昇し、水平に帰還先の上まで移動し、降下して着陸する">
           <defs>
@@ -507,36 +542,35 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
           <line class="line" x1="620" y1="258" x2="620" y2="150" marker-end="url(#ah103)"/>
           <line class="line" x1="620" y1="150" x2="180" y2="150" marker-end="url(#ah103)"/>
           <line class="line" x1="180" y1="150" x2="180" y2="360" marker-end="url(#ah103)"/>
-          <line class="line" x1="160" y1="290" x2="200" y2="290"/>
+
           <line class="line" x1="730" y1="360" x2="730" y2="150" marker-end="url(#ah103)"/>
           <line class="line" x1="710" y1="150" x2="750" y2="150"/>
           <text class="t-s" x="572" y="210" text-anchor="end">1. 上昇</text>
-          <text class="t-s" x="400" y="122" text-anchor="middle">2. 水平に移動</text>
+          <text class="t-s" x="400" y="112" text-anchor="middle">2. 水平に移動</text>
           <text class="t-s" x="230" y="210">3. 降下して着陸</text>
-          <text class="t-m" x="230" y="278">RTL_DESCEND_ALT</text>
-          <text class="t-s" x="230" y="295">待つ設定のとき止まる</text>
+
           <text class="t-m" x="720" y="118" text-anchor="middle">RTL_RETURN_ALT</text>
           <text class="t-s" x="720" y="137" text-anchor="middle">帰還先からの高さ</text>
-          <text class="t-s rtl-after" x="620" y="318" text-anchor="middle">途切れたときの位置</text>
+          <text class="t-s rtl-start" x="620" y="318" text-anchor="middle">帰還を始める位置</text>
           <text class="t-s" x="180" y="382" text-anchor="middle">帰還先（ホームなど）</text>
 
           <rect class="box-sub" x="40" y="322" width="90" height="38" rx="6"/>
           <text class="t-s" x="85" y="346" text-anchor="middle">送信機</text>
           <path class="line rtl-link" d="M130,335 L590,282"/>
-          <g class="rtl-signals"><circle class="rtl-signal" cx="130" cy="335" r="5"/><circle class="rtl-signal rtl-signal-2" cx="130" cy="335" r="5"/><circle class="rtl-signal rtl-signal-3" cx="130" cy="335" r="5"/></g>
+          <g class="rtl-signals"><circle class="rtl-signal rtl-signal-1" cx="130" cy="335" r="5"/><circle class="rtl-signal rtl-signal-2" cx="130" cy="335" r="5"/><circle class="rtl-signal rtl-signal-3" cx="130" cy="335" r="5"/></g>
           <path class="rtl-cut" d="M431,290 L449,308 M449,290 L431,308"/>
-          <text class="t-s rtl-after" x="450" y="338" text-anchor="middle">手動操縦の入力が途切れる</text>
+          <text class="t-s rtl-cut-text" x="450" y="338" text-anchor="middle">手動操縦の入力が途切れる</text>
 
           <g class="rtl-drone"><g class="rtl-tilt">
-            <path class="rtl-leg" d="M612,284 L606,296 M628,284 L634,296"/>
+            <path class="rtl-foot" d="M612,284 L606,296 M628,284 L634,296"/>
             <path class="rtl-arm" d="M594,274 H646 M594,274 V268 M646,274 V268 M580,268 H608 M632,268 H660"/>
             <rect class="box" x="606" y="272" width="28" height="13" rx="4"/>
           </g></g>
         </svg>
       </div>
-      <figcaption>図10.3 手動操縦の入力が途切れてから、帰還して着陸するまで（マルチコプターを横から見た模式図。飛び方の物理の計算はしていない）</figcaption>
+      <figcaption>図10.3 手動操縦の入力が途切れてから、帰還して着陸するまで（マルチコプターを横から見た模式図。時間は実際の長さではなく、飛び方の物理の計算はしていない）</figcaption>
     </figure>
-    <p>図10.3の上の段は、PX4 が帰還を始めるまでの流れです。入力の途切れを判定したら、すぐには帰らず、Hold でその場に 5 秒とどまります（<a href="ch09-commander-safety.html#s6-2">9.6.2</a>）。帰還が始まると、番号の順に飛びます。地上局との通信だけが途切れた場合は、定義の既定では帰還しません（<code>NAV_DLL_ACT</code> が 0）。SITL の <code>gz_x500</code> は 2 なので、帰還します（<a href="ch15-testing.html#s3-3">15.3.3</a>）。</p>
+    <p>図10.3の上の段は、PX4 が帰還を始めるまでの流れです。太い枠が、図の示している段階です。入力が届かなくなっても、途切れと判定するまでの 0.5 秒は、最後に届いた入力のまま飛び続けます。判定したら、すぐには帰らず、Hold でその場に 5 秒とどまります（<a href="ch09-commander-safety.html#s6-2">9.6.2</a>）。帰還が始まると、番号の順に飛びます。地上局との通信だけが途切れた場合は、定義の既定では帰還しません（<code>NAV_DLL_ACT</code> が 0）。SITL の <code>gz_x500</code> は 2 なので、帰還します（<a href="ch15-testing.html#s3-3">15.3.3</a>）。</p>
     <p><code>RTL_RETURN_ALT</code> と書いた矢印は飛行の経路ではなく、帰還先の地点から測った高さを表します。</p>
     <p>マルチコプターが帰還先の近くにいる場合は、高く上がる必要がないので、低い高さになります。既定の設定（<code>RTL_CONE_ANG</code> が 45 度）では、帰還先から 10 m 以内なら、水平の距離の2倍を帰還先に足した高さです。今の高さがそれより高ければ、下げずにその高さで帰ります。</p>
     <div class="callout ref">
@@ -559,7 +593,7 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
     <ol>
       <li><code>CLIMBING</code>: 今の場所で、帰還の高さまで上昇する。</li>
       <li><code>MOVE_TO_LOITER</code>: 帰還先の上まで、その高さで移動する。</li>
-      <li>（待つ場合のみ）<code>LOITER_DOWN</code> で <code>RTL_DESCEND_ALT</code> まで降り、<code>LOITER_HOLD</code> で待ち、<code>MOVE_TO_LAND_HOVER</code> で着陸の位置に移る。</li>
+      <li><code>LOITER_DOWN</code> で <code>RTL_DESCEND_ALT</code>（待つ高さ）まで降り、<code>LOITER_HOLD</code> で待ち、<code>MOVE_TO_LAND_HOVER</code> で着陸の位置に移る。マルチコプターは、<code>RTL_LAND_DELAY</code> で待つ設定にしたときだけ、この段階に入る。</li>
       <li><code>LAND</code>: 着陸する。</li>
     </ol>
     <p>すでに帰還の高さより上なら <code>CLIMBING</code> を飛ばします。着陸している状態で始めた場合は、何もしません。</p>

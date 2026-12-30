@@ -138,16 +138,30 @@ svg .t-b{fill:var(--ink);font-family:var(--body);font-size:15px;font-weight:700}
 svg .t-s{fill:var(--sub);font-family:var(--body);font-size:12px}
 svg .t-m{fill:var(--ink);font-family:var(--mono);font-size:12px}
 
-/* 動く図: 「図を動かす」が選ばれている間だけ動く（最初から選んでおく）。止まった図だけで内容が読めるように描く。
-   「動きを減らす」設定のときは、選ぶ欄を出さず、図も動かさない。図ごとの動きは、ページの style に書く。 */
+/* 動く図: 最初から動いて繰り返し、「最初から見る」を押すと、いつでも段階1の頭に戻る。止まった図だけで内容が読めるように描く。
+   ボタンの正体は隠したチェックで、選ぶ・外すのたびに、図の動きを、名前だけが違う同じ動き（末尾が -again）に入れ替えて 0 秒から始める。
+   「動きを減らす」設定のときは、ボタンを出さず、図も動かさない。図ごとの動きは、ページの style に、2組を必ずそろえて書く。 */
 .play-switch,.play-label{display:none}
 @media screen and (prefers-reduced-motion:no-preference){
-  figure:has(> .play-switch){display:grid;grid-template-columns:auto 1fr;align-items:center}
-  figure:has(> .play-switch) > .diagram,figure:has(> .play-switch) > figcaption{grid-column:1 / -1;min-width:0}
-  .play-switch{display:block;width:20px;height:20px;margin:0;accent-color:var(--accent)}
-  .play-label{display:flex;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+  figure:has(> .play-switch){display:grid;grid-template-columns:minmax(0,1fr)}
+  figure:has(> .play-switch) > .diagram{grid-area:1 / 1}
+  figure:has(> .play-switch) > .diagram svg{padding-top:36px} /* ボタンの帯。図の中身と重ねない */
+  .play-switch{display:block;position:absolute;width:1px;height:1px;margin:0;opacity:0}
+  /* 押せる範囲は高さ 44px、見た目は 24px */
+  .play-label{grid-area:1 / 1;place-self:start;z-index:1;margin:-2px 8px;display:flex;align-items:center;min-height:44px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  .play-label > span{--edge:color-mix(in srgb,var(--ink) 52%,var(--surface));display:inline-flex;align-items:center;gap:.45em;height:24px;padding:0 8px;font-size:12px;line-height:1;color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--ink) 32%,var(--surface));border-radius:4px;box-shadow:0 2px 0 var(--edge);transition:transform .08s,box-shadow .08s,background-color .12s}
+  .play-label > span::before{content:"";width:1.05em;height:1.05em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v6h6'/%3E%3Cpath d='M4.6 10a8 8 0 1 1-.4 5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v6h6'/%3E%3Cpath d='M4.6 10a8 8 0 1 1-.4 5'/%3E%3C/svg%3E") center/contain no-repeat}
+  @media (hover:hover){.play-label:hover > span{background:color-mix(in srgb,var(--ink) 18%,var(--surface))}} /* 指で押す端末では、押したあとも色が残るため除く */
+  .play-label:active > span,.play-switch:active + .play-label > span{transform:translateY(1px);background:color-mix(in srgb,var(--ink) 24%,var(--surface));box-shadow:0 1px 0 var(--edge)}
+  .play-switch:focus-visible + .play-label > span{outline:3px solid var(--focus);outline-offset:3px}
 }
-.play-switch:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* 指で押したときの沈み（:active が効かない端末のため。押すたびに1回動く。ページを開いたときにも1回動く） */
+@media screen and (hover:none) and (prefers-reduced-motion:no-preference){
+  .play-switch:checked + .play-label > span{animation:play-tap .22s}
+  .play-switch:not(:checked) + .play-label > span{animation:play-tap-again .22s}
+}
+@keyframes play-tap{40%{transform:translateY(1px);box-shadow:0 1px 0 var(--edge)}}
+@keyframes play-tap-again{40%{transform:translateY(1px);box-shadow:0 1px 0 var(--edge)}}
 
 /* 特集: コンポーネントの仕様の箱 */
 .component{border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}

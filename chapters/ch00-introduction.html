@@ -7,44 +7,81 @@
 <meta name="description" content="PX4 を少し触った人が、プロの技術者を目指すための出発点。教科書の地図と、ドローンの基礎（機体の部品、飛ぶ仕組み、座標系、姿勢の表し方）をそろえる章。">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
-/* 図0.2 の下の段: 11 秒で1周。0〜2 秒はホバリング、2〜4 秒は前を下げて後ろを上げる、4〜6 秒は逆の差、6〜10 秒は傾いたまま進む、10〜10.4 秒で消える。
-   傾きは、2〜4 秒に回る速さが増し、4〜6 秒に減って止まる形。位置は、傾きに比例して加速する形に合わせた目安。止まった図は 4 の段階の絵。 */
+/* 図0.2 の下の段: 11.4 秒で1周。0〜2 秒はホバリング、2〜4.5 秒は前を下げて後ろを上げる、4.5〜7 秒は逆の差、7〜11 秒は傾いたまま進み、11.4 秒までに消える。
+   傾きは、段階2で回る速さが増し、段階3で減って止まる形。位置は、傾きに比例して加速する形に合わせた目安。止まった図は 4 の段階の絵。 */
 .fwd-now{fill:none;stroke:var(--accent);stroke-width:4}
 .fwd-now-1,.fwd-now-2,.fwd-now-3{opacity:0}
 .fwd-frame{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linecap:round}
 .fwd-thrust{stroke:var(--accent);stroke-width:4;fill:none}
 .fwd-head{fill:var(--accent)}
+/* 動くのは下の段だけなので、ボタンは下の段の左（段階1の上）に置く。段階1の枠の上端は、幅 800 の絵の上から 342（342 ÷ 800 = .4275。18px は図の余白と線）。
+   33px は、ボタンの下端と枠の間を約 6px 空けるための値。絵の中で下の段を動かしたら、.4275 も直す。 */
+/* 図が横にスクロールする幅（744px 未満）では、題と重なるので、ほかの図と同じ左上のままにする。隠したチェックも一緒に動かし、押したときにページが上へ動かないようにする。 */
+@media screen and (min-width:744px) and (prefers-reduced-motion:no-preference){
+  figure:has(> .play-switch){position:relative}
+  figure:has(> .play-switch) > .diagram svg{padding-top:8px}
+  figure > .play-switch,figure > .play-switch + .play-label{margin-top:calc((max(650px,100%) - 18px)*.4275 - 33px)}
+}
 @media screen and (prefers-reduced-motion:no-preference){
-  .play-switch:checked ~ .diagram .fwd-pos{animation:fwd-pos 11s linear infinite}
-  .play-switch:checked ~ .diagram .fwd-tilt{animation:fwd-tilt 11s linear infinite}
-  .play-switch:checked ~ .diagram .fwd-front .fwd-thrust{animation:fwd-front-line 11s linear infinite}
-  .play-switch:checked ~ .diagram .fwd-front .fwd-head{animation:fwd-front-head 11s linear infinite}
-  .play-switch:checked ~ .diagram .fwd-rear .fwd-thrust{animation:fwd-rear-line 11s linear infinite}
-  .play-switch:checked ~ .diagram .fwd-rear .fwd-head{animation:fwd-rear-head 11s linear infinite}
-  .play-switch:checked ~ .diagram .fwd-now-1{animation:fwd-now-1 11s linear infinite}
-  .play-switch:checked ~ .diagram .fwd-now-2{animation:fwd-now-2 11s linear infinite}
-  .play-switch:checked ~ .diagram .fwd-now-3{animation:fwd-now-3 11s linear infinite}
-  .play-switch:checked ~ .diagram .fwd-now-4{animation:fwd-now-4 11s linear infinite}
+  .play-switch:checked ~ .diagram .fwd-pos{animation:fwd-pos 11.4s linear infinite}
+  .play-switch:checked ~ .diagram .fwd-tilt{animation:fwd-tilt 11.4s linear infinite}
+  .play-switch:checked ~ .diagram .fwd-front .fwd-thrust{animation:fwd-front-line 11.4s linear infinite}
+  .play-switch:checked ~ .diagram .fwd-front .fwd-head{animation:fwd-front-head 11.4s linear infinite}
+  .play-switch:checked ~ .diagram .fwd-rear .fwd-thrust{animation:fwd-rear-line 11.4s linear infinite}
+  .play-switch:checked ~ .diagram .fwd-rear .fwd-head{animation:fwd-rear-head 11.4s linear infinite}
+  .play-switch:checked ~ .diagram .fwd-now-1{animation:fwd-now-1 11.4s linear infinite}
+  .play-switch:checked ~ .diagram .fwd-now-2{animation:fwd-now-2 11.4s linear infinite}
+  .play-switch:checked ~ .diagram .fwd-now-3{animation:fwd-now-3 11.4s linear infinite}
+  .play-switch:checked ~ .diagram .fwd-now-4{animation:fwd-now-4 11.4s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .fwd-pos{animation:fwd-pos-again 11.4s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .fwd-tilt{animation:fwd-tilt-again 11.4s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .fwd-front .fwd-thrust{animation:fwd-front-line-again 11.4s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .fwd-front .fwd-head{animation:fwd-front-head-again 11.4s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .fwd-rear .fwd-thrust{animation:fwd-rear-line-again 11.4s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .fwd-rear .fwd-head{animation:fwd-rear-head-again 11.4s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .fwd-now-1{animation:fwd-now-1-again 11.4s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .fwd-now-2{animation:fwd-now-2-again 11.4s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .fwd-now-3{animation:fwd-now-3-again 11.4s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .fwd-now-4{animation:fwd-now-4-again 11.4s linear infinite}
 }
 @keyframes fwd-pos{
-  0%{transform:translate(0,0);opacity:0}1%{opacity:1}
-  18.18%{transform:translate(0,0)}36.36%{transform:translate(4px,0)}45.45%{transform:translate(22px,0)}54.55%{transform:translate(63px,0)}
-  59.09%{transform:translate(93px,0)}63.64%{transform:translate(130px,0)}68.18%{transform:translate(174px,0)}72.73%{transform:translate(225px,0)}
-  77.27%{transform:translate(282px,0)}81.82%{transform:translate(346px,0)}86.36%{transform:translate(417px,0)}
-  90.91%{transform:translate(495px,0);opacity:1}94.55%,100%{transform:translate(562px,0);opacity:0}
+  0%{transform:translate(0,0);opacity:0}0.9649%{opacity:1}
+  17.5421%{transform:translate(0,0)}39.4693%{transform:translate(4px,0)}50.4331%{transform:translate(22px,0)}61.4079%{transform:translate(63px,0)}
+  65.7886%{transform:translate(93px,0)}70.1789%{transform:translate(130px,0)}74.5596%{transform:translate(174px,0)}78.9500%{transform:translate(225px,0)}
+  83.3307%{transform:translate(282px,0)}87.7211%{transform:translate(346px,0)}92.1018%{transform:translate(417px,0)}
+  96.4921%{transform:translate(495px,0);opacity:1}100%{transform:translate(562px,0);opacity:0}
 }
 @keyframes fwd-tilt{
-  0%{transform:rotate(0)}18.18%{transform:rotate(0);animation-timing-function:cubic-bezier(.33,0,.67,.33)}
-  36.36%{transform:rotate(7deg);animation-timing-function:cubic-bezier(.33,.67,.67,1)}54.55%,100%{transform:rotate(14deg)}
+  0%{transform:rotate(0)}17.5421%{transform:rotate(0);animation-timing-function:cubic-bezier(.33,0,.67,.33)}
+  39.4693%{transform:rotate(7deg);animation-timing-function:cubic-bezier(.33,.67,.67,1)}61.4079%,100%{transform:rotate(14deg)}
 }
-@keyframes fwd-front-line{0%,18.18%{transform:scaleY(1)}20%,36.36%{transform:scaleY(.6)}38.18%,54.55%{transform:scaleY(1.4)}56.36%,100%{transform:scaleY(1)}}
-@keyframes fwd-front-head{0%,18.18%{transform:translate(0,0)}20%,36.36%{transform:translate(0,20px)}38.18%,54.55%{transform:translate(0,-20px)}56.36%,100%{transform:translate(0,0)}}
-@keyframes fwd-rear-line{0%,18.18%{transform:scaleY(1)}20%,36.36%{transform:scaleY(1.4)}38.18%,54.55%{transform:scaleY(.6)}56.36%,100%{transform:scaleY(1)}}
-@keyframes fwd-rear-head{0%,18.18%{transform:translate(0,0)}20%,36.36%{transform:translate(0,-20px)}38.18%,54.55%{transform:translate(0,20px)}56.36%,100%{transform:translate(0,0)}}
-@keyframes fwd-now-1{0%,18.17%{opacity:1}18.18%,100%{opacity:0}}
-@keyframes fwd-now-2{0%,18.17%{opacity:0}18.18%,36.35%{opacity:1}36.36%,100%{opacity:0}}
-@keyframes fwd-now-3{0%,36.35%{opacity:0}36.36%,54.54%{opacity:1}54.55%,100%{opacity:0}}
-@keyframes fwd-now-4{0%,54.54%{opacity:0}54.55%,94.54%{opacity:1}94.55%,100%{opacity:0}}
+@keyframes fwd-front-line{0%,17.5421%{transform:scaleY(1)}19.7368%,39.4693%{transform:scaleY(.6)}41.6645%,61.4079%{transform:scaleY(1.4)}63.1544%,100%{transform:scaleY(1)}}
+@keyframes fwd-front-head{0%,17.5421%{transform:translate(0,0)}19.7368%,39.4693%{transform:translate(0,20px)}41.6645%,61.4079%{transform:translate(0,-20px)}63.1544%,100%{transform:translate(0,0)}}
+@keyframes fwd-rear-line{0%,17.5421%{transform:scaleY(1)}19.7368%,39.4693%{transform:scaleY(1.4)}41.6645%,61.4079%{transform:scaleY(.6)}63.1544%,100%{transform:scaleY(1)}}
+@keyframes fwd-rear-head{0%,17.5421%{transform:translate(0,0)}19.7368%,39.4693%{transform:translate(0,-20px)}41.6645%,61.4079%{transform:translate(0,20px)}63.1544%,100%{transform:translate(0,0)}}
+@keyframes fwd-now-1{0.0000%,17.5351%{opacity:1}17.5439%,100%{opacity:0}}
+@keyframes fwd-now-2{0%,17.5351%{opacity:0}17.5439%,39.4649%{opacity:1}39.4737%,100%{opacity:0}}
+@keyframes fwd-now-3{0%,39.4649%{opacity:0}39.4737%,61.3947%{opacity:1}61.4035%,100%{opacity:0}}
+@keyframes fwd-now-4{0%,61.3947%{opacity:0}61.4035%,100%{opacity:1}}
+@keyframes fwd-pos-again{
+  0%{transform:translate(0,0);opacity:0}0.9649%{opacity:1}
+  17.5421%{transform:translate(0,0)}39.4693%{transform:translate(4px,0)}50.4331%{transform:translate(22px,0)}61.4079%{transform:translate(63px,0)}
+  65.7886%{transform:translate(93px,0)}70.1789%{transform:translate(130px,0)}74.5596%{transform:translate(174px,0)}78.9500%{transform:translate(225px,0)}
+  83.3307%{transform:translate(282px,0)}87.7211%{transform:translate(346px,0)}92.1018%{transform:translate(417px,0)}
+  96.4921%{transform:translate(495px,0);opacity:1}100%{transform:translate(562px,0);opacity:0}
+}
+@keyframes fwd-tilt-again{
+  0%{transform:rotate(0)}17.5421%{transform:rotate(0);animation-timing-function:cubic-bezier(.33,0,.67,.33)}
+  39.4693%{transform:rotate(7deg);animation-timing-function:cubic-bezier(.33,.67,.67,1)}61.4079%,100%{transform:rotate(14deg)}
+}
+@keyframes fwd-front-line-again{0%,17.5421%{transform:scaleY(1)}19.7368%,39.4693%{transform:scaleY(.6)}41.6645%,61.4079%{transform:scaleY(1.4)}63.1544%,100%{transform:scaleY(1)}}
+@keyframes fwd-front-head-again{0%,17.5421%{transform:translate(0,0)}19.7368%,39.4693%{transform:translate(0,20px)}41.6645%,61.4079%{transform:translate(0,-20px)}63.1544%,100%{transform:translate(0,0)}}
+@keyframes fwd-rear-line-again{0%,17.5421%{transform:scaleY(1)}19.7368%,39.4693%{transform:scaleY(1.4)}41.6645%,61.4079%{transform:scaleY(.6)}63.1544%,100%{transform:scaleY(1)}}
+@keyframes fwd-rear-head-again{0%,17.5421%{transform:translate(0,0)}19.7368%,39.4693%{transform:translate(0,-20px)}41.6645%,61.4079%{transform:translate(0,20px)}63.1544%,100%{transform:translate(0,0)}}
+@keyframes fwd-now-1-again{0.0000%,17.5351%{opacity:1}17.5439%,100%{opacity:0}}
+@keyframes fwd-now-2-again{0%,17.5351%{opacity:0}17.5439%,39.4649%{opacity:1}39.4737%,100%{opacity:0}}
+@keyframes fwd-now-3-again{0%,39.4649%{opacity:0}39.4737%,61.3947%{opacity:1}61.4035%,100%{opacity:0}}
+@keyframes fwd-now-4-again{0%,61.3947%{opacity:0}61.4035%,100%{opacity:1}}
 </style>
 </head>
 <body class="with-toc">
@@ -229,7 +266,7 @@
     <h3 id="s5-2"><span class="sec-no">0.5.2</span> 向きを変える：反トルク</h3>
     <p>プロペラを回すと、機体には、プロペラと逆向きに回ろうとする力が働きます。これを反トルクと呼びます。クアッドコプターでは、隣り合うプロペラを互いに逆向きに回し、4つの反トルクを打ち消し合わせています。機首の向きを変えたいときは、時計回りの組と反時計回りの組の回転数に差をつけて、この釣り合いをわざと崩します（図0.2の上の右）。</p>
     <figure>
-      <input class="play-switch" type="checkbox" id="play02" autocomplete="off" checked><label class="play-label" for="play02">横から見た図を動かす（太い枠がいまの段階）</label>
+      <input class="play-switch" type="checkbox" id="play02" autocomplete="off" checked><label class="play-label" for="play02"><span>最初から見る</span></label>
       <div class="diagram">
         <svg viewBox="0 0 800 575" role="img" aria-label="クアッドコプターを真上から見た2つの図と、横から見た1つの図。真上から見た図では、どちらも、右前と左後ろのプロペラは反時計回り、左前と右後ろは時計回り。1つめは前へ傾け始めるときで、前の2つの回転数を下げ、後ろの2つを上げると、機体が前に傾き始める。2つめは機首を右へ向けるときで、反時計回りの2つを上げ、時計回りの2つを下げると、機体が右へ回る。横から見た図は、前へ進むときの4つの段階。1 ホバリングでは、前と後ろの推力が同じ。2 前を下げ、後ろを上げて傾け始める。3 前を上げ、後ろを下げて、傾く動きを止める。4 前と後ろの推力を同じにし、傾いたまま前へ進む">
           <defs>

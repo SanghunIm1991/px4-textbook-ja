@@ -7,47 +7,73 @@
 <meta name="description" content="シリアルポートの割り当て、MAVLink とその署名、uXRCE-DDS と ROS 2、RC 入力、DroneCAN、ESC への指令を、v1.18 の文書とソースコードに沿って説明し、機器をつないで設定し、つながらない原因を調べられるようにする章。">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
-/* 図4.2: 20 秒で1周（1 秒 = 5%）。0〜5 秒は位置の値だけで、2.9 秒に1つ欠ける。5〜9 秒は離陸の依頼が 6.6 秒に欠けて、返事が来ない。
-   9〜13 秒は送り直しと返事、13.5〜17 秒に離陸。横は地上局と機体の距離、縦は高さ。止まった図は、返事が届いた時点に、届いて消えた依頼の札も並べた絵。 */
+/* 図4.2: 15 秒で1周。時間は実際の長さではない。0〜4 秒は位置の値だけで、1.5 秒に1つ欠ける。4〜7 秒は離陸の依頼が 4.9 秒に欠けて、返事が来ない。
+   7〜11 秒は送り直しと返事、11.2〜13.7 秒に離陸。文字は、段階の切り替わりでだけ変える。横は地上局と機体の距離、縦は高さ。
+   止まった図は、返事が届いた時点（段階3）に、届いて消えた依頼の札も並べた絵。 */
 .msg-now{fill:none;stroke:var(--accent);stroke-width:4;opacity:0}
 .msg-link{fill:none;stroke-dasharray:5 5}
 .msg-dot{fill:var(--ink)}
 .msg-cross{fill:none;stroke:var(--ink);stroke-width:3}
 .msg-frame{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
 .msg-radio{transform-origin:150px 274px}
-.msg-lost-value,.msg-lost-request,.msg-no-reply,.msg-height{opacity:0}
+.msg-now-3{opacity:1}
+.msg-lost-value,.msg-lost-request,.msg-next{opacity:0}
 @media screen and (prefers-reduced-motion:no-preference){
-  .play-switch:checked ~ .diagram .msg-now-1{animation:msg-now-1 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-now-2{animation:msg-now-2 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-now-3{animation:msg-now-3 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-now-4{animation:msg-now-4 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-dot-1{animation:msg-dot-1 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-dot-2{animation:msg-dot-2 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-dot-3{animation:msg-dot-3 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-lost-value{animation:msg-lost-value 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-lost-request{animation:msg-lost-request 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-no-reply{animation:msg-no-reply 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-request{animation:msg-request 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-reply{animation:msg-reply 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-drone{animation:msg-drone 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-radio{animation:msg-radio 20s linear infinite}
-  .play-switch:checked ~ .diagram .msg-height{animation:msg-height 20s linear infinite}
+  .play-switch:checked ~ .diagram .msg-now-1{animation:msg-now-1 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-now-2{animation:msg-now-2 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-now-3{animation:msg-now-3 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-now-4{animation:msg-now-4 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-dot-1{animation:msg-dot-1 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-dot-2{animation:msg-dot-2 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-dot-3{animation:msg-dot-3 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-lost-value{animation:msg-lost-value 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-lost-request{animation:msg-lost-request 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-request{animation:msg-request 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-reply{animation:msg-reply 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-drone{animation:msg-drone 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-radio{animation:msg-radio 15s linear infinite}
+  .play-switch:checked ~ .diagram .msg-next{animation:msg-now-1 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-now-1{animation:msg-now-1-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-now-2{animation:msg-now-2-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-now-3{animation:msg-now-3-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-now-4{animation:msg-now-4-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-dot-1{animation:msg-dot-1-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-dot-2{animation:msg-dot-2-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-dot-3{animation:msg-dot-3-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-lost-value{animation:msg-lost-value-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-lost-request{animation:msg-lost-request-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-request{animation:msg-request-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-reply{animation:msg-reply-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-drone{animation:msg-drone-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-radio{animation:msg-radio-again 15s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .msg-next{animation:msg-now-1-again 15s linear infinite}
 }
-@keyframes msg-dot-1{0.00%{transform:translateX(52px);opacity:1}12.49%{transform:translateX(-410px);opacity:1}12.50%{transform:translateX(52px);opacity:1}24.99%{transform:translateX(-410px);opacity:1}25.00%{transform:translateX(52px);opacity:1}37.49%{transform:translateX(-410px);opacity:1}37.50%{transform:translateX(52px);opacity:1}49.99%{transform:translateX(-410px);opacity:1}50.00%{transform:translateX(52px);opacity:1}62.49%{transform:translateX(-410px);opacity:1}62.50%{transform:translateX(52px);opacity:1}74.99%{transform:translateX(-410px);opacity:1}75.00%{transform:translateX(52px);opacity:1}87.49%{transform:translateX(-410px);opacity:1}87.50%{transform:translateX(52px);opacity:1}100.00%{transform:translateX(-410px);opacity:1}}
-@keyframes msg-dot-2{0.00%{transform:translateX(52px);opacity:1}8.32%{transform:translateX(-256px);opacity:1}8.33%{transform:translateX(206px);opacity:1}14.61%{transform:translateX(-26px);opacity:1}14.62%{transform:translateX(-26px);opacity:0}20.82%{transform:translateX(-256px);opacity:0}20.83%{transform:translateX(206px);opacity:1}33.32%{transform:translateX(-256px);opacity:1}33.33%{transform:translateX(206px);opacity:1}45.82%{transform:translateX(-256px);opacity:1}45.83%{transform:translateX(206px);opacity:1}58.32%{transform:translateX(-256px);opacity:1}58.33%{transform:translateX(206px);opacity:1}70.82%{transform:translateX(-256px);opacity:1}70.83%{transform:translateX(206px);opacity:1}83.32%{transform:translateX(-256px);opacity:1}83.33%{transform:translateX(206px);opacity:1}95.82%{transform:translateX(-256px);opacity:1}95.83%{transform:translateX(206px);opacity:1}100.00%{transform:translateX(52px);opacity:1}}
-@keyframes msg-dot-3{0.00%{transform:translateX(52px);opacity:1}4.16%{transform:translateX(-102px);opacity:1}4.17%{transform:translateX(360px);opacity:1}16.66%{transform:translateX(-102px);opacity:1}16.67%{transform:translateX(360px);opacity:1}29.16%{transform:translateX(-102px);opacity:1}29.17%{transform:translateX(360px);opacity:1}41.66%{transform:translateX(-102px);opacity:1}41.67%{transform:translateX(360px);opacity:1}54.16%{transform:translateX(-102px);opacity:1}54.17%{transform:translateX(360px);opacity:1}66.66%{transform:translateX(-102px);opacity:1}66.67%{transform:translateX(360px);opacity:1}79.16%{transform:translateX(-102px);opacity:1}79.17%{transform:translateX(360px);opacity:1}91.66%{transform:translateX(-102px);opacity:1}91.67%{transform:translateX(360px);opacity:1}100.00%{transform:translateX(52px);opacity:1}}
-@keyframes msg-now-1{0.00%,24.99%{opacity:1}25.00%,100%{opacity:0}}
-@keyframes msg-now-2{0%,24.99%{opacity:0}25.00%,44.99%{opacity:1}45.00%,100%{opacity:0}}
-@keyframes msg-now-3{0%,44.99%{opacity:0}45.00%,64.99%{opacity:1}65.00%,100%{opacity:0}}
-@keyframes msg-now-4{0%,64.99%{opacity:0}65.00%,100.00%{opacity:1}}
-@keyframes msg-lost-value{0%,14.60%{opacity:0}14.61%,24.99%{opacity:1}25.00%,100%{opacity:0}}
-@keyframes msg-lost-request{0%,32.99%{opacity:0}33.00%,44.99%{opacity:1}45.00%,100%{opacity:0}}
-@keyframes msg-no-reply{0%,36.99%{opacity:0}37.00%,44.99%{opacity:1}45.00%,100%{opacity:0}}
-@keyframes msg-height{0%,84.99%{opacity:0}85.00%,97.99%{opacity:1}98.00%,100%{opacity:0}}
-@keyframes msg-request{0%,24.99%{opacity:0;transform:translateX(-285px)}25.00%{opacity:1;transform:translateX(-285px)}33.00%{opacity:1;transform:translateX(-145px)}44.98%{opacity:1;transform:translateX(-145px)}44.99%{opacity:0;transform:translateX(-285px)}45.00%{opacity:1;transform:translateX(-285px)}54.00%,54.99%{opacity:1;transform:translateX(0)}55.00%,100%{opacity:0;transform:translateX(0)}}
-@keyframes msg-reply{0%,54.99%{opacity:0;transform:translateX(285px)}55.00%{opacity:1;transform:translateX(285px)}62.50%,64.99%{opacity:1;transform:translateX(0)}65.00%,100%{opacity:0;transform:translateX(0)}}
-@keyframes msg-drone{0%{opacity:0;transform:translateY(0)}1%{opacity:1}67.50%{transform:translateY(0);animation-timing-function:ease-in-out}85.00%,98.00%{opacity:1;transform:translateY(-90px)}100%{opacity:0;transform:translateY(-90px)}}
-@keyframes msg-radio{0%{opacity:0;transform:rotate(0)}1%{opacity:1}67.50%{transform:rotate(0);animation-timing-function:ease-in-out}85.00%,98.00%{opacity:1;transform:rotate(-10deg)}100%{opacity:0;transform:rotate(-10deg)}}
+@keyframes msg-dot-1{0.0000%{transform:translateX(-57px);opacity:1}12.7353%{transform:translateX(-410px);opacity:1}12.7420%{transform:translateX(52px);opacity:1}29.4020%{transform:translateX(-410px);opacity:1}29.4087%{transform:translateX(52px);opacity:1}46.0687%{transform:translateX(-410px);opacity:1}46.0753%{transform:translateX(52px);opacity:1}62.7353%{transform:translateX(-410px);opacity:1}62.7420%{transform:translateX(52px);opacity:1}79.4020%{transform:translateX(-410px);opacity:1}79.4087%{transform:translateX(52px);opacity:1}96.0687%{transform:translateX(-410px);opacity:1}96.0753%{transform:translateX(52px);opacity:1}100%{transform:translateX(-57px);opacity:1}}
+@keyframes msg-dot-2{0.0000%{transform:translateX(-211px);opacity:1}1.6240%{transform:translateX(-256px);opacity:1}1.6307%{transform:translateX(206px);opacity:1}9.9933%{transform:translateX(-26px);opacity:1}10.0000%{transform:translateX(-26px);opacity:0}18.2907%{transform:translateX(-256px);opacity:0}18.2973%{transform:translateX(206px);opacity:1}34.9573%{transform:translateX(-256px);opacity:1}34.9640%{transform:translateX(206px);opacity:1}51.6240%{transform:translateX(-256px);opacity:1}51.6307%{transform:translateX(206px);opacity:1}68.2907%{transform:translateX(-256px);opacity:1}68.2973%{transform:translateX(206px);opacity:1}84.9573%{transform:translateX(-256px);opacity:1}84.9640%{transform:translateX(206px);opacity:1}100%{transform:translateX(-211px);opacity:1}}
+@keyframes msg-dot-3{0.0000%{transform:translateX(97px);opacity:1}7.1793%{transform:translateX(-102px);opacity:1}7.1860%{transform:translateX(360px);opacity:1}23.8460%{transform:translateX(-102px);opacity:1}23.8527%{transform:translateX(360px);opacity:1}40.5127%{transform:translateX(-102px);opacity:1}40.5193%{transform:translateX(360px);opacity:1}57.1793%{transform:translateX(-102px);opacity:1}57.1860%{transform:translateX(360px);opacity:1}73.8460%{transform:translateX(-102px);opacity:1}73.8527%{transform:translateX(360px);opacity:1}90.5127%{transform:translateX(-102px);opacity:1}90.5193%{transform:translateX(360px);opacity:1}100%{transform:translateX(97px);opacity:1}}
+@keyframes msg-now-1{0.0000%,26.6600%{opacity:1}26.6667%,100%{opacity:0}}
+@keyframes msg-now-2{0%,26.6600%{opacity:0}26.6667%,46.6600%{opacity:1}46.6667%,100%{opacity:0}}
+@keyframes msg-now-3{0%,46.6600%{opacity:0}46.6667%,73.3267%{opacity:1}73.3333%,100%{opacity:0}}
+@keyframes msg-now-4{0%,73.3267%{opacity:0}73.3333%,100%{opacity:1}}
+@keyframes msg-lost-value{0%,9.9933%{opacity:0}10.0000%,26.6600%{opacity:1}26.6667%,100%{opacity:0}}
+@keyframes msg-lost-request{0%,32.6600%{opacity:0}32.6667%,46.6600%{opacity:1}46.6667%,100%{opacity:0}}
+@keyframes msg-request{0.0000%,26.6600%{opacity:0;transform:translateX(-285px)}26.6667%{opacity:1;transform:translateX(-285px)}32.6667%,46.6600%{opacity:1;transform:translateX(-145px)}46.6667%{opacity:1;transform:translateX(-285px)}57.3333%,59.9933%{opacity:1;transform:translateX(0)}60.0000%,100%{opacity:0;transform:translateX(0)}}
+@keyframes msg-reply{0.0000%,59.9933%{opacity:0;transform:translateX(285px)}60.0000%{opacity:1;transform:translateX(285px)}69.3333%,73.3267%{opacity:1;transform:translateX(0)}73.3333%,100%{opacity:0;transform:translateX(0)}}
+@keyframes msg-drone{0.0000%{opacity:0;transform:translateY(0)}1.0000%{opacity:1}74.6667%{transform:translateY(0);animation-timing-function:ease-in-out}91.3333%,98.0000%{opacity:1;transform:translateY(-90px)}100%{opacity:0;transform:translateY(-90px)}}
+@keyframes msg-radio{0.0000%{opacity:0;transform:rotate(0)}1.0000%{opacity:1}74.6667%{transform:rotate(0);animation-timing-function:ease-in-out}91.3333%,98.0000%{opacity:1;transform:rotate(-10deg)}100%{opacity:0;transform:rotate(-10deg)}}
+@keyframes msg-dot-1-again{0.0000%{transform:translateX(-57px);opacity:1}12.7353%{transform:translateX(-410px);opacity:1}12.7420%{transform:translateX(52px);opacity:1}29.4020%{transform:translateX(-410px);opacity:1}29.4087%{transform:translateX(52px);opacity:1}46.0687%{transform:translateX(-410px);opacity:1}46.0753%{transform:translateX(52px);opacity:1}62.7353%{transform:translateX(-410px);opacity:1}62.7420%{transform:translateX(52px);opacity:1}79.4020%{transform:translateX(-410px);opacity:1}79.4087%{transform:translateX(52px);opacity:1}96.0687%{transform:translateX(-410px);opacity:1}96.0753%{transform:translateX(52px);opacity:1}100%{transform:translateX(-57px);opacity:1}}
+@keyframes msg-dot-2-again{0.0000%{transform:translateX(-211px);opacity:1}1.6240%{transform:translateX(-256px);opacity:1}1.6307%{transform:translateX(206px);opacity:1}9.9933%{transform:translateX(-26px);opacity:1}10.0000%{transform:translateX(-26px);opacity:0}18.2907%{transform:translateX(-256px);opacity:0}18.2973%{transform:translateX(206px);opacity:1}34.9573%{transform:translateX(-256px);opacity:1}34.9640%{transform:translateX(206px);opacity:1}51.6240%{transform:translateX(-256px);opacity:1}51.6307%{transform:translateX(206px);opacity:1}68.2907%{transform:translateX(-256px);opacity:1}68.2973%{transform:translateX(206px);opacity:1}84.9573%{transform:translateX(-256px);opacity:1}84.9640%{transform:translateX(206px);opacity:1}100%{transform:translateX(-211px);opacity:1}}
+@keyframes msg-dot-3-again{0.0000%{transform:translateX(97px);opacity:1}7.1793%{transform:translateX(-102px);opacity:1}7.1860%{transform:translateX(360px);opacity:1}23.8460%{transform:translateX(-102px);opacity:1}23.8527%{transform:translateX(360px);opacity:1}40.5127%{transform:translateX(-102px);opacity:1}40.5193%{transform:translateX(360px);opacity:1}57.1793%{transform:translateX(-102px);opacity:1}57.1860%{transform:translateX(360px);opacity:1}73.8460%{transform:translateX(-102px);opacity:1}73.8527%{transform:translateX(360px);opacity:1}90.5127%{transform:translateX(-102px);opacity:1}90.5193%{transform:translateX(360px);opacity:1}100%{transform:translateX(97px);opacity:1}}
+@keyframes msg-now-1-again{0.0000%,26.6600%{opacity:1}26.6667%,100%{opacity:0}}
+@keyframes msg-now-2-again{0%,26.6600%{opacity:0}26.6667%,46.6600%{opacity:1}46.6667%,100%{opacity:0}}
+@keyframes msg-now-3-again{0%,46.6600%{opacity:0}46.6667%,73.3267%{opacity:1}73.3333%,100%{opacity:0}}
+@keyframes msg-now-4-again{0%,73.3267%{opacity:0}73.3333%,100%{opacity:1}}
+@keyframes msg-lost-value-again{0%,9.9933%{opacity:0}10.0000%,26.6600%{opacity:1}26.6667%,100%{opacity:0}}
+@keyframes msg-lost-request-again{0%,32.6600%{opacity:0}32.6667%,46.6600%{opacity:1}46.6667%,100%{opacity:0}}
+@keyframes msg-request-again{0.0000%,26.6600%{opacity:0;transform:translateX(-285px)}26.6667%{opacity:1;transform:translateX(-285px)}32.6667%,46.6600%{opacity:1;transform:translateX(-145px)}46.6667%{opacity:1;transform:translateX(-285px)}57.3333%,59.9933%{opacity:1;transform:translateX(0)}60.0000%,100%{opacity:0;transform:translateX(0)}}
+@keyframes msg-reply-again{0.0000%,59.9933%{opacity:0;transform:translateX(285px)}60.0000%{opacity:1;transform:translateX(285px)}69.3333%,73.3267%{opacity:1;transform:translateX(0)}73.3333%,100%{opacity:0;transform:translateX(0)}}
+@keyframes msg-drone-again{0.0000%{opacity:0;transform:translateY(0)}1.0000%{opacity:1}74.6667%{transform:translateY(0);animation-timing-function:ease-in-out}91.3333%,98.0000%{opacity:1;transform:translateY(-90px)}100%{opacity:0;transform:translateY(-90px)}}
+@keyframes msg-radio-again{0.0000%{opacity:0;transform:rotate(0)}1.0000%{opacity:1}74.6667%{transform:rotate(0);animation-timing-function:ease-in-out}91.3333%,98.0000%{opacity:1;transform:rotate(-10deg)}100%{opacity:0;transform:rotate(-10deg)}}
 </style>
 </head>
 <body class="with-toc">
@@ -231,7 +257,7 @@
     <p>2つ目と3つ目のように、目的ごとに決まったやり取りの手順を、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> ではマイクロサービスと呼びます。</p>
 
     <figure>
-      <input class="play-switch" type="checkbox" id="play42" autocomplete="off" checked><label class="play-label" for="play42">図を動かす（太い枠がいまの段階。✕ は、途中で欠けたメッセージ）</label>
+      <input class="play-switch" type="checkbox" id="play42" autocomplete="off" checked><label class="play-label" for="play42"><span>最初から見る</span></label>
       <div class="diagram">
         <svg viewBox="0 0 800 270" role="img" aria-label="地上局と、地上にいるアーム済みの機体が、無線でメッセージをやり取りする図。機体は位置の値を送り続け、1つ欠けても次が来る。地上局が送った離陸の依頼（COMMAND_LONG）が途中で欠けると、返事が来ないので、同じ依頼を送り直す。届くと、機体は COMMAND_ACK で受け付けたと返し、そのあと離陸する">
           <defs>
@@ -243,7 +269,7 @@
           <rect class="msg-now msg-now-1" x="20" y="10" width="175" height="48" rx="8"/>
           <rect class="box" x="215" y="10" width="175" height="48" rx="8"/>
           <text class="t-b" x="302" y="30" text-anchor="middle">コマンドが欠ける</text>
-          <text class="t-s" x="302" y="49" text-anchor="middle">返事を待つ</text>
+          <text class="t-s" x="302" y="49" text-anchor="middle">返事が来ない</text>
           <rect class="msg-now msg-now-2" x="215" y="10" width="175" height="48" rx="8"/>
           <rect class="box" x="410" y="10" width="175" height="48" rx="8"/>
           <text class="t-b" x="497" y="30" text-anchor="middle">送り直す</text>
@@ -269,10 +295,8 @@
             <circle class="msg-dot msg-dot-2" cx="406" cy="274" r="5"/>
             <circle class="msg-dot msg-dot-3" cx="252" cy="274" r="5"/>
           </g>
-          <g class="msg-lost-value">
-            <path class="msg-cross" d="M371,265 L389,283 M389,265 L371,283"/>
-            <text class="t-s" x="380" y="250" text-anchor="middle">1つ欠けても、次が来る</text>
-          </g>
+          <path class="msg-cross msg-lost-value" d="M371,265 L389,283 M389,265 L371,283"/>
+          <text class="t-s msg-next" x="380" y="250" text-anchor="middle">1つ欠けても、次が来る</text>
 
           <g class="msg-request">
             <rect class="tag" x="450" y="226" width="150" height="36" rx="6"/>
@@ -280,7 +304,7 @@
             <text class="t-m" x="525" y="256" text-anchor="middle">COMMAND_LONG</text>
           </g>
           <path class="msg-cross msg-lost-request" d="M446,235 L464,253 M464,235 L446,253"/>
-          <text class="t-s msg-no-reply" x="95" y="238" text-anchor="middle">返事が来ない</text>
+
           <g class="msg-reply">
             <rect class="tag" x="165" y="226" width="150" height="36" rx="6"/>
             <text class="t-s" x="240" y="241" text-anchor="middle">← 受け付けた</text>
@@ -292,17 +316,13 @@
             <rect class="box" x="646" y="276" width="28" height="13" rx="4"/>
             <text class="t-b" x="712" y="286">機体</text>
           </g>
-          <g class="msg-height">
-            <line class="line" x1="660" y1="300" x2="660" y2="216" marker-end="url(#ah42radio)"/>
-            <text class="t-s" x="672" y="254">2.5 m</text>
-            <text class="t-m" x="672" y="272">MIS_TAKEOFF_ALT</text>
-          </g>
+
           </g>
         </svg>
       </div>
       <figcaption>図4.2 送り続ける値と、返事を待つコマンド（無線でつないだマルチコプターを横から見た模式図。時間は実際の長さではなく、飛び方の物理の計算はしていない）</figcaption>
     </figure>
-    <p>図4.2は、地上にいるアーム済みの機体に、地上局から離陸を頼む様子です。上の段は、やり取りが進む順番です。位置の値は、1つ欠けても次の値が来るので、送り直しません。離陸の依頼は、途中で欠けると返事が来ないので、地上局が同じ依頼を送り直します。</p>
+    <p>図4.2は、地上にいるアーム済みの機体に、地上局から離陸を頼む様子です。上の段は、やり取りが進む順番です。太い枠が、図の示している段階です。破線の上の点は、機体が送り続ける位置の値です。図が動いている間に出る ✕ は、途中で欠けたメッセージを表します。位置の値は、1つ欠けても次の値が来るので、送り直しません。離陸の依頼は、途中で欠けると返事が来ないので、地上局が同じ依頼を送り直します。</p>
     <p>離陸の依頼への <code>COMMAND_ACK</code> は、依頼を受け付けたかどうかの返事で、離陸が終わった知らせではありません。離陸したかどうかは、そのあとに届く位置の値で確かめます。高さを指定しない依頼なら、マルチコプターは <code>MIS_TAKEOFF_ALT</code>（既定 2.5 m）の高さまで上がって止まります。</p>
 
     <h3 id="s3-2"><span class="sec-no">4.3.2</span> パケットの構造</h3>
