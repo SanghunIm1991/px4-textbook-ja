@@ -1,6 +1,6 @@
 """章の HTML を点検する（章は変えない。--shared・--compare・--seams は、結果を work/<章>-<種類>.txt に上書きで残す）。使い方: py -3.13 -I tools/check_chapter.py chapters/ch04-communication.html [...]
 
-見るもの: 避ける語、文体の候補、項目の箱の形（前の説明、「拡張する場所」の名前）、濃い枠と薄い枠の意味が書いていない図、幅の広い字体で箱からはみ出しうる図の文字、全部の行に字下げが残るコード、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
+見るもの: 避ける語、文体の候補、項目の箱の形（前の説明、「拡張する場所」の名前）、濃い枠と薄い枠の意味が書いていない図、トピック名を箱の中に書いた図、store の塗りと線の濃淡がそろわない図、幅の広い字体で箱からはみ出しうる図の文字、全部の行に字下げが残るコード、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
 「要確認」は誤りとは限らない（MAVLink の規格の名前など、px4-src に無くて正しいものもある）。
 指摘が 0 件でも、次は見ていない: 名前の意味・既定値・使い方、下線の無い名前、外部の URL が開けるか、
 「3・4節」のように並べた参照（最後の節だけを、そのページ自身の節として照らす）。
@@ -153,6 +153,44 @@ def shade_notes(raw, page):
             notes.append(f"SHADE_OK の {name} は要らない（濃淡の説明がある）")
         elif not told and (page, name) not in SHADE_OK:
             notes.append(f"要確認: {line}行 {name} に、濃い枠と薄い枠の意味が書いていない（箱の文字か位置の説明で分かる図は、理由を付けて SHADE_OK に足す）")
+    return notes
+
+
+@functools.lru_cache
+def topic_names():
+    """px4-src/msg の定義から、uORB のトピック名を集める。ファイル名を小文字と下線に直した名前と、「# TOPICS」の行に並んだ名前。"""
+    names = set()
+    for path in glob.glob(os.path.join(SRC, "msg", "**", "*.msg"), recursive=True):
+        stem = os.path.splitext(os.path.basename(path))[0]
+        names.add(re.sub(r"(?<!^)(?=[A-Z][a-z])|(?<=[a-z0-9])(?=[A-Z])", "_", stem).lower())
+        for line in re.findall(r"^#\s*TOPICS\s+(.*)$", read(path), flags=re.M):
+            names |= set(line.split())
+    return frozenset(names)
+
+
+def figure_notes(raw, topics):
+    """トピック名を箱の中に書いた図と、上下の線だけの形（store）で塗りと線の濃淡がそろわない図の候補を返す（docs/writing-rules.md の「図の形が表すもの」）。
+    見ないもの: トピック名を書かずにデータを箱にした図、ほかの箱を囲む枠に直接書いたトピック名（枠の中の矢印に添えた文字と見分けられない）、g で動かした図形。"""
+    notes = []
+    for m in re.finditer(r"<figure.*?</figure>", raw, flags=re.S):
+        name = (re.findall(FIGURE, m[0]) or ["番号の無い図"])[0]
+        shapes = [dict(re.findall(r'([\w-]+)="([^"]*)"', t)) for t in re.findall(r"<(?:rect|path)\b[^>]*>", m[0])]
+        spot = lambda a: tuple(float(a.get(k, 0)) for k in ("x", "y", "width", "height"))
+        inside = lambda r, x, y: r[0] <= x <= r[0] + r[2] and r[1] <= y <= r[1] + r[3]
+        boxes = [spot(a) for a in shapes if {"box", "box-sub"} & set(a.get("class", "").split())]
+        leaves = [r for r in boxes if not any(o != r and inside(r, o[0], o[1]) and inside(r, o[0] + o[2], o[1] + o[3]) for o in boxes)]
+        found = []
+        for tag, body in re.findall(r"<text\b([^>]*)>(.*?)</text>", m[0], flags=re.S):
+            a = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
+            if any(inside(r, float(a.get("x", 0)), float(a.get("y", 0))) for r in leaves):
+                found += [w for w in re.findall(r"[a-z0-9_]+", re.sub(r"<[^>]+>", "", body)) if w in topics and w not in found]
+        if found:
+            notes.append(f"要確認: {name} の箱の中にトピック名がある（{'、'.join(found)}）。トピックは矢印に添えるか、上下の線だけの形（store）にする")
+        for a in shapes:
+            for fill, edge in (("store", "store-edge"), ("store-sub", "store-edge-sub")):
+                if fill in a.get("class", "").split() and not any(
+                        edge in b.get("class", "").split() and b.get("d", "").startswith(f"M{a.get('x')},{a.get('y')} ") for b in shapes):
+                    notes.append(f"要確認: {name} の {fill}（x={a.get('x')}, y={a.get('y')}）に、対になる {edge} の線が無い")
     return notes
 
 
@@ -469,7 +507,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
     for i, line in enumerate(no_footer.split("\n"), 1):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
 
-    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + callout_notes(raw) + shade_notes(raw, page_key(path)) + indent_notes(raw) + fit_notes(raw)
+    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + callout_notes(raw) + shade_notes(raw, page_key(path)) + figure_notes(raw, topic_names()) + indent_notes(raw) + fit_notes(raw)
     notes += default_notes(raw, sitl_defaults(), known_defaults(read(KNOWN_DEFAULTS).splitlines()).get(num, set()))
     names, skipped = names_in(raw)
     missing, confirmed = sorted(names & absent), known.get(num, set())
@@ -817,6 +855,19 @@ def self_test(src_files, own_files):
     stale = shade_notes(fig("図10.3", "box-sub", 150, "濃い枠は甲"), "ch10")
     if len(got) != 1 or "5行 図9-2" not in got[0] or len(apart) != 1 or len(stale) != 1 or "要らない" not in stale[0]:
         missed.append(f"図の濃淡 {got} {stale}")
+    drawn = lambda n, body: f"<figure><svg>{body}</svg><figcaption>{n} 題</figcaption></figure>\n"
+    rect = '<rect class="{}" x="{}" y="{}" width="{}" height="{}"/>'.format
+    word = '<text class="t-m" x="{}" y="{}">{}</text>'.format
+    got = figure_notes(
+        drawn("図9.1", rect("box", 0, 0, 100, 50) + word(50, 25, "sensor_gyro"))  # 箱の中のトピック
+        + drawn("図9.2", rect("box", 0, 0, 100, 50) + word(150, 25, "sensor_gyro") + word(50, 25, "sensors"))  # 矢印のわき
+        + drawn("図9.3", rect("box", 0, 0, 300, 200) + rect("box", 10, 10, 50, 50) + word(150, 100, "sensor_gyro"))  # 外側の枠の中の矢印のわき
+        + drawn("図9.4", rect("store", 0, 0, 100, 50) + '<path class="store-edge" d="M0,0 H100 M0,50 H100"/>' + word(50, 25, "sensor_gyro"))
+        + drawn("図9.5", rect("store", 0, 0, 100, 50) + '<path class="store-edge-sub" d="M0,0 H100 M0,50 H100"/>'), {"sensor_gyro"})
+    if len(got) != 2 or "図9.1 の箱の中" not in got[0] or "図9.5 の store" not in got[1]:
+        missed.append(f"図の形 {got}")
+    if not {"vehicle_local_position", "sensor_accel", "parameter_update", "vehicle_imu"} <= topic_names():
+        missed.append("トピック名の一覧")
     got = default_notes("<p>既定は <code>A_B</code> が 0</p>\n<p>定義の既定は <code>A_B</code> が 0</p>\n<p>SITL の既定は <code>A_B</code></p>\n<p><code>A_B</code> を使う</p>\n"
                         "<table><thead><tr><th>既定</th></tr></thead><tbody>\n<tr><td><code>A_B</code></td></tr></tbody></table>\n<p>既定の <code>C_D</code> と <code>E_F</code></p>",
                         {"A_B": {"gz_x500": "2"}, "C_D": {"SITL": "1"}}, {("C_D", "既定の C_D"), ("G_H", "無い言葉")})
