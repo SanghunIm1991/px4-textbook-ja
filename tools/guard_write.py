@@ -71,7 +71,7 @@ def self_test():
     wrong = [c for c in stop if not bundled(c)] + [c for c in go if bundled(c)]
     stop_count = [
         "wc -m docs/qa_log.md",
-        "ls; wc -m /c/Users/x/CLAUDE.md; grep -n a b.md",
+        "ls; wc -m /c/x/CLAUDE.md; grep -n a b.md",
         "cat a.md | wc -m",
         "wc -lm a.md",
         "wc -l -m a.md",
