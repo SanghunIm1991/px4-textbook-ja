@@ -18,11 +18,11 @@
   .play-label{grid-area:1 / 1;place-self:start;z-index:1;margin:-2px 8px;display:flex;align-items:center;min-height:44px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
   .play-label > span{--edge:color-mix(in srgb,var(--ink) 52%,var(--surface));display:inline-flex;align-items:center;gap:.45em;height:24px;padding:0 8px;font-size:12px;line-height:1;color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--ink) 32%,var(--surface));border-radius:4px;box-shadow:0 2px 0 var(--edge);transition:transform .08s,box-shadow .08s,background-color .12s}
   .play-label > span::before{content:"";width:1.05em;height:1.05em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v6h6'/%3E%3Cpath d='M4.6 10a8 8 0 1 1-.4 5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v6h6'/%3E%3Cpath d='M4.6 10a8 8 0 1 1-.4 5'/%3E%3C/svg%3E") center/contain no-repeat}
-  .play-label:hover > span{background:color-mix(in srgb,var(--ink) 18%,var(--surface))}
+  @media (hover:hover){.play-label:hover > span{background:color-mix(in srgb,var(--ink) 18%,var(--surface))}} /* 指で押す端末では、押したあとも色が残るため除く */
   .play-label:active > span,.play-switch:active + .play-label > span{transform:translateY(1px);background:color-mix(in srgb,var(--ink) 24%,var(--surface));box-shadow:0 1px 0 var(--edge)}
   .play-switch:focus-visible + .play-label > span{outline:3px solid var(--focus);outline-offset:3px}
 }
-/* 指で押したときの沈み（:active が効かない端末のため。押すたびに1回だけ動く） */
+/* 指で押したときの沈み（:active が効かない端末のため。押すたびに1回動く。ページを開いたときにも1回動く） */
 @media screen and (hover:none) and (prefers-reduced-motion:no-preference){
   .play-switch:checked + .play-label > span{animation:play-tap .22s}
   .play-switch:not(:checked) + .play-label > span{animation:play-tap-again .22s}
@@ -337,7 +337,6 @@
           <text class="t-s" x="124" y="125">合図</text>
           <g class="obl-off"><circle class="obl-dot" cx="126" cy="134" r="4.5"/><circle class="obl-dot" cx="180" cy="134" r="4.5"/><circle class="obl-dot" cx="234" cy="134" r="4.5"/></g>
           <path class="obl-cut" d="M196,125 L214,143 M214,125 L196,143"/>
-
           <path class="line" d="M116,178 H294" marker-end="url(#ah163)"/>
           <text class="t-s" x="124" y="169">目標値</text>
           <g class="obl-off"><circle class="obl-dot" cx="126" cy="178" r="4.5"/><circle class="obl-dot" cx="180" cy="178" r="4.5"/><circle class="obl-dot" cx="234" cy="178" r="4.5"/></g>
@@ -358,7 +357,6 @@
           <text class="t-s" x="124" y="317">目標値</text>
           <g class="obl-off"><circle class="obl-dot" cx="126" cy="326" r="4.5"/><circle class="obl-dot" cx="180" cy="326" r="4.5"/><circle class="obl-dot" cx="234" cy="326" r="4.5"/></g>
           <path class="obl-cut" d="M196,317 L214,335 M214,317 L196,335"/>
-
           <g class="obl-go"><g class="obl-tilt"><path class="obl-leg" d="M452,294 L446,306 M468,294 L474,306"/><path class="obl-arm" d="M434,284 H486 M434,284 V278 M486,284 V278 M420,278 H448 M472,278 H500"/><rect class="box" x="446" y="282" width="28" height="13" rx="4"/></g><text class="t-s obl-after" x="460" y="322" text-anchor="middle">最後の速度で進む</text></g>
           <path class="line" d="M420,340 H780" marker-end="url(#ah163)"/>
           <text class="t-s" x="600" y="358" text-anchor="middle">進む向き</text>
@@ -366,7 +364,7 @@
       </div>
       <figcaption>図16.3 プログラムの全体が止まった機体と、目標値を作る処理だけが止まった機体（横から見た模式図。時間は実際の長さではなく、飛び方の物理の計算はしていない）</figcaption>
     </figure>
-    <p>上の段は段階で、太い枠が、図の示している段階です。その下の薄い枠は PX4 の外で動くプログラム、濃い枠は PX4 です。点は、届いている合図と目標値を表します（数と間隔は実際と異なります）。</p>
+    <p>上の段は段階で、太い枠が、図の示している段階です。その下の薄い枠は PX4 の外で動くプログラム、濃い枠は PX4 です。点は、届いている合図と目標値を表します（数と間隔は実際と異なります）。✕ は、送信が止まって届かなくなったことを表します。</p>
     <p>どちらの機体も、目標値が来なくなった直後は、最後に受け取った速度で飛びます。違いが出るのは、送信が止まってから 1 秒後です。合図も途切れた機体は Position に変わり、減速して止まります。手動操縦の入力が途切れたとき（<a href="ch10-navigation-modes.html#s4-3">図10.3</a>）と違い、先に Hold で待つことはありません（<a href="ch09-commander-safety.html#s6-2">9.6.2</a>）。合図が届き続ける機体は Offboard のままで、最後の速度で進み続けます。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>見張られているのは合図だけで、目標値だけが止まってもフェイルセーフは働きません。合図は、目標値を作る処理と同じ場所から送ります。目標値を作れなくなったら、両方の送信を止めます（<a href="ch11-controllers.html#s4-6">11.4.6</a>）。</p><p>通信が戻って合図がまた届くと、モードの指定を変えていなければ Offboard に戻ります（<a href="ch13-comms-logging.html#s3-3">13.3.3</a>）。引き継ぐときは、モードのスイッチか地上局でモードを切り替えます。</p></div>
 
