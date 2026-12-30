@@ -2,7 +2,7 @@
 # push のあと、変えたページの公開版が手元と一致するまで、全ページを同時に確かめる。使い方: bash tools/check_published.sh <push の前のコミット>
 # 見るのは、指定したコミットから origin/master までに変わった index.html・chapters/・assets/。3分で一致しなければ「不一致」を出し、終了コード 1。
 # 一致したら、docs/handoff.md の、公開で古くなりうる言い方（まだ push していない、確認待ち、〜も済み など）を表示する。言い方が違う古い記述は出ない。
-# 結果は work/published-<origin/master>.txt にも残す（レビュー役が確かめられるように。work/ は Git 管理外）。
+# 結果は work/published-<origin/master>.txt に、日時と範囲を付けて追記する（変わったページが無いときは残さない。レビュー役が確かめられるように。work/ は Git 管理外）。
 # 見ていないこと: 表示の崩れ、消したページが公開版からも消えたか。
 set -u -o pipefail
 [ $# -eq 1 ] || { echo "使い方: check_published.sh <push の前のコミット>"; exit 2; }
@@ -28,5 +28,5 @@ for p in "${pids[@]}"; do wait "$p" || bad=1; done
 return $bad
 }
 mkdir -p work
-main 2>&1 | tee "work/published-$(git rev-parse --short origin/master).txt"
+{ echo "#### $(date "+%F %T") 範囲 $1..$(git rev-parse --short origin/master)"; main; } 2>&1 | tee -a "work/published-$(git rev-parse --short origin/master).txt"
 exit "${PIPESTATUS[0]}"

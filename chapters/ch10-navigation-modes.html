@@ -539,7 +539,7 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
     </figure>
     <p>図10.3の上の段は、PX4 が帰還を始めるまでの流れです。入力の途切れを判定したら、すぐには帰らず、Hold でその場に 5 秒とどまります（<a href="ch09-commander-safety.html#s6-2">9.6.2</a>）。帰還が始まると、番号の順に飛びます。地上局との通信だけが途切れた場合は、定義の既定では帰還しません（<code>NAV_DLL_ACT</code> が 0）。SITL の <code>gz_x500</code> は 2 なので、帰還します（<a href="ch15-testing.html#s3-3">15.3.3</a>）。</p>
     <p><code>RTL_RETURN_ALT</code> と書いた矢印は飛行の経路ではなく、帰還先の地点から測った高さを表します。</p>
-    <p>マルチコプターが帰還先の近くにいる場合は、高く上がる必要がないので、低い高さになります。既定の設定では、帰還先から 10 m 以内なら、水平の距離の2倍を帰還先に足した高さです。今の高さがそれより高ければ、下げずにその高さで帰ります。</p>
+    <p>マルチコプターが帰還先の近くにいる場合は、高く上がる必要がないので、低い高さになります。既定の設定（<code>RTL_CONE_ANG</code> が 45 度）では、帰還先から 10 m 以内なら、水平の距離の2倍を帰還先に足した高さです。今の高さがそれより高ければ、下げずにその高さで帰ります。</p>
     <div class="callout ref">
       <p class="callout-label">参考: 帰還先の近くでの高さの決まり方</p>
       <p><code>computeReturnAltitude()</code> は、<code>RTL_CONE_ANG</code>（既定 45 度）が 0 より大きいとき、次のように決めます。</p>

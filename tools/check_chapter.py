@@ -13,7 +13,7 @@
              その章とほかの章の両方に出る名前、指定した語のある行。まだ書いていない章では、予告と語だけを出す。
              全文はファイルに書き、画面には要約だけを出す。読むのは、長い行を折り返して分けた work/<章>-shared-1.txt から順の全部。40行を超えて出る語があれば「未完了」として終了コード 1 で終わるので、狭い語に替えて、全部の語を1回にまとめて出し直す。
              1行は1回だけ出し、名前しか無い行と出典には（短い行・出典）の印を付ける。名前も語も出ない食い違い（言い換えた説明など）は出ない
---compare <前の章> <後の章>  書き直しの前後で、名前・数値・リンク・節の番号・図の違いと、前にあって今はどのページにも無い文を出す（違いが誤りとは限らない。言い回しを変えた文も出る。図の中の文字とコードの抜粋は見ない）
+--compare <前の章> <後の章>  書き直しの前後で、名前・数値・リンク・節の番号・図の違いと、前にあって今はどのページにも無い文を出す（違いが誤りとは限らない。言い回しを変えた文も出る。図の中の文字、コードの抜粋、8文字以下の文と表のセル、ナビと footer は見ない。本文から枠へ移しただけの条件も出ない）
 --seams <前の章> <後の章>  変わった段落（> の行）を、前後の段落と並べて出す。つなぎ目（「そのため」「この」が何を受けるか）を読むため。
              離れた節どうしの言い方のずれは出ない。図の中の文字と、リンク先だけの変更も出ない（--compare で見る）
 --abbr  略語集を本文と照らす。説明している節にその語があるか、索引と表がそろっているか、本文に無い略語、本文にあって略語集に無い大文字の語（候補）。
@@ -276,12 +276,13 @@ def compare(old, new):
 
 
 def lost(old, new, name, pages):
-    """前の章にあって、今の章にもほかのページにも無い文を表示し、[文] を返す。節の番号と空白の違いは無視する。pages は {ファイル名: HTML}。"""
-    key = lambda s: re.sub(r"\d+(?:\.\d+)+|\s", "", s)
+    """前の章にあって、今の章にもほかのページにも無い文を表示し、[文] を返す。見出しとリンクの節の番号、空白の違いは無視する（小数や版の数字の違いは出す）。pages は {ファイル名: HTML}。"""
+    key = lambda s: re.sub(r"\x01.*?\x02|\s", "", s)  # \x01 から \x02 は節の番号
     def sentences(raw):
         raw = re.sub(r"<(svg|pre|nav|footer|head|script|style)\b.*?</\1>", "", raw, flags=re.S)
+        raw = re.sub(r'(<span class="sec-no">|<a [^>]*href="[^"]*#[^"]*"[^>]*>)((?:TIPS\.)?\d+(?:\.\d+)*)', "\\1\x01\\2\x02", raw)
         raw = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</(?:p|li|td|th|h\d|figcaption|caption|dt|dd|div)>", "\n", raw)))
-        return {key(s): s.strip() for line in raw.split("\n") for s in re.split(r"(?<=。)", line) if len(key(s)) > 8}
+        return {key(s): re.sub(r"[\x01\x02]", "", s).strip() for line in raw.split("\n") for s in re.split(r"(?<=。)", line) if len(key(s)) > 8}
     now = set().union(sentences(new), *(sentences(raw) for page, raw in pages.items() if page != name))
     result = [s for k, s in sentences(old).items() if k not in now]
     print(f"消えた文 {len(result)}（移した先か、外した理由を1つずつ付ける）")
@@ -291,7 +292,7 @@ def lost(old, new, name, pages):
 
 def references(old, new, name, pages):
     """消えた見出しがあれば、その章を指すほかのページの文を、足したリンクには行き先の見出しと、行き先に無い英字の語を表示する。
-    残っている見出しへのリンクしか無い文は省く（その節から段落だけを移したときは、出ないので自分で探す）。
+    残っている見出しへのリンクしか無い文は省く。小見出しが消えた章の節（h2）へのリンクは出す（残った節から段落だけを移したときは、出ないので自分で探す）。
     ([ほかのページの文], [(リンク, 見出し, 無い語)]) を返す。中身が合うかは見ないので、読んで決める。pages は {ファイル名: HTML}。"""
     plain = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", s))).strip()
     drop = lambda s: re.sub(r"<svg.*?</svg>|<nav.*?</nav>|<footer.*?</footer>|<head>.*?</head>", "", s, flags=re.S)
@@ -303,7 +304,11 @@ def references(old, new, name, pages):
         word = f"第{int(number[1])}章" if number else "Tips集" if name.startswith("tips") else None
         titles = lambda s: {i: heads(h) for h, i in re.findall(r'(<h[23][^>]* id="([^"]+)"[^>]*>.*?</h[23]>)', s, flags=re.S)}
         was, now = titles(old), titles(new)
-        stay = {i for i in was if was[i] == now.get(i)}
+        stay, parent = {i for i in was if was[i] == now.get(i)}, None
+        for level, i in re.findall(r'<h([23])[^>]* id="([^"]+)"', old):
+            parent = i if level == "2" else parent
+            if i not in stay:
+                stay.discard(parent)
         for page, raw in pages.items():
             if page != name:
                 inbound += [f"{page}: {plain(s)}" for s in sentences(raw)
@@ -737,14 +742,16 @@ def self_test(src_files, own_files):
                            {"ch98-x.html": "第98章", "ch97-y.html": "<p>丙。詳しくは第98章で扱います。第9章。</p>", "tips.html": '<h2 id="s3">3. 丁</h2><p>ABC</p><h2 id="s4">4. 戊</h2><p>XYZ</p>'})
         linked = references('<h2 id="s1">1. 甲</h2><h2 id="s2">2. 乙</h2>', '<h2 id="s1">1. 甲</h2><div id="s2">乙</div>', "ch98-x.html",
                             {"ch97-y.html": '<p>残る<a href="ch98-x.html#s1">1</a>。枠へ<a href="ch98-x.html#s2">2</a>。</p>'})[0]
-        gone = lost("<p>公式の文書の表示例とは列が違います。</p><p>ほかのページへ移した文です。</p><p>3.2.1 で扱う同じ文です。</p>", "<p>3.2.2 で扱う同じ文です。</p>", "ch98-x.html",
+        nested = references('<h2 id="s1">1. 甲</h2><h3 id="s1-1">1.1 乙</h3><h2 id="s2">2. 丙</h2><h3 id="s2-1">2.1 丁</h3>', '<h2 id="s1">1. 甲</h2><div id="s1-1">乙</div><h2 id="s2">2. 丙</h2><h3 id="s2-1">2.1 丁</h3>', "ch98-x.html",
+                            {"ch97-y.html": '<p>親へ<a href="ch98-x.html#s1">1</a>。別の親へ<a href="ch98-x.html#s2">2</a>。</p>'})[0]
+        gone = lost("<p>公式の文書の表示例とは列が違います。</p><p>ほかのページへ移した文です。</p><p><a href=\"#s2-2\">3.2.1</a> で扱う同じ文です。</p><p>既定の値は 1.1 です。</p>", "<p><a href=\"#s2-2\">3.2.2</a> で扱う同じ文です。</p><p>既定の値は 1.5 です。</p>", "ch98-x.html",
                     {"ch98-x.html": "<p>公式の文書の表示例とは列が違います。</p>", "tips.html": "<p>ほかのページへ移した文です。</p>"})
         still = references('<h2 id="s1">1. 甲</h2>', '<h2 id="s2">2. 甲</h2>', "ch98-x.html", {"ch97-y.html": "<p>第98章</p>"})
     if moved != (["ch97-y.html: 詳しくは第98章で扱います。"], [("tips.html#s3", "3. 丁", ["XYZ"])]) or still != ([], []):
         missed.append(f"移した節を指す文と、足した参照 {moved} {still}")
-    if linked != ["ch97-y.html: 枠へ2。"]:
-        missed.append(f"残っている節へのリンクの省き方 {linked}")
-    if gone != ["公式の文書の表示例とは列が違います。"]:
+    if linked != ["ch97-y.html: 枠へ2。"] or nested != ["ch97-y.html: 親へ1。"]:
+        missed.append(f"残っている節へのリンクの省き方 {linked} {nested}")
+    if gone != ["公式の文書の表示例とは列が違います。", "既定の値は 1.1 です。"]:
         missed.append(f"消えた文 {gone}")
     keep = WORK
     with tempfile.TemporaryDirectory() as WORK, contextlib.redirect_stdout(io.StringIO()) as screen:
