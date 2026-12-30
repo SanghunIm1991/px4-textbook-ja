@@ -1,20 +1,28 @@
 """章の仕上げの抜けを、コミットの前に確かめる。使い方: py -3.13 -I tools/check_done.py <章の番号>
 
 見るもの（docs/workflow.md の手順5〜7のうち、機械で判定できるものだけ）:
-  申し送りの状態、使った量の実績の行、QA表のレビューの記録、使い終わった控え、目次からのリンク、
+  申し送りの状態、使った量の実績の行、QA表（docs/qa_archive/ に移した行を含む）のレビューの記録、使い終わった控え、目次からのリンク、
   略語集の候補に判断の付いていない語、正式名称の説明の重なり（そのままでよいものは、理由を付けて tools/expand_ok.txt に書く）。
 目次から公開済みの章（最後にコミットした index.html にリンクがある）を直すときは、書いたときの記録である、申し送りの状態と実績の行は見ない。
 抜けがあれば1行ずつ出して終了コード 1。書いてあるかだけを見るので、中身の正しさは読んで確かめる。間章と付録は対象外。
 --self-test  作り物の記録で、抜けを1つずつ見つけることを確かめる
 """
+import glob
 import os
 import re
 import subprocess
 import sys
+import tempfile
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def qa_text(root):
+    """今の QA表と、切り離した古い行をつないで返す。"""
+    paths = sorted(glob.glob(os.path.join(root, "docs", "qa_archive", "*.md"))) + [os.path.join(root, "docs", "qa_log.md")]
+    return "\n".join(open(path, encoding="utf-8").read() for path in paths)
 
 
 def linked(number, index):
@@ -100,6 +108,12 @@ def self_test():
         except ValueError:
             continue
         raise AssertionError(f"書式の誤りで止まらない: {broken}")
+    with tempfile.TemporaryDirectory() as root:
+        os.makedirs(os.path.join(root, "docs", "qa_archive"))
+        for path, text in (("qa_log.md", "| 新 |\n"), ("qa_archive/a.md", docs["qa"] + "\n")):
+            with open(os.path.join(root, "docs", path), "w", encoding="utf-8") as f:
+                f.write(text)
+        assert missing(15, {**docs, "qa": qa_text(root)}, abbr, expand) == [] and "| 新 |" in qa_text(root)  # 切り離した行も見る
     print("自己点検: 成功")
 
 
@@ -109,9 +123,10 @@ def main():
     if len(sys.argv) != 2 or not sys.argv[1].isdigit():
         sys.exit(__doc__)
     docs = {}
-    for key, path in {"handoff": "docs/handoff.md", "workflow": "docs/workflow.md", "qa": "docs/qa_log.md", "index": "index.html"}.items():
+    for key, path in {"handoff": "docs/handoff.md", "workflow": "docs/workflow.md", "index": "index.html"}.items():
         with open(os.path.join(ROOT, path), encoding="utf-8") as f:
             docs[key] = f.read()
+    docs["qa"] = qa_text(ROOT)
     path = os.path.join(ROOT, "docs", "carryover.md")  # 控えを使い切ったら、ファイルごと無くてよい
     docs["carryover"] = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
     head = subprocess.run(["git", "show", "HEAD:index.html"], capture_output=True, encoding="utf-8", cwd=ROOT)
