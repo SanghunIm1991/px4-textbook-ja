@@ -1,10 +1,13 @@
-"""PreToolUse フック: 書き込みと、tools/ の点検を1回にまとめたコマンドを差し戻す（docs/workflow.md の「承認済みの操作と範囲」）。
+"""PreToolUse フック: 次の2つのコマンドを差し戻す。
+1. 書き込みと、tools/ の点検を1回にまとめたもの（docs/workflow.md の「承認済みの操作と範囲」）。
+2. LC_ALL=C.UTF-8 の付かない wc -m（Git Bash では文字数でなくバイト数を返し、日本語の文書の大きさを2倍以上に誤るため）。
 
 登録は .claude/settings.json。標準入力の JSON の command を文字として読むだけで、何も実行しない。
 書き込みとみなすもの: tools/ のスクリプトの --write、build_request.py（--self-test を除く）、sed -i、tools/ の外の .py の実行（使い捨ての置換スクリプト）。
 work/ の中の read_ で始まる .py は、読むだけのスクリプトとみなして通す。中身は見ないので、書き込むものにこの名前を付けない。
 点検とみなすもの: tools/check_*、tools/render_figures.py。
-見つけられないもの: grep などの検索とまとめた書き込み、リダイレクトや cp での書き込み、本文での事前の説明の抜け。
+見つけられないもの: grep などの検索とまとめた書き込み、リダイレクトや cp での書き込み、本文での事前の説明の抜け。awk の length、wc -c のバイト数の読み違い、
+find -exec や bash -c の中の wc -m。
 自分の誤り（壊れた入力など）では止めずに通す。書き方をそろえる補助で、安全の歯止めではない。
 自己点検: py -3.13 -I tools/guard_write.py --self-test
 """
@@ -20,13 +23,30 @@ WRITE = re.compile(rf"{RUN}{TOOL}\w+\.py\b.*\s--write\b|{RUN}{TOOL}build_request
 CHECK = re.compile(rf"{RUN}{TOOL}(?:check_\w+\.(?:py|sh)|render_figures\.py)\b")
 REASON = ("書き込みと点検が1回のコマンドにまとまっている。書き込みだけを先に、本文で目的・内容・危険度を説明してから実行し、"
           "点検は次のコマンドに分ける（docs/workflow.md の「承認済みの操作と範囲」）")
+UTF8 = r"LC_ALL=[\"']?[\w.-]*utf-?8\b"
+COUNT = re.compile(r"(?:\w+=\S*\s+)*(?:xargs\s+(?:.*\s)?)?wc\s+(?:-\S+\s+)*(?:-[a-zA-Z]*m|--chars)")
+COUNT_REASON = ("この環境の wc -m は、文字数でなくバイト数を返す。LC_ALL=C.UTF-8 wc -m <ファイル> と書くか、"
+                "py -3.13 -I -c 'import sys; print(len(open(sys.argv[1], encoding=\"utf-8\").read()))' <ファイル> で数える")
+
+
+def without_heredoc(command):
+    return re.sub(r"<<-?\s*([\"']?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", r"\3", command, flags=re.S)
 
 
 def bundled(command):
     """書き込みと点検の両方が、コマンドとして含まれていれば True。ヒアドキュメントの中身は見ない。"""
-    command = re.sub(r"<<-?\s*([\"']?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", r"\3", command, flags=re.S)
-    parts = [re.sub(r"^[\s({]*", "", p) for p in re.split(r"&&|\|\||[;|&\n]", command)]
+    parts = [re.sub(r"^[\s({]*", "", p) for p in re.split(r"&&|\|\||[;|&\n]", without_heredoc(command))]
     return any(WRITE.match(p) for p in parts) and any(CHECK.match(p) for p in parts)
+
+
+def counts_bytes(command):
+    """文字数のつもりでバイト数を数える wc -m があれば True。引用符の中の文字（検索の語、メッセージ）は見ない。"""
+    command = without_heredoc(command)
+    if re.search(rf"\bexport\s+{UTF8}", command, re.I):
+        return False
+    command = re.sub(r"'[^']*'|\"(?:(?!\$\()[^\"])*\"", "Q", command)
+    parts = [re.sub(r"^[\s({\"]*", "", p) for p in re.split(r"&&|\|\||\$\(|[;|&\n]", command)]
+    return any(COUNT.match(p) and not re.search(UTF8, p, re.I) for p in parts)
 
 
 def self_test():
@@ -49,9 +69,36 @@ def self_test():
         "",
     ]
     wrong = [c for c in stop if not bundled(c)] + [c for c in go if bundled(c)]
+    stop_count = [
+        "wc -m docs/qa_log.md",
+        "ls; wc -m /c/Users/x/CLAUDE.md; grep -n a b.md",
+        "cat a.md | wc -m",
+        "wc -lm a.md",
+        "wc -l -m a.md",
+        "wc --chars a.md",
+        "git ls-files | xargs wc -m",
+        'n=$(wc -m < a.md); echo "$n"',
+        'echo "大きさ $(wc -m < a.md)"',
+        "LANG=C wc -m a.md",
+        "LC_ALL=C.UTF-8 wc -m a.md; wc -m b.md",
+    ]
+    go_count = [
+        "LC_ALL=C.UTF-8 wc -m docs/qa_log.md",
+        "cat a.md | LC_ALL=en_US.utf8 wc -m",
+        "export LC_ALL=C.UTF-8; wc -m a.md",
+        "wc -l a.md",
+        "wc -c a.md-m",
+        "wc -l my-m.md",
+        "grep -nE 'wc -m|文字数' docs/workflow.md",
+        'grep -n "a|wc -m" docs/workflow.md',
+        "bash tools/commit.sh 'フック: wc -m を差し戻す; wc -m' x",
+        "cat > a.txt <<'EOF'\nwc -m a.md\nEOF\nls",
+        "",
+    ]
+    wrong += [c for c in stop_count if not counts_bytes(c)] + [c for c in go_count if counts_bytes(c)]
     if wrong:
         sys.exit(f"自己点検: 失敗 {wrong}")
-    print(f"自己点検: 成功（止める {len(stop)}、通す {len(go)}）")
+    print(f"自己点検: 成功（止める {len(stop) + len(stop_count)}、通す {len(go) + len(go_count)}）")
 
 
 def main():
@@ -61,11 +108,11 @@ def main():
         return
     try:
         command = json.loads(sys.stdin.buffer.read().decode("utf-8"))["tool_input"]["command"]
-        stop = bundled(command)
+        reasons = [reason for found, reason in ((bundled(command), REASON), (counts_bytes(command), COUNT_REASON)) if found]
     except Exception:
         return
-    if stop:
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": REASON}}))
+    if reasons:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": " / ".join(reasons)}}))
 
 
 if __name__ == "__main__":
