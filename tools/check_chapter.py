@@ -126,6 +126,17 @@ def box_notes(raw):
     return notes
 
 
+def callout_notes(raw):
+    """注意・ポイント・参考の枠の題が、種類とそろっていないもの（docs/writing-rules.md の「注意とポイントの枠」「参考の枠」）を返す。中身が種類に合うかは見ない。"""
+    form = {"warn": "注意", "point": "ポイント", "ref": "参考: .+"}
+    notes = []
+    for m in re.finditer(r'<div class="callout ?([^"]*)"[^>]*>\s*(?:<p class="callout-label">(.*?)</p>)?', raw, flags=re.S):
+        label = html.unescape(re.sub(r"<[^>]+>", "", m.group(2) or "")).strip()
+        if not re.fullmatch(form.get(m.group(1), "(?!)"), label, flags=re.S):
+            notes.append(f"要確認: {raw.count(chr(10), 0, m.start()) + 1}行 枠の題「{label}」が、種類（{m.group(1)}）とそろっていない（題は「注意」「ポイント」「参考: 〜」）")
+    return notes
+
+
 def shade_notes(raw, page):
     """濃い枠（box）と薄い枠（box-sub）の両方があるのに、凡例も「濃い」「薄い」の説明も無い図の候補を返す。説明が正しいかは見ない。
     凡例は幅40未満の box と box-sub の四角の組、説明は図の中と、そのすぐ後（次の見出しか図の手前まで）の2段落で探す。"""
@@ -460,7 +471,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
     for i, line in enumerate(no_footer.split("\n"), 1):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
 
-    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + shade_notes(raw, page_key(path)) + indent_notes(raw) + fit_notes(raw)
+    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + callout_notes(raw) + shade_notes(raw, page_key(path)) + indent_notes(raw) + fit_notes(raw)
     notes += default_notes(raw, sitl_defaults(), known_defaults(read(KNOWN_DEFAULTS).splitlines()).get(num, set()))
     names, skipped = names_in(raw)
     missing, confirmed = sorted(names & absent), known.get(num, set())
@@ -716,6 +727,11 @@ def self_test(src_files, own_files):
         missed.append("目印の付いたページの表の題")
     if [re.findall(FIGURE, f"<figcaption>{n} 題") for n in ("図3-1", "図3.1", "図LAW.1", "図1")] != [["図3-1"], ["図3.1"], ["図LAW.1"], ["図1"]]:
         missed.append("図の題の番号")
+    frame = '<div class="callout {}">\n<p class="callout-label">{}</p><p>文</p></div>'
+    good = [("warn", "注意"), ("point", "ポイント"), ("ref", "参考: <code>A</code> の例")]
+    bad = [("warn", "出てから気づく"), ("point", "版の合わせ方"), ("warn", "注意: 出力がつながったまま変えない"), ("warn", "ポイント"), ("ref", "参考"), ("other", "注意")]
+    if any(callout_notes(frame.format(*g)) for g in good) or not all(callout_notes(frame.format(*b)) for b in bad) or not callout_notes('<div class="callout warn"><p>文</p></div>'):
+        missed.append("枠の題")
     if len(appendix) != 1 or "節が無い 9-9節" not in appendix[0]:
         missed.append(f"付録の点検 {appendix}")
     extra = [n for n in notes if not any(e in n for e in expect)]
