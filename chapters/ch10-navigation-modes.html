@@ -472,7 +472,7 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
 	findRtlDestination(destination_type, destination, safe_point_index);</code></pre>
     <div class="callout warn">
       <p class="callout-label">注意</p>
-      <p><code>RTL_TYPE</code> が 5 で、使えるラリーポイントが1つもないと、v1.18.0 のソースは、ホームではなく今いる場所を帰還先にします。マルチコプターは、既定の設定では、その場で降りて着陸します（<code>RTL_CONE_ANG</code> を 0 にしていると、先に <code>RTL_RETURN_ALT</code> の分だけ上昇します）。固定翼は、起動スクリプトの設定のままなら着陸せず、上昇してからその場所で旋回を続けます。v1.18 のリリースノートは、ホームに帰ると説明していて、食い違っています。5 にするときは、飛行の前にラリーポイントを登録し、<code>listener rtl_status</code> の <code>safe_point_index</code> が 255（未選択）でないことを確かめてください。飛行中にその場へ降り始めた場合は、モードを切り替えて操縦を引き継ぎます。</p>
+      <p><code>RTL_TYPE</code> を 5 にするときは、飛行の前にラリーポイントを登録し、<code>listener rtl_status</code> の <code>safe_point_index</code> が 255（未選択）でないことを確かめてください。使えるラリーポイントが1つもないと、v1.18.0 のソースは、ホームではなく今いる場所を帰還先にします。マルチコプターは、既定の設定では、その場で降りて着陸します（<code>RTL_CONE_ANG</code> を 0 にしていると、先に <code>RTL_RETURN_ALT</code> の分だけ上昇します）。固定翼は、起動スクリプトの設定のままなら着陸せず、上昇してからその場所で旋回を続けます。飛行中にその場へ降り始めた場合は、モードを切り替えて操縦を引き継ぎます。v1.18 のリリースノートは、ホームに帰ると説明していて、食い違っています。</p>
     </div>
 
     <h3 id="s4-3"><span class="sec-no">10.4.3</span> どの高さで帰るか</h3>
