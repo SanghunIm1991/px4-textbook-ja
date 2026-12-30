@@ -7,45 +7,93 @@
 <meta name="description" content="Offboard モード、ROS 2 の外部モード、自作のモジュールの3つの方法で PX4 に機能を加える手順と、途切れたときの機体の動きを、v1.18 のソースに沿って説明します。">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
-/* 図16.3: 10 秒で1周（1 秒 = 10%。3〜4 秒の判定までだけが実際の長さ）。3 秒で止まり、4 秒で途切れと判定、上の機体は 6 秒で止まる。止まった図は、段階4の絵。 */
+/* 「最初から見る」のボタン。押すといつでも段階1の頭に戻る。正体は隠したチェックで、選ぶ・外すのたびに、図の動きを
+   名前だけが違う同じ動き（末尾が -again）に入れ替えて 0 秒から始める。ほかの動く図の操作が決まるまで、この章にだけ置く。 */
+@media screen and (prefers-reduced-motion:no-preference){
+  figure:has(> .play-switch){display:grid;grid-template-columns:minmax(0,1fr)}
+  figure:has(> .play-switch) > .diagram{grid-area:1 / 1}
+  figure:has(> .play-switch) > .diagram svg{padding-top:36px} /* ボタンの帯。図の中身と重ねない */
+  .play-switch{display:block;position:absolute;width:1px;height:1px;margin:0;opacity:0}
+  /* 押せる範囲は高さ 44px、見た目は 24px */
+  .play-label{grid-area:1 / 1;place-self:start;z-index:1;margin:-2px 8px;display:flex;align-items:center;min-height:44px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  .play-label > span{--edge:color-mix(in srgb,var(--ink) 52%,var(--surface));display:inline-flex;align-items:center;gap:.45em;height:24px;padding:0 8px;font-size:12px;line-height:1;color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--ink) 32%,var(--surface));border-radius:4px;box-shadow:0 2px 0 var(--edge);transition:transform .08s,box-shadow .08s,background-color .12s}
+  .play-label > span::before{content:"";width:1.05em;height:1.05em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v6h6'/%3E%3Cpath d='M4.6 10a8 8 0 1 1-.4 5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4v6h6'/%3E%3Cpath d='M4.6 10a8 8 0 1 1-.4 5'/%3E%3C/svg%3E") center/contain no-repeat}
+  .play-label:hover > span{background:color-mix(in srgb,var(--ink) 18%,var(--surface))}
+  .play-label:active > span,.play-switch:active + .play-label > span{transform:translateY(1px);background:color-mix(in srgb,var(--ink) 24%,var(--surface));box-shadow:0 1px 0 var(--edge)}
+  .play-switch:focus-visible + .play-label > span{outline:3px solid var(--focus);outline-offset:3px}
+}
+/* 指で押したときの沈み（:active が効かない端末のため。押すたびに1回だけ動く） */
+@media screen and (hover:none) and (prefers-reduced-motion:no-preference){
+  .play-switch:checked + .play-label > span{animation:play-tap .22s}
+  .play-switch:not(:checked) + .play-label > span{animation:play-tap-again .22s}
+}
+@keyframes play-tap{40%{transform:translateY(1px);box-shadow:0 1px 0 var(--edge)}}
+@keyframes play-tap-again{40%{transform:translateY(1px);box-shadow:0 1px 0 var(--edge)}}
+/* 図16.3: 11 秒で1周。時間は実際の長さではない。2 秒で送信が止まり、5 秒で途切れと判定（機体の下の文字もここから）、上の機体は 8 秒で止まる。止まった図は、段階4の絵。 */
 .obl-now{fill:none;stroke:var(--accent);stroke-width:4;opacity:0}
 .obl-now-4{opacity:1}
 .obl-dot{fill:var(--ink)}
 .obl-cut{stroke:var(--ink);stroke-width:3;fill:none}
 .obl-off,.obl-only{opacity:0}
 .obl-arm,.obl-leg{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linecap:round}
-.obl-stop{transform:translate(140px,0)}
+.obl-stop{transform:translate(165.45px,0)}
 .obl-go{transform:translate(280px,0)}
 .obl-tilt{transform-box:fill-box;transform-origin:center}
 .obl-go .obl-tilt{transform:rotate(6deg)}
 @media screen and (prefers-reduced-motion:no-preference){
   .play-switch:checked ~ .diagram .obl-dot{animation:obl-dot .5s linear infinite}
-  .play-switch:checked ~ .diagram .obl-off{animation:obl-0-3 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-cut,.play-switch:checked ~ .diagram .obl-after{animation:obl-3-10 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-offb{animation:obl-0-4 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-pos{animation:obl-4-10 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-keep{animation:obl-3-4 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-slow{animation:obl-4-6 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-stay{animation:obl-6-10 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-now-1{animation:obl-0-3 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-now-2{animation:obl-3-4 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-now-3{animation:obl-4-6 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-now-4{animation:obl-6-10 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-stop{animation:obl-stop 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-go{animation:obl-go 10s linear infinite}
-  .play-switch:checked ~ .diagram .obl-stop .obl-tilt{animation:obl-tilt 10s linear infinite}
+  .play-switch:checked ~ .diagram .obl-off{animation:obl-0-2 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-cut{animation:obl-2-11 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-after{animation:obl-5-11 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-offb{animation:obl-0-5 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-pos{animation:obl-5-11 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-slow{animation:obl-5-8 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-stay{animation:obl-8-11 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-now-1{animation:obl-0-2 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-now-2{animation:obl-2-5 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-now-3{animation:obl-5-8 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-now-4{animation:obl-8-11 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-stop{animation:obl-stop 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-go{animation:obl-go 11s linear infinite}
+  .play-switch:checked ~ .diagram .obl-stop .obl-tilt{animation:obl-tilt 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-dot{animation:obl-dot-again .5s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-off{animation:obl-0-2-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-cut{animation:obl-2-11-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-after{animation:obl-5-11-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-offb{animation:obl-0-5-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-pos{animation:obl-5-11-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-slow{animation:obl-5-8-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-stay{animation:obl-8-11-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-now-1{animation:obl-0-2-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-now-2{animation:obl-2-5-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-now-3{animation:obl-5-8-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-now-4{animation:obl-8-11-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-stop{animation:obl-stop-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-go{animation:obl-go-again 11s linear infinite}
+  .play-switch:not(:checked) ~ .diagram .obl-stop .obl-tilt{animation:obl-tilt-again 11s linear infinite}
 }
-@keyframes obl-0-3{0%,29.99%{opacity:1}30%,100%{opacity:0}}
-@keyframes obl-3-10{0%,29.99%{opacity:0}30%,100%{opacity:1}}
-@keyframes obl-0-4{0%,39.99%{opacity:1}40%,100%{opacity:0}}
-@keyframes obl-4-10{0%,39.99%{opacity:0}40%,100%{opacity:1}}
-@keyframes obl-3-4{0%,29.99%{opacity:0}30%,39.99%{opacity:1}40%,100%{opacity:0}}
-@keyframes obl-4-6{0%,39.99%{opacity:0}40%,59.99%{opacity:1}60%,100%{opacity:0}}
-@keyframes obl-6-10{0%,59.99%{opacity:0}60%,100%{opacity:1}}
+@keyframes obl-0-2{0%,18.1718%{opacity:1}18.1818%,100%{opacity:0}}
+@keyframes obl-2-11{0%,18.1718%{opacity:0}18.1818%,100%{opacity:1}}
+@keyframes obl-0-5{0%,45.4445%{opacity:1}45.4545%,100%{opacity:0}}
+@keyframes obl-5-11{0%,45.4445%{opacity:0}45.4545%,100%{opacity:1}}
+@keyframes obl-5-8{0%,45.4445%{opacity:0}45.4545%,72.7173%{opacity:1}72.7273%,100%{opacity:0}}
+@keyframes obl-8-11{0%,72.7173%{opacity:0}72.7273%,100%{opacity:1}}
+@keyframes obl-2-5{0%,18.1718%{opacity:0}18.1818%,45.4445%{opacity:1}45.4545%,100%{opacity:0}}
 @keyframes obl-dot{0%{transform:translate(0,0)}100%{transform:translate(54px,0)}}
-@keyframes obl-stop{0%{transform:translate(0,0);opacity:0}1%{opacity:1}40%{transform:translate(112px,0);animation-timing-function:cubic-bezier(.333,.667,.667,1)}60%{transform:translate(140px,0)}99%{opacity:1}100%{transform:translate(140px,0);opacity:0}}
+@keyframes obl-stop{0%{transform:translate(0,0);opacity:0}1%{opacity:1}45.4545%{transform:translate(127.27px,0);animation-timing-function:cubic-bezier(.333,.667,.667,1)}72.7273%{transform:translate(165.45px,0)}99%{opacity:1}100%{transform:translate(165.45px,0);opacity:0}}
 @keyframes obl-go{0%{transform:translate(0,0);opacity:0}1%{opacity:1}99%{opacity:1}100%{transform:translate(280px,0);opacity:0}}
-@keyframes obl-tilt{0%,40%{transform:rotate(6deg)}44%,55%{transform:rotate(-8deg)}60%,100%{transform:rotate(0)}}
+@keyframes obl-tilt{0%,45.4545%{transform:rotate(6deg)}49.0909%,67.2727%{transform:rotate(-8deg)}72.7273%,100%{transform:rotate(0)}}
+@keyframes obl-0-2-again{0%,18.1718%{opacity:1}18.1818%,100%{opacity:0}}
+@keyframes obl-2-11-again{0%,18.1718%{opacity:0}18.1818%,100%{opacity:1}}
+@keyframes obl-0-5-again{0%,45.4445%{opacity:1}45.4545%,100%{opacity:0}}
+@keyframes obl-5-11-again{0%,45.4445%{opacity:0}45.4545%,100%{opacity:1}}
+@keyframes obl-5-8-again{0%,45.4445%{opacity:0}45.4545%,72.7173%{opacity:1}72.7273%,100%{opacity:0}}
+@keyframes obl-8-11-again{0%,72.7173%{opacity:0}72.7273%,100%{opacity:1}}
+@keyframes obl-2-5-again{0%,18.1718%{opacity:0}18.1818%,45.4445%{opacity:1}45.4545%,100%{opacity:0}}
+@keyframes obl-dot-again{0%{transform:translate(0,0)}100%{transform:translate(54px,0)}}
+@keyframes obl-stop-again{0%{transform:translate(0,0);opacity:0}1%{opacity:1}45.4545%{transform:translate(127.27px,0);animation-timing-function:cubic-bezier(.333,.667,.667,1)}72.7273%{transform:translate(165.45px,0)}99%{opacity:1}100%{transform:translate(165.45px,0);opacity:0}}
+@keyframes obl-go-again{0%{transform:translate(0,0);opacity:0}1%{opacity:1}99%{opacity:1}100%{transform:translate(280px,0);opacity:0}}
+@keyframes obl-tilt-again{0%,45.4545%{transform:rotate(6deg)}49.0909%,67.2727%{transform:rotate(-8deg)}72.7273%,100%{transform:rotate(0)}}
 </style>
 </head>
 <body class="with-toc">
@@ -253,7 +301,7 @@
     <p>このフェイルセーフは、手動操縦の入力が無いままアームした場合は、一度入力がつながるまで働きません。はじめから操縦の入力なしで飛ばすときは、<code>COM_RC_IN_MODE</code> を 4（手動操縦の入力を使わない）にするか、<code>COM_RCL_EXCEPT</code>（入力の途切れを無視するモードを選ぶパラメータ）で Offboard を指定します。どちらの場合も、地上局でモードを変えるなど、代わりに引き継ぐ手段を決めておきます。</p>
     <p>図16.3は、前へ飛んでいるマルチコプターで起きることを、プログラムの全体が止まった場合と目標値を作る処理だけが止まった場合で比べたものです。<a class="term-link" href="https://www.ros.org/">ROS 2</a> では合図と目標値を別々に送るので、目標値だけが止まることがあります。目標は速度で、設定は定義の既定です。手動操縦の入力はあって、スティックは中央にあり、位置の推定も使えるとします。</p>
     <figure>
-      <input class="play-switch" type="checkbox" id="play163" autocomplete="off" checked><label class="play-label" for="play163">図を動かす（太い枠がいまの段階）</label>
+      <input class="play-switch" type="checkbox" id="play163" autocomplete="off" checked><label class="play-label" for="play163"><span>最初から見る</span></label>
       <div class="diagram">
         <svg viewBox="0 0 800 370" role="img" aria-label="Offboard で前へ飛んでいる2機を比べた図。プログラムの全体が止まった機体は、合図が来なくなって 1 秒で途切れと判定され、Position に変わり、減速してその場に留まる。目標値を作る処理だけが止まった機体は、合図が届き続けるので Offboard のままで、最後の速度で進み続ける">
           <defs>
@@ -289,13 +337,12 @@
           <text class="t-s" x="124" y="125">合図</text>
           <g class="obl-off"><circle class="obl-dot" cx="126" cy="134" r="4.5"/><circle class="obl-dot" cx="180" cy="134" r="4.5"/><circle class="obl-dot" cx="234" cy="134" r="4.5"/></g>
           <path class="obl-cut" d="M196,125 L214,143 M214,125 L196,143"/>
-          <text class="t-s obl-after" x="280" y="125" text-anchor="end">来ない</text>
+
           <path class="line" d="M116,178 H294" marker-end="url(#ah163)"/>
           <text class="t-s" x="124" y="169">目標値</text>
           <g class="obl-off"><circle class="obl-dot" cx="126" cy="178" r="4.5"/><circle class="obl-dot" cx="180" cy="178" r="4.5"/><circle class="obl-dot" cx="234" cy="178" r="4.5"/></g>
           <path class="obl-cut" d="M196,169 L214,187 M214,169 L196,187"/>
-          <text class="t-s obl-after" x="280" y="169" text-anchor="end">来ない</text>
-          <g class="obl-stop"><g class="obl-tilt"><path class="obl-leg" d="M452,146 L446,158 M468,146 L474,158"/><path class="obl-arm" d="M434,136 H486 M434,136 V130 M486,136 V130 M420,130 H448 M472,130 H500"/><rect class="box" x="446" y="134" width="28" height="13" rx="4"/></g><text class="t-s obl-keep obl-only" x="460" y="174" text-anchor="middle">最後の速度で進む</text><text class="t-s obl-slow obl-only" x="460" y="174" text-anchor="middle">減速する</text><text class="t-s obl-stay" x="460" y="174" text-anchor="middle">その場に留まる</text></g>
+          <g class="obl-stop"><g class="obl-tilt"><path class="obl-leg" d="M452,146 L446,158 M468,146 L474,158"/><path class="obl-arm" d="M434,136 H486 M434,136 V130 M486,136 V130 M420,130 H448 M472,130 H500"/><rect class="box" x="446" y="134" width="28" height="13" rx="4"/></g><text class="t-s obl-slow obl-only" x="460" y="174" text-anchor="middle">減速する</text><text class="t-s obl-stay" x="460" y="174" text-anchor="middle">その場に留まる</text></g>
           <path class="line" d="M420,192 H780" marker-end="url(#ah163)"/>
           <text class="t-s" x="600" y="210" text-anchor="middle">進む向き</text>
           <text class="t-b" x="20" y="240">目標値を作る処理だけが止まる場合</text>
@@ -311,16 +358,16 @@
           <text class="t-s" x="124" y="317">目標値</text>
           <g class="obl-off"><circle class="obl-dot" cx="126" cy="326" r="4.5"/><circle class="obl-dot" cx="180" cy="326" r="4.5"/><circle class="obl-dot" cx="234" cy="326" r="4.5"/></g>
           <path class="obl-cut" d="M196,317 L214,335 M214,317 L196,335"/>
-          <text class="t-s obl-after" x="280" y="317" text-anchor="end">来ない</text>
+
           <g class="obl-go"><g class="obl-tilt"><path class="obl-leg" d="M452,294 L446,306 M468,294 L474,306"/><path class="obl-arm" d="M434,284 H486 M434,284 V278 M486,284 V278 M420,278 H448 M472,278 H500"/><rect class="box" x="446" y="282" width="28" height="13" rx="4"/></g><text class="t-s obl-after" x="460" y="322" text-anchor="middle">最後の速度で進む</text></g>
           <path class="line" d="M420,340 H780" marker-end="url(#ah163)"/>
           <text class="t-s" x="600" y="358" text-anchor="middle">進む向き</text>
         </svg>
       </div>
-      <figcaption>図16.3 プログラムの全体が止まった機体と、目標値を作る処理だけが止まった機体（横から見た模式図。飛び方の物理の計算はしていない）</figcaption>
+      <figcaption>図16.3 プログラムの全体が止まった機体と、目標値を作る処理だけが止まった機体（横から見た模式図。時間は実際の長さではなく、飛び方の物理の計算はしていない）</figcaption>
     </figure>
     <p>上の段は段階で、太い枠が、図の示している段階です。その下の薄い枠は PX4 の外で動くプログラム、濃い枠は PX4 です。点は、届いている合図と目標値を表します（数と間隔は実際と異なります）。</p>
-    <p>どちらの機体も、目標値が来なくなった直後は、最後に受け取った速度で飛びます。違いが出るのは、送信が止まってから 1 秒後です。図の中で実際と同じ長さなのは、この 1 秒だけです。合図も途切れた機体は Position に変わり、減速して止まります。手動操縦の入力が途切れたとき（<a href="ch10-navigation-modes.html#s4-3">図10.3</a>）と違い、先に Hold で待つことはありません（<a href="ch09-commander-safety.html#s6-2">9.6.2</a>）。合図が届き続ける機体は Offboard のままで、最後の速度で進み続けます。</p>
+    <p>どちらの機体も、目標値が来なくなった直後は、最後に受け取った速度で飛びます。違いが出るのは、送信が止まってから 1 秒後です。合図も途切れた機体は Position に変わり、減速して止まります。手動操縦の入力が途切れたとき（<a href="ch10-navigation-modes.html#s4-3">図10.3</a>）と違い、先に Hold で待つことはありません（<a href="ch09-commander-safety.html#s6-2">9.6.2</a>）。合図が届き続ける機体は Offboard のままで、最後の速度で進み続けます。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p>見張られているのは合図だけで、目標値だけが止まってもフェイルセーフは働きません。合図は、目標値を作る処理と同じ場所から送ります。目標値を作れなくなったら、両方の送信を止めます（<a href="ch11-controllers.html#s4-6">11.4.6</a>）。</p><p>通信が戻って合図がまた届くと、モードの指定を変えていなければ Offboard に戻ります（<a href="ch13-comms-logging.html#s3-3">13.3.3</a>）。引き継ぐときは、モードのスイッチか地上局でモードを切り替えます。</p></div>
 
     <h3 id="s2-4"><span class="sec-no">16.2.4</span> 操縦者が引き継ぐ方法</h3>

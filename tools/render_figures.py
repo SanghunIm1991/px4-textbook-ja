@@ -72,6 +72,7 @@ def compose(source, css, rule, at=(), only=()):
         body = "".join(f'<div style="--scene:{t:g}s"><p>{t:g} 秒</p>{f}</div>' for t in at for f in figures)
         figures = figures * len(at)
     else:
+        own += "\n.diagram *{animation:none!important}"  # 選んでいなくても動く図（「最初から見る」のボタン）も、止まった絵で描く
         body = "".join(figures)
     return (f'<!doctype html><html lang="ja"><meta charset="utf-8"><style>{css.replace(DARK_RULE, rule)}\n{own.replace(DARK_RULE, rule)}</style>'
             f'<body><main><div class="wrap"><section class="chapter-section">{body}</section></div></main></body></html>'), figures
@@ -95,7 +96,8 @@ def self_test():
           "止める": "animation-play-state:paused" in page, "暗い表示": "@media all{" in page, "動きを減らす設定を外す": "@media screen{.own" in page,
           "動く図だけ": len(figures) == 2 and "図9-1 " not in page, "番号で選ぶ": len(alone[1]) == 1 and "図9-1 " in alone[0] and "図9-10" not in alone[0],
           "明暗を並べる": re.findall(r'src="([^"]+)"', side_by_side(["a-light.html", "a-dark.html"], 9)) == ["a-light.html", "a-dark.html"],
-          "--at が無ければ止める": "checked>" not in compose(moving, css, "not all")[0], "設定を残す": MOTION_RULE in compose(moving, css, "all")[0]}
+          "--at が無ければ止める": "checked>" not in compose(moving, css, "not all")[0] and ".diagram *{animation:none!important}" in compose(moving, css, "not all")[0],
+          "--at があれば止めない": "animation:none!important" not in page, "設定を残す": MOTION_RULE in compose(moving, css, "all")[0]}
     for name, args in {"svg の数": (still + "<svg>", css, "all"), "図が無い": ("<p>", css, "all"), "暗い指定が無い": (still, "", "all"), "動く図が無い": (still, css, "all", [1.0]),
                        "無い番号": (still, css, "all", (), ["9-2"]), "1行の中のずれ": (moving.replace("2s linear", "2s linear -.4s"), css, "all", [1.0]),
                        "弱いセレクタのずれ": (moving.replace(PLAYING + " .late", ".late"), css, "all", [1.0]),
