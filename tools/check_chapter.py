@@ -305,7 +305,13 @@ def compare(old, new):
     def parts(raw):
         raw = re.sub(r"<head>.*?</head>|<footer.*?</footer>", "", raw.replace("\r\n", "\n"), flags=re.S)
         text = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<svg.*?</svg>", "", raw, flags=re.S)))
-        return {"名前": {html.unescape(re.sub(r"<[^>]+>", "", c)) for c in re.findall(r"<code>(.*?)</code>", raw, flags=re.S)},
+        labels, seen = set(), {}
+        for svg in re.findall(r"<svg.*?</svg>", raw, flags=re.S):
+            for label in re.findall(r"<text\b[^>]*>(.*?)</text>", svg, flags=re.S):
+                label = html.unescape(re.sub(r"<[^>]+>", "", label)).strip()
+                seen[label] = seen.get(label, 0) + 1
+                labels.add(label if seen[label] == 1 else f"{label}（{seen[label]}つめ）")  # 同じ文字が減ったことも分かるように、数える
+        return {"図の文字": labels, "名前": {html.unescape(re.sub(r"<[^>]+>", "", c)) for c in re.findall(r"<code>(.*?)</code>", raw, flags=re.S)},
                 "数値": set(re.findall(r"\d+(?:[.,]\d+)*", text)),
                 "リンク": set(re.findall(r'href="([^"]+)"', raw)),
                 "節の番号": set(re.findall(r'id="(s[\d-]+)"', raw)),
@@ -771,8 +777,8 @@ def self_test(src_files, own_files):
     if len(appendix) != 1 or "節が無い 9-9節" not in appendix[0]:
         missed.append(f"付録の点検 {appendix}")
     extra = [n for n in notes if not any(e in n for e in expect)]
-    diff = compare('<p id="s1"><code>A_B</code> 10 と 20</p><svg>1</svg>', '<p id="s1"><code>A_C</code> 10 と 30</p><svg>2</svg>')
-    if diff != {"名前": (["A_B"], ["A_C"]), "数値": (["20"], ["30"]), "リンク": ([], []), "節の番号": ([], []), "図": (["<svg>1</svg>"], ["<svg>2</svg>"])}:
+    diff = compare('<p id="s1"><code>A_B</code> 10 と 20</p><svg><text x="1">来ない</text><text>来ない</text></svg>', '<p id="s1"><code>A_C</code> 10 と 30</p><svg><text x="1">来ない</text></svg>')
+    if diff != {"図の文字": (["来ない（2つめ）"], []), "名前": (["A_B"], ["A_C"]), "数値": (["20"], ["30"]), "リンク": ([], []), "節の番号": ([], []), "図": (['<svg><text x="1">来ない</text><text>来ない</text></svg>'], ['<svg><text x="1">来ない</text></svg>'])}:
         missed.append("前後の比較")
     got = seams("<p>甲</p>\n<p>乙</p>\n<p>丙</p>\n<p>丁</p>\n<p>戊</p>", "<p>甲</p>\n<p>新</p>\n<p>乙</p>\n<p>丙</p>\n<p>戊</p>")
     if got != [("甲", ["新"], "乙"), ("丙", [], "戊")] or seams("<p>甲</p>", "<p>甲</p>\r\n"):
