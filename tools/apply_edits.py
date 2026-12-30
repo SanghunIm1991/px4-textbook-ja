@@ -4,7 +4,7 @@
 （書き込みの途中で失敗したときは、一部だけ書けていることがある。git diff と控えで確かめる）。
 直せるのは、Git で追跡しているリポジトリの中のファイルだけ。書く前に、章（chapters/）の控えを work/<章>-before-<一覧の名前>.html に作る
 （--compare と --seams に使う。同じ名前の控えがあれば止まるので、一覧の名前を変える）。
-docs/qa_log.md は追記だけを受け付ける（書いた行は書き換えない決まりのため）。
+docs/qa_log.md は追記だけを受け付ける（書いた行は書き換えない決まりのため）。切り離した記録（docs/qa_archive/）は、追記も受け付けない。
 
 一覧の書き方（UTF-8。区切りの記号は、その行に1つだけ書く。# で始まる行は、ブロックの外でだけ注釈になる）:
 
@@ -32,6 +32,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = "docs/qa_log.md"
+ARCHIVE = "docs/qa_archive/"
 ROW = re.compile(r"\| \d{4}-\d\d-\d\d \|(?:[^|\\\n]|\\.)+\|(?:[^|\\\n]|\\.)+\|(?:[^|\\\n]|\\.)+\|")
 
 
@@ -80,6 +81,9 @@ def plan(edits, texts):
         if path not in new:
             problems.append(f"{n}: Git で追跡しているファイルではない: {path}")
             continue
+        if path.startswith(ARCHIVE):
+            problems.append(f"{n}: 切り離した QA表は変えない: {path}")
+            continue
         nl = "\r\n" if "\r\n" in new[path] else "\n"
         if old is None:
             if not new[path].endswith("\n"):
@@ -111,11 +115,12 @@ def self_test():
     failed = []
     if none or ok != {"a.html": "x\r\n\r\ny\r\n", LOG: "| 表 |\n| 2026-01-01 | a | b | c |\n"}:
         failed.append(f"正しい一覧 {ok} {none}")
-    texts = {"a.html": "甲甲\n", LOG: "| 2026-01-01 | a | b | c |\n", "b.md": "改行なし"}
+    texts = {"a.html": "甲甲\n", LOG: "| 2026-01-01 | a | b | c |\n", "b.md": "改行なし", ARCHIVE + "a.md": "| 2025-01-01 | a | b | c |\n"}
     for edit, word in [(("a.html", "甲", "乙"), "2 か所"), (("a.html", "丁", "乙"), "0 か所"), (("a.html", "", "乙"), "0 か所"), (("a.html", "甲甲", "甲甲"), "同じ"),
                        (("../c.md", "甲", "乙"), "追跡"), ((LOG, "| a |", "| z |"), "追記だけ"), ((LOG, None, "| 2026-01-01 | a | b |\n"), "4つの欄"),
                        ((LOG, None, "| 2026-01-01 | a \\| b | c |\n"), "4つの欄"), ((LOG, None, "| 2026-01-01 | a | b | c |\n"), "既にある"),
                        ((LOG, None, "| 2026-01-02 | d | e | f |\n| 2026-01-01 | a | b | c |\n"), "既にある"),
+                       ((ARCHIVE + "a.md", "| a |", "| z |"), "切り離した"), ((ARCHIVE + "a.md", None, "| 2026-01-02 | d | e | f |\n"), "切り離した"),
                        (("b.md", None, "x\n"), "改行が無い"), (("a.html", None, "\n"), "空")]:
         got, problems = plan([edit], texts)
         if len(problems) != 1 or word not in problems[0] or got != texts:
