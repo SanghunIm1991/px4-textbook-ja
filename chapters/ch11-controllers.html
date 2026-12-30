@@ -72,60 +72,53 @@
     <p>PX4 の制御器は、いくつかのモジュールを縦につないだ形をしています。外側の段が内側の段の目標を作り、いちばん内側の角速度の段が、いちばん速い周期で動きます。図11.1は、マルチコプターの段の並びです。なお、この章で「既定」と書く値は、パラメータの定義の値です。実際の機体では、起動スクリプトや機体の設定によって、別の値になっていることがあります（第6章）。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 480" role="img" aria-label="上から flight_mode_manager、mc_pos_control、mc_att_control、mc_rate_control、control_allocator が並び、矢印のわきに受け渡すトピックがある。位置、姿勢、角速度の制御には右から推定値が入り、control_allocator から mc_rate_control へ control_allocator_status が戻る">
+        <svg viewBox="0 0 800 480" role="img" aria-label="上から flight_mode_manager、mc_pos_control、mc_att_control、mc_rate_control、control_allocator が並び、矢印のわきに受け渡すトピックがある。右の ekf2 から位置の制御へ vehicle_local_position、姿勢の制御へ vehicle_attitude が、右の sensors から角速度の制御へ vehicle_angular_velocity が入る。control_allocator から mc_rate_control へ control_allocator_status が戻る">
           <defs>
             <marker id="ah111" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box" x="100" y="10" width="300" height="56" rx="8"/>
-          <text class="t-b" x="250" y="34" text-anchor="middle">flight_mode_manager</text>
-          <text class="t-s" x="250" y="55" text-anchor="middle">位置や速度の目標を作る</text>
-
-          <rect class="box" x="100" y="110" width="300" height="56" rx="8"/>
-          <text class="t-b" x="250" y="134" text-anchor="middle">mc_pos_control</text>
-          <text class="t-s" x="250" y="155" text-anchor="middle">位置と速度の制御</text>
-
-          <rect class="box" x="100" y="210" width="300" height="56" rx="8"/>
-          <text class="t-b" x="250" y="234" text-anchor="middle">mc_att_control</text>
-          <text class="t-s" x="250" y="255" text-anchor="middle">姿勢の制御</text>
-
-          <rect class="box" x="100" y="310" width="300" height="56" rx="8"/>
-          <text class="t-b" x="250" y="334" text-anchor="middle">mc_rate_control</text>
-          <text class="t-s" x="250" y="355" text-anchor="middle">角速度の制御</text>
-
-          <rect class="box" x="100" y="410" width="300" height="56" rx="8"/>
-          <text class="t-b" x="250" y="434" text-anchor="middle">control_allocator</text>
-          <text class="t-s" x="250" y="455" text-anchor="middle">モーターと舵への割り当て（第12章）</text>
-
-          <line class="line" x1="250" y1="66" x2="250" y2="110" marker-end="url(#ah111)"/>
-          <text class="t-m" x="262" y="92">trajectory_setpoint</text>
-          <line class="line" x1="250" y1="166" x2="250" y2="210" marker-end="url(#ah111)"/>
-          <text class="t-m" x="262" y="192">vehicle_attitude_setpoint</text>
-          <line class="line" x1="250" y1="266" x2="250" y2="310" marker-end="url(#ah111)"/>
-          <text class="t-m" x="262" y="292">vehicle_rates_setpoint</text>
-          <line class="line" x1="250" y1="366" x2="250" y2="410" marker-end="url(#ah111)"/>
-          <text class="t-m" x="262" y="385">vehicle_torque_setpoint</text>
-          <text class="t-m" x="262" y="402">vehicle_thrust_setpoint</text>
-
-          <rect class="box-sub" x="540" y="118" width="255" height="40" rx="8"/>
-          <text class="t-m" x="667" y="142" text-anchor="middle">vehicle_local_position</text>
-          <rect class="box-sub" x="540" y="218" width="255" height="40" rx="8"/>
-          <text class="t-m" x="667" y="242" text-anchor="middle">vehicle_attitude</text>
-          <rect class="box-sub" x="540" y="310" width="255" height="40" rx="8"/>
-          <text class="t-m" x="667" y="334" text-anchor="middle">vehicle_angular_velocity</text>
-
-          <line class="line" x1="540" y1="138" x2="400" y2="138" marker-end="url(#ah111)"/>
-          <line class="line" x1="540" y1="238" x2="400" y2="238" marker-end="url(#ah111)"/>
-          <line class="line" x1="540" y1="330" x2="400" y2="330" marker-end="url(#ah111)"/>
-
-          <line class="line" x1="400" y1="438" x2="480" y2="438"/>
-          <line class="line" x1="480" y1="438" x2="480" y2="354"/>
-          <line class="line" x1="480" y1="354" x2="400" y2="354" marker-end="url(#ah111)"/>
-          <text class="t-m" x="492" y="400">control_allocator_status</text>
+          <rect class="box" x="60" y="10" width="300" height="56" rx="8"/>
+          <text class="t-b" x="210" y="34" text-anchor="middle">flight_mode_manager</text>
+          <text class="t-s" x="210" y="52" text-anchor="middle">位置や速度の目標を作る</text>
+          <rect class="box" x="60" y="110" width="300" height="56" rx="8"/>
+          <text class="t-b" x="210" y="134" text-anchor="middle">mc_pos_control</text>
+          <text class="t-s" x="210" y="152" text-anchor="middle">位置と速度の制御</text>
+          <rect class="box" x="60" y="210" width="300" height="56" rx="8"/>
+          <text class="t-b" x="210" y="234" text-anchor="middle">mc_att_control</text>
+          <text class="t-s" x="210" y="252" text-anchor="middle">姿勢の制御</text>
+          <rect class="box" x="60" y="310" width="300" height="56" rx="8"/>
+          <text class="t-b" x="210" y="334" text-anchor="middle">mc_rate_control</text>
+          <text class="t-s" x="210" y="352" text-anchor="middle">角速度の制御</text>
+          <rect class="box" x="60" y="410" width="300" height="56" rx="8"/>
+          <text class="t-b" x="210" y="434" text-anchor="middle">control_allocator</text>
+          <text class="t-s" x="210" y="452" text-anchor="middle">モーターと舵への割り当て（第12章）</text>
+          <path class="line" d="M210,66 V110" marker-end="url(#ah111)"/>
+          <text class="t-m" x="222" y="92">trajectory_setpoint</text>
+          <path class="line" d="M210,166 V210" marker-end="url(#ah111)"/>
+          <text class="t-m" x="222" y="192">vehicle_attitude_setpoint</text>
+          <path class="line" d="M210,266 V310" marker-end="url(#ah111)"/>
+          <text class="t-m" x="222" y="292">vehicle_rates_setpoint</text>
+          <path class="line" d="M210,366 V410" marker-end="url(#ah111)"/>
+          <text class="t-m" x="222" y="385">vehicle_torque_setpoint</text>
+          <text class="t-m" x="222" y="402">vehicle_thrust_setpoint</text>
+          <rect class="box-sub" x="640" y="110" width="150" height="156" rx="8"/>
+          <text class="t-b" x="715" y="184" text-anchor="middle">ekf2</text>
+          <text class="t-s" x="715" y="202" text-anchor="middle">推定（第8章）</text>
+          <rect class="box-sub" x="640" y="302" width="150" height="56" rx="8"/>
+          <text class="t-b" x="715" y="326" text-anchor="middle">sensors</text>
+          <text class="t-s" x="715" y="344" text-anchor="middle">第7章</text>
+          <path class="line" d="M640,138 H360" marker-end="url(#ah111)"/>
+          <text class="t-m" x="500" y="129" text-anchor="middle">vehicle_local_position</text>
+          <path class="line" d="M640,238 H360" marker-end="url(#ah111)"/>
+          <text class="t-m" x="500" y="229" text-anchor="middle">vehicle_attitude</text>
+          <path class="line" d="M640,330 H360" marker-end="url(#ah111)"/>
+          <text class="t-m" x="500" y="321" text-anchor="middle">vehicle_angular_velocity</text>
+          <path class="line" d="M360,438 H440 V354 H360" marker-end="url(#ah111)"/>
+          <text class="t-m" x="452" y="400">control_allocator_status</text>
         </svg>
       </div>
       <figcaption>図11.1 マルチコプターの制御の段</figcaption>
     </figure>
-    <p>図11.1は上から下へ読みます。濃い枠の箱はモジュールで、右側の薄い箱は、各段が目標と比べる推定値のトピックです。右下から戻る <code>control_allocator_status</code> は、出力の割り当て（トルクと推力の指令を、1つひとつのモーターや舵に振り分けること）の結果です。指令どおりのトルクや推力を出せたかどうかを伝えます（<a href="#s2-3">11.2.3</a>）。</p>
+    <p>図11.1は上から下へ読みます。箱はモジュールで、濃い枠は、目標を上から下へ渡していくモジュール、右側の薄い枠は、各段が目標と比べる値を出すモジュールです。矢印に添えた名前は、受け渡すトピックです。右下から戻る <code>control_allocator_status</code> は、出力の割り当て（トルクと推力の指令を、1つひとつのモーターや舵に振り分けること）の結果です。指令どおりのトルクや推力を出せたかどうかを伝えます（<a href="#s2-3">11.2.3</a>）。</p>
 
     <h3 id="s1-1"><span class="sec-no">11.1.1</span> 段が動き出すきっかけ</h3>
     <p>どの段も、比べる相手の推定値が publish されると動きます（第2章、第3章）。角速度の制御は専用のワークキュー <code>rate_ctrl</code> で動き、姿勢と位置の制御は <code>nav_and_controllers</code> を共有します。</p>
@@ -346,47 +339,39 @@ if (fabsf(qd_red(1)) &gt; (1.f - 1e-5f) || fabsf(qd_red(2)) &gt; (1.f - 1e-5f)) 
     <p>計算は3段です。まず位置の差から速度の目標を作り、次に速度の差から加速度の目標を作ります。最後に、加速度を推力の向きと大きさに直します。位置の段は P 制御、速度の段は PID 制御です。図11.2に、<code>PositionControl</code> の中の流れを示します。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 420" role="img" aria-label="trajectory_setpoint から、位置の P 制御、速度の PID 制御、推力の向きと大きさへの変換を経て、vehicle_attitude_setpoint が出る流れ。位置の制御と速度の制御には、右からいまの位置といまの速度が入る">
+        <svg viewBox="0 0 800 420" role="img" aria-label="trajectory_setpoint から、PositionControl クラスの中の位置の P 制御、速度の PID 制御、推力の向きと大きさへの変換を経て、vehicle_attitude_setpoint が出る流れ。位置の制御と速度の制御には、右からいまの位置といまの速度が入る">
           <defs>
             <marker id="ah112" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box-sub" x="120" y="10" width="340" height="40" rx="8"/>
-          <text class="t-m" x="290" y="34" text-anchor="middle">trajectory_setpoint</text>
-
-          <rect class="box" x="120" y="80" width="340" height="60" rx="8"/>
-          <text class="t-b" x="290" y="106" text-anchor="middle">位置の P 制御</text>
-          <text class="t-s" x="290" y="128" text-anchor="middle">位置の差 × MPC_XY_P / MPC_Z_P</text>
-
-          <rect class="box" x="120" y="180" width="340" height="60" rx="8"/>
-          <text class="t-b" x="290" y="206" text-anchor="middle">速度の PID 制御</text>
-          <text class="t-s" x="290" y="228" text-anchor="middle">速度の差と、その積分、速度の変化</text>
-
-          <rect class="box" x="120" y="280" width="340" height="60" rx="8"/>
-          <text class="t-b" x="290" y="306" text-anchor="middle">推力の向きと大きさに直す</text>
-          <text class="t-s" x="290" y="328" text-anchor="middle">傾きの上限と、ホバー推力を使う</text>
-
-          <rect class="box-sub" x="120" y="370" width="340" height="40" rx="8"/>
-          <text class="t-m" x="290" y="394" text-anchor="middle">vehicle_attitude_setpoint</text>
-
-          <line class="line" x1="290" y1="50" x2="290" y2="80" marker-end="url(#ah112)"/>
-          <line class="line" x1="290" y1="140" x2="290" y2="180" marker-end="url(#ah112)"/>
-          <text class="t-s" x="302" y="165">速度の目標（上限あり）</text>
-          <line class="line" x1="290" y1="240" x2="290" y2="280" marker-end="url(#ah112)"/>
-          <text class="t-s" x="302" y="265">加速度の目標</text>
-          <line class="line" x1="290" y1="340" x2="290" y2="370" marker-end="url(#ah112)"/>
-          <text class="t-s" x="302" y="360">姿勢と推力</text>
-
-          <rect class="box-sub" x="560" y="90" width="200" height="40" rx="8"/>
-          <text class="t-s" x="660" y="114" text-anchor="middle">いまの位置</text>
-          <rect class="box-sub" x="560" y="190" width="200" height="40" rx="8"/>
-          <text class="t-s" x="660" y="214" text-anchor="middle">いまの速度</text>
-          <line class="line" x1="560" y1="110" x2="460" y2="110" marker-end="url(#ah112)"/>
-          <line class="line" x1="560" y1="210" x2="460" y2="210" marker-end="url(#ah112)"/>
+          <rect class="box" x="90" y="44" width="400" height="314" rx="8"/>
+          <path class="line" d="M280,14 V84" marker-end="url(#ah112)"/>
+          <text class="t-m" x="292" y="32">trajectory_setpoint</text>
+          <text class="t-b" x="108" y="68">PositionControl</text>
+          <rect class="box" x="110" y="84" width="340" height="56" rx="6"/>
+          <text class="t-b" x="280" y="108" text-anchor="middle">位置の P 制御</text>
+          <text class="t-s" x="280" y="126" text-anchor="middle">位置の差 × MPC_XY_P / MPC_Z_P</text>
+          <rect class="box" x="110" y="184" width="340" height="56" rx="6"/>
+          <text class="t-b" x="280" y="208" text-anchor="middle">速度の PID 制御</text>
+          <text class="t-s" x="280" y="226" text-anchor="middle">速度の差と、その積分、速度の変化</text>
+          <rect class="box" x="110" y="284" width="340" height="56" rx="6"/>
+          <text class="t-b" x="280" y="308" text-anchor="middle">推力の向きと大きさに直す</text>
+          <text class="t-s" x="280" y="326" text-anchor="middle">傾きの上限と、ホバー推力を使う</text>
+          <path class="line" d="M280,140 V184" marker-end="url(#ah112)"/>
+          <text class="t-s" x="292" y="167">速度の目標（上限あり）</text>
+          <path class="line" d="M280,240 V284" marker-end="url(#ah112)"/>
+          <text class="t-s" x="292" y="267">加速度の目標</text>
+          <path class="line" d="M280,340 V408" marker-end="url(#ah112)"/>
+          <text class="t-m" x="292" y="384">vehicle_attitude_setpoint</text>
+          <text class="t-s" x="292" y="402">姿勢と推力</text>
+          <path class="line" d="M680,112 H450" marker-end="url(#ah112)"/>
+          <text class="t-s" x="600" y="103" text-anchor="middle">いまの位置</text>
+          <path class="line" d="M680,212 H450" marker-end="url(#ah112)"/>
+          <text class="t-s" x="600" y="203" text-anchor="middle">いまの速度</text>
         </svg>
       </div>
       <figcaption>図11.2 PositionControl の中の流れ</figcaption>
     </figure>
-    <p>図11.2の濃い枠の箱は計算、薄い箱は入り口と出口のデータです。速度の目標は <code>MPC_XY_VEL_MAX</code>、<code>MPC_Z_VEL_MAX_UP</code>、<code>MPC_Z_VEL_MAX_DN</code> で制限し、傾きは飛行中 <code>MPC_TILTMAX_AIR</code>（既定は 45 度）までに制限します。推力の大きさは、ホバー推力が重力の加速度 1 つ分に当たるとして換算します。</p>
+    <p>図11.2の大きな枠は、<code>mc_pos_control</code> モジュールの中の <code>PositionControl</code> クラスで、中の箱は計算です。枠に出入りする矢印には、データの名前を添えています。トピックを読むことと publish することは、クラスの外の <code>MulticopterPositionControl</code> が受け持ちます。速度の目標は <code>MPC_XY_VEL_MAX</code>、<code>MPC_Z_VEL_MAX_UP</code>、<code>MPC_Z_VEL_MAX_DN</code> で制限し、傾きは飛行中 <code>MPC_TILTMAX_AIR</code>（既定は 45 度）までに制限します。推力の大きさは、ホバー推力が重力の加速度 1 つ分に当たるとして換算します。</p>
     <p class="code-label">抜粋: <code>src/modules/mc_pos_control/PositionControl/PositionControl.cpp</code> の <code>PositionControl::_velocityControl()</code> の前半（v1.18.0）</p>
     <pre><code>void PositionControl::_velocityControl(const float dt)
 {

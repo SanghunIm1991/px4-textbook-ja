@@ -375,52 +375,56 @@ x *   COM_CPU_MAX [91,483] : 90.0000
     <h3 id="s7-1"><span class="sec-no">6.7.1</span> 値を変えたとき</h3>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 380" role="img" aria-label="パラメータを変えたときの流れ。入口は3つで、シェルの param set、MAVLink の PARAM_SET、モジュール自身。どれも param_set を通る。param_set は、固定されていないかを確かめ、値が変わったかを比べ、④に入れて、未保存の印を付ける。そのあとの動きも3つで、自動で保存する、parameter_update を publish してモジュールが updateParams で読み直す、MAVLink が PARAM_VALUE で地上局へ送る。">
+        <svg viewBox="0 0 800 380" role="img" aria-label="パラメータを変えたときの流れ。きっかけは3つで、シェルの param コマンド、地上局の PARAM_SET を受けた mavlink、校正の結果などを書くほかのモジュール。どれも param_set を通る。param_set は、固定されていないかを確かめ、値が変わったかを比べ、④に入れて、未保存の印を付ける。そのあとの動きも3つで、自動の保存、parameter_update を受けたモジュールの updateParams による読み直し、同じ parameter_update を受けた mavlink による、地上局への PARAM_VALUE の送信。">
           <defs>
             <marker id="ah62" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
           <rect class="box" x="10" y="30" width="210" height="80" rx="8"/>
-          <text class="t-b" x="115" y="64" text-anchor="middle">param set（シェル）</text>
-          <text class="t-s" x="115" y="88" text-anchor="middle">人が打つ</text>
+          <text class="t-b" x="115" y="66" text-anchor="middle">param コマンド</text>
+          <text class="t-s" x="115" y="84" text-anchor="middle">人がシェルで param set を打つ</text>
           <rect class="box" x="10" y="140" width="210" height="80" rx="8"/>
-          <text class="t-b" x="115" y="174" text-anchor="middle">MAVLink の PARAM_SET</text>
-          <text class="t-s" x="115" y="198" text-anchor="middle">QGC などの地上局</text>
+          <text class="t-b" x="115" y="167" text-anchor="middle">mavlink</text>
+          <text class="t-s" x="115" y="185" text-anchor="middle">QGC などの地上局から</text>
+          <text class="t-s" x="115" y="203" text-anchor="middle">PARAM_SET を受ける</text>
           <rect class="box" x="10" y="250" width="210" height="80" rx="8"/>
-          <text class="t-b" x="115" y="284" text-anchor="middle">モジュール自身</text>
-          <text class="t-s" x="115" y="308" text-anchor="middle">校正の結果などを書く</text>
-          <rect class="box-sub" x="310" y="30" width="180" height="300" rx="8"/>
-          <text class="t-m" x="400" y="64" text-anchor="middle">param_set</text>
-          <text class="t-s" x="400" y="100" text-anchor="middle">固定されていないか</text>
-          <text class="t-s" x="400" y="120" text-anchor="middle">値が変わったか比べる</text>
-          <text class="t-s" x="400" y="140" text-anchor="middle">④に入れる</text>
-          <text class="t-s" x="400" y="160" text-anchor="middle">未保存の印を付ける</text>
-          <rect class="box" x="590" y="30" width="190" height="80" rx="8"/>
-          <text class="t-b" x="685" y="64" text-anchor="middle">自動の保存</text>
-          <text class="t-s" x="685" y="86" text-anchor="middle">300 ms 以上待って</text>
-          <text class="t-s" x="685" y="102" text-anchor="middle">FRAM・SD へ書く</text>
-          <rect class="box" x="590" y="140" width="190" height="80" rx="8"/>
-          <text class="t-b" x="685" y="170" text-anchor="middle">parameter_update</text>
-          <text class="t-s" x="685" y="192" text-anchor="middle">を publish し、モジュールが</text>
-          <text class="t-s" x="685" y="208" text-anchor="middle">updateParams() で読み直す</text>
-          <rect class="box" x="590" y="250" width="190" height="80" rx="8"/>
-          <text class="t-b" x="685" y="280" text-anchor="middle">MAVLink</text>
-          <text class="t-s" x="685" y="302" text-anchor="middle">未保存の値を PARAM_VALUE</text>
-          <text class="t-s" x="685" y="318" text-anchor="middle">で地上局へ送る</text>
-          <line class="line" x1="220" y1="70" x2="310" y2="70" marker-end="url(#ah62)"/>
-          <line class="line" x1="220" y1="180" x2="310" y2="180" marker-end="url(#ah62)"/>
-          <line class="line" x1="220" y1="290" x2="310" y2="290" marker-end="url(#ah62)"/>
-          <line class="line" x1="490" y1="70" x2="590" y2="70" marker-end="url(#ah62)"/>
-          <line class="line" x1="490" y1="180" x2="590" y2="180" marker-end="url(#ah62)"/>
-          <line class="line" x1="490" y1="290" x2="590" y2="290" marker-end="url(#ah62)"/>
+          <text class="t-b" x="115" y="286" text-anchor="middle">ほかのモジュール</text>
+          <text class="t-s" x="115" y="304" text-anchor="middle">校正の結果などを書く</text>
+          <rect class="box-sub" x="280" y="30" width="180" height="300" rx="8"/>
+          <text class="t-m" x="370" y="64" text-anchor="middle">param_set()</text>
+          <text class="t-s" x="370" y="100" text-anchor="middle">固定されていないか</text>
+          <text class="t-s" x="370" y="120" text-anchor="middle">値が変わったか比べる</text>
+          <text class="t-s" x="370" y="140" text-anchor="middle">④に入れる</text>
+          <text class="t-s" x="370" y="160" text-anchor="middle">未保存の印を付ける</text>
+          <rect class="box" x="590" y="30" width="200" height="80" rx="8"/>
+          <text class="t-b" x="690" y="57" text-anchor="middle">自動の保存</text>
+          <text class="t-s" x="690" y="75" text-anchor="middle">300 ms 以上待って</text>
+          <text class="t-s" x="690" y="93" text-anchor="middle">FRAM・SD へ書く</text>
+          <rect class="box" x="590" y="140" width="200" height="80" rx="8"/>
+          <text class="t-b" x="690" y="167" text-anchor="middle">各モジュール</text>
+          <text class="t-s" x="690" y="185" text-anchor="middle">updateParams() で</text>
+          <text class="t-s" x="690" y="203" text-anchor="middle">読み直す</text>
+          <rect class="box" x="590" y="250" width="200" height="80" rx="8"/>
+          <text class="t-b" x="690" y="277" text-anchor="middle">mavlink</text>
+          <text class="t-s" x="690" y="295" text-anchor="middle">未保存の値を PARAM_VALUE</text>
+          <text class="t-s" x="690" y="313" text-anchor="middle">で地上局へ送る</text>
+          <path class="line" d="M220,70 H280" marker-end="url(#ah62)"/>
+          <path class="line" d="M220,180 H280" marker-end="url(#ah62)"/>
+          <path class="line" d="M220,290 H280" marker-end="url(#ah62)"/>
+          <path class="line" d="M460,70 H590" marker-end="url(#ah62)"/>
+          <text class="t-s" x="525" y="60" text-anchor="middle">保存を予約</text>
+          <path class="line" d="M460,180 H590" marker-end="url(#ah62)"/>
+          <text class="t-m" x="525" y="170" text-anchor="middle">parameter_update</text>
+          <path class="line" d="M460,290 H590" marker-end="url(#ah62)"/>
+          <text class="t-m" x="525" y="280" text-anchor="middle">parameter_update</text>
           <rect class="box" x="20" y="352" width="20" height="14" rx="3"/>
-          <text class="t-s" x="50" y="364">変更のきっかけと、変更のあとの動き</text>
-          <rect class="box-sub" x="330" y="352" width="20" height="14" rx="3"/>
-          <text class="t-s" x="360" y="364">パラメータの処理</text>
+          <text class="t-s" x="50" y="364">変更のきっかけと、変更のあとに動くもの</text>
+          <rect class="box-sub" x="380" y="352" width="20" height="14" rx="3"/>
+          <text class="t-s" x="410" y="364">パラメータの処理</text>
         </svg>
       </div>
       <figcaption>図6.2 パラメータを変えたときの流れ（簡略化した図）</figcaption>
     </figure>
-    <p>図6.2のように、どこから変えても、同じ <code>param_set()</code> という関数を通ります。値が変わっていれば、次の3つが起こります。</p>
+    <p>図6.2のように、どこから変えても、<code>param_set()</code> と同じ処理を通ります。値が変わっていれば、次の3つが起こります。</p>
     <ul>
       <li>自動の保存が予約される（<a href="#s6-2">6.6.2</a>）。</li>
       <li><code>parameter_update</code> というトピックが publish される。このトピックには、どのパラメータが変わったかは入っていない。モジュールは、自分が使うパラメータをすべて読み直す（<a href="ch03-uorb-modules.html#s5-3">3.5.3</a>）。</li>
@@ -446,40 +450,40 @@ x *   COM_CPU_MAX [91,483] : 90.0000
     <p><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> に出る説明、単位、選択肢は、パラメータの定義から作られたデータ（メタデータ）で、ファームウェアに入っています（図6.3）。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 330" role="img" aria-label="説明や選択肢が地上局へ届く流れ。パラメータの定義ファイルから、ビルドが既定値の表と JSON のメタデータを作る。ファームウェアは、表と、圧縮した JSON を持つ。地上局は、MAVLink の COMPONENT_METADATA で場所を知り、取り出して表示する。フラッシュの少ない基板では、JSON をファームウェアに入れず、地上局が外部のサーバーから取り出す。">
+        <svg viewBox="0 0 800 330" role="img" aria-label="説明や選択肢が地上局へ届く流れ。パラメータの定義ファイルから、ビルドが既定値の表と JSON のメタデータを作り、ファームウェアに入れる。地上局は、MAVLink の COMPONENT_METADATA で置き場所を知り、取り出して表示する。フラッシュの少ない基板では、機体は置き場所だけを知らせ、地上局は外部のサーバーから取り出す。">
           <defs>
             <marker id="ah63" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box-sub" x="12" y="40" width="176" height="110" rx="8"/>
-          <text class="t-b" x="100" y="72" text-anchor="middle">定義ファイル</text>
-          <text class="t-s" x="100" y="96" text-anchor="middle">module.yaml や</text>
-          <text class="t-s" x="100" y="114" text-anchor="middle">*_params.yaml</text>
-          <text class="t-s" x="100" y="132" text-anchor="middle">名前・既定値・説明</text>
-          <rect class="box-sub" x="212" y="40" width="176" height="110" rx="8"/>
-          <text class="t-b" x="300" y="72" text-anchor="middle">ビルド</text>
-          <text class="t-s" x="300" y="96" text-anchor="middle">既定値の表と</text>
-          <text class="t-m" x="300" y="114" text-anchor="middle">parameters.json</text>
-          <text class="t-s" x="300" y="132" text-anchor="middle">を作る</text>
-          <rect class="box" x="412" y="40" width="176" height="110" rx="8"/>
-          <text class="t-b" x="500" y="72" text-anchor="middle">ファームウェア</text>
-          <text class="t-s" x="500" y="96" text-anchor="middle">既定値の表と</text>
-          <text class="t-s" x="500" y="114" text-anchor="middle">圧縮した json が</text>
-          <text class="t-s" x="500" y="132" text-anchor="middle">入っている</text>
-          <rect class="box-sub" x="612" y="40" width="176" height="110" rx="8"/>
-          <text class="t-b" x="700" y="72" text-anchor="middle">地上局（QGC）</text>
-          <text class="t-s" x="700" y="96" text-anchor="middle">COMPONENT_METADATA</text>
-          <text class="t-s" x="700" y="114" text-anchor="middle">で場所を知り、</text>
-          <text class="t-s" x="700" y="132" text-anchor="middle">取り出して表示する</text>
-          <line class="line" x1="188" y1="95" x2="212" y2="95" marker-end="url(#ah63)"/>
-          <line class="line" x1="388" y1="95" x2="412" y2="95" marker-end="url(#ah63)"/>
-          <line class="line" x1="588" y1="95" x2="612" y2="95" marker-end="url(#ah63)"/>
+          <rect class="store" x="12" y="40" width="170" height="110"/>
+          <path class="store-edge" d="M12,40 H182 M12,150 H182"/>
+          <text class="t-b" x="97" y="73" text-anchor="middle">定義ファイル</text>
+          <text class="t-s" x="97" y="91" text-anchor="middle">module.yaml や</text>
+          <text class="t-s" x="97" y="109" text-anchor="middle">*_params.yaml</text>
+          <text class="t-s" x="97" y="127" text-anchor="middle">名前・既定値・説明</text>
+          <path class="line" d="M182,95 H320" marker-end="url(#ah63)"/>
+          <text class="t-b" x="251" y="85" text-anchor="middle">ビルド</text>
+          <text class="t-s" x="251" y="114" text-anchor="middle">既定値の表と</text>
+          <text class="t-m" x="251" y="131" text-anchor="middle">parameters.json</text>
+          <rect class="box" x="320" y="40" width="190" height="110" rx="8"/>
+          <text class="t-b" x="415" y="73" text-anchor="middle">ファームウェア</text>
+          <text class="t-s" x="415" y="91" text-anchor="middle">既定値の表と</text>
+          <text class="t-s" x="415" y="109" text-anchor="middle">圧縮した json が</text>
+          <text class="t-s" x="415" y="127" text-anchor="middle">入っている</text>
+          <path class="line" d="M510,95 H598" marker-end="url(#ah63)"/>
+          <text class="t-s" x="554" y="85" text-anchor="middle">置き場所と</text>
+          <text class="t-s" x="554" y="114" text-anchor="middle">json</text>
+          <rect class="box-sub" x="598" y="40" width="190" height="110" rx="8"/>
+          <text class="t-b" x="693" y="73" text-anchor="middle">地上局（QGC）</text>
+          <text class="t-s" x="693" y="91" text-anchor="middle">COMPONENT_METADATA</text>
+          <text class="t-s" x="693" y="109" text-anchor="middle">で場所を知り、</text>
+          <text class="t-s" x="693" y="127" text-anchor="middle">取り出して表示する</text>
           <rect class="box-sub" x="412" y="220" width="376" height="70" rx="8"/>
-          <text class="t-b" x="600" y="248" text-anchor="middle">外部のサーバー（フラッシュの少ない基板）</text>
-          <text class="t-s" x="600" y="270" text-anchor="middle">機体は json を持たず、置き場所だけを知らせる</text>
-          <line class="line" x1="500" y1="150" x2="500" y2="220" marker-end="url(#ah63)"/>
-          <line class="line" x1="700" y1="220" x2="700" y2="150" marker-end="url(#ah63)"/>
+          <text class="t-b" x="600" y="251" text-anchor="middle">外部のサーバー（フラッシュの少ない基板）</text>
+          <text class="t-s" x="600" y="269" text-anchor="middle">機体は json を持たず、置き場所だけを知らせる</text>
+          <path class="line" d="M693,220 V150" marker-end="url(#ah63)"/>
+          <text class="t-s" x="703" y="190">json</text>
           <rect class="box-sub" x="20" y="302" width="20" height="14" rx="3"/>
-          <text class="t-s" x="50" y="314">開発の環境・地上局・サーバー</text>
+          <text class="t-s" x="50" y="314">地上局・サーバー</text>
           <rect class="box" x="300" y="302" width="20" height="14" rx="3"/>
           <text class="t-s" x="330" y="314">機体のファームウェア</text>
         </svg>

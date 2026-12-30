@@ -68,66 +68,70 @@
     <p>ジャイロと加速度センサの値は、推定（第8章）と制御（第11章）の両方で使われますが、必要な形が違います。推定では、値を取りこぼさないことが大切です。姿勢は角速度を足し合わせて求めるので、抜けた分だけ誤差になるからです。制御では、遅れの小ささと、ノイズの少なさが大切です。そこで <code>sensors</code> は、同じセンサの値から、推定用と制御用の2つを別々に作ります（図7.1）。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 400" role="img" aria-label="センサの値が推定と制御に届くまで。左の列はドライバが publish するトピック、中央の列は sensors の中のクラス、右の列は sensors が publish するトピック。IMU のドライバの sensor_accel と sensor_gyro は2つに分かれ、VehicleIMU が推定用の vehicle_imu を、VehicleAngularVelocity と VehicleAcceleration が制御用の vehicle_angular_velocity と vehicle_acceleration を作る。磁気センサ、気圧計、GNSS、オプティカルフローは、それぞれのクラスが校正などをして EKF2 に渡す。">
+        <svg viewBox="0 0 800 420" role="img" aria-label="センサの値が推定と制御に届くまで。左のドライバが出したトピックを、中央の sensors モジュールの中のクラスが受け取り、右の制御器と ekf2 へ渡す。IMU のドライバの sensor_gyro と sensor_accel は2つに分かれる。VehicleAngularVelocity と VehicleAcceleration が作る vehicle_angular_velocity と vehicle_acceleration は、制御器や着陸の判定などへ、VehicleIMU の値から作る vehicle_imu と sensor_combined は ekf2 へ進む。磁気センサ、気圧計、GNSS、オプティカルフローの値は、それぞれのクラスが校正などをして ekf2 へ渡す。">
           <defs>
             <marker id="ah71" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <text class="t-s" x="115" y="28" text-anchor="middle">ドライバ</text>
-          <text class="t-s" x="390" y="28" text-anchor="middle">sensors の中のクラス</text>
-          <text class="t-s" x="675" y="28" text-anchor="middle">sensors が出すトピック</text>
-          <rect class="box-sub" x="20" y="44" width="190" height="170" rx="8"/>
-          <text class="t-b" x="115" y="104" text-anchor="middle">IMU のドライバ</text>
-          <text class="t-m" x="115" y="130" text-anchor="middle">sensor_accel</text>
-          <text class="t-m" x="115" y="148" text-anchor="middle">sensor_gyro</text>
-          <rect class="box" x="270" y="44" width="240" height="70" rx="8"/>
-          <text class="t-b" x="390" y="68" text-anchor="middle">VehicleIMU</text>
-          <text class="t-s" x="390" y="92" text-anchor="middle">校正し、短い時間ごとに積分する</text>
-          <rect class="box" x="570" y="44" width="210" height="70" rx="8"/>
-          <text class="t-m" x="675" y="64" text-anchor="middle">vehicle_imu</text>
-          <text class="t-m" x="675" y="82" text-anchor="middle">sensor_combined</text>
-          <text class="t-s" x="675" y="100" text-anchor="middle">推定（EKF2）へ</text>
-          <rect class="box" x="270" y="144" width="240" height="70" rx="8"/>
-          <text class="t-b" x="390" y="168" text-anchor="middle">VehicleAngularVelocity</text>
-          <text class="t-s" x="390" y="188" text-anchor="middle">ノイズを減らし、校正する</text>
-          <text class="t-s" x="390" y="204" text-anchor="middle">加速度は VehicleAcceleration</text>
-          <rect class="box" x="570" y="144" width="210" height="70" rx="8"/>
-          <text class="t-m" x="675" y="164" text-anchor="middle">vehicle_angular_velocity</text>
-          <text class="t-m" x="675" y="182" text-anchor="middle">vehicle_acceleration</text>
-          <text class="t-s" x="675" y="200" text-anchor="middle">制御などへ</text>
-          <rect class="box-sub" x="20" y="250" width="190" height="104" rx="8"/>
-          <text class="t-b" x="115" y="274" text-anchor="middle">ほかのドライバ</text>
-          <text class="t-m" x="115" y="294" text-anchor="middle">sensor_mag</text>
-          <text class="t-m" x="115" y="310" text-anchor="middle">sensor_baro</text>
-          <text class="t-m" x="115" y="326" text-anchor="middle">sensor_gps</text>
-          <text class="t-s" x="115" y="344" text-anchor="middle">など</text>
-          <rect class="box" x="270" y="250" width="240" height="104" rx="8"/>
-          <text class="t-b" x="390" y="272" text-anchor="middle">ほかのセンサのクラス</text>
-          <text class="t-s" x="390" y="292" text-anchor="middle">VehicleMagnetometer（磁気）</text>
-          <text class="t-s" x="390" y="308" text-anchor="middle">VehicleAirData（気圧）</text>
-          <text class="t-s" x="390" y="324" text-anchor="middle">VehicleGPSPosition（GNSS）</text>
-          <text class="t-s" x="390" y="340" text-anchor="middle">VehicleOpticalFlow（フロー）</text>
-          <rect class="box" x="570" y="250" width="210" height="104" rx="8"/>
-          <text class="t-m" x="675" y="270" text-anchor="middle">vehicle_magnetometer</text>
-          <text class="t-m" x="675" y="286" text-anchor="middle">vehicle_air_data</text>
-          <text class="t-m" x="675" y="302" text-anchor="middle">vehicle_gps_position</text>
-          <text class="t-m" x="675" y="318" text-anchor="middle">vehicle_optical_flow</text>
-          <text class="t-s" x="675" y="340" text-anchor="middle">推定（EKF2）へ</text>
-          <line class="line" x1="210" y1="79" x2="270" y2="79" marker-end="url(#ah71)"/>
-          <line class="line" x1="510" y1="79" x2="570" y2="79" marker-end="url(#ah71)"/>
-          <line class="line" x1="210" y1="179" x2="270" y2="179" marker-end="url(#ah71)"/>
-          <line class="line" x1="510" y1="179" x2="570" y2="179" marker-end="url(#ah71)"/>
-          <line class="line" x1="210" y1="302" x2="270" y2="302" marker-end="url(#ah71)"/>
-          <line class="line" x1="510" y1="302" x2="570" y2="302" marker-end="url(#ah71)"/>
-          <rect class="box-sub" x="20" y="372" width="20" height="14" rx="3"/>
-          <text class="t-s" x="50" y="384">センサのドライバ</text>
-          <rect class="box" x="420" y="372" width="20" height="14" rx="3"/>
-          <text class="t-s" x="450" y="384">sensors モジュール</text>
+          <rect class="box-sub" x="10" y="60" width="120" height="170" rx="8"/>
+          <text class="t-b" x="70" y="141" text-anchor="middle">IMU の</text>
+          <text class="t-b" x="70" y="159" text-anchor="middle">ドライバ</text>
+          <rect class="box-sub" x="10" y="262" width="120" height="112" rx="8"/>
+          <text class="t-b" x="70" y="314" text-anchor="middle">ほかの</text>
+          <text class="t-b" x="70" y="332" text-anchor="middle">ドライバ</text>
+          <rect class="box" x="240" y="14" width="250" height="374" rx="8"/>
+          <text class="t-b" x="365" y="40" text-anchor="middle">sensors</text>
+          <rect class="box" x="254" y="60" width="222" height="78" rx="6"/>
+          <text class="t-b" x="365" y="83" text-anchor="middle">VehicleAngularVelocity</text>
+          <text class="t-b" x="365" y="103" text-anchor="middle">VehicleAcceleration</text>
+          <text class="t-s" x="365" y="124" text-anchor="middle">ノイズを減らし、校正する</text>
+          <rect class="box" x="254" y="158" width="222" height="72" rx="6"/>
+          <text class="t-b" x="365" y="190" text-anchor="middle">VehicleIMU</text>
+          <text class="t-s" x="365" y="208" text-anchor="middle">校正し、短い時間ごとに積分する</text>
+          <rect class="box" x="254" y="262" width="222" height="112" rx="6"/>
+          <text class="t-b" x="365" y="287" text-anchor="middle">ほかのセンサのクラス</text>
+          <text class="t-s" x="365" y="305" text-anchor="middle">VehicleMagnetometer（磁気）</text>
+          <text class="t-s" x="365" y="323" text-anchor="middle">VehicleAirData（気圧）</text>
+          <text class="t-s" x="365" y="341" text-anchor="middle">VehicleGPSPosition（GNSS）</text>
+          <text class="t-s" x="365" y="359" text-anchor="middle">VehicleOpticalFlow（フロー）</text>
+          <path class="line" d="M130,99 H254" marker-end="url(#ah71)"/>
+          <text class="t-m" x="185" y="90" text-anchor="middle">sensor_gyro</text>
+          <text class="t-m" x="185" y="116" text-anchor="middle">sensor_accel</text>
+          <path class="line" d="M130,194 H254" marker-end="url(#ah71)"/>
+          <text class="t-m" x="185" y="185" text-anchor="middle">sensor_gyro</text>
+          <text class="t-m" x="185" y="211" text-anchor="middle">sensor_accel</text>
+          <path class="line" d="M130,318 H254" marker-end="url(#ah71)"/>
+          <text class="t-m" x="185" y="291" text-anchor="middle">sensor_mag</text>
+          <text class="t-m" x="185" y="308" text-anchor="middle">sensor_baro</text>
+          <text class="t-m" x="185" y="335" text-anchor="middle">sensor_gps</text>
+          <text class="t-s" x="185" y="352" text-anchor="middle">など</text>
+          <path class="line" d="M490,99 H700" marker-end="url(#ah71)"/>
+          <text class="t-m" x="595" y="90" text-anchor="middle">vehicle_angular_velocity</text>
+          <text class="t-m" x="595" y="116" text-anchor="middle">vehicle_acceleration</text>
+          <path class="line" d="M490,194 H700" marker-end="url(#ah71)"/>
+          <text class="t-m" x="595" y="185" text-anchor="middle">vehicle_imu</text>
+          <text class="t-m" x="595" y="211" text-anchor="middle">sensor_combined</text>
+          <path class="line" d="M490,318 H700" marker-end="url(#ah71)"/>
+          <text class="t-m" x="595" y="291" text-anchor="middle">vehicle_magnetometer</text>
+          <text class="t-m" x="595" y="308" text-anchor="middle">vehicle_air_data</text>
+          <text class="t-m" x="595" y="335" text-anchor="middle">vehicle_gps_position</text>
+          <text class="t-m" x="595" y="352" text-anchor="middle">vehicle_optical_flow</text>
+          <rect class="box" x="700" y="60" width="92" height="78" rx="8"/>
+          <text class="t-b" x="746" y="88" text-anchor="middle">制御器</text>
+          <text class="t-s" x="746" y="108" text-anchor="middle">着陸の判定</text>
+          <text class="t-s" x="746" y="125" text-anchor="middle">など</text>
+          <rect class="box" x="700" y="158" width="92" height="216" rx="8"/>
+          <text class="t-b" x="746" y="262" text-anchor="middle">ekf2</text>
+          <text class="t-s" x="746" y="280" text-anchor="middle">推定</text>
+          <rect class="box-sub" x="20" y="398" width="20" height="14" rx="3"/>
+          <text class="t-s" x="50" y="410">センサのドライバ</text>
+          <rect class="box" x="300" y="398" width="20" height="14" rx="3"/>
+          <text class="t-s" x="330" y="410">sensors と、値を読むモジュール</text>
         </svg>
       </div>
       <figcaption>図7.1 センサの値が推定と制御に届くまで</figcaption>
     </figure>
     <p>トピックの名前から、処理の前か後かが分かります。<code>sensor_gyro</code> のように <code>sensor_</code> で始まるものはドライバが出した校正前の値で、<code>vehicle_</code> で始まるものは <code>sensors</code> が校正した値です。値がおかしいときは、先に <code>sensor_</code> のほうを見ます。そこがおかしければドライバや配線、正しければ校正や設定を疑います。</p>
-    <p>例外は <code>sensor_combined</code> です。名前は <code>sensor_</code> で始まりますが、<code>sensors</code> が作る校正済みの値で、推定を1つだけ動かす設定のときに EKF2 が読みます（<a href="#s7-1">7.7.1</a>）。</p>
+    <p>例外は <code>sensor_combined</code> です。名前は <code>sensor_</code> で始まりますが、<code>sensors</code> が作る校正済みの値で、推定を1つだけ動かす設定のときに EKF2 が読みます（<a href="#s7-1">7.7.1</a>）。中身は、<code>VehicleIMU</code> が出した値のうち、<code>VotedSensorsUpdate</code> というクラスが選んだ1組です。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
@@ -287,7 +291,6 @@ public:
           <defs>
             <marker id="ah72" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box" x="20" y="50" width="150" height="90" rx="8"/>
           <text class="t-b" x="95" y="80" text-anchor="middle">① ジャイロの値</text>
           <text class="t-m" x="95" y="102" text-anchor="middle">sensor_gyro</text>
           <text class="t-s" x="95" y="120" text-anchor="middle">校正の前</text>
@@ -311,7 +314,6 @@ public:
           <text class="t-b" x="505" y="230" text-anchor="middle">⑥ 校正</text>
           <text class="t-s" x="505" y="252" text-anchor="middle">オフセットを引き、</text>
           <text class="t-s" x="505" y="270" text-anchor="middle">向きを機体に合わせる</text>
-          <rect class="box" x="20" y="200" width="360" height="90" rx="8"/>
           <text class="t-b" x="200" y="226" text-anchor="middle">⑦ 出力</text>
           <text class="t-m" x="200" y="248" text-anchor="middle">vehicle_angular_velocity</text>
           <text class="t-s" x="200" y="266" text-anchor="middle">角速度と、角加速度</text>
@@ -319,12 +321,12 @@ public:
           <text class="t-b" x="710" y="366" text-anchor="middle">角加速度を作る</text>
           <text class="t-s" x="710" y="386" text-anchor="middle">IMU_DGYRO_CUTOFF</text>
           <text class="t-s" x="710" y="402" text-anchor="middle">既定は 20 Hz</text>
-          <line class="line" x1="170" y1="95" x2="225" y2="95" marker-end="url(#ah72)"/>
+          <line class="line" x1="160" y1="95" x2="225" y2="95" marker-end="url(#ah72)"/>
           <line class="line" x1="375" y1="95" x2="430" y2="95" marker-end="url(#ah72)"/>
           <line class="line" x1="580" y1="95" x2="635" y2="95" marker-end="url(#ah72)"/>
           <line class="line" x1="710" y1="140" x2="710" y2="200" marker-end="url(#ah72)"/>
           <line class="line" x1="635" y1="245" x2="580" y2="245" marker-end="url(#ah72)"/>
-          <line class="line" x1="430" y1="245" x2="380" y2="245" marker-end="url(#ah72)"/>
+          <line class="line" x1="430" y1="245" x2="300" y2="245" marker-end="url(#ah72)"/>
           <line class="line" x1="710" y1="290" x2="710" y2="340" marker-end="url(#ah72)"/>
           <line class="line" x1="635" y1="375" x2="200" y2="375"/>
           <line class="line" x1="200" y1="375" x2="200" y2="290" marker-end="url(#ah72)"/>
@@ -333,7 +335,7 @@ public:
       </div>
       <figcaption>図7.2 角速度のフィルタの順番</figcaption>
     </figure>
-    <p>図7.2の濃い枠は、ジャイロの値が①から⑦の出力になるまでの流れです。薄い枠は、⑤のあとで分かれて、角加速度を作る処理です。</p>
+    <p>図7.2の濃い枠は、①のジャイロの値を⑦の出力にするまでの処理です。薄い枠は、⑤のあとで分かれて、角加速度を作る処理です。</p>
     <p>フィルタは2種類あります。<strong>ローパスフィルタ</strong>は、決めた周波数より高い成分を減らします。<strong>ノッチフィルタ</strong>は、決めた周波数の近くだけを減らします。ローパスだけで強く減らすと遅れが大きくなるので、モーターの振動のように周波数の分かるノイズはノッチで取り除き、ローパスは弱めにかけるのが基本の考え方です。</p>
     <p>②と③は、周波数を自動で追いかけるノッチフィルタです。どちらも既定では働いていません。</p>
     <ul>
@@ -441,55 +443,68 @@ public:
     <h3 id="s7-1"><span class="sec-no">7.7.1</span> sensors が選ぶか、EKF2 が選ぶか</h3>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 450" role="img" aria-label="使う IMU を選ぶ2つの方法。左は SENS_IMU_MODE が 1 のとき。IMU のドライバと、IMU ごとの VehicleIMU のあと、sensors の中の VotedSensorsUpdate が使う IMU を選び、sensor_combined を出し、EKF2 が1つだけ動く。右は SENS_IMU_MODE が 0 のとき。IMU ごとに EKF2 が1つずつ動き、EKF2 の中の EKF2Selector が最もよい結果を選んで sensor_selection を出し、sensors はそれに従って制御用のジャイロを選ぶ。">
+        <svg viewBox="0 0 800 560" role="img" aria-label="使う IMU を選ぶ2つの方法。左は SENS_IMU_MODE が 1 のとき。sensors モジュールの中で、IMU ごとの VehicleIMU が vehicle_imu を出し、VotedSensorsUpdate が使う IMU を選ぶ。1つだけ動く ekf2 へは sensor_combined が渡る。右は SENS_IMU_MODE が 0 のとき。IMU ごとの vehicle_imu を、ekf2 モジュールの中で IMU ごとに動く EKF2 が受け取り、EKF2Selector が最もよい結果を選ぶ。選んだ結果は sensor_selection で sensors に戻り、VehicleAngularVelocity が選ばれた IMU を制御用の値に使う。">
           <defs>
             <marker id="ah73" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <text class="t-b" x="200" y="28" text-anchor="middle">sensors が選ぶ（SENS_IMU_MODE = 1）</text>
-          <text class="t-b" x="600" y="28" text-anchor="middle">EKF2 が選ぶ（SENS_IMU_MODE = 0）</text>
-          <rect class="box-sub" x="30" y="44" width="340" height="60" rx="8"/>
-          <text class="t-b" x="200" y="70" text-anchor="middle">IMU のドライバ</text>
-          <text class="t-s" x="200" y="90" text-anchor="middle">sensor_accel と sensor_gyro</text>
-          <rect class="box" x="30" y="126" width="340" height="60" rx="8"/>
-          <text class="t-b" x="200" y="152" text-anchor="middle">VehicleIMU（IMU ごと）</text>
-          <text class="t-s" x="200" y="172" text-anchor="middle">vehicle_imu</text>
-          <rect class="box" x="30" y="208" width="340" height="60" rx="8"/>
-          <text class="t-b" x="200" y="234" text-anchor="middle">VotedSensorsUpdate（sensors の中）</text>
-          <text class="t-s" x="200" y="254" text-anchor="middle">使うジャイロと加速度センサを選ぶ</text>
-          <rect class="box" x="30" y="290" width="340" height="60" rx="8"/>
-          <text class="t-b" x="200" y="316" text-anchor="middle">sensor_combined</text>
-          <text class="t-s" x="200" y="336" text-anchor="middle">選んだセンサの値</text>
-          <rect class="box" x="30" y="372" width="340" height="60" rx="8"/>
-          <text class="t-b" x="200" y="398" text-anchor="middle">EKF2（1つ）</text>
-          <text class="t-s" x="200" y="418" text-anchor="middle">EKF2_MULTI_IMU = 0</text>
-          <rect class="box-sub" x="430" y="44" width="340" height="60" rx="8"/>
-          <text class="t-b" x="600" y="70" text-anchor="middle">IMU のドライバ</text>
-          <text class="t-s" x="600" y="90" text-anchor="middle">sensor_accel と sensor_gyro</text>
-          <rect class="box" x="430" y="126" width="340" height="60" rx="8"/>
-          <text class="t-b" x="600" y="152" text-anchor="middle">VehicleIMU（IMU ごと）</text>
-          <text class="t-s" x="600" y="172" text-anchor="middle">vehicle_imu</text>
-          <rect class="box" x="430" y="208" width="340" height="60" rx="8"/>
-          <text class="t-b" x="600" y="234" text-anchor="middle">EKF2（IMU ごと）</text>
-          <text class="t-s" x="600" y="254" text-anchor="middle">EKF2_MULTI_IMU = 3 など</text>
-          <rect class="box" x="430" y="290" width="340" height="60" rx="8"/>
-          <text class="t-b" x="600" y="316" text-anchor="middle">EKF2Selector（EKF2 の中）</text>
-          <text class="t-s" x="600" y="336" text-anchor="middle">推定の結果を比べ、sensor_selection を出す</text>
-          <rect class="box" x="430" y="372" width="340" height="60" rx="8"/>
-          <text class="t-b" x="600" y="398" text-anchor="middle">sensors</text>
-          <text class="t-s" x="600" y="418" text-anchor="middle">選ばれた IMU を、制御用の値にも使う</text>
-          <line class="line" x1="200" y1="104" x2="200" y2="126" marker-end="url(#ah73)"/>
-          <line class="line" x1="200" y1="186" x2="200" y2="208" marker-end="url(#ah73)"/>
-          <line class="line" x1="200" y1="268" x2="200" y2="290" marker-end="url(#ah73)"/>
-          <line class="line" x1="200" y1="350" x2="200" y2="372" marker-end="url(#ah73)"/>
-          <line class="line" x1="600" y1="104" x2="600" y2="126" marker-end="url(#ah73)"/>
-          <line class="line" x1="600" y1="186" x2="600" y2="208" marker-end="url(#ah73)"/>
-          <line class="line" x1="600" y1="268" x2="600" y2="290" marker-end="url(#ah73)"/>
-          <line class="line" x1="600" y1="350" x2="600" y2="372" marker-end="url(#ah73)"/>
+          <text class="t-b" x="195" y="24" text-anchor="middle">sensors が選ぶ（SENS_IMU_MODE = 1）</text>
+          <text class="t-b" x="605" y="24" text-anchor="middle">EKF2 が選ぶ（SENS_IMU_MODE = 0）</text>
+          <rect class="box-sub" x="20" y="40" width="350" height="44" rx="8"/>
+          <text class="t-b" x="195" y="67" text-anchor="middle">IMU のドライバ</text>
+          <rect class="box" x="20" y="128" width="350" height="246" rx="8"/>
+          <path class="line" d="M130,84 V166" marker-end="url(#ah73)"/>
+          <text class="t-m" x="140" y="112">sensor_accel、sensor_gyro</text>
+          <text class="t-b" x="356" y="150" text-anchor="end">sensors</text>
+          <rect class="box" x="34" y="166" width="322" height="60" rx="6"/>
+          <text class="t-b" x="195" y="192" text-anchor="middle">VehicleIMU（IMU ごと）</text>
+          <text class="t-s" x="195" y="210" text-anchor="middle">校正し、積分する</text>
+          <path class="line" d="M130,226 V296" marker-end="url(#ah73)"/>
+          <text class="t-m" x="140" y="266">vehicle_imu</text>
+          <rect class="box" x="34" y="296" width="322" height="62" rx="6"/>
+          <text class="t-b" x="195" y="323" text-anchor="middle">VotedSensorsUpdate</text>
+          <text class="t-s" x="195" y="341" text-anchor="middle">使うジャイロと加速度センサを選ぶ</text>
+          <path class="line" d="M130,374 V450" marker-end="url(#ah73)"/>
+          <text class="t-m" x="140" y="416">sensor_combined</text>
+          <text class="t-s" x="262" y="416">選んだセンサの値</text>
+          <rect class="box" x="20" y="450" width="350" height="64" rx="8"/>
+          <text class="t-b" x="195" y="478" text-anchor="middle">ekf2（1つだけ動く）</text>
+          <text class="t-s" x="195" y="496" text-anchor="middle">EKF2_MULTI_IMU = 0</text>
+          <rect class="box-sub" x="430" y="40" width="350" height="44" rx="8"/>
+          <text class="t-b" x="605" y="67" text-anchor="middle">IMU のドライバ</text>
+          <rect class="box" x="430" y="128" width="350" height="112" rx="8"/>
+          <path class="line" d="M480,84 V166" marker-end="url(#ah73)"/>
+          <text class="t-m" x="490" y="112">sensor_accel、sensor_gyro</text>
+          <text class="t-b" x="766" y="150" text-anchor="end">sensors</text>
+          <rect class="box" x="438" y="166" width="122" height="60" rx="6"/>
+          <text class="t-b" x="499" y="192" text-anchor="middle">VehicleIMU</text>
+          <text class="t-s" x="499" y="210" text-anchor="middle">IMU ごと</text>
+          <rect class="box" x="568" y="166" width="206" height="60" rx="6"/>
+          <text class="t-m" x="671" y="192" text-anchor="middle">VehicleAngularVelocity</text>
+          <text class="t-s" x="671" y="210" text-anchor="middle">選ばれた IMU を使う</text>
+          <rect class="box" x="430" y="298" width="350" height="216" rx="8"/>
+          <path class="line" d="M480,226 V336" marker-end="url(#ah73)"/>
+          <text class="t-m" x="490" y="270">vehicle_imu</text>
+          <text class="t-b" x="766" y="320" text-anchor="end">ekf2</text>
+          <rect class="box" x="444" y="336" width="322" height="60" rx="6"/>
+          <text class="t-b" x="605" y="362" text-anchor="middle">EKF2（IMU ごと）</text>
+          <text class="t-s" x="605" y="380" text-anchor="middle">EKF2_MULTI_IMU = 3 など</text>
+          <path class="line" d="M480,396 V436" marker-end="url(#ah73)"/>
+          <text class="t-s" x="490" y="420">推定の結果</text>
+          <rect class="box" x="444" y="436" width="322" height="62" rx="6"/>
+          <text class="t-b" x="605" y="463" text-anchor="middle">EKF2Selector</text>
+          <text class="t-s" x="605" y="481" text-anchor="middle">推定の結果を比べて選ぶ</text>
+          <path class="line" d="M766,467 H792 V270 H730 V226" marker-end="url(#ah73)"/>
+          <text class="t-m" x="722" y="264" text-anchor="end">sensor_selection</text>
+          <rect class="box-sub" x="20" y="536" width="20" height="14" rx="3"/>
+          <text class="t-s" x="50" y="548">センサのドライバ</text>
+          <rect class="box" x="250" y="536" width="20" height="14" rx="3"/>
+          <text class="t-s" x="280" y="548">モジュールと、その中のクラス</text>
         </svg>
       </div>
       <figcaption>図7.3 使う IMU を選ぶ2つの方法</figcaption>
     </figure>
-    <p>図7.3の薄い枠は、IMU の値を読み出すドライバです。濃い枠は、その値を受け取ったあとの流れです。<code>SENS_IMU_MODE</code> が 1 なら、<code>sensors</code> が IMU を1つ選んでから、EKF2 を1つ動かします。計算は軽く済みます。0 なら、IMU ごとに EKF2 を動かし、推定の結果を比べてよいものを選びます。動かす数の上限は <code>EKF2_MULTI_IMU</code> です。センサの値だけを見ても分からない異常にも気づけますが、CPU とメモリを多く使います。</p>
+    <p>図7.3の薄い枠は、IMU の値を読み出すドライバです。濃い枠は、その値を受け取るモジュールと、その中のクラスです。<code>SENS_IMU_MODE</code> が 1 なら、<code>sensors</code> が IMU を1つ選んでから、EKF2 を1つ動かします。計算は軽く済みます。0 なら、IMU ごとに EKF2 を動かし、推定の結果を比べてよいものを選びます。動かす数の上限は <code>EKF2_MULTI_IMU</code> です。センサの値だけを見ても分からない異常にも気づけますが、CPU とメモリを多く使います。</p>
+    <p>右の図で <code>sensors</code> に戻る <code>sensor_selection</code> は、選んだ IMU を知らせるトピックです。<code>VehicleAngularVelocity</code> は、これに従って、制御用の角速度に使うジャイロを決めます。<code>SENS_IMU_MODE</code> が 1 のときは、同じトピックを <code>VotedSensorsUpdate</code> が出します。図では、この線と、<code>sensor_gyro</code> が <code>VehicleAngularVelocity</code> に入る線を省いています。</p>
     <p>STM32F7、STM32H7、i.MX RT の基板では、起動スクリプトが <code>SENS_IMU_MODE</code> を 0 にするので、多くは EKF2 が選びます。基板による違いは、<a href="ch06-parameters.html#s4-5">6.4.5</a> で見ました。シミュレーションでは、<a class="term-link" href="https://gazebosim.org/home">Gazebo</a> は <code>sensors</code> が選び、Gazebo Classic は EKF2 が選びます。</p>
     <p>EKF2 の側の選び方は、第8章で説明します。</p>
 

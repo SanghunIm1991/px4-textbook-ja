@@ -98,53 +98,46 @@
     <p>状態推定の中心は <code>ekf2</code> モジュールです。第7章で見た校正済みの値を受け取り、姿勢、速度、位置を出します（図8.1）。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 350" role="img" aria-label="状態推定の入力と出力。IMU、気圧計、磁気センサ、GNSS の値と、オプティカルフローなどの任意の値を EKF2 が受け取る。複数の EKF2 が動くときは EKF2Selector が1つを選び、姿勢と位置のトピックを出して、制御器などが読む。">
+        <svg viewBox="0 0 800 370" role="img" aria-label="状態推定の入力と出力。IMU、気圧計、磁気センサ、GNSS の値と、オプティカルフローなど機体や設定によって使う値を、ekf2 モジュールの中の EKF2 が受け取る。複数の EKF2 が動くときは EKF2Selector が1つを選び、姿勢と位置のトピックを出して、制御器などが読む。">
           <defs>
             <marker id="ah81" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <text class="t-s" x="145" y="28" text-anchor="middle">第7章の値</text>
-          <text class="t-s" x="395" y="28" text-anchor="middle">推定</text>
-          <text class="t-s" x="660" y="28" text-anchor="middle">出力と読み手</text>
-          <rect class="box-sub" x="20" y="44" width="250" height="120" rx="8"/>
-          <text class="t-m" x="145" y="68" text-anchor="middle">vehicle_imu</text>
-          <text class="t-m" x="145" y="86" text-anchor="middle">/ sensor_combined</text>
-          <text class="t-m" x="145" y="110" text-anchor="middle">vehicle_air_data</text>
-          <text class="t-m" x="145" y="128" text-anchor="middle">vehicle_magnetometer</text>
-          <text class="t-m" x="145" y="146" text-anchor="middle">vehicle_gps_position</text>
-          <rect class="box-sub" x="20" y="184" width="250" height="110" rx="8"/>
-          <text class="t-s" x="145" y="204" text-anchor="middle">機体や設定によって使う値</text>
-          <text class="t-m" x="145" y="226" text-anchor="middle">vehicle_optical_flow</text>
-          <text class="t-m" x="145" y="244" text-anchor="middle">distance_sensor</text>
-          <text class="t-m" x="145" y="262" text-anchor="middle">vehicle_visual_odometry</text>
-          <text class="t-m" x="145" y="280" text-anchor="middle">airspeed_validated</text>
-          <rect class="box" x="310" y="44" width="170" height="120" rx="8"/>
-          <text class="t-b" x="395" y="100" text-anchor="middle">EKF2</text>
-          <text class="t-s" x="395" y="122" text-anchor="middle">予測して直す</text>
-          <rect class="box" x="310" y="204" width="170" height="90" rx="8"/>
-          <text class="t-b" x="395" y="236" text-anchor="middle">EKF2Selector</text>
-          <text class="t-s" x="395" y="258" text-anchor="middle">複数のときに動く</text>
-          <text class="t-s" x="395" y="276" text-anchor="middle">よい推定を選ぶ</text>
-          <rect class="box-sub" x="540" y="84" width="240" height="120" rx="8"/>
-          <text class="t-m" x="660" y="110" text-anchor="middle">vehicle_attitude</text>
-          <text class="t-m" x="660" y="134" text-anchor="middle">vehicle_local_position</text>
-          <text class="t-m" x="660" y="158" text-anchor="middle">vehicle_global_position</text>
-          <text class="t-m" x="660" y="182" text-anchor="middle">vehicle_odometry</text>
-          <rect class="box" x="540" y="244" width="240" height="50" rx="8"/>
-          <text class="t-b" x="660" y="274" text-anchor="middle">制御器（第11章）など</text>
-          <line class="line" x1="270" y1="90" x2="310" y2="90" marker-end="url(#ah81)"/>
-          <path class="line" d="M270,238 H290 V140 H310" marker-end="url(#ah81)"/>
-          <line class="line" x1="395" y1="164" x2="395" y2="204" marker-end="url(#ah81)"/>
-          <path class="line" d="M480,249 H510 V144 H540" marker-end="url(#ah81)"/>
-          <line class="line" x1="660" y1="204" x2="660" y2="244" marker-end="url(#ah81)"/>
-          <rect class="box" x="20" y="318" width="20" height="14" rx="3"/>
-          <text class="t-s" x="50" y="330">モジュールやクラス</text>
-          <rect class="box-sub" x="220" y="318" width="20" height="14" rx="3"/>
-          <text class="t-s" x="250" y="330">uORB のトピック</text>
+          <rect class="box" x="290" y="14" width="200" height="340" rx="8"/>
+          <text class="t-b" x="390" y="40" text-anchor="middle">ekf2</text>
+          <text class="t-s" x="20" y="24">いつも使う値（第7章）</text>
+          <text class="t-m" x="20" y="46">vehicle_imu</text>
+          <text class="t-m" x="20" y="64">vehicle_air_data</text>
+          <text class="t-m" x="20" y="82">vehicle_magnetometer</text>
+          <text class="t-m" x="20" y="100">vehicle_gps_position</text>
+          <path class="line" d="M20,114 H304" marker-end="url(#ah81)"/>
+          <text class="t-s" x="20" y="148">機体や設定によって使う値</text>
+          <text class="t-m" x="20" y="170">vehicle_optical_flow</text>
+          <text class="t-m" x="20" y="188">distance_sensor</text>
+          <text class="t-m" x="20" y="206">vehicle_visual_odometry</text>
+          <text class="t-m" x="20" y="224">airspeed_validated</text>
+          <path class="line" d="M20,238 H304" marker-end="url(#ah81)"/>
+          <rect class="box" x="304" y="58" width="172" height="196" rx="6"/>
+          <text class="t-b" x="390" y="152" text-anchor="middle">EKF2</text>
+          <text class="t-s" x="390" y="170" text-anchor="middle">予測して直す</text>
+          <path class="line" d="M390,254 V278" marker-end="url(#ah81)"/>
+          <text class="t-s" x="400" y="270">推定の結果</text>
+          <rect class="box" x="304" y="278" width="172" height="64" rx="6"/>
+          <text class="t-b" x="390" y="297" text-anchor="middle">EKF2Selector</text>
+          <text class="t-s" x="390" y="315" text-anchor="middle">複数のときに動く</text>
+          <text class="t-s" x="390" y="333" text-anchor="middle">よい推定を選ぶ</text>
+          <text class="t-m" x="502" y="246">vehicle_attitude</text>
+          <text class="t-m" x="502" y="264">vehicle_local_position</text>
+          <text class="t-m" x="502" y="282">vehicle_global_position</text>
+          <text class="t-m" x="502" y="300">vehicle_odometry</text>
+          <path class="line" d="M476,312 H690" marker-end="url(#ah81)"/>
+          <rect class="box" x="690" y="274" width="100" height="76" rx="8"/>
+          <text class="t-b" x="740" y="308" text-anchor="middle">制御器</text>
+          <text class="t-s" x="740" y="326" text-anchor="middle">第11章 など</text>
         </svg>
       </div>
       <figcaption>図8.1 状態推定の入力と出力</figcaption>
     </figure>
-    <p>図は、EKF2 を複数動かすときの流れです。1つだけ動かすときは <code>EKF2Selector</code> を使わず、<code>ekf2</code> が <code>vehicle_attitude</code> などを直接出します（<a href="#s3-1">8.3.1</a>）。角速度の制御が使う <code>vehicle_angular_velocity</code> は、EKF2 を通りません。<code>sensors</code> がジャイロの値から作ります。EKF2 から受け取るのは、ずれ（バイアス）の推定値と、どのジャイロを使うかの指定（<code>sensor_selection</code>）です（<a href="ch07-sensors.html#s5">7.5</a>、<a href="ch07-sensors.html#s7-1">7.7.1</a>）。</p>
+    <p>図は、EKF2 を複数動かすときの流れです。左の2本の矢印は、<code>sensors</code> やドライバなどが publish するトピックです。1つだけ動かすときは、IMU の値を <code>sensor_combined</code> で受け取ります。<code>EKF2Selector</code> は使わず、<code>ekf2</code> が <code>vehicle_attitude</code> などを直接出します（<a href="#s3-1">8.3.1</a>）。角速度の制御が使う <code>vehicle_angular_velocity</code> は、EKF2 を通りません。<code>sensors</code> がジャイロの値から作ります。EKF2 から受け取るのは、ずれ（バイアス）の推定値と、どのジャイロを使うかの指定（<code>sensor_selection</code>）です（<a href="ch07-sensors.html#s5">7.5</a>、<a href="ch07-sensors.html#s7-1">7.7.1</a>）。</p>
     <p>既定の推定器は EKF2（<code>EKF2_EN</code>）で、この章では EKF2 だけを扱います。</p>
     <div class="callout ref">
       <p class="callout-label">参考: EKF2 のほかの推定器</p>
@@ -165,9 +158,7 @@
           <defs>
             <marker id="ah82" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box-sub" x="40" y="20" width="220" height="44" rx="8"/>
           <text class="t-b" x="150" y="47" text-anchor="middle">IMU の値</text>
-          <rect class="box-sub" x="290" y="20" width="220" height="44" rx="8"/>
           <text class="t-b" x="400" y="47" text-anchor="middle">センサの観測</text>
           <rect class="box" x="40" y="100" width="220" height="90" rx="8"/>
           <text class="t-b" x="150" y="130" text-anchor="middle">① 予測する</text>
@@ -187,10 +178,6 @@
           <line class="line" x1="510" y1="145" x2="540" y2="145" marker-end="url(#ah82)"/>
           <path class="line" d="M670,190 V230 H150 V190" marker-end="url(#ah82)"/>
           <text class="t-s" x="410" y="252" text-anchor="middle">直した状態から、次の予測へ</text>
-          <rect class="box-sub" x="540" y="20" width="20" height="14" rx="3"/>
-          <text class="t-s" x="570" y="32">入力する値</text>
-          <rect class="box" x="540" y="42" width="20" height="14" rx="3"/>
-          <text class="t-s" x="570" y="54">EKF2 の処理</text>
         </svg>
       </div>
       <figcaption>図8.2 予測と補正の繰り返し</figcaption>
@@ -355,7 +342,7 @@ _output_predictor.correctOutputStates(imu_sample_delayed.time_us, _state.quat_no
             <use class="late-current" href="#drone83" transform="translate(600 175) rotate(6)"/>
             <text class="t-s" x="650" y="180">いまの機体</text>
             <g class="late-value">
-              <rect class="box" x="525" y="93" width="150" height="28" rx="6"/>
+              <rect class="tag" x="525" y="93" width="150" height="28" rx="6"/>
               <text class="t-s" x="600" y="111" text-anchor="middle">GNSS の値「P にいた」</text>
               <line class="line" x1="600" y1="121" x2="600" y2="155" marker-end="url(#ah83)"/>
             </g>

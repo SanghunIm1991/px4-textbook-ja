@@ -67,47 +67,49 @@
     <p>自分の機能を加える場所は、大きく3つあります。フライトコントローラの外のプログラムから目標値を送る Offboard モード、<a class="term-link" href="https://www.ros.org/">ROS 2</a> のプログラムを PX4 の飛行モードの1つにする外部モード、PX4 そのものに足すモジュールです（図16.1）。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 430" role="img" aria-label="機体の外かコンパニオンコンピュータの側に、目標を送るプログラムと外部モードがあり、フライトコントローラの中の Offboard モードと commander につながる。フライトコントローラの中には自作のモジュールもある。3つとも uORB を通して制御器と出力へつながる">
+        <svg viewBox="0 0 800 430" role="img" aria-label="機体の外かコンパニオンコンピュータの側に、Offboard モードで目標を送るプログラムと、外部モードのプログラムがあり、フライトコントローラの中の mavlink や uxrce_dds_client と通信する。フライトコントローラの中では、この通信のモジュール、commander、自作のモジュールが、どれも uORB を通してつながり、uORB から制御器と出力へ値が渡る">
           <defs>
             <marker id="ah161" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box-sub" x="20" y="20" width="260" height="390" rx="8"/>
-          <text class="t-s" x="150" y="44" text-anchor="middle">機体の外か、コンパニオンコンピュータ</text>
-          <rect class="box-sub" x="340" y="20" width="440" height="390" rx="8"/>
+          <rect class="box-sub" x="10" y="20" width="260" height="390" rx="8"/>
+          <text class="t-s" x="140" y="44" text-anchor="middle">機体の外か、コンパニオンコンピュータ</text>
+          <rect class="box-sub" x="330" y="20" width="460" height="390" rx="8"/>
           <text class="t-s" x="560" y="44" text-anchor="middle">フライトコントローラ（PX4）</text>
-
-          <rect class="box" x="40" y="70" width="220" height="56" rx="8"/>
-          <text class="t-b" x="150" y="94" text-anchor="middle">目標を送るプログラム</text>
-          <text class="t-s" x="150" y="114" text-anchor="middle">MAVSDK か ROS 2</text>
-          <rect class="box" x="40" y="150" width="220" height="56" rx="8"/>
-          <text class="t-b" x="150" y="174" text-anchor="middle">外部モード</text>
-          <text class="t-s" x="150" y="194" text-anchor="middle">ROS 2 とライブラリ</text>
-
-          <rect class="box" x="370" y="70" width="200" height="56" rx="8"/>
-          <text class="t-b" x="470" y="104" text-anchor="middle">Offboard モード</text>
-          <rect class="box" x="370" y="150" width="200" height="56" rx="8"/>
-          <text class="t-b" x="470" y="174" text-anchor="middle">commander</text>
-          <text class="t-s" x="470" y="194" text-anchor="middle">外部モードを登録する</text>
-          <rect class="box" x="370" y="230" width="200" height="56" rx="8"/>
-          <text class="t-b" x="470" y="264" text-anchor="middle">自作のモジュール</text>
-
-          <rect class="box" x="640" y="70" width="120" height="216" rx="8"/>
-          <text class="t-b" x="700" y="182" text-anchor="middle">uORB</text>
-          <rect class="box" x="600" y="340" width="160" height="56" rx="8"/>
-          <text class="t-b" x="680" y="364" text-anchor="middle">制御器・出力</text>
-          <text class="t-s" x="680" y="384" text-anchor="middle">第11・12章</text>
-
-          <line class="line" x1="260" y1="98" x2="370" y2="98" marker-end="url(#ah161)"/>
-          <line class="line" x1="260" y1="178" x2="370" y2="178" marker-end="url(#ah161)"/>
-          <line class="line" x1="570" y1="98" x2="640" y2="98" marker-end="url(#ah161)"/>
-          <line class="line" x1="570" y1="178" x2="640" y2="178" marker-end="url(#ah161)"/>
-          <line class="line" x1="570" y1="258" x2="640" y2="258" marker-end="url(#ah161)"/>
-          <line class="line" x1="700" y1="286" x2="700" y2="340" marker-end="url(#ah161)"/>
+          <rect class="box" x="26" y="66" width="228" height="76" rx="8"/>
+          <text class="t-b" x="140" y="91" text-anchor="middle">目標を送るプログラム</text>
+          <text class="t-s" x="140" y="109" text-anchor="middle">Offboard モードで使う</text>
+          <text class="t-s" x="140" y="127" text-anchor="middle">MAVSDK か ROS 2</text>
+          <rect class="box" x="26" y="166" width="228" height="76" rx="8"/>
+          <text class="t-b" x="140" y="191" text-anchor="middle">外部モード</text>
+          <text class="t-s" x="140" y="209" text-anchor="middle">登録し、選ばれたら目標を送る</text>
+          <text class="t-s" x="140" y="227" text-anchor="middle">ROS 2 とライブラリ</text>
+          <rect class="box" x="376" y="66" width="200" height="176" rx="8"/>
+          <text class="t-b" x="476" y="141" text-anchor="middle">通信のモジュール</text>
+          <text class="t-m" x="476" y="159" text-anchor="middle">mavlink</text>
+          <text class="t-m" x="476" y="177" text-anchor="middle">uxrce_dds_client</text>
+          <rect class="box" x="376" y="262" width="200" height="56" rx="8"/>
+          <text class="t-b" x="476" y="286" text-anchor="middle">commander</text>
+          <text class="t-s" x="476" y="304" text-anchor="middle">外部モードを登録する</text>
+          <rect class="box" x="376" y="338" width="200" height="56" rx="8"/>
+          <text class="t-b" x="476" y="371" text-anchor="middle">自作のモジュール</text>
+          <rect class="store" x="650" y="66" width="122" height="252"/>
+          <path class="store-edge" d="M650,66 H772 M650,318 H772"/>
+          <text class="t-b" x="711" y="188" text-anchor="middle">uORB の</text>
+          <text class="t-b" x="711" y="206" text-anchor="middle">トピック</text>
+          <rect class="box" x="622" y="344" width="150" height="50" rx="8"/>
+          <text class="t-b" x="697" y="365" text-anchor="middle">制御器・出力</text>
+          <text class="t-s" x="697" y="383" text-anchor="middle">第11・12章</text>
+          <path class="line" d="M254,104 H376" marker-start="url(#ah161)" marker-end="url(#ah161)"/>
+          <path class="line" d="M254,204 H376" marker-start="url(#ah161)" marker-end="url(#ah161)"/>
+          <path class="line" d="M576,154 H650" marker-start="url(#ah161)" marker-end="url(#ah161)"/>
+          <path class="line" d="M576,290 H650" marker-start="url(#ah161)" marker-end="url(#ah161)"/>
+          <path class="line" d="M576,366 H608 V306 H650" marker-start="url(#ah161)" marker-end="url(#ah161)"/>
+          <path class="line" d="M711,318 V344" marker-end="url(#ah161)"/>
         </svg>
       </div>
       <figcaption>図16.1 機能を加える3つの場所</figcaption>
     </figure>
-    <p>薄い大きな枠はプログラムが動く場所、濃い枠はプログラムや部品です。目標を送るプログラムと外部モードは、フライトコントローラの外で動き、通信で PX4 とやり取りします。外部モードは、まず commander に登録し、目標値は uORB のトピックとして制御器に届きます。自作のモジュールは、PX4 の中で uORB を直接読み書きします。</p>
+    <p>薄い大きな枠はプログラムが動く場所、濃い枠はプログラムやモジュールです。自分の機能を加えるのは、「目標を送るプログラム」「外部モード」「自作のモジュール」の3つです。目標を送るプログラムと外部モードは、フライトコントローラの外で動き、通信のモジュールを通して PX4 とやり取りします。外部モードは、まず commander に登録し、目標値は uORB のトピックとして制御器に届きます。自作のモジュールは、PX4 の中で uORB を直接読み書きします。</p>
     <div class="table-wrap"><table>
       <caption>表16.1 3つの方法の比較</caption>
       <thead><tr><th>方法</th><th>動く場所</th><th>送るもの・作るもの</th><th>プログラムが止まると</th><th>向く場面</th></tr></thead>

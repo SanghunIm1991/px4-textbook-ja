@@ -137,51 +137,49 @@
     <h3 id="s2-1"><span class="sec-no">5.2.1</span> FMU と IO の分担</h3>
     <p><a class="term-link" href="https://pixhawk.org/">Pixhawk</a> 系の基板の多くには、マイコンが2つ載っています。FMU では PX4 の本体が動き、IO はモーターやサーボへの出力と RC の入力を受け持ちます。2つに分けておくと、FMU が止まったときに IO が気づき、決めておいた値を出力できます。</p>
     <p>基板の端子では、IO につながった出力に <code>MAIN</code>、FMU につながった出力に <code>AUX</code> と書かれています。DShot のように <code>AUX</code> でしか使えない機能もあるので（<a href="ch04-communication.html#s8">4.8</a>）、どちらの端子かを意識してつなぎます。IO のファームウェアは FMU のファームウェアに含まれていて、起動のときに版が違えば自動で書き込まれます。</p>
-    <p>FMU が止まったときの動きを、図5.2 に示します。IO は、FMU からのデータが 500 ミリ秒届かないと、FMU が止まったと判断します。</p>
+    <p>FMU が止まったときの動きを、図5.2 に示します。IO は、FMU からのデータが 500 ミリ秒届かないと、FMU が止まったと判断します。図の上と下は同じ部品で、✕ は指令が途絶えたことを表します。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 330" role="img" aria-label="FMU と IO の分担と、FMU が止まったときの流れ。上の段は通常の経路で、FMU のマイコンから IO のマイコンへシリアルで指令とアームの状態を送り、IO がメイン出力で ESC とモーターを動かす。下の段は FMU が止まったときで、FMU が止まって指令が来なくなると、IO が 500 ミリ秒指令なしと判断し、条件がそろえば故障時の値をメイン出力に出して ESC とモーターへ送る。">
+        <svg viewBox="0 0 800 330" role="img" aria-label="FMU と IO の分担と、FMU が止まったときの流れ。上の段はふだんの経路で、FMU のマイコンから IO のマイコンへシリアルで指令とアームの状態を送り、IO がメイン出力で ESC とモーターを動かす。下の段は、同じ部品で FMU が止まったときを表す。FMU からの指令が途絶えると、IO は 500 ミリ秒後に停止と判断し、条件がそろえば故障時の値をメイン出力に出す。">
           <defs>
             <marker id="ah52" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box" x="20" y="30" width="160" height="80" rx="8"/>
-          <text class="t-b" x="100" y="64" text-anchor="middle">FMU のマイコン</text>
-          <text class="t-s" x="100" y="88" text-anchor="middle">出力の指令を計算</text>
-          <rect class="box" x="320" y="30" width="160" height="80" rx="8"/>
-          <text class="t-b" x="400" y="64" text-anchor="middle">IO のマイコン</text>
-          <text class="t-s" x="400" y="88" text-anchor="middle">メイン出力を担当</text>
-          <rect class="box-sub" x="620" y="30" width="160" height="80" rx="8"/>
-          <text class="t-b" x="700" y="64" text-anchor="middle">ESC・モーター</text>
-          <text class="t-s" x="700" y="88" text-anchor="middle">メイン出力につながる</text>
-          <line class="line" x1="180" y1="70" x2="320" y2="70" marker-end="url(#ah52)"/>
-          <text class="t-s" x="250" y="60" text-anchor="middle">シリアル</text>
-          <text class="t-s" x="250" y="92" text-anchor="middle">指令・アームの状態</text>
-          <line class="line" x1="480" y1="70" x2="620" y2="70" marker-end="url(#ah52)"/>
-          <text class="t-s" x="550" y="60" text-anchor="middle">メイン出力</text>
-
-          <rect class="box-sub" x="20" y="190" width="160" height="80" rx="8"/>
-          <text class="t-b" x="100" y="224" text-anchor="middle">FMU が止まる</text>
-          <text class="t-s" x="100" y="248" text-anchor="middle">指令が来なくなる</text>
-          <rect class="box-sub" x="320" y="190" width="160" height="80" rx="8"/>
-          <text class="t-b" x="400" y="224" text-anchor="middle">500 ms 指令なし</text>
-          <text class="t-s" x="400" y="248" text-anchor="middle">IO が停止と判断</text>
-          <rect class="box-sub" x="620" y="190" width="160" height="80" rx="8"/>
-          <text class="t-b" x="700" y="216" text-anchor="middle">故障時の値を</text>
-          <text class="t-b" x="700" y="234" text-anchor="middle">MAIN に出す</text>
-          <text class="t-s" x="700" y="256" text-anchor="middle">（条件つき）</text>
-          <line class="line" x1="180" y1="230" x2="320" y2="230" marker-end="url(#ah52)"/>
-          <text class="t-s" x="250" y="220" text-anchor="middle">指令が途絶える</text>
-          <line class="line" x1="480" y1="230" x2="620" y2="230" marker-end="url(#ah52)"/>
-          <text class="t-s" x="550" y="220" text-anchor="middle">条件がそろえば</text>
-          <line class="line" x1="400" y1="110" x2="400" y2="190" marker-end="url(#ah52)"/>
-          <text class="t-s" x="412" y="155">IO が監視</text>
-          <line class="line" x1="700" y1="190" x2="700" y2="110" marker-end="url(#ah52)"/>
-          <text class="t-s" x="712" y="155">故障時の値</text>
-
-          <rect class="box-sub" x="20" y="296" width="20" height="14" rx="3"/>
-          <text class="t-s" x="50" y="308">部品、または起きること</text>
-          <rect class="box" x="250" y="296" width="20" height="14" rx="3"/>
-          <text class="t-s" x="280" y="308">マイコン</text>
+          <text class="t-b" x="20" y="22">ふだん</text>
+          <rect class="box" x="20" y="36" width="170" height="80" rx="8"/>
+          <text class="t-b" x="105" y="72" text-anchor="middle">FMU のマイコン</text>
+          <text class="t-s" x="105" y="90" text-anchor="middle">出力の指令を計算</text>
+          <rect class="box" x="320" y="36" width="170" height="80" rx="8"/>
+          <text class="t-b" x="405" y="72" text-anchor="middle">IO のマイコン</text>
+          <text class="t-s" x="405" y="90" text-anchor="middle">メイン出力を担当</text>
+          <rect class="box-sub" x="620" y="36" width="160" height="80" rx="8"/>
+          <text class="t-b" x="700" y="72" text-anchor="middle">ESC・モーター</text>
+          <text class="t-s" x="700" y="90" text-anchor="middle">メイン出力につながる</text>
+          <path class="line" d="M190,76 H320" marker-end="url(#ah52)"/>
+          <text class="t-s" x="255" y="66" text-anchor="middle">指令・アームの状態</text>
+          <text class="t-s" x="255" y="96" text-anchor="middle">シリアル</text>
+          <path class="line" d="M490,76 H620" marker-end="url(#ah52)"/>
+          <text class="t-s" x="555" y="66" text-anchor="middle">メイン出力</text>
+          <text class="t-b" x="20" y="166">FMU が止まったとき</text>
+          <rect class="box" x="20" y="180" width="170" height="80" rx="8"/>
+          <text class="t-b" x="105" y="216" text-anchor="middle">FMU のマイコン</text>
+          <text class="t-s" x="105" y="234" text-anchor="middle">止まっている</text>
+          <rect class="box" x="320" y="180" width="170" height="80" rx="8"/>
+          <text class="t-b" x="405" y="207" text-anchor="middle">IO のマイコン</text>
+          <text class="t-s" x="405" y="225" text-anchor="middle">500 ms 指令が無いと、</text>
+          <text class="t-s" x="405" y="243" text-anchor="middle">FMU が止まったと判断</text>
+          <rect class="box-sub" x="620" y="180" width="160" height="80" rx="8"/>
+          <text class="t-b" x="700" y="216" text-anchor="middle">ESC・モーター</text>
+          <text class="t-s" x="700" y="234" text-anchor="middle">メイン出力につながる</text>
+          <path class="line" d="M190,220 H320" marker-end="url(#ah52)"/>
+          <path class="line" d="M246,211 L264,229 M264,211 L246,229"/>
+          <text class="t-s" x="255" y="202" text-anchor="middle">指令が途絶える</text>
+          <path class="line" d="M490,220 H620" marker-end="url(#ah52)"/>
+          <text class="t-s" x="555" y="210" text-anchor="middle">故障時の値</text>
+          <text class="t-s" x="555" y="240" text-anchor="middle">（条件がそろえば）</text>
+          <rect class="box" x="20" y="296" width="20" height="14" rx="3"/>
+          <text class="t-s" x="50" y="308">マイコン</text>
+          <rect class="box-sub" x="250" y="296" width="20" height="14" rx="3"/>
+          <text class="t-s" x="280" y="308">部品</text>
         </svg>
       </div>
       <figcaption>図5.2 ふだんの出力の流れ（上）と、FMU が止まったときの流れ（下）</figcaption>

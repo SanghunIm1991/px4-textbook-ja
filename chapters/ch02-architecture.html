@@ -123,7 +123,8 @@
           <line class="line" x1="100" y1="204" x2="100" y2="250" marker-end="url(#ah21)"/>
           <line class="line" x1="180" y1="282" x2="220" y2="282" marker-end="url(#ah21)"/>
 
-          <rect class="box-sub" x="20" y="350" width="760" height="50" rx="8"/>
+          <rect class="store-sub" x="20" y="350" width="760" height="50"/>
+          <path class="store-edge-sub" d="M20,350 H780 M20,400 H780"/>
           <text class="t-b" x="400" y="381" text-anchor="middle">uORB（publish / subscribe のバス）</text>
 
           <rect class="box-sub" x="20" y="440" width="160" height="64" rx="8"/>
@@ -143,6 +144,7 @@
       </div>
       <figcaption>図2.1 マルチコプターのデータの流れと2つの層（簡略化した図。矢印は、測定値や目標値を次の段へ渡す向き。実際には、どの箱も uORB を通してデータを受け渡す。<code>sensors</code> から角速度の制御へ <code>vehicle_angular_velocity</code> を渡す線は省いた）</figcaption>
     </figure>
+    <p>この教科書でデータの流れを描く図では、箱は、モジュールや機器のように動くものを表します。モジュールの中のクラスは、モジュールの箱の中に描きます。上下の線だけで囲んだ形は、データを置いておく場所です。図2.1 の uORB のほか、ファイルやメモリのバッファもこの形で描きます。受け渡すデータの名前は、矢印に添えます（図2.1 では省きました）。処理の手順を描く図では、1つの箱が1つの手順です。</p>
     <p>上の段では、ドライバが読んだセンサの値を <code>sensors</code> が整え、<code>ekf2</code> が機体の位置と姿勢を推定します。推定した位置は、下の「位置の制御」に渡ります。そこからは、<a href="ch00-introduction.html#s5">0.5</a> で見た入れ子の制御です。位置、姿勢、角速度の順に目標値を渡し、最後に「出力の割り当て」と「出力のドライバ」がモーターへの信号にします。</p>
     <p>右端の列は、何を目標に飛ぶかを決める部分です。<code>commander</code> が飛行モードを決め、<code>navigator</code> がミッションや帰還の経路を作り、<code>flight_mode_manager</code> がそれを位置の制御への目標値に直します。下の <code>mavlink</code> と <code>uxrce_dds_client</code> は、機体の外とデータをやり取りします。</p>
     <p>角速度の制御だけは、状態推定の結果を待ちません。<code>sensors</code> がジャイロの値から作る角速度を直接使い、最も速く動きます。それぞれの箱がどのトピックを受け渡すかは <a href="#s6">2.6</a>、箱の中身は第2部で扱います。</p>
@@ -177,7 +179,7 @@
 
   <section class="chapter-section" aria-labelledby="s3">
     <h2 id="s3"><span class="sec-no">2.3</span> uORB の publish と subscribe</h2>
-    <p>uORB では、データの種類ごとにトピックがあります。機体の位置は <code>vehicle_local_position</code>、角速度は <code>vehicle_angular_velocity</code> という具合です。図2.2 は、<code>ekf2</code> が publish した位置を、3つのモジュールが受け取る様子です。</p>
+    <p>uORB では、データの種類ごとにトピックがあります。機体の位置は <code>vehicle_local_position</code>、角速度は <code>vehicle_angular_velocity</code> という具合です。図2.2 は、<code>ekf2</code> が publish した位置を、3つのモジュールが受け取る様子です。トピックは publish された値を保持する場所なので、上下の線だけで囲んだ形で描いています。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 260" role="img" aria-label="状態推定のモジュール ekf2 がトピック vehicle_local_position に publish し、位置の制御 mc_pos_control、目標値の生成 flight_mode_manager、自律の航法 navigator の3つのモジュールがそれを subscribe する図。前の2つは更新のたびに起動し、navigator は待機して受け取る。">
@@ -188,7 +190,8 @@
           <text class="t-b" x="100" y="121" text-anchor="middle">状態推定</text>
           <text class="t-m" x="100" y="141" text-anchor="middle">ekf2</text>
           <text class="t-s" x="100" y="157" text-anchor="middle">publish する側</text>
-          <rect class="box-sub" x="290" y="95" width="220" height="70" rx="8"/>
+          <rect class="store" x="290" y="95" width="220" height="70"/>
+          <path class="store-edge" d="M290,95 H510 M290,165 H510"/>
           <text class="t-b" x="400" y="121" text-anchor="middle">トピック</text>
           <text class="t-m" x="400" y="141" text-anchor="middle">vehicle_local_position</text>
           <text class="t-s" x="400" y="157" text-anchor="middle">最新の値を保持</text>

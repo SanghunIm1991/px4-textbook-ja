@@ -125,6 +125,12 @@ figcaption{font-size:14px;color:var(--sub)}
 caption{font-size:14px;color:var(--sub);text-align:left;padding-bottom:8px}
 svg .box{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
 svg .box-sub{fill:var(--code-bg);stroke:var(--box-line);stroke-width:1.5}
+/* 箱は動くものと手順。データを置く場所（トピックの入れ物、ファイル、バッファ）は、上下の線だけで囲む。tag は、線に重なる文字の下敷き */
+svg .store{fill:var(--surface)}
+svg .store-sub{fill:var(--code-bg)}
+svg .store-edge,svg .store-edge-sub{fill:none;stroke:var(--ink);stroke-width:2.5}
+svg .store-edge-sub{stroke:var(--box-line)}
+svg .tag{fill:var(--surface)}
 svg .line{stroke:var(--sub);stroke-width:1.6;fill:none}
 svg .arrow-head{fill:var(--sub)}
 svg .t{fill:var(--ink);font-family:var(--body);font-size:14px}

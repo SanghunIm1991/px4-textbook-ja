@@ -71,62 +71,60 @@
     <p>制御器が出すのは、「機体をどの向きに、どれだけ回したいか（トルク）」と「どれだけ押したいか（推力）」です。これをモーターの信号にするまでには、図12.1の2つの段があります。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 330" role="img" aria-label="制御器がトルクと推力の指令を control_allocator に送り、control_allocator が actuator_motors と actuator_servos を4つの出力のドライバ pwm_out、dshot、px4io、uavcan に配る。ドライバは MixingOutput という共通部分を持ち、ESC とサーボに信号を出す。px4io だけは IO のマイコンを経由する。control_allocator から制御器へ control_allocator_status が戻る">
+        <svg viewBox="0 0 800 340" role="img" aria-label="制御器がトルクと推力の指令を control_allocator に送り、control_allocator が actuator_motors と actuator_servos を4つの出力のドライバ pwm_out、dshot、px4io、uavcan に配る。どのドライバも中に MixingOutput を持ち、ESC とサーボに信号を出す。px4io だけは IO のマイコンを経由する。control_allocator から制御器へ control_allocator_status が戻る">
           <defs>
             <marker id="ah121" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
           <rect class="box" x="20" y="20" width="280" height="56" rx="8"/>
           <text class="t-b" x="160" y="44" text-anchor="middle">制御器</text>
-          <text class="t-s" x="160" y="65" text-anchor="middle">角速度の制御など（第11章）</text>
-
+          <text class="t-s" x="160" y="62" text-anchor="middle">角速度の制御など（第11章）</text>
           <rect class="box" x="20" y="170" width="280" height="56" rx="8"/>
           <text class="t-b" x="160" y="194" text-anchor="middle">control_allocator</text>
-          <text class="t-s" x="160" y="215" text-anchor="middle">どのモーターをどれだけ</text>
-
-          <line class="line" x1="240" y1="76" x2="240" y2="170" marker-end="url(#ah121)"/>
+          <text class="t-s" x="160" y="212" text-anchor="middle">どのモーターをどれだけ</text>
+          <path class="line" d="M240,76 V170" marker-end="url(#ah121)"/>
           <text class="t-m" x="250" y="106">vehicle_torque_setpoint</text>
           <text class="t-m" x="250" y="124">vehicle_thrust_setpoint</text>
-          <line class="line" x1="40" y1="170" x2="40" y2="76" marker-end="url(#ah121)"/>
+          <path class="line" d="M40,170 V76" marker-end="url(#ah121)"/>
           <text class="t-m" x="50" y="150">control_allocator_status</text>
-
-          <rect class="box-sub" x="440" y="12" width="136" height="304" rx="8"/>
-          <text class="t-m" x="508" y="304" text-anchor="middle">MixingOutput</text>
-
-          <line class="line" x1="300" y1="198" x2="428" y2="198"/>
+          <path class="line" d="M300,198 H428"/>
           <text class="t-m" x="308" y="190">actuator_motors</text>
           <text class="t-m" x="308" y="216">actuator_servos</text>
-          <line class="line" x1="428" y1="47" x2="428" y2="257"/>
-          <line class="line" x1="428" y1="47" x2="448" y2="47" marker-end="url(#ah121)"/>
-          <line class="line" x1="428" y1="117" x2="448" y2="117" marker-end="url(#ah121)"/>
-          <line class="line" x1="428" y1="187" x2="448" y2="187" marker-end="url(#ah121)"/>
-          <line class="line" x1="428" y1="257" x2="448" y2="257" marker-end="url(#ah121)"/>
-
-          <rect class="box" x="448" y="25" width="120" height="44" rx="8"/>
-          <text class="t-b" x="508" y="52" text-anchor="middle">pwm_out</text>
-          <rect class="box" x="448" y="95" width="120" height="44" rx="8"/>
-          <text class="t-b" x="508" y="122" text-anchor="middle">dshot</text>
-          <rect class="box" x="448" y="165" width="120" height="44" rx="8"/>
-          <text class="t-b" x="508" y="192" text-anchor="middle">px4io</text>
-          <rect class="box" x="448" y="235" width="120" height="44" rx="8"/>
-          <text class="t-b" x="508" y="262" text-anchor="middle">uavcan</text>
-
-          <rect class="box-sub" x="616" y="165" width="56" height="44" rx="8"/>
-          <text class="t-b" x="644" y="192" text-anchor="middle">IO</text>
-
-          <rect class="box-sub" x="702" y="25" width="90" height="254" rx="8"/>
-          <text class="t-b" x="747" y="145" text-anchor="middle">ESC</text>
-          <text class="t-b" x="747" y="167" text-anchor="middle">サーボ</text>
-
-          <line class="line" x1="568" y1="47" x2="702" y2="47" marker-end="url(#ah121)"/>
-          <line class="line" x1="568" y1="117" x2="702" y2="117" marker-end="url(#ah121)"/>
-          <line class="line" x1="568" y1="187" x2="616" y2="187" marker-end="url(#ah121)"/>
-          <line class="line" x1="672" y1="187" x2="702" y2="187" marker-end="url(#ah121)"/>
-          <line class="line" x1="568" y1="257" x2="702" y2="257" marker-end="url(#ah121)"/>
+          <path class="line" d="M428,49 V289"/>
+          <path class="line" d="M428,49 H448" marker-end="url(#ah121)"/>
+          <path class="line" d="M428,129 H448" marker-end="url(#ah121)"/>
+          <path class="line" d="M428,209 H448" marker-end="url(#ah121)"/>
+          <path class="line" d="M428,289 H448" marker-end="url(#ah121)"/>
+          <rect class="box" x="448" y="14" width="134" height="70" rx="8"/>
+          <text class="t-b" x="515" y="34" text-anchor="middle">pwm_out</text>
+          <rect class="box" x="460" y="44" width="110" height="30" rx="6"/>
+          <text class="t-m" x="515" y="64" text-anchor="middle">MixingOutput</text>
+          <rect class="box" x="448" y="94" width="134" height="70" rx="8"/>
+          <text class="t-b" x="515" y="114" text-anchor="middle">dshot</text>
+          <rect class="box" x="460" y="124" width="110" height="30" rx="6"/>
+          <text class="t-m" x="515" y="144" text-anchor="middle">MixingOutput</text>
+          <rect class="box" x="448" y="174" width="134" height="70" rx="8"/>
+          <text class="t-b" x="515" y="194" text-anchor="middle">px4io</text>
+          <rect class="box" x="460" y="204" width="110" height="30" rx="6"/>
+          <text class="t-m" x="515" y="224" text-anchor="middle">MixingOutput</text>
+          <rect class="box" x="448" y="254" width="134" height="70" rx="8"/>
+          <text class="t-b" x="515" y="274" text-anchor="middle">uavcan</text>
+          <rect class="box" x="460" y="284" width="110" height="30" rx="6"/>
+          <text class="t-m" x="515" y="304" text-anchor="middle">MixingOutput</text>
+          <rect class="box-sub" x="622" y="187" width="50" height="44" rx="8"/>
+          <text class="t-b" x="647" y="214" text-anchor="middle">IO</text>
+          <rect class="box-sub" x="706" y="14" width="86" height="310" rx="8"/>
+          <text class="t-b" x="749" y="165" text-anchor="middle">ESC</text>
+          <text class="t-b" x="749" y="183" text-anchor="middle">サーボ</text>
+          <path class="line" d="M582,49 H706" marker-end="url(#ah121)"/>
+          <path class="line" d="M582,129 H706" marker-end="url(#ah121)"/>
+          <path class="line" d="M582,209 H622" marker-end="url(#ah121)"/>
+          <path class="line" d="M672,209 H706" marker-end="url(#ah121)"/>
+          <path class="line" d="M582,289 H706" marker-end="url(#ah121)"/>
         </svg>
       </div>
       <figcaption>図12.1 トルクと推力の指令がモーターの信号になるまで</figcaption>
     </figure>
-    <p>図12.1は、左上の制御器から下へ進み、<code>control_allocator</code> から右へ読みます。濃い枠の箱は PX4 のモジュールです（制御器は、第11章で扱った複数のモジュールをまとめています）。薄い枠は、4つのドライバに共通する部分（<code>MixingOutput</code>）か、PX4 のモジュールではない部品を表します。左側の上向きの矢印は、割り当ての結果を制御器に返すトピックです。</p>
+    <p>図12.1は、左上の制御器から下へ進み、<code>control_allocator</code> から右へ読みます。濃い枠の箱は PX4 のモジュールです（制御器は、第11章で扱った複数のモジュールをまとめています）。4つのドライバの中にある <code>MixingOutput</code> は、どのドライバも使う共通のクラスです。薄い枠は、PX4 のモジュールではない部品を表します。左側の上向きの矢印は、割り当ての結果を制御器に返すトピックです。</p>
     <p>段を2つに分けると、役割がはっきりします。</p>
     <ul>
       <li><strong>割り当て</strong>（<code>control_allocator</code>）は、「どのモーターをどれだけ」を決めます。決め手は機体の形で、結果は -1〜1 の値です。</li>

@@ -64,8 +64,6 @@ SPELLING = [
 ]
 # 濃い枠と薄い枠の意味を書かなくてよいと決めた図（docs/writing-rules.md の「図の枠の濃淡」の例外）: 理由
 SHADE_OK = {
-    ("ch02", "図2.2"): "薄い枠は1つだけで、箱に「トピック」と書いてある",
-    ("ch09", "図9.1"): "本文が、大きな箱と中の小さな箱を位置で説明している",
     ("ch10", "図10.3"): "薄い枠は1つだけで、箱に「送信機」と書いてある。濃い枠は機体の側の状態",
     ("tips", "図TIPS.1"): "薄い枠は始めと終わりの向き、濃い枠は番号付きの回転だと、箱の文字で分かる",
 }
@@ -813,10 +811,10 @@ def self_test(src_files, own_files):
         missed.append(f"項目の箱 {got}")
     figure = '<figure><svg><rect class="box" stroke-width="2" width="150"/>{4}<rect class="{1}" width="{2}"/></svg><figcaption>{0} 題</figcaption></figure>\n<p>{3}</p>\n<p>乙</p>\n<p>薄い</p>\n'
     fig = lambda *a: figure.format(*a, '<rect class="box" width="14"/>' if a[2] == 14 else "")
-    got = shade_notes(fig("図9.1", "box-sub", 150, "甲") + fig("図9-2", "box-sub", 150, "甲") + fig("図9-3", "box-sub", 14, "甲")
-                      + fig("図9-4", "box-sub", 150, "濃い枠は甲") + fig("図9-5", "box", 150, "甲"), "ch09")
-    apart = shade_notes(fig("図9-6", "box-sub", 30, "</p><h3>次</h3><p>濃い枠"), "ch09")
-    stale = shade_notes(fig("図9.1", "box-sub", 150, "濃い枠は甲"), "ch09")
+    got = shade_notes(fig("図10.3", "box-sub", 150, "甲") + fig("図9-2", "box-sub", 150, "甲") + fig("図9-3", "box-sub", 14, "甲")
+                      + fig("図9-4", "box-sub", 150, "濃い枠は甲") + fig("図9-5", "box", 150, "甲"), "ch10")
+    apart = shade_notes(fig("図9-6", "box-sub", 30, "</p><h3>次</h3><p>濃い枠"), "ch10")
+    stale = shade_notes(fig("図10.3", "box-sub", 150, "濃い枠は甲"), "ch10")
     if len(got) != 1 or "5行 図9-2" not in got[0] or len(apart) != 1 or len(stale) != 1 or "要らない" not in stale[0]:
         missed.append(f"図の濃淡 {got} {stale}")
     got = default_notes("<p>既定は <code>A_B</code> が 0</p>\n<p>定義の既定は <code>A_B</code> が 0</p>\n<p>SITL の既定は <code>A_B</code></p>\n<p><code>A_B</code> を使う</p>\n"

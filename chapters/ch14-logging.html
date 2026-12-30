@@ -65,38 +65,43 @@
     <p>飛行中に起きたことを、あとから記憶や画面の表示だけでたどるのは困難です。モジュールが出したトピックを時刻と一緒に残しておけば、着陸したあとで原因を調べられます。それを行うのが <code>logger</code> です。記録の流れは図14.1のとおりです。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 190" role="img" aria-label="uORB のトピックを Logger::run が集めてメモリのバッファに入れ、書き込みのスレッド LogWriterFile が SD カードの ulg ファイルに書く。バッファがいっぱいだと、その間のデータは捨てられて欠けになる">
+        <svg viewBox="0 0 800 220" role="img" aria-label="uORB のトピックを、logger モジュールの中の Logger が集めてメモリのバッファに入れ、書き込みのスレッドで動く LogWriterFile が SD カードの ulg ファイルに書く。バッファがいっぱいだと、その間のデータは捨てられて欠けになる">
           <defs>
             <marker id="ah141" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box" x="12" y="24" width="136" height="80" rx="8"/>
-          <text class="t-b" x="80" y="60" text-anchor="middle">uORB の</text>
-          <text class="t-b" x="80" y="82" text-anchor="middle">トピック</text>
-          <rect class="box" x="172" y="24" width="136" height="80" rx="8"/>
-          <text class="t-b" x="240" y="60" text-anchor="middle">Logger::run()</text>
-          <text class="t-s" x="240" y="82" text-anchor="middle">更新を集める</text>
-          <rect class="box" x="332" y="24" width="136" height="80" rx="8"/>
-          <text class="t-b" x="400" y="60" text-anchor="middle">バッファ</text>
-          <text class="t-s" x="400" y="82" text-anchor="middle">メモリ</text>
-          <rect class="box" x="492" y="24" width="136" height="80" rx="8"/>
-          <text class="t-b" x="560" y="60" text-anchor="middle">LogWriterFile</text>
-          <text class="t-s" x="560" y="82" text-anchor="middle">書き込みのスレッド</text>
-          <rect class="box-sub" x="652" y="24" width="136" height="80" rx="8"/>
-          <text class="t-b" x="720" y="60" text-anchor="middle">SD カード</text>
-          <text class="t-s" x="720" y="82" text-anchor="middle">.ulg のファイル</text>
-
-          <line class="line" x1="148" y1="64" x2="172" y2="64" marker-end="url(#ah141)"/>
-          <line class="line" x1="308" y1="64" x2="332" y2="64" marker-end="url(#ah141)"/>
-          <line class="line" x1="468" y1="64" x2="492" y2="64" marker-end="url(#ah141)"/>
-          <line class="line" x1="628" y1="64" x2="652" y2="64" marker-end="url(#ah141)"/>
-          <line class="line" x1="400" y1="104" x2="400" y2="132" marker-end="url(#ah141)"/>
-          <text class="t-s" x="400" y="154" text-anchor="middle">いっぱいなら、その間のデータを捨てる</text>
-          <text class="t-s" x="400" y="174" text-anchor="middle">＝欠け（dropout）</text>
+          <rect class="store" x="10" y="54" width="110" height="76"/>
+          <path class="store-edge" d="M10,54 H120 M10,130 H120"/>
+          <text class="t-b" x="65" y="88" text-anchor="middle">uORB の</text>
+          <text class="t-b" x="65" y="106" text-anchor="middle">トピック</text>
+          <rect class="box" x="160" y="14" width="470" height="136" rx="8"/>
+          <text class="t-b" x="178" y="38">logger</text>
+          <rect class="box" x="176" y="54" width="134" height="76" rx="6"/>
+          <text class="t-b" x="243" y="79" text-anchor="middle">Logger</text>
+          <text class="t-s" x="243" y="97" text-anchor="middle">run() で</text>
+          <text class="t-s" x="243" y="115" text-anchor="middle">更新を集める</text>
+          <rect class="store" x="346" y="54" width="96" height="76"/>
+          <path class="store-edge" d="M346,54 H442 M346,130 H442"/>
+          <text class="t-b" x="394" y="88" text-anchor="middle">バッファ</text>
+          <text class="t-s" x="394" y="106" text-anchor="middle">メモリ</text>
+          <rect class="box" x="478" y="54" width="136" height="76" rx="6"/>
+          <text class="t-m" x="546" y="79" text-anchor="middle">LogWriterFile</text>
+          <text class="t-s" x="546" y="97" text-anchor="middle">書き込みの</text>
+          <text class="t-s" x="546" y="115" text-anchor="middle">スレッド</text>
+          <rect class="box-sub" x="674" y="54" width="116" height="76" rx="8"/>
+          <text class="t-b" x="732" y="88" text-anchor="middle">SD カード</text>
+          <text class="t-s" x="732" y="106" text-anchor="middle">.ulg のファイル</text>
+          <path class="line" d="M120,92 H176" marker-end="url(#ah141)"/>
+          <path class="line" d="M310,92 H346" marker-end="url(#ah141)"/>
+          <path class="line" d="M442,92 H478" marker-end="url(#ah141)"/>
+          <path class="line" d="M614,92 H674" marker-end="url(#ah141)"/>
+          <path class="line" d="M394,130 V174" marker-end="url(#ah141)"/>
+          <text class="t-s" x="394" y="192" text-anchor="middle">いっぱいなら、その間のデータを捨てる</text>
+          <text class="t-s" x="394" y="210" text-anchor="middle">＝欠け（dropout）</text>
         </svg>
       </div>
       <figcaption>図14.1 logger がトピックを SD カードに書くまで</figcaption>
     </figure>
-    <p>図14.1は左から右へ読みます。濃い枠は PX4 の中、薄い枠は PX4 の外（SD カード）です。下向きの矢印は、SD カードへの書き込みが追いつかず、バッファがいっぱいになったときの動きです（<a href="#s2-4">14.2.4</a>）。</p>
+    <p>図14.1は左から右へ読みます。濃い枠は PX4 の中、薄い枠は PX4 の外（SD カード）です。バッファは、ソースコードでは <code>LogWriterFile</code> の中にあり、<code>Logger</code> が書き込み、書き込みのスレッドが取り出します。下向きの矢印は、SD カードへの書き込みが追いつかず、バッファがいっぱいになったときの動きです（<a href="#s2-4">14.2.4</a>）。</p>
     <p>着陸したあとは、SD カードのファイルを PC に取り出して開き、原因を絞ります。<a href="#s2">14.2</a> で記録のしくみ、<a href="#s3">14.3</a> でログの開き方、<a href="#s4">14.4</a> で原因の絞り方を扱います。</p>
   </section>
 

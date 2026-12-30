@@ -111,51 +111,50 @@
     <p>commander が決めた飛行モードは、<code>vehicle_status</code> の <code>nav_state</code> として配られます。ミッションや帰還のような自律飛行では、まず navigator が「次の行き先」を決め、次に flight_mode_manager がそれを、位置の制御に渡す細かい目標値に直します。図10.1に、その流れを示します。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 280" role="img" aria-label="commander、navigator、flight_mode_manager、位置の制御が左から右に並ぶ図。navigator には下から dataman がつながり、dataman には mavlink がミッションを書き込む。flight_mode_manager には下から手動操縦の入力が入る">
+        <svg viewBox="0 0 800 400" role="img" aria-label="上から commander、navigator、flight_mode_manager、位置の制御が並び、矢印のわきに受け渡すトピックがある図。navigator には右から dataman がつながり、dataman には mavlink がミッションとジオフェンスを書き込む。flight_mode_manager には、右の manual_control から手動操縦の入力の manual_control_setpoint が入る">
           <defs>
             <marker id="ah101" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box" x="5" y="30" width="140" height="90" rx="8"/>
-          <text class="t-b" x="75" y="62" text-anchor="middle">commander</text>
-          <text class="t-s" x="75" y="84" text-anchor="middle">モードを決める</text>
-          <text class="t-m" x="75" y="104" text-anchor="middle">vehicle_status</text>
-
-          <rect class="box" x="185" y="30" width="200" height="90" rx="8"/>
-          <text class="t-b" x="285" y="62" text-anchor="middle">navigator</text>
-          <text class="t-s" x="285" y="84" text-anchor="middle">自律飛行の行き先を決める</text>
-          <text class="t-m" x="285" y="104" text-anchor="middle">position_setpoint_triplet</text>
-
-          <rect class="box" x="425" y="30" width="200" height="90" rx="8"/>
-          <text class="t-b" x="525" y="62" text-anchor="middle">flight_mode_manager</text>
-          <text class="t-s" x="525" y="84" text-anchor="middle">細かい目標値を作る</text>
-          <text class="t-m" x="525" y="104" text-anchor="middle">trajectory_setpoint</text>
-
-          <rect class="box" x="665" y="30" width="130" height="90" rx="8"/>
-          <text class="t-b" x="730" y="70" text-anchor="middle">位置の制御</text>
-          <text class="t-s" x="730" y="94" text-anchor="middle">第11章</text>
-
-          <line class="line" x1="145" y1="75" x2="185" y2="75" marker-end="url(#ah101)"/>
-          <line class="line" x1="385" y1="75" x2="425" y2="75" marker-end="url(#ah101)"/>
-          <line class="line" x1="625" y1="75" x2="665" y2="75" marker-end="url(#ah101)"/>
-
-          <rect class="box" x="5" y="180" width="140" height="70" rx="8"/>
-          <text class="t-b" x="75" y="210" text-anchor="middle">mavlink</text>
-          <text class="t-s" x="75" y="232" text-anchor="middle">地上局から受ける</text>
-          <rect class="box" x="185" y="180" width="200" height="70" rx="8"/>
-          <text class="t-b" x="285" y="210" text-anchor="middle">dataman</text>
-          <text class="t-s" x="285" y="232" text-anchor="middle">ミッションとジオフェンス</text>
-          <rect class="box-sub" x="425" y="180" width="200" height="70" rx="8"/>
-          <text class="t-m" x="525" y="210" text-anchor="middle">manual_control_setpoint</text>
-          <text class="t-s" x="525" y="232" text-anchor="middle">スティックの値（トピック）</text>
-
-          <line class="line" x1="145" y1="215" x2="185" y2="215" marker-end="url(#ah101)"/>
-          <line class="line" x1="285" y1="180" x2="285" y2="120" marker-end="url(#ah101)"/>
-          <line class="line" x1="525" y1="180" x2="525" y2="120" marker-end="url(#ah101)"/>
+          <rect class="box" x="20" y="10" width="260" height="56" rx="8"/>
+          <text class="t-b" x="150" y="34" text-anchor="middle">commander</text>
+          <text class="t-s" x="150" y="52" text-anchor="middle">モードを決める</text>
+          <rect class="box" x="20" y="116" width="260" height="56" rx="8"/>
+          <text class="t-b" x="150" y="140" text-anchor="middle">navigator</text>
+          <text class="t-s" x="150" y="158" text-anchor="middle">自律飛行の行き先を決める</text>
+          <rect class="box" x="20" y="222" width="260" height="56" rx="8"/>
+          <text class="t-b" x="150" y="246" text-anchor="middle">flight_mode_manager</text>
+          <text class="t-s" x="150" y="264" text-anchor="middle">細かい目標値を作る</text>
+          <rect class="box" x="20" y="328" width="260" height="56" rx="8"/>
+          <text class="t-b" x="150" y="352" text-anchor="middle">位置の制御</text>
+          <text class="t-s" x="150" y="370" text-anchor="middle">第11章</text>
+          <path class="line" d="M150,66 V116" marker-end="url(#ah101)"/>
+          <text class="t-m" x="162" y="95">vehicle_status</text>
+          <path class="line" d="M150,172 V222" marker-end="url(#ah101)"/>
+          <text class="t-m" x="162" y="201">position_setpoint_triplet</text>
+          <path class="line" d="M150,278 V328" marker-end="url(#ah101)"/>
+          <text class="t-m" x="162" y="307">trajectory_setpoint</text>
+          <path class="line" d="M420,144 H280" marker-end="url(#ah101)"/>
+          <text class="t-s" x="350" y="135" text-anchor="middle">ミッションなど</text>
+          <rect class="box" x="420" y="116" width="130" height="56" rx="8"/>
+          <text class="t-b" x="485" y="140" text-anchor="middle">dataman</text>
+          <text class="t-s" x="485" y="158" text-anchor="middle">保存して渡す</text>
+          <path class="line" d="M680,144 H550" marker-end="url(#ah101)"/>
+          <text class="t-s" x="615" y="126" text-anchor="middle">ミッションと</text>
+          <text class="t-s" x="615" y="163" text-anchor="middle">ジオフェンス</text>
+          <rect class="box" x="680" y="116" width="110" height="56" rx="8"/>
+          <text class="t-b" x="735" y="140" text-anchor="middle">mavlink</text>
+          <text class="t-s" x="735" y="158" text-anchor="middle">地上局から受ける</text>
+          <rect class="box" x="550" y="222" width="150" height="56" rx="8"/>
+          <text class="t-b" x="625" y="246" text-anchor="middle">manual_control</text>
+          <text class="t-s" x="625" y="264" text-anchor="middle">第9章</text>
+          <path class="line" d="M550,250 H280" marker-end="url(#ah101)"/>
+          <text class="t-m" x="300" y="241">manual_control_setpoint</text>
+          <text class="t-s" x="300" y="268">スティックの値</text>
         </svg>
       </div>
       <figcaption>図10.1 モードが決まってから目標値ができるまで</figcaption>
     </figure>
-    <p>図10.1は左から右へ読みます。濃い枠の箱はモジュールで、下の段の薄い箱はトピックです。箱の下の行は、そのモジュールが主に出すトピックです。ミッションとジオフェンスは、下の段を左から右へ進んで dataman に保存され、navigator が読みます。手動操縦のモードでは navigator は行き先を作らず、flight_mode_manager がスティックの値を使います。flight_mode_manager も <code>vehicle_status</code> を読みますが、図では線を省いています。</p>
+    <p>図10.1は上から下へ読みます。箱はモジュールで、矢印に添えた名前は受け渡すトピックです。ミッションとジオフェンスは、右端の mavlink から左へ進んで dataman に保存され、navigator が読みます。手動操縦のモードでは navigator は行き先を作らず、flight_mode_manager がスティックの値を使います。flight_mode_manager も <code>vehicle_status</code> を読みますが、図では線を省いています。</p>
 
     <h3 id="s1-1"><span class="sec-no">10.1.1</span> モードごとの担当</h3>
     <p>どのモードで、どちらが働くかは、表10.1のとおりです。FlightTask は、flight_mode_manager の中で目標値を作るクラスで、飛び方ごとに分かれています（<a href="#s6">10.6</a>）。表10.1の FlightTask の欄は、マルチコプターの場合です。</p>

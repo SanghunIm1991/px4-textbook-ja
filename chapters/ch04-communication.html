@@ -275,14 +275,14 @@
           </g>
 
           <g class="msg-request">
-            <rect class="box" x="450" y="226" width="150" height="36" rx="6"/>
+            <rect class="tag" x="450" y="226" width="150" height="36" rx="6"/>
             <text class="t-s" x="525" y="241" text-anchor="middle">離陸の依頼 →</text>
             <text class="t-m" x="525" y="256" text-anchor="middle">COMMAND_LONG</text>
           </g>
           <path class="msg-cross msg-lost-request" d="M446,235 L464,253 M464,235 L446,253"/>
           <text class="t-s msg-no-reply" x="95" y="238" text-anchor="middle">返事が来ない</text>
           <g class="msg-reply">
-            <rect class="box" x="165" y="226" width="150" height="36" rx="6"/>
+            <rect class="tag" x="165" y="226" width="150" height="36" rx="6"/>
             <text class="t-s" x="240" y="241" text-anchor="middle">← 受け付けた</text>
             <text class="t-m" x="240" y="256" text-anchor="middle">COMMAND_ACK</text>
           </g>
@@ -492,11 +492,12 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
     <p>PX4 の中では、クライアント（<code>uxrce_dds_client</code> モジュール）が動きます。コンパニオンコンピュータでは、エージェント（Micro XRCE-DDS Agent）というプログラムを動かします。2つはシリアルか UDP でつながり、クライアントが送ったトピックを、エージェントが <a class="term-link" href="https://www.ros.org/">ROS 2</a> のネットワークに publish します。<a class="term-link" href="https://www.ros.org/">ROS 2</a> から PX4 へは、逆の順に流れます（図4.4）。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 280" role="img" aria-label="uXRCE-DDS の流れ。左から、PX4 の uORB トピック、uxrce_dds_client、Micro XRCE-DDS エージェント、ROS 2 のノードの4つの箱が横に並ぶ。最初の2つは PX4 の中、後ろの2つはコンパニオン側。箱の間は、uORB、シリアルまたは UDP、DDS でつながる。箱の下に、PX4 から ROS 2 へは /fmu/out/ の下の名前で、ROS 2 から PX4 へは /fmu/in/ の下の名前で流れる2本の経路。">
+        <svg viewBox="0 0 800 280" role="img" aria-label="uXRCE-DDS の流れ。左から、PX4 の uORB トピック、uxrce_dds_client、Micro XRCE-DDS エージェント、ROS 2 のノードが横に並ぶ。最初の2つは PX4 の中、後ろの2つはコンパニオン側。箱の間は、uORB、シリアルまたは UDP、DDS でつながる。箱の下に、PX4 から ROS 2 へは /fmu/out/ の下の名前で、ROS 2 から PX4 へは /fmu/in/ の下の名前で流れる2本の経路。">
           <defs>
             <marker id="ah42" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <rect class="box" x="15" y="50" width="140" height="90" rx="8"/>
+          <rect class="store" x="15" y="50" width="140" height="90"/>
+          <path class="store-edge" d="M15,50 H155 M15,140 H155"/>
           <text class="t-b" x="85" y="82" text-anchor="middle">uORB トピック</text>
           <text class="t-s" x="85" y="106" text-anchor="middle">vehicle_status 等</text>
           <text class="t-s" x="85" y="124" text-anchor="middle">PX4 の中</text>
