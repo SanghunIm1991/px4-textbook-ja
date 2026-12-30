@@ -114,12 +114,13 @@ def side_by_side(pages, height, width=WIDTH):
 
 
 def run_edge(profile, *rest):
-    """画面を出さず、空のプロファイルで、外部への通信を止めて Edge を動かし、標準出力を返す。時間切れなら空。"""
+    """画面を出さず、空のプロファイルで、外部への通信を止めて Edge を動かし、--dump-dom のときだけ標準出力を返す。時間切れなら空。"""
     try:
-        return subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
+        done = subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
                                "--disable-background-networking", "--disable-sync", "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND",
                                f"--user-data-dir={profile}", *rest],
-                              timeout=25, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.decode("utf-8", "replace")
+                              timeout=25, stdout=subprocess.PIPE if "--dump-dom" in rest else subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return (done.stdout or b"").decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
         print("時間切れ。このフォルダをプロファイルに使う Edge の処理が残っていないかを確かめる: " + profile)
         return ""
