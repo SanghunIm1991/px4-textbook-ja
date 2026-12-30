@@ -163,7 +163,7 @@ else
 fi</code></pre>
     <p><code>-s</code> は基板の中の SPI につながっていること、<code>-R</code> はチップが基板に載っている向きを表します。<code>ver hwtypecmp</code> は、基板の版を調べるコマンドです。FMUv6X は版によって載っているセンサが違うので、このように分けて起動しています。</p>
     <p>任意のセンサの多くは、<code>SENS_EN_</code> で始まるパラメータを有効にして再起動すると、ドライバが起動します。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p>「磁気センサが見つからない」のような警告が出たら、まずドライバが起動しているかを確かめます。シェルで <code>icm42688p status</code> のように、ドライバの名前に <code>status</code> を付けて実行すると分かります。起動していなければ、起動スクリプト、<code>SENS_EN_</code> のパラメータ、配線を調べます。</p></div>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>「磁気センサが見つからない」のような警告が出たら、まずドライバが起動しているかを確かめます。シェルで <code>icm42688p status</code> のように、ドライバの名前に <code>status</code> を付けて実行すると分かります。起動していなければ、起動スクリプト、<code>SENS_EN_</code> のパラメータ、配線を調べます。</p></div>
 
     <h3 id="s2-3"><span class="sec-no">7.2.3</span> 校正の値とセンサを結びつける device_id</h3>
     <p>センサのトピックには、<code>device_id</code> という番号が入っています。バスの種類、バスの番号、アドレス、センサの型番から作られる 32 ビットの数です。</p>

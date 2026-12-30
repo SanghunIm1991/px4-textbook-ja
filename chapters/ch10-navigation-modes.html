@@ -448,7 +448,7 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
         <tr><td>2</td><td>ミッションの経路をたどる。着陸の区間があれば、そこまで先へ進んで着陸する。なければ、逆向きにたどってホームへ戻る。有効なミッションがなければ、ホームへ直接向かう。ラリーポイントは使わない</td></tr>
         <tr><td>3</td><td>ホーム、ミッションの着陸の区間、ラリーポイントのうち、いちばん近いところへ直接向かう</td></tr>
         <tr><td>4</td><td>2 と同じくミッションの経路をたどるが、項目の数が少なくて済む向きを選ぶ。着陸の区間の始まりまでの残りの項目が、最初の項目まで戻る数より少なければ先へ進み、そうでなければ逆向きにたどってホームへ戻る。着陸の区間がなければ、逆向きにたどる。有効なミッションがなければ、ホームへ直接向かう。ラリーポイントは使わない</td></tr>
-        <tr><td>5</td><td>ラリーポイントだけを帰還先にする。ホームとミッションの着陸は使わない。ラリーポイントがなければ、今の位置を帰還先にする（「RTL_TYPE 5 とラリーポイント」の警告を参照）</td></tr>
+        <tr><td>5</td><td>ラリーポイントだけを帰還先にする。ホームとミッションの着陸は使わない。ラリーポイントがなければ、今の位置を帰還先にする（表の後の「注意」を参照）</td></tr>
       </tbody>
     </table></div>
     <p>選んだ結果は、次の関数で切り分けます。</p>
@@ -471,7 +471,7 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
 	// check the closest allowed destination.
 	findRtlDestination(destination_type, destination, safe_point_index);</code></pre>
     <div class="callout warn">
-      <p class="callout-label">RTL_TYPE 5 とラリーポイント</p>
+      <p class="callout-label">注意</p>
       <p><code>RTL_TYPE</code> が 5 で、使えるラリーポイントが1つもないと、v1.18.0 のソースは、ホームではなく今いる場所を帰還先にします。マルチコプターは、既定の設定では、その場で降りて着陸します（<code>RTL_CONE_ANG</code> を 0 にしていると、先に <code>RTL_RETURN_ALT</code> の分だけ上昇します）。固定翼は、起動スクリプトの設定のままなら着陸せず、上昇してからその場所で旋回を続けます。v1.18 のリリースノートは、ホームに帰ると説明していて、食い違っています。5 にするときは、飛行の前にラリーポイントを登録し、<code>listener rtl_status</code> の <code>safe_point_index</code> が 255（未選択）でないことを確かめてください。飛行中にその場へ降り始めた場合は、モードを切り替えて操縦を引き継ぎます。</p>
     </div>
 
@@ -551,7 +551,7 @@ if (_mission_item.autocontinue &amp;&amp; !brake_for_hold) {</code></pre>
       <p>どの場合も <code>RTL_RETURN_ALT</code> の高さより上へは上げず、今の高さより下げることもしません。円すいの計算が使われるのは、<code>NAV_ACC_RAD</code> を <code>RTL_MIN_DIST</code> より小さくしている機体だけです。どちらも既定の 10 m なら、帰還先から 10 m 以内では「距離の2倍」、それより遠ければ <code>RTL_RETURN_ALT</code> になります。たとえば帰還先の 5 m 手前で帰還を始めると、帰還先の 10 m 上まで上がります（今がそれより低い場合）。</p>
     </div>
     <div class="callout warn">
-      <p class="callout-label">障害物は避けない</p>
+      <p class="callout-label">注意</p>
       <p>帰還の経路は、障害物を避けて曲がりません。飛ぶ前に、<code>RTL_RETURN_ALT</code> を、飛ぶ範囲でいちばん高い建物や木より高くしてください。飛行中に経路に障害物があると分かった場合は、モードを切り替えて操縦を引き継ぎます。</p>
     </div>
 
@@ -617,7 +617,7 @@ case RTLState::MOVE_TO_LOITER:
     <h3 id="s5-2"><span class="sec-no">10.5.2</span> 違反の見つけ方</h3>
     <p>navigator は 200 ms ごとに、今の位置がジオフェンスの条件を満たすかを調べます。位置は、<code>GF_SOURCE</code> が 0 なら状態推定の値、1 なら GNSS の受信機の値です。結果は <code>geofence_result</code> で commander に伝わり、<code>GF_ACTION</code>（既定 2: Hold）の動作になります（<a href="ch09-commander-safety.html#s6-5">9.6.5</a>）。</p>
     <div class="callout warn">
-      <p class="callout-label">出てから気づく</p>
+      <p class="callout-label">注意</p>
       <p>判定は今の位置で行うので、違反を見つけたときには、すでに範囲の外です。v1.18 は、先を予測して手前で止めることをしません。絶対に入ってはいけない区域があるなら、<code>GF_ACTION</code> を既定の Hold のままにし、止まるまでに進む距離の分だけ、ジオフェンスをその区域から離して描いてください。Hold では、違反を見つけた位置を行き先にして、そこで待ちます。</p>
       <p>マルチコプターが止まるまでの距離は、<code>MPC_XY_VEL_MAX</code>（既定 12 m/s）の2乗を、<code>MPC_ACC_HOR_MAX</code>（既定 5 m/s²）の2倍で割って見積もります。既定の値なら約 14 m です。固定翼では、旋回の半径 <code>NAV_LOITER_RAD</code> が目安です。追い風や位置の誤差もあるので、これより大きくとってください。</p>
     </div>

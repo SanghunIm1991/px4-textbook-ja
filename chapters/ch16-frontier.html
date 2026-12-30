@@ -414,13 +414,13 @@ public:
       <figcaption>図16.3 外部モードの登録から実行まで</figcaption>
     </figure>
     <p>縦線は時間の流れで、上から下へ進みます。矢印は、送る側から受ける側へ向けています。確認の要求と返答は、モードが選ばれていない間も含めて、登録している間ずっと繰り返します。</p>
-    <p>動かすには、ライブラリを同じワークスペースの <code>src</code> に取得します。取得する版は、下の「版の合わせ方」を見て選びます。</p>
+    <p>動かすには、ライブラリを同じワークスペースの <code>src</code> に取得します。取得する版は、下の「注意」を見て選びます。</p>
     <p class="code-label"><a class="term-link" href="https://www.ros.org/">ROS 2</a> のワークスペースの <code>src</code> で実行</p>
     <pre><code>git clone --recursive -b &lt;v1.18 に対応するブランチかタグ&gt; https://github.com/Auterion/px4-ros2-interface-lib.git</code></pre>
     <p>ワークスペースの直下で <code>colcon build</code> と <code>source install/setup.bash</code> を実行します。PX4 の SITL、エージェント、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> を動かしてから、公式の例 <code>ros2 run example_mode_manual_cpp example_mode_manual</code> を実行します。モードの一覧を動的に更新するために、<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> は Daily 版を使うように書かれています。登録できると、PX4 のシェルの <code>commander status</code> に、次の行が出ます（想定の表示例）。</p>
     <pre><code>INFO  [commander] External Mode 1: nav_state: 23, name: My Manual Mode</code></pre>
     <p>この例は手動の操縦で動くモードなので、選んで飛ばすには、ジョイスティックなどの手動操縦の入力が必要です。</p>
-    <div class="callout point"><p class="callout-label">版の合わせ方</p><p>公式の手順は、PX4、<code>px4_msgs</code>、ライブラリのすべてに <code>main</code> を使うと説明しています。これは <code>main</code> の PX4 と組み合わせるときの話です。v1.18.0 の PX4 と使うときは、ライブラリの README にある対応の表（Compatibility with PX4）で、v1.18 に対応するブランチかタグを確かめて選んでください。公式のリリースの手順では、ライブラリにも <code>release/1.18</code> のブランチを作ることになっています。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>公式の手順は、PX4、<code>px4_msgs</code>、ライブラリのすべてに <code>main</code> を使うと説明しています。これは <code>main</code> の PX4 と組み合わせるときの話です。v1.18.0 の PX4 と使うときは、ライブラリの README にある対応の表（Compatibility with PX4）で、v1.18 に対応するブランチかタグを確かめて選んでください。公式のリリースの手順では、ライブラリにも <code>release/1.18</code> のブランチを作ることになっています。</p></div>
     <p>登録は、ディスアーム中に行います。アーム中の登録は、<code>COM_MODE_ARM_CHK</code>（定義の既定は無効）を有効にしないと断られます。外部モードは 8 つまでです。</p>
     <p>モードを順に動かしたいときは、モードエグゼキュータ（<code>ModeExecutorBase</code>）を使います。たとえば、離陸して、自作のモードを実行して、帰還する、という流れを書けます。操縦者が送信機や地上局でモードを替えると、エグゼキュータの流れから外れます。フェイルセーフが働いた場合も外れますが、フェイルセーフが解除されると、エグゼキュータがまた動きます。</p>
     <p>内部のモードを置き換えることもできます。帰還（Return）を置き換えると、フェイルセーフで帰還が選ばれたときも、外部モードが動きます。外部モードの応答が無ければ、内部の帰還が動きます。<a href="#s1">16.1</a> で、帰還のようなモードは PX4 の中に作ると述べましたが、置き換えなら、内部の帰還が控えとして残ります。</p>
