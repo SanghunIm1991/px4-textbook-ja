@@ -65,7 +65,7 @@
 
   <section class="chapter-section" aria-labelledby="s1">
     <h2 id="s1"><span class="sec-no">3.1</span> 全体像</h2>
-    <p>加速度センサの値を運ぶトピック <code>sensor_accel</code> を例に、トピックが定義されてから使われるまでを図3.1 に示します。まず、データの形を <code>.msg</code> ファイルに書きます。ビルドすると、C++ の構造体などが自動で作られます。実行中は、データを出す側のモジュールが構造体に値を入れて <code>publish()</code> を呼び、使う側が値を読み取ります。</p>
+    <p>加速度センサの値を入れるトピック <code>sensor_accel</code> を例に、トピックが定義されてから使われるまでを図3.1 に示します。まず、データの形を <code>.msg</code> ファイルに書きます。ビルドすると、C++ の構造体などが自動で作られます。実行中は、データを出す側のモジュールが構造体に値を入れて <code>publish()</code> を呼び、使う側が値を読み取ります。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 450" role="img" aria-label="トピックの定義から使われるまで。上の段で、.msg のファイルからビルドで構造体・メタデータ・ログ用の項目情報・DDS 用の変換の関数が生成され、下の段の2つのモジュールとトピックで使われる。下の段で、publish する側のモジュールが Publication で値をトピックに書く。subscribe する側のモジュールでは、Subscription が更新の通知を受けてワークキュー上の Run を起こし、Run が copy でトピックの値を読む。">
