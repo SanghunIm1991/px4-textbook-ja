@@ -140,7 +140,7 @@
     <h3 id="s2-1"><span class="sec-no">7.2.1</span> センサの種類とトピック</h3>
     <p>飛行に必ず要るのは、ジャイロ、加速度センサ、磁気センサ、気圧計です。屋外で位置を保つには GNSS も使います。GNSS の誤差を、地上に置いた基準局の情報で小さくする RTK（Real Time Kinematic）という方式もあります。固定翼と VTOL では対気速度計を使うことが勧められています。</p>
     <div class="table-wrap"><table>
-      <caption class="sr-only">センサの種類と、値が通るトピック</caption>
+      <caption class="sr-only">センサの種類と、値が入るトピック</caption>
       <thead><tr><th>センサ</th><th>ドライバが出すトピック</th><th>処理のあとのトピック</th><th>主に使うところ</th></tr></thead>
       <tbody>
         <tr><td>ジャイロ</td><td><code>sensor_gyro</code>、<code>sensor_gyro_fifo</code></td><td><code>vehicle_imu</code>、<code>vehicle_angular_velocity</code></td><td>推定、角速度の制御</td></tr>
