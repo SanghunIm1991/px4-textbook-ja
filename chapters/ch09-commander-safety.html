@@ -70,7 +70,7 @@
     <p>commander は、機体の姿勢や位置を制御しません。受け持つのは、今、何をしてよいか（アームしてよいか、どのモードで飛ぶか、異常にどう対応するか）を決めて、ほかのモジュールに伝えることです。図9.1に、主な入力と出力を示します。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 370" role="img" aria-label="左から入力のトピックが中央の commander に入り、そのうち manual_control_setpoint と action_request は左上の manual_control から出ている。右の navigator、制御器、出力のドライバなどへ出力のトピックが渡る図。commander の中には、アームの点検、指定のモード、フェイルセーフ、故障の検知の4つの部品がある">
+        <svg viewBox="0 0 800 370" role="img" aria-label="左にある入力のトピックを中央の commander が読み取り、そのうち manual_control_setpoint と action_request は左上の manual_control が書き込む。commander が書き込む出力のトピックを、右の navigator、制御器、出力のドライバなどが読み取る図。commander の中には、アームの点検、指定のモード、フェイルセーフ、故障の検知の4つの部品がある">
           <defs>
             <marker id="ah91" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
