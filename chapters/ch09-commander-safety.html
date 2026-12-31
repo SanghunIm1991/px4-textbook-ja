@@ -70,64 +70,70 @@
     <p>commander は、機体の姿勢や位置を制御しません。受け持つのは、今、何をしてよいか（アームしてよいか、どのモードで飛ぶか、異常にどう対応するか）を決めて、ほかのモジュールに伝えることです。図9.1に、主な入力と出力を示します。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 370" role="img" aria-label="左から入力のトピックが中央の commander に入り、右の navigator、制御器、出力のドライバなどへ出力のトピックが渡る図。commander の中には、アームの点検、指定のモード、フェイルセーフ、故障の検知の4つの部品がある">
+        <svg viewBox="0 0 800 370" role="img" aria-label="左から入力のトピックが中央の commander に入り、そのうち manual_control_setpoint と action_request は左上の manual_control から出ている。右の navigator、制御器、出力のドライバなどへ出力のトピックが渡る図。commander の中には、アームの点検、指定のモード、フェイルセーフ、故障の検知の4つの部品がある">
           <defs>
             <marker id="ah91" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
-          <path class="line" d="M10,55 H256" marker-end="url(#ah91)"/>
-          <path class="line" d="M10,125 H256" marker-end="url(#ah91)"/>
-          <path class="line" d="M10,185 H256" marker-end="url(#ah91)"/>
-          <path class="line" d="M10,245 H256" marker-end="url(#ah91)"/>
-          <path class="line" d="M10,315 H256" marker-end="url(#ah91)"/>
-          <text class="t-m" x="16" y="28">manual_control_setpoint</text>
-          <text class="t-m" x="16" y="46">action_request</text>
+          <rect class="box" x="6" y="25" width="116" height="60" rx="8"/>
+          <text class="t-b" x="64" y="51" text-anchor="middle">操縦の入力</text>
+          <text class="t-m" x="64" y="70" text-anchor="middle">manual_control</text>
+          <path class="line" d="M122,55 H302" marker-end="url(#ah91)"/>
+          <path class="line" d="M10,125 H302" marker-end="url(#ah91)"/>
+          <path class="line" d="M10,185 H302" marker-end="url(#ah91)"/>
+          <path class="line" d="M10,245 H302" marker-end="url(#ah91)"/>
+          <path class="line" d="M10,315 H302" marker-end="url(#ah91)"/>
+          <text class="t-m" x="128" y="28">manual_control_setpoint</text>
+          <text class="t-m" x="128" y="46">action_request</text>
           <text class="t-m" x="16" y="116">vehicle_command</text>
           <text class="t-s" x="16" y="143">地上局などからの指令</text>
           <text class="t-s" x="16" y="176">状態推定とセンサの状態</text>
           <text class="t-m" x="16" y="236">battery_status</text>
           <text class="t-m" x="16" y="306">vehicle_land_detected</text>
-          <rect class="box" x="256" y="14" width="220" height="342" rx="8"/>
-          <text class="t-b" x="366" y="46" text-anchor="middle">commander</text>
-          <rect class="box" x="272" y="74" width="188" height="54" rx="6"/>
-          <text class="t-s" x="366" y="97" text-anchor="middle">アームの点検</text>
-          <text class="t-m" x="366" y="115" text-anchor="middle">HealthAndArmingChecks</text>
-          <rect class="box" x="272" y="142" width="188" height="54" rx="6"/>
-          <text class="t-s" x="366" y="165" text-anchor="middle">指定のモード</text>
-          <text class="t-m" x="366" y="183" text-anchor="middle">UserModeIntention</text>
-          <rect class="box" x="272" y="210" width="188" height="54" rx="6"/>
-          <text class="t-s" x="366" y="233" text-anchor="middle">フェイルセーフ</text>
-          <text class="t-m" x="366" y="251" text-anchor="middle">Failsafe</text>
-          <rect class="box" x="272" y="278" width="188" height="54" rx="6"/>
-          <text class="t-s" x="366" y="301" text-anchor="middle">故障の検知</text>
-          <text class="t-m" x="366" y="319" text-anchor="middle">FailureDetector</text>
-          <path class="line" d="M476,60 H650" marker-end="url(#ah91)"/>
-          <text class="t-m" x="484" y="51">vehicle_status</text>
-          <path class="line" d="M476,145 H650" marker-end="url(#ah91)"/>
-          <text class="t-m" x="484" y="136">vehicle_control_mode</text>
-          <path class="line" d="M476,230 H650" marker-end="url(#ah91)"/>
-          <text class="t-m" x="484" y="221">actuator_armed</text>
-          <path class="line" d="M476,315 H650" marker-end="url(#ah91)"/>
-          <text class="t-m" x="484" y="288">failsafe_flags</text>
-          <text class="t-m" x="484" y="306">health_report</text>
-          <rect class="box" x="650" y="30" width="140" height="60" rx="8"/>
-          <text class="t-b" x="720" y="56" text-anchor="middle">navigator など</text>
-          <text class="t-s" x="720" y="74" text-anchor="middle">第10章</text>
-          <rect class="box" x="650" y="115" width="140" height="60" rx="8"/>
-          <text class="t-b" x="720" y="141" text-anchor="middle">制御器</text>
-          <text class="t-s" x="720" y="159" text-anchor="middle">第11章</text>
-          <rect class="box" x="650" y="200" width="140" height="60" rx="8"/>
-          <text class="t-b" x="720" y="226" text-anchor="middle">出力のドライバ</text>
-          <text class="t-s" x="720" y="244" text-anchor="middle">第12章</text>
-          <text class="t-s" x="660" y="319">原因を調べるときに読む</text>
+          <rect class="box" x="302" y="14" width="196" height="342" rx="8"/>
+          <text class="t-b" x="400" y="46" text-anchor="middle">commander</text>
+          <rect class="box" x="312" y="74" width="176" height="54" rx="6"/>
+          <text class="t-s" x="400" y="97" text-anchor="middle">アームの点検</text>
+          <text class="t-m" x="400" y="115" text-anchor="middle">HealthAndArmingChecks</text>
+          <rect class="box" x="312" y="142" width="176" height="54" rx="6"/>
+          <text class="t-s" x="400" y="165" text-anchor="middle">指定のモード</text>
+          <text class="t-m" x="400" y="183" text-anchor="middle">UserModeIntention</text>
+          <rect class="box" x="312" y="210" width="176" height="54" rx="6"/>
+          <text class="t-s" x="400" y="233" text-anchor="middle">フェイルセーフ</text>
+          <text class="t-m" x="400" y="251" text-anchor="middle">Failsafe</text>
+          <rect class="box" x="312" y="278" width="176" height="54" rx="6"/>
+          <text class="t-s" x="400" y="301" text-anchor="middle">故障の検知</text>
+          <text class="t-m" x="400" y="319" text-anchor="middle">FailureDetector</text>
+          <path class="line" d="M498,60 H662" marker-end="url(#ah91)"/>
+          <text class="t-m" x="504" y="51">vehicle_status</text>
+          <path class="line" d="M498,145 H662" marker-end="url(#ah91)"/>
+          <text class="t-m" x="504" y="136">vehicle_control_mode</text>
+          <path class="line" d="M498,230 H662" marker-end="url(#ah91)"/>
+          <text class="t-m" x="504" y="221">actuator_armed</text>
+          <path class="line" d="M498,315 H662" marker-end="url(#ah91)"/>
+          <text class="t-m" x="504" y="288">failsafe_flags</text>
+          <text class="t-m" x="504" y="306">health_report</text>
+          <rect class="box" x="662" y="30" width="132" height="60" rx="8"/>
+          <text class="t-b" x="728" y="56" text-anchor="middle">navigator など</text>
+          <text class="t-s" x="728" y="74" text-anchor="middle">第10章</text>
+          <rect class="box" x="662" y="115" width="132" height="60" rx="8"/>
+          <text class="t-b" x="728" y="141" text-anchor="middle">制御器</text>
+          <text class="t-s" x="728" y="159" text-anchor="middle">第11章</text>
+          <rect class="box" x="662" y="200" width="132" height="60" rx="8"/>
+          <text class="t-b" x="728" y="226" text-anchor="middle">出力のドライバ</text>
+          <text class="t-s" x="728" y="244" text-anchor="middle">第12章</text>
+          <text class="t-s" x="670" y="311">原因を調べる</text>
+          <text class="t-s" x="670" y="328">ときに読む</text>
         </svg>
       </div>
       <figcaption>図9.1 commander の入力と出力</figcaption>
     </figure>
-    <p>図9.1は左から右へ読みます。左の矢印が入力のトピック、中央の大きな箱が commander、その中の小さな箱が commander の部品です。右の矢印が出力のトピックで、その先の箱が主な読み手です。いちばん下の2つは、主に人が、アームできない原因やフェイルセーフの原因を調べるときに読みます。故障の検知も commander の中で行うので、その結果（<code>failure_detector_status</code>）は入力の矢印にはありません。</p>
+    <p>図9.1は左から右へ読みます。左の矢印が入力のトピック、中央の大きな箱が commander、その中の小さな箱が commander の部品です。左上の <code>manual_control</code> は、操縦者の操作を commander に届けるモジュールです。ほかの入力は、出どころの箱を省きました。<code>vehicle_command</code> は <code>mavlink</code> や <code>navigator</code> など、状態推定とセンサの状態は <code>ekf2</code> や <code>sensors</code> など、<code>battery_status</code> は電池を測るドライバなど、<code>vehicle_land_detected</code> は <code>land_detector</code> が出します。右の矢印が出力のトピックで、その先の箱が主な読み手です。いちばん下の2つは、主に人が、アームできない原因やフェイルセーフの原因を調べるときに読みます。故障の検知も commander の中で行うので、その結果（<code>failure_detector_status</code>）は入力の矢印にはありません。</p>
+    <p>この章では、図9.1の左から順に見ます。まず、操縦の入力をまとめる <code>manual_control</code>（<a href="#s2">9.2</a>）、次に commander の本体（<a href="#s3">9.3</a>）です。その後で、commander の中の判断を、アームの可否（<a href="#s4">9.4</a>）、飛行モード（<a href="#s5">9.5</a>）、フェイルセーフ（<a href="#s6">9.6</a>）、故障の検知（<a href="#s7">9.7</a>）の順に取り上げます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
     <h2 id="s2"><span class="sec-no">9.2</span> 操縦の入力: manual_control</h2>
+    <p>図9.1の左上にある <code>manual_control</code> から見ていきます。操縦者のスティックやスイッチの操作を、<code>manual_control_setpoint</code> と <code>action_request</code> の2つのトピックに書き込むモジュールです。commander は、この2つを読んで、操縦者が何を求めているかを知ります。</p>
     <p>受信機の方式や、受信が途切れたときの受信機の動き、入力の元を選ぶ <code>COM_RC_IN_MODE</code> の値は、<a href="ch04-communication.html#s6">4.6</a> で扱いました。ここでは、受け取った値がその先でどう使われるかを追います。</p>
 
     <h3 id="s2-1"><span class="sec-no">9.2.1</span> 入力をまとめる</h3>
