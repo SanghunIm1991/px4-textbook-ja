@@ -72,7 +72,7 @@
     <p>PX4 の制御器は、いくつかのモジュールを縦につないだ形をしています。外側の段が内側の段の目標を作り、いちばん内側の角速度の段が、いちばん速い周期で動きます。図11.1は、マルチコプターの段の並びです。なお、この章で「既定」と書く値は、パラメータの定義の値です。実際の機体では、起動スクリプトや機体の設定によって、別の値になっていることがあります（第6章）。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 480" role="img" aria-label="上から flight_mode_manager、mc_pos_control、mc_att_control、mc_rate_control、control_allocator が並び、矢印のわきに受け渡すトピックがある。右の ekf2 から位置の制御へ vehicle_local_position、姿勢の制御へ vehicle_attitude が、右の sensors から角速度の制御へ vehicle_angular_velocity が入る。control_allocator から mc_rate_control へ control_allocator_status が戻る">
+        <svg viewBox="0 0 800 480" role="img" aria-label="上から flight_mode_manager、mc_pos_control、mc_att_control、mc_rate_control、control_allocator が並び、矢印のわきに、受け渡しに使うトピックの名前がある。右の ekf2 から位置の制御へ vehicle_local_position、姿勢の制御へ vehicle_attitude が、右の sensors から角速度の制御へ vehicle_angular_velocity が入る。control_allocator から mc_rate_control へ control_allocator_status が戻る">
           <defs>
             <marker id="ah111" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
@@ -118,7 +118,7 @@
       </div>
       <figcaption>図11.1 マルチコプターの制御の段</figcaption>
     </figure>
-    <p>図11.1は上から下へ読みます。箱はモジュールで、濃い枠は、目標を上から下へ渡していくモジュール、右側の薄い枠は、各段が目標と比べる値を出すモジュールです。矢印に添えた名前は、受け渡すトピックです。右下から戻る <code>control_allocator_status</code> は、出力の割り当て（トルクと推力の指令を、1つひとつのモーターや舵に振り分けること）の結果です。指令どおりのトルクや推力を出せたかどうかを伝えます（<a href="#s2-3">11.2.3</a>）。</p>
+    <p>図11.1は上から下へ読みます。箱はモジュールで、濃い枠は、目標を上から下へ渡していくモジュール、右側の薄い枠は、各段が目標と比べる値を出すモジュールです。矢印に添えた名前は、受け渡しに使うトピックです。右下から戻る <code>control_allocator_status</code> は、出力の割り当て（トルクと推力の指令を、1つひとつのモーターや舵に振り分けること）の結果です。指令どおりのトルクや推力を出せたかどうかを伝えます（<a href="#s2-3">11.2.3</a>）。</p>
 
     <h3 id="s1-1"><span class="sec-no">11.1.1</span> 段が動き出すきっかけ</h3>
     <p>どの段も、比べる相手の推定値が publish されると動きます（第2章、第3章）。角速度の制御は専用のワークキュー <code>rate_ctrl</code> で動き、姿勢と位置の制御は <code>nav_and_controllers</code> を共有します。</p>
@@ -184,6 +184,7 @@ case SetpointType::Attitude:
 	control_mode.flag_control_attitude_enabled = true;
 	break;</code></pre>
     <p>この関係は、問題の切り分けに使えます。たとえば Position では振動するとき、Stabilized でも同じように振動するなら、原因は姿勢の段か、それより内側にあると考えられます。ただし、Stabilized は高さも位置も保ちません。この切り分けは、十分な高さと広さがある場所で、操縦に慣れた人が行ってください。</p>
+    <p>次の節からは、制御の3つの段を、図11.1とは逆に下から順に見ます。外側の段は、内側の段が目標どおりに動くことを前提にしているためです。角速度（<a href="#s2">11.2</a>）、姿勢（<a href="#s3">11.3</a>）、位置と速度（<a href="#s4">11.4</a>）と進み、同じ順番で調整します（<a href="#s5">11.5</a>）。そのあとで、固定翼（<a href="#s6">11.6</a>）と VTOL（<a href="#s7">11.7</a>）の違いを扱います。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
@@ -513,7 +514,7 @@ if (fabsf(qd_red(1)) &gt; (1.f - 1e-5f) || fabsf(qd_red(2)) &gt; (1.f - 1e-5f)) 
     <p>固定翼は、翼が進むことで揚力を得るので、速さと高さを切り離して制御できません。モジュールの分け方も、マルチコプターとは違います。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 480" role="img" aria-label="上から fw_mode_manager、fw_lat_lon_control、fw_att_control、fw_rate_control、control_allocator が並び、矢印のわきに受け渡すトピックがある">
+        <svg viewBox="0 0 800 480" role="img" aria-label="上から fw_mode_manager、fw_lat_lon_control、fw_att_control、fw_rate_control、control_allocator が並び、矢印のわきに、受け渡しに使うトピックの名前がある">
           <defs>
             <marker id="ah113" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
