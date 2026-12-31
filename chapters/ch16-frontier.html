@@ -177,7 +177,7 @@
       </div>
       <figcaption>図16.1 機能を加える3つの場所</figcaption>
     </figure>
-    <p>薄い大きな枠はプログラムが動く場所、濃い枠はプログラムやモジュールです。自分の機能を加えるのは、「目標を送るプログラム」「外部モード」「自作のモジュール」の3つです。目標を送るプログラムと外部モードは、フライトコントローラの外で動き、通信のモジュールを通して PX4 とやり取りします。外部モードは、まず commander に登録します。外部モードの目標値は、uORB のトピックに書き込まれ、制御器がそれを読み取ります。自作のモジュールは、PX4 の中で uORB を直接読み書きします。</p>
+    <p>薄い大きな枠はプログラムが動く場所、濃い枠はプログラムやモジュールです。自分の機能を加えるのは、「目標を送るプログラム」「外部モード」「自作のモジュール」の3つです。目標を送るプログラムと外部モードは、フライトコントローラの外で動き、通信のモジュールを通して PX4 とやり取りします。どちらの目標値も、通信のモジュールが uORB のトピックに書き込み、制御器がそれを読み取ります。外部モードは、目標値を送る前に commander に登録します。自作のモジュールは、PX4 の中で uORB を直接読み書きします。</p>
     <div class="table-wrap"><table>
       <caption>表16.1 3つの方法の比較</caption>
       <thead><tr><th>方法</th><th>動く場所</th><th>送るもの・作るもの</th><th>プログラムが止まると</th><th>向く場面</th></tr></thead>
@@ -363,7 +363,7 @@
       <thead><tr><th>部品</th><th>役割</th><th>版</th></tr></thead>
       <tbody>
         <tr><td>PX4（SITL）</td><td>機体の代わりになる PX4</td><td>v1.18.0</td></tr>
-        <tr><td>Micro XRCE-DDS Agent</td><td>PX4 と <a class="term-link" href="https://www.ros.org/">ROS 2</a> の間でトピックを受け渡すプログラム（エージェント）。この受け渡しの仕組みが uXRCE-DDS です</td><td>Humble では 2.4.2（説明は <a href="ch04-communication.html#s5-5">4.5.5</a>）</td></tr>
+        <tr><td>Micro XRCE-DDS Agent</td><td>PX4 と <a class="term-link" href="https://www.ros.org/">ROS 2</a> の間でトピックの値を受け渡すプログラム（エージェント）。この受け渡しの仕組みが uXRCE-DDS です</td><td>Humble では 2.4.2（説明は <a href="ch04-communication.html#s5-5">4.5.5</a>）</td></tr>
         <tr><td><code>px4_msgs</code></td><td>PX4 のメッセージを <a class="term-link" href="https://www.ros.org/">ROS 2</a> で使うための定義</td><td>タグ <code>v1.18.0</code></td></tr>
         <tr><td><code>px4_ros_com</code></td><td>Offboard の例のプログラム</td><td>公式の手順は <code>main</code></td></tr>
         <tr><td><a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a></td><td>地上局</td><td>—</td></tr>
@@ -616,7 +616,7 @@ my_module stop</code></pre>
 my_module: interval: 2500 events, 4000.00us avg, min 3900us max 4100us 20.000us rms</code></pre>
 
     <h3 id="s5-2"><span class="sec-no">16.5.2</span> 自分の処理に替える</h3>
-    <p>見本は、<code>sensor_accel</code> トピックが届くたびに <code>Run()</code> を実行し、<code>orb_test</code> というトピックを publish します。宣言は次の部分です。</p>
+    <p>見本は、<code>sensor_accel</code> トピックが更新されるたびに <code>Run()</code> を実行し、<code>orb_test</code> というトピックを publish します。宣言は次の部分です。</p>
     <p class="code-label">抜粋: <code>src/examples/work_item/WorkItemExample.hpp</code>（v1.18.0）</p>
     <pre><code>// Publications
 uORB::Publication&lt;orb_test_s&gt; _orb_test_pub{ORB_ID(orb_test)};
@@ -630,7 +630,7 @@ uORB::Subscription                 _vehicle_status_sub{ORB_ID(vehicle_status)}; 
       <caption>表16.7 変えたいことと、直す所</caption>
       <thead><tr><th>変えたいこと</th><th>直す所</th><th>注意</th></tr></thead>
       <tbody>
-        <tr><td>動くきっかけのトピック</td><td><code>SubscriptionCallbackWorkItem</code> の宣言</td><td><code>init()</code> で <code>registerCallback()</code> した相手が届くと <code>Run()</code> が動く</td></tr>
+        <tr><td>動くきっかけのトピック</td><td><code>SubscriptionCallbackWorkItem</code> の宣言</td><td><code>init()</code> で <code>registerCallback()</code> したトピックが更新されると <code>Run()</code> が動く</td></tr>
         <tr><td>一定の周期で動かす</td><td><code>init()</code> で <code>ScheduleOnInterval()</code></td><td>見本のコメントの数値は、引数の <code>5000_us</code> と合っていない。値はコードの側を見る</td></tr>
         <tr><td>ワークキュー（処理を順番に実行するスレッド）</td><td>コンストラクタの <code>test1</code></td><td>用途に合うものを選ぶ（<a href="ch03-uorb-modules.html#s5-2">3.5.2</a>）</td></tr>
         <tr><td>出すトピック</td><td><code>Publication</code> の宣言と <code>Run()</code></td><td>自分のトピックにする。ほかのモジュールが出しているトピックに書くと、読む側はどちらの値か区別できない</td></tr>
