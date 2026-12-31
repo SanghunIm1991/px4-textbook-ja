@@ -204,10 +204,10 @@ def figure_notes(raw, topics):
 
 def topic_notes(raw):
     """トピックが、置き場でなく動く物に読める言い方の候補を返す（docs/writing-rules.md の「uORB の言い方」）。図の代替文と文字も見る。
-    見ないもの: 「トピック」の語が無い文（「commander に送ります」）、間にほかの語が入る文。DDS や MAVLink で実際に送る話でも出る。"""
+    見ないもの: 「トピック」の語が無い文（「commander に送ります」）、「トピックを次の段へ送る」のように間にほかの語が入る文（「トピックとして」「トピックで」のあとは12字まで見る）。DDS や MAVLink で実際に送る話でも出る。"""
     raw = re.sub(r"<head>.*?</head>|<pre.*?</pre>|<nav.*?</nav>|<footer.*?</footer>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
     raw = re.sub(r'<[^>]*aria-label="([^"]*)"[^>]*>', r"\1。", raw)
-    moving = r"トピックを(?:受け渡|運[ばびぶん]|流[しすれ]|送[らりるっ]|届け|配[らりるっ])|トピックが(?:届|流れ|運ばれ|送られ|配られ|渡[るさっ])|(?:値を運ぶ|値が通る|運ばれる|流れる|届く)トピック"
+    moving = r"トピックを(?:受け渡|運[ばびぶん]|流[しすれ]|送[らりるっ]|届け|配[らりるっ]|渡[しすさせ])|トピックが(?:届|流れ|運ばれ|送られ|配られ|渡[るさっ]|通[るりっ])|トピック(?:として|で)[^、。]{0,12}?(?:届|送[らりるっ]|配[らりるっ]|運[ばびぶん]|流[しすれ])|(?:値を運ぶ|値が通る|運ばれる|流れる|届く)トピック"
     notes = []
     for i, line in enumerate(raw.split("\n"), 1):
         plain = html.unescape(re.sub(r"<[^>]+>", "", line))
@@ -217,7 +217,7 @@ def topic_notes(raw):
 
 def overview_notes(raw, page):
     """部品の箱（component）の名前が、題に「全体像」のある最初の節（図の文字と代替文を含む）に無いものの候補を返す。
-    見るのは名前があるかだけで、扱う順番のずれや、説明の不足は見ない。"""
+    見るのは名前があるかだけで、扱う順番のずれや、説明の不足は見ない。同じ綴りの別の意味も区別しない（第10章の部品 Mission は、表のモード名 Mission で「ある」とみなされる）。"""
     title = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s)).split("（")[0].strip()
     names = [title(n) for n in re.findall(r'<div class="component">\s*<h\d[^>]*>(.*?)</h\d>', raw, flags=re.S)]
     if not names:
@@ -950,8 +950,9 @@ def self_test(src_files, own_files):
     if got != [1, 1, 1, 1, 1, 1, 0, 0, 0]:
         missed.append(f"図の文字の幅 {got}")
     got = [len(topic_notes(t)) for t in ("<p>トピックを受け渡す</p>", '<svg aria-label="値を運ぶトピック"></svg>', "<p><code>a</code> <a>トピック</a>が届くたび</p>",
-                                         "<p>トピックを通して値を受け渡す。トピックの値が届く。トピックを読み取る。受け渡しに使うトピック</p>", "<pre>トピックを送る</pre>")]
-    if got != [1, 1, 1, 0, 0]:
+                                         "<p>トピックを通して値を受け渡す。トピックの値が届く。トピックを読み取る。受け渡しに使うトピック</p>", "<pre>トピックを送る</pre>",
+                                         "<p>トピックとして制御器に届きます</p>", "<p>別のトピックで送る</p>", "<p>トピックを渡し、トピックが通る</p>", "<p>トピックの識別子を渡す。トピックで渡される。トピックとして、値を送る</p>")]
+    if got != [1, 1, 1, 0, 0, 1, 1, 2, 0]:
         missed.append(f"トピックの言い方 {got}")
     part = '<h2>9.1 全体像</h2><p>{0}</p><pre>zzz_part</pre><h2>9.2 甲</h2><p>zzz_part</p><div class="component">\n<h3 id="c">{1}</h3></div>'
     got = [len(overview_notes(part.format(*a), "ch99")) for a in (("乙", "zzz_part"), ("zzz_part2", "zzz_part（甲の中）"), ("<code>zzz_part</code>は", "zzz_part（甲の中）"),

@@ -7,7 +7,8 @@
 書き込みとみなすもの: tools/ のスクリプトの --write、build_request.py（--self-test を除く）、sed -i、tools/ の外の .py の実行（使い捨ての置換スクリプト）。
 work/ の中の read_ で始まる .py は、読むだけのスクリプトとみなして通す。中身は見ないので、書き込むものにこの名前を付けない。
 点検とみなすもの: tools/check_*、tools/render_figures.py。
-見つけられないもの: grep などの検索とまとめた書き込み、cp・tee・使い捨てのスクリプト・PowerShell のコマンドレットでの書き込み、cd したあとの相対パスへのリダイレクト、本文での事前の説明の抜け。awk の length、wc -c のバイト数の読み違い、
+見つけられないもの: grep などの検索とまとめた書き込み、cp・tee・使い捨てのスクリプト・PowerShell のコマンドレットでの書き込み、cd したあとの相対パスへのリダイレクト、変数で始まるパス（"$CLAUDE_PROJECT_DIR/docs/…"）へのリダイレクト、
+引用符の中の > が前にあって対応がずれるもの（grep "<b>"|sort > "docs/…"）、本文での事前の説明の抜け。awk の length、wc -c のバイト数の読み違い、
 find -exec や bash -c の中の wc -m。
 自分の誤り（壊れた入力など）では止めずに通す。書き方をそろえる補助で、安全の歯止めではない。
 自己点検: py -3.13 -I tools/guard_write.py --self-test
@@ -30,7 +31,7 @@ COUNT_REASON = ("この環境の wc -m は、文字数でなくバイト数を�
                 "py -3.13 -I -c 'import sys; print(len(open(sys.argv[1], encoding=\"utf-8\").read()))' <ファイル> で数える")
 
 
-DIRECT = re.compile(r">>?\|?\s*(?:\./|\S*PX4Text[/\\])?(?:docs|chapters)[/\\]")
+DIRECT = re.compile(r">>?\|?\s*(?:\.[/\\]|\S*PX4Text[/\\])?(?:docs|chapters)[/\\]")
 DIRECT_REASON = ("docs/ か chapters/ に、リダイレクトで直接書いている。文の直しと追記は、一覧を work/<名前>.txt に書き、"
                  "py -3.13 -I tools/apply_edits.py <一覧> で試してから --write で書く。新しいファイルは Write ツールで作る")
 
@@ -116,6 +117,7 @@ def self_test():
         "git show HEAD:chapters/a.html > ./chapters/a.html",
         "echo a > D:/PX4Text/docs/a.md",
         "echo a >> 'D:\\PX4Text\\docs\\a.md'",
+        "echo a > .\\docs\\a.md",
     ]
     go_direct = [
         "cat > work/a.txt <<'EOF'\n@@ docs/a.md\n<<<<\n甲\n====\n乙\n>>>>\necho a > docs/a.md\nEOF\nls",
