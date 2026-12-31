@@ -71,7 +71,7 @@
     <p>制御器が出すのは、「機体をどの向きに、どれだけ回したいか（トルク）」と「どれだけ押したいか（推力）」です。これをモーターの信号にするまでには、図12.1の2つの段があります。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 340" role="img" aria-label="制御器がトルクと推力の指令を control_allocator に送り、control_allocator が actuator_motors と actuator_servos を4つの出力のドライバ pwm_out、dshot、px4io、uavcan に配る。どのドライバも中に MixingOutput を持ち、ESC とサーボに信号を出す。px4io だけは IO のマイコンを経由する。control_allocator から制御器へ control_allocator_status が戻る">
+        <svg viewBox="0 0 800 340" role="img" aria-label="制御器が出すトルクと推力の指令を control_allocator が読み取り、control_allocator が出す actuator_motors と actuator_servos を4つの出力のドライバ pwm_out、dshot、px4io、uavcan が読み取る。どのドライバも中に MixingOutput を持ち、ESC とサーボに信号を出す。px4io だけは IO のマイコンを経由する。control_allocator から制御器へ control_allocator_status が戻る">
           <defs>
             <marker id="ah121" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
