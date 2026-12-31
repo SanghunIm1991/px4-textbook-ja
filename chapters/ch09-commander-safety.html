@@ -127,13 +127,13 @@
       </div>
       <figcaption>図9.1 commander の入力と出力</figcaption>
     </figure>
-    <p>図9.1は左から右へ読みます。左の矢印が入力のトピック、中央の大きな箱が commander、その中の小さな箱が commander の部品です。左上の <code>manual_control</code> は、操縦者の操作をまとめて、<code>manual_control_setpoint</code> と <code>action_request</code> に書き込むモジュールです。ほかの入力は、出どころの箱を省きました。<code>vehicle_command</code> は <code>mavlink</code> や <code>navigator</code> など、状態推定とセンサの状態は <code>ekf2</code> や <code>sensors</code> など、<code>battery_status</code> は電源モジュールのドライバや同じ名前の <code>battery_status</code> モジュールなど、<code>vehicle_land_detected</code> は <code>land_detector</code> が出します。右の矢印が出力のトピックで、その先の箱が主な読み手です。いちばん下の2つは、主に人が、アームできない原因やフェイルセーフの原因を調べるときに読みます。故障の検知も commander の中で行うので、その結果（<code>failure_detector_status</code>）は入力の矢印にはありません。</p>
+    <p>図9.1は左から右へ読みます。左の矢印が入力のトピック、中央の大きな箱が commander、その中の小さな箱が commander の部品です。左上の <code>manual_control</code> は、操縦者の操作をまとめて、<code>manual_control_setpoint</code> と <code>action_request</code> に書き込むモジュールです。ほかの入力は、出どころの箱を省きました。<code>vehicle_command</code> は <code>mavlink</code> や <code>navigator</code> など、状態推定とセンサの状態は <code>ekf2</code> や <code>sensors</code> などが書き込みます。<code>battery_status</code> を出すのは、電源モジュールのドライバや、同じ名前の <code>battery_status</code> モジュールなどです。<code>vehicle_land_detected</code> は <code>land_detector</code> が書き込みます。右の矢印が出力のトピックで、その先の箱が主な読み手です。いちばん下の2つは、主に人が、アームできない原因やフェイルセーフの原因を調べるときに読みます。故障の検知も commander の中で行うので、その結果（<code>failure_detector_status</code>）は入力の矢印にはありません。</p>
     <p>この章では、図9.1の左から順に見ます。まず、操縦の入力をまとめる <code>manual_control</code>（<a href="#s2">9.2</a>）、次に commander の本体（<a href="#s3">9.3</a>）です。その後で、commander の中の判断を、アームの可否（<a href="#s4">9.4</a>）、飛行モード（<a href="#s5">9.5</a>）、フェイルセーフ（<a href="#s6">9.6</a>）、故障の検知（<a href="#s7">9.7</a>）の順に取り上げます。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s2">
     <h2 id="s2"><span class="sec-no">9.2</span> 操縦の入力: manual_control</h2>
-    <p>図9.1の左上にある <code>manual_control</code> から見ていきます。操縦者のスティックやスイッチの操作を、<code>manual_control_setpoint</code> と <code>action_request</code> の2つのトピックに書き込むモジュールです。commander は、この2つを読んで、操縦者が何を求めているかを知ります。</p>
+    <p>図9.1の左上にある <code>manual_control</code> から見ていきます。このモジュールは、スティックの値を <code>manual_control_setpoint</code> に、アームやモードの切り替えなどの要求を <code>action_request</code> に書き込みます。commander は、この2つを読んで、操縦者が何を求めているかを知ります。</p>
     <p>受信機の方式や、受信が途切れたときの受信機の動き、入力の元を選ぶ <code>COM_RC_IN_MODE</code> の値は、<a href="ch04-communication.html#s6">4.6</a> で扱いました。ここでは、受け取った値がその先でどう使われるかを追います。</p>
 
     <h3 id="s2-1"><span class="sec-no">9.2.1</span> 入力をまとめる</h3>
@@ -143,7 +143,7 @@
       <dl class="spec">
         <dt>役割</dt><dd>複数ある手動操縦の入力から1つを選び、スティックの値と、スイッチや操作の要求を出す</dd>
         <dt class="in">入力</dt><dd><code>manual_control_input</code>（複数の出し手）、<code>manual_control_switches</code></dd>
-        <dt class="out">出力</dt><dd><code>manual_control_setpoint</code>、<code>action_request</code>、<code>landing_gear</code></dd>
+        <dt class="out">出力</dt><dd><code>manual_control_setpoint</code>、<code>action_request</code>、<code>landing_gear</code>、<code>vehicle_command</code>（撮影のスイッチ）</dd>
         <dt>主なパラメータ</dt><dd><code>COM_RC_IN_MODE</code>、<code>COM_RC_LOSS_T</code>、<code>MAN_*</code>、<code>COM_FLTMODE1</code> から <code>COM_FLTMODE6</code></dd>
         <dt>ソースコード</dt><dd><code>src/modules/manual_control</code></dd>
         <dt>主なクラス</dt><dd><code>ManualControl</code>（<code>ModuleBase</code>、<code>ModuleParams</code>、<code>ScheduledWorkItem</code> を継承）、<code>ManualControlSelector</code>（入力の選択）</dd>
@@ -162,7 +162,7 @@
       <li><strong>モードのスイッチ</strong>: スイッチの 6 つの位置に、<code>COM_FLTMODE1</code> から <code>COM_FLTMODE6</code> で飛行モードを割り当てます。</li>
     </ul>
     <p>この章に出てくる飛行モードは、大きく3つに分かれます。操縦者がスティックで飛ばす手動のモードには、回転の速さを指示する Acro、傾きを指示する Stabilized、スティックを中央に戻すと高さを保つ Altitude、高さに加えて水平の位置も保つ Position があります。PX4 が自分で飛ぶ自律のモードには、その場で待つ Hold、計画した経路を飛ぶ Mission、帰還する Return、着陸する Land があります。Offboard は、コンパニオンコンピュータなどの外部の機器が送る目標値に従うモードです。それぞれの飛び方は第10章で扱います。</p>
-    <p>アームの操作を判定する部分は次のとおりです。「条件が 1 秒続いた」を <code>_stick_arm_hysteresis</code> が数え、続いた瞬間に1回だけ要求を出します。</p>
+    <p>アームの操作を判定する部分は次のとおりです。条件が 1 秒続いたかどうかは <code>_stick_arm_hysteresis</code> で判定し、続いたと分かった時点で1回だけ要求を出します。</p>
     <p class="code-label">抜粋: <code>src/modules/manual_control/ManualControl.cpp</code>（v1.18.0）</p>
     <pre><code>const bool right_stick_centered = (fabsf(input.pitch) &lt; 0.1f) &amp;&amp; (fabsf(input.roll) &lt; 0.1f);
 const bool left_stick_lower_right = (input.throttle &lt; -0.8f) &amp;&amp; (input.yaw &gt; 0.9f);
