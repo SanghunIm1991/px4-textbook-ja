@@ -65,7 +65,7 @@
 
   <section class="chapter-section" aria-labelledby="s1">
     <h2 id="s1"><span class="sec-no">3.1</span> 全体像</h2>
-    <p>加速度センサの値を運ぶトピック <code>sensor_accel</code> を例に、トピックが定義されてから使われるまでを図3.1 に示します。まず、データの形を <code>.msg</code> ファイルに書きます。ビルドすると、C++ の構造体などが自動で作られます。実行中は、送る側のモジュールが構造体に値を入れて <code>publish()</code> を呼び、受け取る側が値を読みます。</p>
+    <p>加速度センサの値を運ぶトピック <code>sensor_accel</code> を例に、トピックが定義されてから使われるまでを図3.1 に示します。まず、データの形を <code>.msg</code> ファイルに書きます。ビルドすると、C++ の構造体などが自動で作られます。実行中は、データを出す側のモジュールが構造体に値を入れて <code>publish()</code> を呼び、使う側が値を読み取ります。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 450" role="img" aria-label="トピックの定義から使われるまで。上の段で、.msg のファイルからビルドで構造体・メタデータ・ログ用の項目情報・DDS 用の変換の関数が生成され、下の段の2つのモジュールとトピックで使われる。下の段で、publish する側のモジュールが Publication で値をトピックに書く。subscribe する側のモジュールでは、Subscription が更新の通知を受けてワークキュー上の Run を起こし、Run が copy でトピックの値を読む。">
@@ -157,7 +157,7 @@ uint8 ORB_QUEUE_LENGTH = 4</code></pre>
 
     <div class="callout ref" id="s2-2">
       <p class="callout-label">参考: 1つの定義から複数のトピック名</p>
-      <p>同じ形のデータを、用途ごとに別のトピックで送りたいときは、定義の終わりに <code># TOPICS</code> で始まる行を置き、トピック名を空白で区切って並べます。たとえば <code>ActuatorOutputs.msg</code> は、<code>actuator_outputs</code>、<code>actuator_outputs_sim</code>、<code>actuator_outputs_debug</code> の3つのトピックを定義しています。</p>
+      <p>同じ形のデータを、用途ごとに別のトピックに分けたいときは、定義の終わりに <code># TOPICS</code> で始まる行を置き、トピック名を空白で区切って並べます。たとえば <code>ActuatorOutputs.msg</code> は、<code>actuator_outputs</code>、<code>actuator_outputs_sim</code>、<code>actuator_outputs_debug</code> の3つのトピックを定義しています。</p>
       <p>構造体とヘッダは、3つで共通です。コードでは、同じ構造体 <code>actuator_outputs_s</code> を使い、<code>ORB_ID(actuator_outputs_sim)</code> のように識別子だけを変えます。</p>
       <p>複数のトピック名と、複数のインスタンス（<a href="#s3-6">3.3.6</a>）は、別の仕組みです。複数のトピック名は、ビルドのときに決まる、名前の違うトピックです。インスタンスは、名前が同じトピックを複数並べたもので、センサの数などに合わせて実行中に作られます。</p>
     </div>
@@ -228,7 +228,7 @@ if (_status_sub.update(&amp;status)) {
     </table></div>
     <p>PX4 のソースコードでは、<code>updated()</code> で確かめてから <code>copy()</code> で読む書き方もよく見かけます。<code>update()</code> は、この2つを1回で済ませるものです。</p>
     <p><code>copy()</code> の「直近の値」には例外があります。キューの長さが2以上のトピックで、まだ読んでいない値が残っているときは、最新の値ではなく、残っている中で最も古い値を返します。</p>
-    <p>モジュールの起動の順番は、気にしなくて構いません。publish する側がまだ動いていないうちに <code>Subscription</code> を作っても、あとで publish が始まれば読めるようになります。逆に、publish が始まったあとに起動しても、最初の <code>update()</code> で最新の値を受け取れます。</p>
+    <p>モジュールの起動の順番は、気にしなくて構いません。publish する側がまだ動いていないうちに <code>Subscription</code> を作っても、あとで publish が始まれば読めるようになります。逆に、publish が始まったあとに起動しても、最初の <code>update()</code> で最新の値を読み取れます。</p>
 
     <h3 id="s3-3"><span class="sec-no">3.3.3</span> キューがあるときの読み方</h3>
     <p>キューの長さが1なら、<code>update()</code> で読めるのは、いつも最新の値です。2以上なら、まだ読んでいない値を、古い順に1つずつ返します。1件も落としたくないトピックは、更新が無くなるまで繰り返し読みます。</p>
@@ -539,7 +539,7 @@ work_item_example: interval: 12040 events, 1250.00us avg, min 800us max 4200us 3
     <ol>
       <li><strong>publish されているか</strong>: <code>uorb top</code> で頻度を見る。出ていなければ、publish するモジュールを <code>&lt;モジュール名&gt; status</code> で確かめる。モジュールが動いていなければ、起動スクリプトの条件（<a href="ch02-architecture.html#s7">2.7</a>）と、ファームウェアに入っているか（<a href="ch02-architecture.html#s8">2.8</a>）を調べる。</li>
       <li><strong>値は正しいか</strong>: <code>listener</code> で、値と、何秒前のものかを見る。</li>
-      <li><strong>受け取る側は動いているか</strong>: 受け取る側のモジュールの <code>status</code> と、<code>work_queue status</code> の頻度を見る。</li>
+      <li><strong>読み取る側は動いているか</strong>: 読み取る側のモジュールの <code>status</code> と、<code>work_queue status</code> の頻度を見る。</li>
       <li><strong>間に合っているか</strong>: <code>perf</code> で処理時間の最大値を見る。周期が乱れているときは、同じキューの別の処理が長くかかっていないかも調べる（<a href="#s7-4">3.7.4</a>）。</li>
     </ol>
   </section>
@@ -559,7 +559,7 @@ work_item_example: interval: 12040 events, 1250.00us avg, min 800us max 4200us 3
     <p><strong>確かめ方</strong>: <code>uorb top</code> で、publish の頻度と、どの番号のインスタンスが更新されているかを見ます。そのあと、コードの間隔と番号の指定を確かめます。</p>
 
     <h3 id="s7-3"><span class="sec-no">3.7.3</span> 値が欠ける</h3>
-    <p><strong>症状</strong>: 送ったはずのコマンドやイベントが、ときどき処理されない。</p>
+    <p><strong>症状</strong>: publish したはずのコマンドやイベントが、ときどき処理されない。</p>
     <p><strong>原因</strong>: 読む前に次の値が publish されて、前の値が消えています。また、<code>Run()</code> は publish の回数だけ動くとは限らないので（<a href="#s3-5">3.3.5</a>）、1回の <code>Run()</code> で1件しか読まないと、キューに残った値がたまっていきます。姿勢や目標値のように最新の値だけを使うトピックなら、途中の値が抜けても問題ありません。</p>
     <p><strong>確かめ方</strong>: <code>uorb top</code> の <code>#Q</code> でキューの長さを、<code>RATE</code> で publish の頻度を見ます。それを、<code>work_queue status</code> や <code>perf</code> で見た、読む側が動いた回数と比べます。直すには、<code>.msg</code> に <code>ORB_QUEUE_LENGTH</code> を足し、読む側を <code>while (update(&amp;データ))</code> の形にします。</p>
 
@@ -588,7 +588,7 @@ work_item_example: interval: 12040 events, 1250.00us avg, min 800us max 4200us 3
       <li><code>SubscriptionCallbackWorkItem</code> を使うと、トピックの更新で <code>Run()</code> が動く。ただし、publish の回数だけ動くとは限らない。</li>
       <li><a class="term-link" href="https://www.ros.org/">ROS 2</a> と互換性を保ちたいメッセージは <code>msg/versioned/</code> に置いてバージョン管理する。バージョンが違うと、<a class="term-link" href="https://www.ros.org/">ROS 2</a> から見たトピック名も変わる。</li>
       <li>モジュールは <code>ModuleBase</code>、<code>ModuleParams</code>、<code>ScheduledWorkItem</code> を継承する。処理を調べるときは <code>Run()</code> から、専用のタスクで動くものは <code>run()</code> から読む。</li>
-      <li>調べる順番は、publish されているか、値は正しいか、受け取る側は動いているか、間に合っているか。</li>
+      <li>調べる順番は、publish されているか、値は正しいか、読み取る側は動いているか、間に合っているか。</li>
     </ul>
   </section>
 
