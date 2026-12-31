@@ -143,7 +143,7 @@
 
   <section class="chapter-section" aria-labelledby="s1">
     <h2 id="s1"><span class="sec-no">10.1</span> 全体像</h2>
-    <p>commander が決めた飛行モードは、<code>vehicle_status</code> の <code>nav_state</code> として配られます。ミッションや帰還のような自律飛行では、まず navigator が「次の行き先」を決め、次に flight_mode_manager がそれを、位置の制御に渡す細かい目標値に直します。図10.1に、その流れを示します。</p>
+    <p>commander が決めた飛行モードは、<code>vehicle_status</code> の <code>nav_state</code> に書き込まれます。ミッションや帰還のような自律飛行では、まず navigator が「次の行き先」を決め、次に flight_mode_manager がそれを、位置の制御に渡す細かい目標値に直します。図10.1に、その流れを示します。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 400" role="img" aria-label="上から commander、navigator、flight_mode_manager、位置の制御が並び、矢印のわきに、受け渡しに使うトピックの名前がある図。navigator には右から dataman がつながり、dataman には mavlink がミッションとジオフェンスを書き込む。flight_mode_manager には、右の manual_control から手動操縦の入力の manual_control_setpoint が入る">
@@ -189,7 +189,7 @@
       </div>
       <figcaption>図10.1 モードが決まってから目標値ができるまで</figcaption>
     </figure>
-    <p>図10.1は上から下へ読みます。箱はモジュールで、矢印に添えた名前は、受け渡しに使うトピックです。ミッションとジオフェンスは、右端の mavlink から左へ進んで dataman に保存され、navigator が読みます。手動操縦のモードでは navigator は行き先を作らず、flight_mode_manager がスティックの値を使います。flight_mode_manager も <code>vehicle_status</code> を読みますが、図では線を省いています。</p>
+    <p>図10.1は上から下へ読みます。箱はモジュールです。矢印に添えた名前のうち、等幅の字体のものは、受け渡しに使うトピックです。ミッションとジオフェンスは、右端の mavlink から左へ進んで dataman に保存され、navigator が読みます。手動操縦のモードでは navigator は行き先を作らず、flight_mode_manager がスティックの値を使います。flight_mode_manager も <code>vehicle_status</code> を読みますが、図では線を省いています。</p>
 
     <h3 id="s1-1"><span class="sec-no">10.1.1</span> モードごとの担当</h3>
     <p>どのモードで、どちらが働くかは、表10.1のとおりです。FlightTask は、flight_mode_manager の中で目標値を作るクラスで、飛び方ごとに分かれています（<a href="#s6">10.6</a>）。表10.1の FlightTask の欄は、マルチコプターの場合です。</p>
