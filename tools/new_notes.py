@@ -1,7 +1,7 @@
 """点検の結果を、最後にコミットした版の結果と比べ、増えた指摘だけを出す。使い方: py -3.13 -I tools/new_notes.py <今の結果> <前の結果>
 
 tools/check_all.sh が呼ぶ。結果は「== ページ名」の行で始まるかたまりの並び（check_chapter.py と static-checks.sh の形）。
-行番号の違いは無視し、同じ文の指摘は個数で比べる。前からある指摘は件数だけを出す。
+行番号の違いは無視し、同じ文の指摘は個数で比べる。前からある指摘は件数だけを出す。出す行の無いページは、最後の1行にページ名をまとめる。
 隠さないもの: 前の結果に無いページの指摘（全部を出す）、切れたリンクと、無いパス・節（前からあっても出す）。
 見ていないこと: 前からある指摘が正しいか。同じ文の指摘が、別の場所に移ったこと（1つ直して別の所に1つ足すと、増えた 0 件になる）。全文は <今の結果> のファイルで読む。
 --self-test  作り物の結果で、増えた指摘を落とさないことを確かめる
@@ -16,6 +16,7 @@ sys.stderr.reconfigure(encoding="utf-8")
 ALWAYS = re.compile(r"リンク|が無い: |節が無い|まだ無い章|存在しない|動いていない|Traceback")
 DEAD = "前の版の点検が動いていない"  # tools/check_all.sh が、前の結果に書く印
 COUNT = re.compile(r"^\s*(?:-- 数えた)?指摘[: ]")
+NONE = re.compile(r"\s*(?:-- 数えた)?指摘:? 0 件\s*")
 
 
 def text_of(data):
@@ -41,12 +42,15 @@ def key(line):
 def fresh(new, old):
     """表示する行の一覧を返す。"""
     before, out = blocks(old), [f"  {DEAD}。増えた指摘を見分けられないので、直しのあるページも全部を出す"] if DEAD in old else []
-    before = {} if DEAD in old else before
+    before, clean = {} if DEAD in old else before, []
     for name, lines in blocks(new).items():
+        if name and DEAD not in old and lines[1:] and all(NONE.fullmatch(l) or not l.strip() for l in lines[1:]):
+            clean.append(name)
+            continue
         if name not in before or not name:
             out += lines + ([f"  （{name} は比べる版が無いか、変わっていない。全部を出した）"] if name else [])
             continue
-        left, known, added = collections.Counter(map(key, before[name][1:])), 0, 0
+        left, known, added, start = collections.Counter(map(key, before[name][1:])), 0, 0, len(out)
         out.append(lines[0])
         for line in lines[1:]:
             if COUNT.match(line) or not line.strip():
@@ -59,8 +63,12 @@ def fresh(new, old):
             else:
                 added += 1
             out.append(line)
-        out.append(f"  指摘: 増えた {added} 件、前からある {known} 件")
-    return out
+        if len(out) == start + 1:
+            out.pop()
+            clean.append(f"{name}（前からある {known} 件）" if known else name)
+        else:
+            out.append(f"  指摘: 増えた {added} 件、前からある {known} 件")
+    return out + ([f"  増えた指摘なし: {'、'.join(clean)}"] if clean else [])
 
 
 def self_test():
@@ -69,6 +77,9 @@ def self_test():
     got = fresh(new, old)
     want = ["== a.html: 本文 2 字", "  文体: 7行 甲", "  丁 8行", "  章の中のリンク切れ: #x", "  要確認: 節が無い 3-1節（「丙」）", "  指摘: 増えた 2 件、前からある 3 件", "== chapters/b.html",
             "[位置（要確認）] 5: 戊", "  指摘: 増えた 1 件、前からある 1 件", "== c.html: 本文 1 字", "  文体: 1行 甲", "  指摘 1 件", "  （c.html は比べる版が無いか、変わっていない。全部を出した）"]
+    quiet = fresh("== a.html: 本文 1 字\n  文体: 6行 甲\n  指摘 1 件\n== b.html: 本文 1 字\n  指摘 0 件\n== d.html: 本文 1 字", old)
+    if quiet != ["== d.html: 本文 1 字", "  （d.html は比べる版が無いか、変わっていない。全部を出した）", "  増えた指摘なし: a.html（前からある 1 件）、b.html"]:
+        sys.exit("自己点検: 失敗\n" + "\n".join(quiet))
     broken = fresh(new, "Traceback (most recent call last):")  # 前の版の点検が壊れたら、何も隠さない
     dead = fresh(new, old + "\n" + DEAD)
     if DEAD not in dead[0] or [x for x in new.splitlines() if x not in dead] or DEAD in "".join(got) or text_of("甲乙".encode()[:-1] + b"\r\n") != "甲�\n" or got != want or [x for x in new.splitlines() if x not in broken]:

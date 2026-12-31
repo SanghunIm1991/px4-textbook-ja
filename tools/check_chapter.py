@@ -1,6 +1,6 @@
 """章の HTML を点検する（章は変えない。--shared・--compare・--seams は、結果を work/<章>-<種類>.txt に上書きで残す）。使い方: py -3.13 -I tools/check_chapter.py chapters/ch04-communication.html [...]
 
-見るもの: 避ける語、文体の候補、項目の箱の形（前の説明、「拡張する場所」の名前）、濃い枠と薄い枠の意味が書いていない図、トピック名を箱の中に書いた図、store の塗りと線の濃淡がそろわない図、幅の広い字体で箱からはみ出しうる図の文字、全部の行に字下げが残るコード、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
+見るもの: 避ける語、文体の候補、項目の箱の形（前の説明、「拡張する場所」の名前）、濃い枠と薄い枠の意味が書いていない図、トピック名を箱の中に書いた図、トピックが動く物に読める言い方（代替文も）、全体像の節に名前が無い部品の箱、store の塗りと線の濃淡がそろわない図、幅の広い字体で箱からはみ出しうる図の文字、全部の行に字下げが残るコード、番号で呼ぶのに題の無い表、px4-src に無い名前・出典のパス、切れたリンク（相対リンクは、# の先の節があるかも）、実在しない節への参照（「第N章のM節」と「Tips集のM節」）。
 「要確認」は誤りとは限らない（MAVLink の規格の名前など、px4-src に無くて正しいものもある）。
 指摘が 0 件でも、次は見ていない: 名前の意味・既定値・使い方、下線の無い名前、外部の URL が開けるか、
 「3・4節」のように並べた参照（最後の節だけを、そのページ自身の節として照らす）。
@@ -66,6 +66,14 @@ SPELLING = [
 SHADE_OK = {
     ("ch10", "図10.3"): "薄い枠は1つだけで、箱に「送信機」と書いてある。濃い枠は機体の側の状態",
     ("tips", "図TIPS.1"): "薄い枠は始めと終わりの向き、濃い枠は番号付きの回転だと、箱の文字で分かる",
+}
+# 全体像の節に名前が無くてよいと決めた部品の箱（overview_notes の例外）: 理由
+OVERVIEW_OK = {
+    ("ch10", "RTL"): "図10.1 にある navigator の中のクラス。帰還は 10.1 の本文に出ている",
+    ("ch10", "Geofence"): "図10.1 にある navigator の中のクラス。ジオフェンスは図10.1 に出ている",
+    ("ch11", "mc_autotune_attitude_control"): "制御の段ではなく、調整のときだけ使う道具",
+    ("ch11", "vtol_att_control"): "図11.1 はマルチコプターの段。VTOL を 11.7 で扱うことは 11.1 の末尾に書いてある",
+    ("ch14", "gyro_fft"): "図14.1 は logger の流れで、gyro_fft は別の話",
 }
 # 図の文字の幅（文字の大きさの何%か。空白から ~ まで）。Meiryo の実測を5%広げた値: 細い字、太い字。
 # iPad・Mac の字体は手元に無く、Windows の Yu Gothic UI より幅が広いと見込んで、広めに測る（2026-12-28、図8-3 のはみ出しを Edge の描画で見落とした）
@@ -192,6 +200,40 @@ def figure_notes(raw, topics):
                         edge in b.get("class", "").split() and b.get("d", "").startswith(f"M{a.get('x')},{a.get('y')} ") for b in shapes):
                     notes.append(f"要確認: {name} の {fill}（x={a.get('x')}, y={a.get('y')}）に、対になる {edge} の線が無い")
     return notes
+
+
+def topic_notes(raw):
+    """トピックが、置き場でなく動く物に読める言い方の候補を返す（docs/writing-rules.md の「uORB の言い方」）。図の代替文と文字も見る。
+    見ないもの: 「トピック」の語が無い文（「commander に送ります」）、間にほかの語が入る文。DDS や MAVLink で実際に送る話でも出る。"""
+    raw = re.sub(r"<head>.*?</head>|<pre.*?</pre>|<nav.*?</nav>|<footer.*?</footer>", lambda m: "\n" * m.group().count("\n"), raw, flags=re.S)
+    raw = re.sub(r'<[^>]*aria-label="([^"]*)"[^>]*>', r"\1。", raw)
+    moving = r"トピックを(?:受け渡|運[ばびぶん]|流[しすれ]|送[らりるっ]|届け|配[らりるっ])|トピックが(?:届|流れ|運ばれ|送られ|配られ|渡[るさっ])|(?:値を運ぶ|値が通る|運ばれる|流れる|届く)トピック"
+    notes = []
+    for i, line in enumerate(raw.split("\n"), 1):
+        plain = html.unescape(re.sub(r"<[^>]+>", "", line))
+        notes += [f"要確認: {i}行 トピックが動く物に読める「{plain[max(0, m.start() - 12):m.end() + 8].strip()}」" for m in re.finditer(moving, plain)]
+    return notes
+
+
+def overview_notes(raw, page):
+    """部品の箱（component）の名前が、題に「全体像」のある最初の節（図の文字と代替文を含む）に無いものの候補を返す。
+    見るのは名前があるかだけで、扱う順番のずれや、説明の不足は見ない。"""
+    title = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s)).split("（")[0].strip()
+    names = [title(n) for n in re.findall(r'<div class="component">\s*<h\d[^>]*>(.*?)</h\d>', raw, flags=re.S)]
+    if not names:
+        return []
+    area = next((s for s in re.split(r"(?=<h2\b)", raw) if "全体像" in re.split(r"</h2>", s)[0] and s.startswith("<h2")), None)
+    if area is None:
+        return ["要確認: 部品の箱があるのに、全体像の節が無い"]
+    area = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r'<[^>]*aria-label="([^"]*)"[^>]*>', r" \1 ", re.sub(r"<pre.*?</pre>", "", area, flags=re.S))))
+    notes = []
+    for name in dict.fromkeys(names):
+        told = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", area, flags=re.A)
+        if told and (page, name) in OVERVIEW_OK:
+            notes.append(f"OVERVIEW_OK の {name} は要らない（全体像の節に名前がある）")
+        elif not told and (page, name) not in OVERVIEW_OK:
+            notes.append(f"要確認: 部品「{name}」が全体像の節に出てこない（図か文に足すか、理由を付けて OVERVIEW_OK に足す）")
+    return notes + [f"OVERVIEW_OK の {n} は要らない（その部品の箱が無い）" for p, n in OVERVIEW_OK if p == page and n not in names]
 
 
 def indent_notes(raw):
@@ -513,7 +555,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
     for i, line in enumerate(no_footer.split("\n"), 1):
         notes += [f"{i}行: 避ける語「{w}」" for w in AVOID if w in line]
 
-    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + callout_notes(raw) + shade_notes(raw, page_key(path)) + figure_notes(raw, topic_names()) + indent_notes(raw) + fit_notes(raw)
+    notes += style_notes(raw) + spelling_notes(raw) + box_notes(raw) + callout_notes(raw) + shade_notes(raw, page_key(path)) + figure_notes(raw, topic_names()) + topic_notes(raw) + overview_notes(raw, page_key(path)) + indent_notes(raw) + fit_notes(raw)
     notes += default_notes(raw, sitl_defaults(), known_defaults(read(KNOWN_DEFAULTS).splitlines()).get(num, set()))
     names, skipped = names_in(raw)
     missing, confirmed = sorted(names & absent), known.get(num, set())
@@ -907,6 +949,17 @@ def self_test(src_files, own_files):
         word.format(410, 497, "middle", short), '<text class="t-s" x="20" y="49">' + long + "</text>", '<g transform="rotate(9)">' + word.format(410, 497, "middle", long) + "</g>")]
     if got != [1, 1, 1, 1, 1, 1, 0, 0, 0]:
         missed.append(f"図の文字の幅 {got}")
+    got = [len(topic_notes(t)) for t in ("<p>トピックを受け渡す</p>", '<svg aria-label="値を運ぶトピック"></svg>', "<p><code>a</code> <a>トピック</a>が届くたび</p>",
+                                         "<p>トピックを通して値を受け渡す。トピックの値が届く。トピックを読み取る。受け渡しに使うトピック</p>", "<pre>トピックを送る</pre>")]
+    if got != [1, 1, 1, 0, 0]:
+        missed.append(f"トピックの言い方 {got}")
+    part = '<h2>9.1 全体像</h2><p>{0}</p><pre>zzz_part</pre><h2>9.2 甲</h2><p>zzz_part</p><div class="component">\n<h3 id="c">{1}</h3></div>'
+    got = [len(overview_notes(part.format(*a), "ch99")) for a in (("乙", "zzz_part"), ("zzz_part2", "zzz_part（甲の中）"), ("<code>zzz_part</code>は", "zzz_part（甲の中）"),
+                                                                  ('<svg aria-label="左にzzz_part"></svg>', "zzz_part"))]
+    if got != [1, 1, 0, 0] or len(overview_notes(part.format("甲", "乙").replace("全体像", "丙"), "ch99")) != 1 or overview_notes("<h2>甲</h2>", "ch99"):
+        missed.append(f"全体像に無い部品 {got}")
+    if [len(overview_notes(part.format(t, "gyro_fft"), "ch14")) for t in ("甲", "gyro_fft")] != [0, 1] or len(overview_notes(part.format("乙", "乙"), "ch14")) != 1:
+        missed.append("全体像に無い部品の例外")
     if missed or extra:
         sys.exit(f"自己点検: 失敗。見つけられなかった: {missed}、誤って指摘した: {extra}")
     print(f"自己点検: 成功（{len(expect)} 種類の誤りを見つけ、ほかは指摘しない。壊れた一覧で止まる）")

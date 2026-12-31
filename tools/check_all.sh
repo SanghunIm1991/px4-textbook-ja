@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 互いに依存しない点検を同時に動かし、結果を1つにまとめて出す。使い方: bash tools/check_all.sh [--before <直す前の控えのフォルダ>] <chapters/ のページ> [...]
 # 動かすもの: 書式と文体（check_chapter.py）、HTML（static-checks.sh）、全ページのリンク、用語のリンクの抜け、略語集との照合、tools/ の自己点検。
-# 全文は work/check-<名前>.txt。画面には、点検は60行まで（超えたら全文の場所も）、自己点検は最後の1行を出す。
+# 全文は work/check-<名前>.txt。画面には、読む行のある点検だけを60行まで出し（超えたら全文の場所も）、問題の無い点検は最後に名前だけを、自己点検は成功した数を出す。
 # 書式と文体・HTML は、最後にコミットした版と比べて増えた指摘だけを出し、前からある指摘は件数にする（tools/new_notes.py）。変えていないページと新しいページは全部を出す。
 # 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。リンク切れと、用語のリンクの抜けも 1。ほかの指摘があるだけなら 0。ほかの check_all.sh が動いているときは 3。
 # --before を付けると、同じ名前の控えとの --compare と --seams も動かし、消えたもの（文を含む）・参照の行と、つなぎ目の数を出す。つなぎ目は全文（work/<章>-seams.txt）を読む。
@@ -61,21 +61,27 @@ for tool in check_chapter check_links connect_chapter build_request apply_review
   start "self-$tool" py -3.13 -I "tools/$tool.py" --self-test
 done
 wait
-bad=0
+bad=0; fine=(); tested=0
+clean='対応表どおり$|^合計 [0-9]+ 件$|問題 0 件$|^指摘 0 件$|^  増えた指摘なし: '  # 問題が無いことを言う行。これだけの点検は、名前だけを出す
 for name in "${names[@]}"; do
   out="work/check-$name.txt"; code=$(cat "work/check-$name.code"); rm -f "work/check-$name.code"
   case "$name" in
-    self-*) last=$(tail -n 1 "$out"); echo "$name: $last"
-            { [ "$code" = 0 ] && [[ "$last" == *成功* ]]; } || { echo "  動いていないか、失敗（終了コード $code、全文 $out）"; bad=1; } ;;
+    self-*) last=$(tail -n 1 "$out")
+            if [ "$code" = 0 ] && [[ "$last" == *成功* ]]; then tested=$((tested + 1)); else echo "$name: $last"; echo "  動いていないか、失敗（終了コード $code、全文 $out）"; bad=1; fi ;;
     *) shown="$out"
        case "$name" in page|html-*) shown="work/check-$name-new.txt"
          py -3.13 -I tools/new_notes.py "$out" "work/base-$name.txt" > "$shown" || { echo "  比べられなかったので全部を出す"; shown="$out"; } ;; esac
-       lines=$(wc -l < "$shown"); echo "== $name（終了コード $code、全文 $out）"; head -n 60 "$shown"
-       [ "$lines" -le 60 ] || echo "  続きがある。読む: $shown"
+       trouble=""
        # 指摘ありの終了コードは道具ごとに違うので、結果の行が出ているかで見分ける
-       grep -qE '指摘|問題 [0-9]+ 件|^変わった所' "$out" && ! grep -qE 'Traceback|使い方:' "$out" || { echo "  動いていない: $name（全文 $out）"; bad=1; }
+       grep -qE '指摘|問題 [0-9]+ 件|^変わった所' "$out" && ! grep -qE 'Traceback|使い方:' "$out" || trouble="動いていない: $name"
        # リンク切れと、用語のリンクの抜けは候補でなく確かな誤りなので、終了コードでも知らせる
-       [[ "$name" != links && "$name" != terms ]] || [ "$code" = 0 ] || { echo "  リンクに問題がある（全文 $out）"; bad=1; } ;;
+       [[ "$name" != links && "$name" != terms ]] || [ "$code" = 0 ] || trouble="${trouble:-リンクに問題がある}"
+       if [ -z "$trouble" ] && ! grep -qvE "$clean" "$shown"; then fine+=("$name"); continue; fi
+       lines=$(grep -cvE "$clean" "$shown"); echo "== $name（終了コード $code、全文 $out）"; grep -vE "$clean" "$shown" | head -n 60
+       [ "$lines" -le 60 ] || echo "  続きがある。読む: $shown"
+       [ -z "$trouble" ] || { echo "  $trouble（全文 $out）"; bad=1; } ;;
   esac
 done
+echo "問題なし: ${fine[*]-}"
+echo "自己点検: $tested 個が成功"
 exit $bad

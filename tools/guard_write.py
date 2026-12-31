@@ -1,12 +1,13 @@
-"""PreToolUse フック: 次の2つのコマンドを差し戻す。
+"""PreToolUse フック: 次の3つのコマンドを差し戻す。
 1. 書き込みと、tools/ の点検を1回にまとめたもの（docs/workflow.md の「承認済みの操作と範囲」）。
 2. LC_ALL=C.UTF-8 の付かない wc -m（Git Bash では文字数でなくバイト数を返し、日本語の文書の大きさを2倍以上に誤るため）。
+3. リダイレクト（> と >>）で docs/ か chapters/ に直接書くもの（試しと控えのある tools/apply_edits.py を通すため）。
 
 登録は .claude/settings.json。標準入力の JSON の command を文字として読むだけで、何も実行しない。
 書き込みとみなすもの: tools/ のスクリプトの --write、build_request.py（--self-test を除く）、sed -i、tools/ の外の .py の実行（使い捨ての置換スクリプト）。
 work/ の中の read_ で始まる .py は、読むだけのスクリプトとみなして通す。中身は見ないので、書き込むものにこの名前を付けない。
 点検とみなすもの: tools/check_*、tools/render_figures.py。
-見つけられないもの: grep などの検索とまとめた書き込み、リダイレクトや cp での書き込み、本文での事前の説明の抜け。awk の length、wc -c のバイト数の読み違い、
+見つけられないもの: grep などの検索とまとめた書き込み、cp・tee・使い捨てのスクリプト・PowerShell のコマンドレットでの書き込み、cd したあとの相対パスへのリダイレクト、本文での事前の説明の抜け。awk の length、wc -c のバイト数の読み違い、
 find -exec や bash -c の中の wc -m。
 自分の誤り（壊れた入力など）では止めずに通す。書き方をそろえる補助で、安全の歯止めではない。
 自己点検: py -3.13 -I tools/guard_write.py --self-test
@@ -29,6 +30,11 @@ COUNT_REASON = ("この環境の wc -m は、文字数でなくバイト数を�
                 "py -3.13 -I -c 'import sys; print(len(open(sys.argv[1], encoding=\"utf-8\").read()))' <ファイル> で数える")
 
 
+DIRECT = re.compile(r">>?\|?\s*(?:\./|\S*PX4Text[/\\])?(?:docs|chapters)[/\\]")
+DIRECT_REASON = ("docs/ か chapters/ に、リダイレクトで直接書いている。文の直しと追記は、一覧を work/<名前>.txt に書き、"
+                 "py -3.13 -I tools/apply_edits.py <一覧> で試してから --write で書く。新しいファイルは Write ツールで作る")
+
+
 def without_heredoc(command):
     return re.sub(r"<<-?\s*([\"']?)(\w+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", r"\3", command, flags=re.S)
 
@@ -47,6 +53,12 @@ def counts_bytes(command):
     command = re.sub(r"'[^']*'|\"(?:(?!\$\()[^\"])*\"", "Q", command)
     parts = [re.sub(r"^[\s({\"]*", "", p) for p in re.split(r"&&|\|\||\$\(|[;|&\n]", command)]
     return any(COUNT.match(p) and not re.search(UTF8, p, re.I) for p in parts)
+
+
+def writes_directly(command):
+    """docs/ か chapters/ へのリダイレクトがあれば True。引用符の中の文字は、リダイレクトの先のパスだけを見る。"""
+    command = re.sub(r"(>>?\|?\s*)([\"'])(?=[^\s\"'])([^\"'\n]*)\2", r"\1\3", without_heredoc(command))
+    return bool(DIRECT.search(re.sub(r"'[^']*'|\"(?:(?!\$\()[^\"])*\"", "Q", command)))
 
 
 def self_test():
@@ -96,9 +108,29 @@ def self_test():
         "",
     ]
     wrong += [c for c in stop_count if not counts_bytes(c)] + [c for c in go_count if counts_bytes(c)]
+    stop_direct = [
+        "cat >> docs/qa_log.md <<'EOF'\n| 行 |\nEOF\ngit diff --stat",
+        "cat <<'EOF' >> docs/qa_log.md\n| 行 |\nEOF",
+        "echo a >docs/a.md",
+        'echo a >> "docs/a b.md"',
+        "git show HEAD:chapters/a.html > ./chapters/a.html",
+        "echo a > D:/PX4Text/docs/a.md",
+        "echo a >> 'D:\\PX4Text\\docs\\a.md'",
+    ]
+    go_direct = [
+        "cat > work/a.txt <<'EOF'\n@@ docs/a.md\n<<<<\n甲\n====\n乙\n>>>>\necho a > docs/a.md\nEOF\nls",
+        "git show HEAD:docs/a.md > work/a.md",
+        "grep -n 'echo > docs/a.md' docs/workflow.md",
+        'grep -c "<b>" "docs/a.md"',
+        'grep "a>" docs/a.md 2>/dev/null | head',
+        "cat docs/a.md > work/docs/a.md",
+        "git diff --stat docs/ 2>&1",
+        "",
+    ]
+    wrong += [c for c in stop_direct if not writes_directly(c)] + [c for c in go_direct if writes_directly(c)]
     if wrong:
         sys.exit(f"自己点検: 失敗 {wrong}")
-    print(f"自己点検: 成功（止める {len(stop) + len(stop_count)}、通す {len(go) + len(go_count)}）")
+    print(f"自己点検: 成功（止める {len(stop) + len(stop_count) + len(stop_direct)}、通す {len(go) + len(go_count) + len(go_direct)}）")
 
 
 def main():
@@ -108,7 +140,7 @@ def main():
         return
     try:
         command = json.loads(sys.stdin.buffer.read().decode("utf-8"))["tool_input"]["command"]
-        reasons = [reason for found, reason in ((bundled(command), REASON), (counts_bytes(command), COUNT_REASON)) if found]
+        reasons = [reason for found, reason in ((bundled(command), REASON), (counts_bytes(command), COUNT_REASON), (writes_directly(command), DIRECT_REASON)) if found]
     except Exception:
         return
     if reasons:
