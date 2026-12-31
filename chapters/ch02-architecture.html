@@ -125,7 +125,7 @@
 
           <rect class="store-sub" x="20" y="350" width="760" height="50"/>
           <path class="store-edge-sub" d="M20,350 H780 M20,400 H780"/>
-          <text class="t-b" x="400" y="381" text-anchor="middle">uORB（トピックの置き場）</text>
+          <text class="t-b" x="400" y="381" text-anchor="middle">uORB（トピック＝値の置き場）</text>
 
           <rect class="box-sub" x="20" y="440" width="160" height="64" rx="8"/>
           <text class="t-b" x="100" y="466" text-anchor="middle">外部との通信</text>
@@ -179,10 +179,10 @@
 
   <section class="chapter-section" aria-labelledby="s3">
     <h2 id="s3"><span class="sec-no">2.3</span> uORB の publish と subscribe</h2>
-    <p>uORB では、データの種類ごとにトピックがあります。機体の位置は <code>vehicle_local_position</code>、角速度は <code>vehicle_angular_velocity</code> という具合です。図2.2 は、<code>ekf2</code> が publish した位置を、3つのモジュールが受け取る様子です。トピックは publish された値を保持する場所なので、上下の線だけで囲んだ形で描いています。</p>
+    <p>uORB では、データの種類ごとにトピックがあります。機体の位置は <code>vehicle_local_position</code>、角速度は <code>vehicle_angular_velocity</code> という具合です。図2.2 は、<code>ekf2</code> が publish した位置を、3つのモジュールが読み取る様子です。トピックは publish された値を保持する場所なので、上下の線だけで囲んだ形で描いています。</p>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 800 260" role="img" aria-label="状態推定のモジュール ekf2 がトピック vehicle_local_position に publish し、位置の制御 mc_pos_control、目標値の生成 flight_mode_manager、自律の航法 navigator の3つのモジュールがそれを subscribe する図。前の2つは更新のたびに起動し、navigator は待機して受け取る。">
+        <svg viewBox="0 0 800 260" role="img" aria-label="状態推定のモジュール ekf2 がトピック vehicle_local_position に publish し、位置の制御 mc_pos_control、目標値の生成 flight_mode_manager、自律の航法 navigator の3つのモジュールがそれを subscribe する図。前の2つは更新のたびに起動し、navigator は待機して読み取る。">
           <defs>
             <marker id="ah22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
           </defs>
@@ -208,7 +208,7 @@
           <rect class="box" x="600" y="175" width="180" height="70" rx="8"/>
           <text class="t-b" x="690" y="201" text-anchor="middle">自律の航法</text>
           <text class="t-m" x="690" y="221" text-anchor="middle">navigator</text>
-          <text class="t-s" x="690" y="237" text-anchor="middle">待機して受け取る</text>
+          <text class="t-s" x="690" y="237" text-anchor="middle">待機して読み取る</text>
           <path class="line" d="M510,130 H600" marker-end="url(#ah22)"/>
           <path class="line" d="M555,130 V50 H600" marker-end="url(#ah22)"/>
           <path class="line" d="M555,130 V210 H600" marker-end="url(#ah22)"/>
@@ -217,7 +217,7 @@
       </div>
       <figcaption>図2.2 publish と subscribe の例。1つのモジュールが publish したトピックを、複数のモジュールが subscribe する</figcaption>
     </figure>
-    <p><code>vehicle_local_position</code> には、機体の位置と速度の推定値が入っています。受け取るモジュールが増えても減っても、<code>ekf2</code> のコードを直す必要はありません。右の3つは、更新されるたびに動くか、自分で待って受け取るかが違います。この違いは <a href="#s4">2.4</a> で説明します。</p>
+    <p><code>vehicle_local_position</code> には、機体の位置と速度の推定値が入っています。読み取るモジュールが増えても減っても、<code>ekf2</code> のコードを直す必要はありません。右の3つは、更新されるたびに動くか、自分で待って読み取るかが違います。この違いは <a href="#s4">2.4</a> で説明します。</p>
 
     <h3 id="s3-1"><span class="sec-no">2.3.1</span> トピックの定義と性質</h3>
     <p>トピックの中身は、<code>msg/</code> の <code>.msg</code> ファイルで定義します。ファイル名は大文字で単語を区切り、トピック名は小文字と下線で書きます。<code>VehicleLocalPosition.msg</code> が定義するのは、<code>vehicle_local_position</code> です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> など外部のプログラムとの互換性を保つために、バージョン管理しているメッセージもあります。<code>VehicleAttitude.msg</code> や <code>VehicleLocalPosition.msg</code> がその例で、<code>msg/versioned/</code> に置かれています。どのメッセージにも、時刻を入れる <code>timestamp</code> の項目が必要です。ログに記録するときに使うためです。</p>
