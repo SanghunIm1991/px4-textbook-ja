@@ -283,7 +283,7 @@ case SetpointType::Attitude:
     </div>
 
     <h3 id="s3-2"><span class="sec-no">11.3.2</span> 目標をなめらかにしてから、P 制御</h3>
-    <p>v1.18 の姿勢の制御は、2段になっています。まず、届いた姿勢の目標を<strong>参照モデル</strong>で追いかけて、なめらかな目標に直します。追いかける速さは <code>MC_REF_W_N</code>（既定は 50 rad/s）です。次に、なめらかにした目標と実際の姿勢の差に、P のゲインを掛けて角速度の目標にします。ログの <code>vehicle_attitude_setpoint</code> は、参照モデルに通す前の目標です。参照モデルの動きから作るフィードフォワードは、<code>MC_REF_FF</code>（既定は 0。使わない）で足せます。</p>
+    <p>v1.18 の姿勢の制御は、2段になっています。まず、読み取った姿勢の目標を<strong>参照モデル</strong>で追いかけて、なめらかな目標に直します。追いかける速さは <code>MC_REF_W_N</code>（既定は 50 rad/s）です。次に、なめらかにした目標と実際の姿勢の差に、P のゲインを掛けて角速度の目標にします。ログの <code>vehicle_attitude_setpoint</code> は、参照モデルに通す前の目標です。参照モデルの動きから作るフィードフォワードは、<code>MC_REF_FF</code>（既定は 0。使わない）で足せます。</p>
     <p>P 制御では、傾き（ロールとピッチ）を合わせることを優先し、ヨー（機首の向き）は後回しにします。傾きは落下や水平の動きに直結する一方、マルチコプターはヨーを変える力がほかの軸よりずっと弱いためです。どれだけ後回しにするかは、<code>MC_YAW_WEIGHT</code>（0〜1。既定は 0.4。小さいほど後回し）で決まります。ただし、機首の動きが鈍いときに上げるのは、この重みではなく <code>MC_YAW_P</code> です。コードは、重みで小さくなった分をゲインの側で割り戻すので、重みを変えても、ヨーのゲインの効きは変わりません。</p>
     <p class="code-label">抜粋: <code>src/modules/mc_att_control/AttitudeControl/AttitudeControl.cpp</code> の <code>AttitudeControl::update()</code>（v1.18.0。コメントの一部は省略）</p>
     <pre><code>// calculate reduced desired attitude neglecting vehicle's yaw to prioritize roll and pitch
@@ -310,7 +310,7 @@ if (fabsf(qd_red(1)) &gt; (1.f - 1e-5f) || fabsf(qd_red(2)) &gt; (1.f - 1e-5f)) 
     <h2 id="s4"><span class="sec-no">11.4</span> 位置と速度の制御: mc_pos_control</h2>
 
     <h3 id="s4-1"><span class="sec-no">11.4.1</span> 役割と構成</h3>
-    <p>Position モードやミッションでは、目標は「ここへ」「この速さで」という形で届きます。マルチコプターが動くには、これを「どれだけ傾き、どれだけ押すか」に直さなければなりません。それを行うのが <code>mc_pos_control</code> です。</p>
+    <p>Position モードやミッションでは、目標は「ここへ」「この速さで」という形で与えられます。マルチコプターが動くには、これを「どれだけ傾き、どれだけ押すか」に直さなければなりません。それを行うのが <code>mc_pos_control</code> です。</p>
     <div class="component">
       <h3 id="c-pos">mc_pos_control</h3>
       <dl class="spec">
@@ -396,7 +396,7 @@ if (fabsf(qd_red(1)) &gt; (1.f - 1e-5f) || fabsf(qd_red(2)) &gt; (1.f - 1e-5f)) 
     <p>このモジュールが働くモード（Altitude、Position、自律のモード、位置や速度の Offboard など）では、離陸のときに推力を急に上げず、少しずつ立ち上げます。<code>TakeoffHandling</code> は、アームしてから <code>COM_SPOOLUP_TIME</code>（既定は 1 秒）の間、モーターが回り始めるのを待ちます。そのあと、スロットルを上げる、離陸を指示するなどで上昇の目標が来ると、上昇の速さの上限を <code>MPC_TKO_RAMP_T</code>（既定は 3 秒）かけて引き上げます。この立ち上げが終わるまで、傾きは <code>MPC_TILTMAX_LND</code>（既定は 12 度）までに制限されます。進み具合は、<code>takeoff_status</code> で見られます。</p>
 
     <h3 id="s4-6"><span class="sec-no">11.4.6</span> 目標値が使えないとき、止まったとき</h3>
-    <p>届いた目標が使えないこと（<a href="#s4-2">11.4.2</a> の条件を満たさない、制御する軸の推定値がない）があります。このとき <code>mc_pos_control</code> は、最後に使えた目標の時刻から 200 ミリ秒以内なら、その目標で計算し直します。200 ミリ秒を過ぎているか、計算し直しても使えないときは、代わりの目標（フェイルセーフの目標）を作ります。代わりの目標は、速度を推定できるかどうかで変わります。</p>
+    <p>読み取った目標が使えないこと（<a href="#s4-2">11.4.2</a> の条件を満たさない、制御する軸の推定値がない）があります。このとき <code>mc_pos_control</code> は、最後に使えた目標の時刻から 200 ミリ秒以内なら、その目標で計算し直します。200 ミリ秒を過ぎているか、計算し直しても使えないときは、代わりの目標（フェイルセーフの目標）を作ります。代わりの目標は、速度を推定できるかどうかで変わります。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">速度の推定と、代わりの目標</caption>
       <thead><tr><th>水平の速度</th><th>上下の速度</th><th>代わりの目標</th></tr></thead>
@@ -407,8 +407,8 @@ if (fabsf(qd_red(1)) &gt; (1.f - 1e-5f) || fabsf(qd_red(2)) &gt; (1.f - 1e-5f)) 
         <tr><td>推定できない</td><td>推定できない</td><td>水平の加速度を 0 にし、ホバーより少し弱い推力で降下する</td></tr>
       </tbody>
     </table></div>
-    <p>制御を始めてから新しい目標がまだ届いていないときも、同じ代わりの目標を使います。この動きは制御器の中だけの対応で、飛行モードは変わりません。モードを変えるのは commander です（<a href="ch09-commander-safety.html">第9章</a>）。</p>
-    <p>一方、使える目標が一度届いたあとで更新だけが止まった場合は、代わりの目標にはなりません。<code>mc_pos_control</code> は目標の古さを調べず、最後の目標を使い続けます。最後の目標が位置ならその場所に留まりますが、速度なら、その速度で飛び続けます。</p>
+    <p>制御を始めてから新しい目標がまだ書き込まれていないときも、同じ代わりの目標を使います。この動きは制御器の中だけの対応で、飛行モードは変わりません。モードを変えるのは commander です（<a href="ch09-commander-safety.html">第9章</a>）。</p>
+    <p>一方、使える目標が一度書き込まれたあとで更新だけが止まった場合は、代わりの目標にはなりません。<code>mc_pos_control</code> は目標の古さを調べず、最後の目標を使い続けます。最後の目標が位置ならその場所に留まりますが、速度なら、その速度で飛び続けます。</p>
     <p>これが問題になるのは、<a class="term-link" href="https://www.ros.org/">ROS 2</a> の Offboard です。<a class="term-link" href="https://www.ros.org/">ROS 2</a> では、<code>offboard_control_mode</code>（外部の計算機が動いているという合図）と <code>trajectory_setpoint</code>（目標値）を別々に送ります。Offboard の途切れのフェイルセーフが新しさを見るのは、<code>offboard_control_mode</code> だけです。目標値を作る処理が止まっても、合図だけが届き続ければ、途切れのフェイルセーフは働きません。</p>
     <div class="callout warn"><p class="callout-label">注意</p><p><a class="term-link" href="https://www.ros.org/">ROS 2</a> の Offboard では、<code>offboard_control_mode</code> を、目標値を作る処理と同じ場所から送ります。目標値を作れなくなったら、両方の送信を止めます。すると、<code>COM_OF_LOSS_T</code>（既定は 1 秒）が過ぎたところで途切れと判定され、<code>COM_OBL_RC_ACT</code> で選んだ動作に移ります（<a href="ch09-commander-safety.html">第9章</a>）。それまでは最後の目標で飛び続けるので、すぐには止まりません。意図しない方向へ飛び続けたときに、送信機で Position などの手動のモードに切り替えられるよう、送信機をつないだ状態で試してください。</p></div>
 
@@ -711,7 +711,7 @@ if (fabsf(qd_red(1)) &gt; (1.f - 1e-5f) || fabsf(qd_red(2)) &gt; (1.f - 1e-5f)) 
       <li>マルチコプターは、位置と速度、姿勢、角速度の順に目標を内側へ渡し、最後にトルクと推力の指令を出します。</li>
       <li>働く段は飛行モードで決まり、切り分けに使えます。</li>
       <li>角速度の積分は、着陸している間と、指令どおりのトルクを出せないときは止まり、ディスアーム中は 0 に戻ります。</li>
-      <li>位置の制御の中の代わりの目標は、フェイルセーフのモード切り替えとは別のものです。一度届いた目標の更新が止まっても、<code>mc_pos_control</code> は古さを調べません。</li>
+      <li>位置の制御の中の代わりの目標は、フェイルセーフのモード切り替えとは別のものです。一度書き込まれた目標の更新が止まっても、<code>mc_pos_control</code> は古さを調べません。</li>
       <li>調整は内側から行い、まず自動調整を使います。</li>
       <li>固定翼は TECS と対気速度のスケーリング、VTOL は仮のトピックの組み合わせと quad-chute が特徴です。</li>
     </ul>
