@@ -375,7 +375,7 @@ def lost(old, new, name, pages):
     key = lambda s: re.sub(r"\x01.*?\x02|\s", "", s)  # \x01 から \x02 は節の番号
     def sentences(raw):
         raw = re.sub(r"<(svg|pre|nav|footer|head|script|style)\b.*?</\1>", "", raw, flags=re.S)
-        raw = re.sub(r'(<span class="sec-no">|<a [^>]*href="[^"]*#[^"]*"[^>]*>)((?:TIPS\.)?\d+(?:\.\d+)*)', "\\1\x01\\2\x02", raw)
+        raw = re.sub(r'(<span class="sec-no">|<a [^>]*href="[^"]*#[^"]*"[^>]*>)((?:(?:TIPS|CPP)\.)?\d+(?:\.\d+)*)', "\\1\x01\\2\x02", raw)
         raw = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</(?:p|li|td|th|h\d|figcaption|caption|dt|dd|div)>", "\n", raw)))
         return {key(s): re.sub(r"[\x01\x02]", "", s).strip() for line in raw.split("\n") for s in re.split(r"(?<=。)", line) if len(key(s)) > 8}
     now = set().union(sentences(new), *(sentences(raw) for page, raw in pages.items() if page != name))
@@ -514,8 +514,8 @@ def names_in(raw):
 
 def missing_tables(raw, body, num):
     """本文が指すのに、題の無い表の番号を返す。見るのは、そのページの章の番号か目印（表PARTS.1 など）の付いた表だけ。"""
-    number = r"表((?:LAW|PARTS|TIPS|ABBR|\d+)[.-]\d+)"
-    mark = re.search(r"<h2[^>]*>\s*(?:<span class=\"sec-no\">)?(LAW|PARTS|TIPS|ABBR)\.", raw)
+    number = r"表((?:LAW|PARTS|TIPS|ABBR|CPP|\d+)[.-]\d+)"
+    mark = re.search(r"<h2[^>]*>\s*(?:<span class=\"sec-no\">)?(LAW|PARTS|TIPS|ABBR|CPP)\.", raw)
     own = mark[1] if mark else num
     titled = set(re.findall(rf"<caption[^>]*>\s*{number}", raw))
     called = set(re.findall(number, html.unescape(re.sub(r"<[^>]+>", "", body))))
@@ -524,14 +524,14 @@ def missing_tables(raw, body, num):
 
 def old_numbers(raw):
     """新しい番号の形のページに残った、前の形の番号と、リンクの無い3つ組の番号を返す。"""
-    if not re.search(r"<h[23][^>]*>\s*(?:<span class=\"sec-no\">)?(?:LAW|PARTS|TIPS|ABBR|\d+)\.\d+(?:</span>)? ", raw):
+    if not re.search(r"<h[23][^>]*>\s*(?:<span class=\"sec-no\">)?(?:LAW|PARTS|TIPS|ABBR|CPP|\d+)\.\d+(?:</span>)? ", raw):
         return []
     raw = re.sub(r"<head>.*?</head>|<footer.*?</footer>|<pre.*?</pre>|<h[23].*?</h[23]>", "", raw, flags=re.S)
     plain = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s))
     old = re.findall(r"(?:第\d+章の)?\d+(?:-\d+)?節|[図表]\d+-\d+", plain(raw) + " ".join(re.findall(r'aria-label="([^"]*)"', raw)))
     # 図と表の番号（図LAW.1。図3.2.1 のような形は誤りなので残す）と、「Humble では 2.4.2」（Micro XRCE-DDS Agent の版）は、場所の番号でないので除く
-    text = re.sub(r"[図表](?:LAW|PARTS|TIPS|ABBR|\d+)\.\d+(?!\.?\d)", " ", plain(re.sub(r"<a\b.*?</a>|<code>.*?</code>", " ", raw, flags=re.S)))
-    bare = re.findall(r"(?<![A-Za-z0-9_.])(?<!Humble では )(?:(?:LAW|PARTS|TIPS|ABBR)(?:\.\d+)+|\d{1,2}\.\d{1,2}\.\d{1,2})(?![A-Za-z0-9_.])", text)
+    text = re.sub(r"[図表](?:LAW|PARTS|TIPS|ABBR|CPP|\d+)\.\d+(?!\.?\d)", " ", plain(re.sub(r"<a\b.*?</a>|<code>.*?</code>", " ", raw, flags=re.S)))
+    bare = re.findall(r"(?<![A-Za-z0-9_.])(?<!Humble では )(?:(?:LAW|PARTS|TIPS|ABBR|CPP)(?:\.\d+)+|\d{1,2}\.\d{1,2}\.\d{1,2})(?![A-Za-z0-9_.])", text)
     return [f"古い番号の形: {n}" for n in sorted(set(old))] + [f"リンクの無い番号: {n}" for n in sorted(set(bare))]
 
 
@@ -616,7 +616,7 @@ def check(path, src_files, own_files, known, absent, show_list=False):
 def shared(target, words):
     """ほかの章と Tips集との食い違いを探す材料を表示し、([(ページ, 行番号, 抜き出し)], 広すぎる語の一覧) を返す。target は章の番号（文字列）か tips。"""
     key, title = ("tips", "Tips集") if target == "tips" else (f"ch{int(target):02d}", f"第{int(target)}章")
-    files = sorted(glob.glob(os.path.join(ROOT, "chapters", "ch*.html"))) + [os.path.join(ROOT, "chapters", n) for n in ("flight-law.html", "parts-assembly.html", "tips.html") if os.path.exists(os.path.join(ROOT, "chapters", n))]
+    files = sorted(glob.glob(os.path.join(ROOT, "chapters", "ch*.html"))) + [os.path.join(ROOT, "chapters", n) for n in ("flight-law.html", "parts-assembly.html", "tips.html", "cpp-notes.html") if os.path.exists(os.path.join(ROOT, "chapters", n))]
     pages = {page_key(f): read(f) for f in files}
     found = []
     own_names = names_in(pages.pop(key))[0] if key in pages else set()
@@ -708,7 +708,7 @@ def page_key(path):
 
 # 略語集の候補から、どの章でも外す語（製品・会社・OS の名前、型番、単位だけ。章の主題になりうる語は入れない）。ほかの語は tools/not_abbr.txt に章ごとに書く
 NOT_ABBR_FILE = os.path.join(ROOT, "tools", "not_abbr.txt")
-NOT_ABBR = re.compile(r"LAW|PARTS|TIPS|ABBR|FMUv\d\w*|V6X|STM32\w*|INA\d+|ICM\d\w*|RT\d+|DShot\d+|BDShot\d*|PX4|[KM]B|MHz|"
+NOT_ABBR = re.compile(r"LAW|PARTS|TIPS|ABBR|CPP|FMUv\d\w*|V6X|STM32\w*|INA\d+|ICM\d\w*|RT\d+|DShot\d+|BDShot\d*|PX4|[KM]B|MHz|"
                       r"VOXL|NXP|CUAV|ARK|TBS|GNU|UNIX|HoTT|(?:QGround|Express|Immersion|Modal)\w+|macOS|jMAVSim")
 
 
@@ -718,7 +718,7 @@ def not_abbr(lines):
     for line in lines:
         words = line.split("#")[0].split()
         if words:
-            if not re.fullmatch(r"ch\d\d|tips|flight-law|parts-assembly", words[0]) or not line.partition("#")[2].strip():
+            if not re.fullmatch(r"ch\d\d|tips|flight-law|parts-assembly|cpp-notes", words[0]) or not line.partition("#")[2].strip():
                 sys.exit(f"not_abbr.txt の書式が違う: {line.strip()}")
             found.setdefault(words[0], set()).update(words[1:])
     return found

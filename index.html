@@ -10,7 +10,7 @@
 <body>
 <header class="masthead"><div class="wrap">
   <h1>PX4の教科書<br><span style="font-size:.6em;font-weight:400">ドローン開発の最前線に入るための知識</span></h1>
-  <p class="lead">PX4 を2時間ほど触ってみた人が、その中身を体系的に理解し、開発の現場の会話についていけるようになるための日本語の教科書です。C++ のクラスと継承の概念を知っていることを前提に、PX4 のソースコードの読み方まで扱います。PX4 の公式のものではありません。</p>
+  <p class="lead">PX4 を2時間ほど触ってみた人が、その中身を体系的に理解し、開発の現場の会話についていけるようになるための日本語の教科書です。C 言語を知っていることを前提に、PX4 のソースコードの読み方まで扱います。PX4 で使われる C++ の書き方は、付録の補章で補えます。PX4 の公式のものではありません。</p>
   <dl class="meta">
     <div><dt>対象の版</dt><dd>PX4 v1.18（2026年11月公開の安定版）</dd></div>
     <div><dt>読み方</dt><dd>第0章から第16章まで、前から順に</dd></div>
@@ -63,8 +63,9 @@
   </section>
 
   <section class="part" aria-labelledby="p5">
-    <h2 id="p5">付録 — 引いて使う</h2>
+    <h2 id="p5">付録 — 必要なときに開く</h2>
     <ol class="chapter-list">
+      <li><a class="ch-title" href="chapters/cpp-notes.html">補章（CPP）. C++ の読み方</a><span class="ch-desc">C 言語を知っている人が、第3章の前に読む。クラス、名前に付くアンダースコア、継承、複数のクラスの継承、参照など、本編のコードに出てくる書き方</span></li>
       <li><a class="ch-title" href="chapters/abbreviations.html">略語集（ABBR）</a><span class="ch-desc">本文に出る略語を5つの分類に分け、正式名称と意味を示す。アルファベット順の索引つき</span></li>
       <li><a class="ch-title" href="chapters/tips.html">Tips集（TIPS）</a><span class="ch-desc">PX4 が生まれた経緯、ArduPilot との違い、ジンバルロック、クォータニオン、PX4 の開発への加わり方、設定や機能がいつ決まるか、NuttX とリアルタイム性</span></li>
     </ol>
@@ -73,7 +74,7 @@
 </div></main>
 
 <footer><div class="wrap">
-  <p>この教科書は PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。法令は、官公庁の資料で確かめています。実機編2の部品・電池・店は、各社と NITE（製品評価技術基盤機構）のページで確かめています。PX4 の公式の文書（docs.px4.io、CC BY 4.0）とソースコード（BSD-3-Clause）を参照し、自分の言葉でまとめ直したものです。各章の末尾に出典を載せています。</p>
+  <p>この教科書は PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。法令は、官公庁の資料で確かめています。実機編2の部品・電池・店は、各社と NITE（製品評価技術基盤機構）のページで確かめています。補章の C++ の継承・仮想関数・コンストラクタ・参照は、cppreference.com で確かめています。補章のそのほかの文法は、資料と照らしていません。PX4 の公式の文書（docs.px4.io、CC BY 4.0）とソースコード（BSD-3-Clause）を参照し、自分の言葉でまとめ直したものです。各章の末尾に出典を載せています。</p>
   <p>© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。PX4 は Dronecode Foundation のプロジェクトです。</p>
 </div></footer>
 </body>

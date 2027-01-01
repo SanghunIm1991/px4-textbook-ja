@@ -20,7 +20,7 @@ import tempfile
 sys.stdout.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VOID = {"meta", "link", "br", "img", "hr", "input"}
-MARK = {"flight-law.html": "LAW", "parts-assembly.html": "PARTS", "tips.html": "TIPS", "abbreviations.html": "ABBR"}
+MARK = {"flight-law.html": "LAW", "parts-assembly.html": "PARTS", "tips.html": "TIPS", "abbreviations.html": "ABBR", "cpp-notes.html": "CPP"}
 NEW = re.compile(r"([A-Z]+(?:\.\d+)+|\d+(?:\.\d+)+)(?=$|\s)")  # 新しい形の番号（文字の先頭）
 
 
@@ -106,8 +106,8 @@ def number_note(label, goal, anchor, text):
     """リンクの文字の番号がリンクの先と違えば、違いを返す。text はリンクの先のページの中身。"""
     page = os.path.basename(goal)
     m = re.match(r"ch(\d\d)-", page)
-    place = f"第{int(m[1])}章" if m else {"flight-law.html": "実機編1", "parts-assembly.html": "実機編2", "tips.html": "Tips集"}.get(page)
-    said = re.search(r"第\d+章|実機編\d+|Tips集", label)
+    place = f"第{int(m[1])}章" if m else {"flight-law.html": "実機編1", "parts-assembly.html": "実機編2", "tips.html": "Tips集", "cpp-notes.html": "補章"}.get(page)
+    said = re.search(r"第\d+章|実機編\d+|Tips集|補章", label)
     said = said[0] if said else ""
     if not said and not anchor and m and (title := re.match(r"(?:← )?(\d+)\. ", label)):
         said = f"第{title[1]}章"

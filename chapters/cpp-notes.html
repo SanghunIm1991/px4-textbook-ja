@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>補章 C++ の読み方 — PX4の教科書</title>
+<meta name="description" content="C言語を知っている人が、PX4 のソースコードを読むための補章。クラス、名前の付け方とアンダースコア、コンストラクタ、継承、複数のクラスの継承、参照、テンプレートを、本編に出てくる書き方だけに絞って説明する。">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="with-toc">
+<header class="masthead" id="top"><div class="wrap">
+  <p class="crumb"><a href="../index.html">PX4の教科書</a> ／ 付録</p>
+  <h1><span class="chapter-no">補章（CPP: C plus plus）</span>C++ の読み方</h1>
+  <dl class="meta">
+    <div><dt>使い方</dt><dd>C++ を知らない人は、第3章の前に読む。知っている人は読まなくてよい</dd></div>
+    <div><dt>前提</dt><dd>C 言語（構造体、ポインタ、関数ポインタ）</dd></div>
+    <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
+  </dl>
+</div></header>
+
+<nav class="jump" aria-label="ページ内の移動"><div class="wrap"><ul>
+  <li><a href="#top">先頭</a></li>
+  <li><a href="#toc-h">ページの目次</a></li>
+  <li><a href="#sources">出典</a></li>
+  <li class="jump-out"><a href="abbreviations.html" aria-label="略語集（別のページ）">略語集</a></li>
+</ul></div></nav>
+
+<main><div class="wrap">
+
+  <p class="lead">PX4 のモジュールは C++ で書かれています。この補章では、C 言語を知っている人に向けて、本編のコードに出てくる書き方だけを説明します。C++ のプログラムを一から設計できるようになる必要はありません。目標は、PX4 のコードを読んで、どこで何をしているかを追えるようになることです。</p>
+
+  <nav class="toc" aria-labelledby="toc-h">
+    <p class="toc-top"><a href="#top">ページの先頭</a></p>
+    <h2 id="toc-h">このページの目次</h2>
+    <ol class="numbered marked">
+      <li><a href="#s1"><span class="sec-no">CPP.1</span> クラス: 構造体と関数をまとめる</a></li>
+      <li><a href="#s2"><span class="sec-no">CPP.2</span> 名前の付け方とアンダースコア</a></li>
+      <li><a href="#s3"><span class="sec-no">CPP.3</span> 作るときと、消えるとき</a></li>
+      <li><a href="#s4"><span class="sec-no">CPP.4</span> 継承と、関数の上書き</a></li>
+      <li><a href="#s5"><span class="sec-no">CPP.5</span> 複数のクラスの継承</a></li>
+      <li><a href="#s6"><span class="sec-no">CPP.6</span> 参照と const</a></li>
+      <li><a href="#s7"><span class="sec-no">CPP.7</span> ::、static、enum class、nullptr</a></li>
+      <li><a href="#s8"><span class="sec-no">CPP.8</span> &lt; &gt; の付いた型（テンプレート）</a></li>
+      <li><a href="#s9"><span class="sec-no">CPP.9</span> ベクトルの計算と演算子</a></li>
+      <li><a href="#s10"><span class="sec-no">CPP.10</span> そのほかの書き方</a></li>
+      <li><a href="#s11"><span class="sec-no">CPP.11</span> モジュールの骨組みを読む</a></li>
+      <li><a href="#sources"><span class="sec-no">CPP.12</span> 出典</a></li>
+    </ol>
+    <p class="toc-extra"><a href="abbreviations.html">略語集</a></p>
+  </nav>
+
+  <section class="chapter-section" aria-labelledby="s1">
+    <h2 id="s1"><span class="sec-no">CPP.1</span> クラス: 構造体と関数をまとめる</h2>
+    <p>C 言語では、データを構造体に入れ、その構造体へのポインタを関数に渡して処理します。たとえば、値を上限で抑えてその回数を数える処理は、次のように書けます。</p>
+    <p class="code-label">この教科書の例（C 言語）</p>
+    <pre><code>struct limiter {
+	float max;
+	int count;
+};
+
+float limiter_apply(struct limiter *self, float value)
+{
+	if (value &gt; self-&gt;max) {
+		self-&gt;count++;
+		return self-&gt;max;
+	}
+
+	return value;
+}</code></pre>
+    <p>C++ では、このデータと関数を1つの型にまとめます。これがクラスです。</p>
+    <p class="code-label">この教科書の例（C++）</p>
+    <pre><code>class Limiter
+{
+public:
+	Limiter(float max) : _max(max) {}
+	float apply(float value);
+
+private:
+	float _max;
+	int _count{0};
+};
+
+float Limiter::apply(float value)
+{
+	if (value &gt; _max) {
+		_count++;
+		return _max;
+	}
+
+	return value;
+}</code></pre>
+    <p><code>Limiter(float max) : _max(max) {}</code> は、作るときに動く関数で、受け取った <code>max</code> を <code>_max</code> に入れます（<a href="#s3-1">CPP.3.1</a>）。<code>_count{0}</code> の <code>{0}</code> は、初めの値です（<a href="#s3-2">CPP.3.2</a>）。</p>
+    <p>使うときは、構造体のメンバーと同じように、<code>.</code> で関数を呼びます。</p>
+    <pre><code>Limiter limiter{10.f};
+float out = limiter.apply(12.f);  // out は 10 になる</code></pre>
+    <ul>
+      <li><strong>クラスとインスタンス</strong>: <code>Limiter</code> は型の名前、<code>limiter</code> はその型で作った実物です。実物をインスタンスと呼びます（オブジェクトとも呼びます）。同じ名前のトピックを並べたときの「インスタンス」（第2章）とは、別のものです。インスタンスを2つ作れば、<code>_max</code> と <code>_count</code> も2組できます。</li>
+      <li><strong>メンバー変数とメンバー関数</strong>: クラスに属する変数と関数です。メンバー関数の中では、自分のインスタンスの変数を、そのまま名前で使えます。</li>
+      <li><strong><code>public</code> と <code>private</code></strong>: <code>public:</code> の下は、クラスの外からも使えます。<code>private:</code> の下は、そのクラスのメンバー関数からしか使えず、外から <code>limiter._max</code> と書くとコンパイルエラーになります。もう1つ、2つの中間の <code>protected:</code> があります。その下は、そのクラスと、そのクラスを継承して作ったクラス（派生クラス。<a href="#s4">CPP.4</a>）から使えます。</li>
+      <li><strong><code>Limiter::apply</code></strong>: 「<code>Limiter</code> クラスの <code>apply</code>」という意味です。多くの場合、クラスの宣言は <code>.hpp</code> に、関数の中身は <code>.cpp</code> に書かれています。短い関数は、宣言の中にそのまま中身を書くこともあり、そのときは <code>Limiter::</code> が要りません。</li>
+      <li><strong><code>this</code></strong>: 自分のインスタンスを指すポインタです。C 言語の例の <code>self</code> に当たり、書かなくても渡されています。<code>_max</code> は <code>this-&gt;_max</code> と同じ意味です。</li>
+    </ul>
+    <p>C++ にも <code>struct</code> があります。違いは、何も書かないときに、<code>struct</code> では <code>public</code>、<code>class</code> では <code>private</code> になることです。PX4 では、uORB のメッセージのように値を並べるだけのものに <code>struct</code> が使われます。型の名前として使うときは、C 言語と違って <code>struct</code> を付けず、<code>vehicle_status_s status;</code> と書けます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s2">
+    <h2 id="s2"><span class="sec-no">CPP.2</span> 名前の付け方とアンダースコア</h2>
+    <p><code>_max</code> のように、先頭にアンダースコアが付いた変数は、メンバー変数です。PX4 の公式の文書は、<code>private</code> のメンバー変数を、先頭のアンダースコアと小文字で書くと決めています。<code>protected</code> のメンバー変数にも、同じ書き方が使われています。</p>
+
+    <h3 id="s2-1"><span class="sec-no">CPP.2.1</span> 何のために付けるのか</h3>
+    <p>メンバー関数の中では、引数、その関数だけの変数、メンバー変数が混ざります。アンダースコアがあれば、どれがメンバー変数かをその場で見分けられます。次は、第11章で読む角速度の制御の一部です。<code>Vector3f</code> は3つの数を持つクラスで、<code>-</code> と <code>+</code> は成分ごとの引き算と足し算、<code>emult()</code> は成分ごとの掛け算です（<a href="#s9">CPP.9</a>）。</p>
+    <p class="code-label">src/lib/rate_control/rate_control.cpp（抜粋）</p>
+    <pre><code>Vector3f rate_error = rate_sp - rate;
+
+// PID control with feed forward
+Vector3f torque = _gain_p.emult(rate_error) + _rate_int - _gain_d.emult(angular_accel) + _gain_ff.emult(rate_sp);</code></pre>
+    <p><code>rate_error</code> と <code>torque</code> は、この関数の中だけの変数で、関数が終わると消えます。<code>rate</code>、<code>rate_sp</code>、<code>angular_accel</code> は引数です。<code>_gain_p</code> や <code>_rate_int</code> は、インスタンスが持っている値なので、次に呼ばれたときも残っています。<code>_rate_int</code> は積分の値で、前回までの計算が次の結果に効くことが、名前だけで分かります。</p>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>調べている値の名前が <code>_</code> で始まっていたら、値を決めた場所は、今読んでいる関数の中とは限りません。クラスのほかの関数も含めて、その名前で検索してください。初めの値は、<code>.hpp</code> の宣言かコンストラクタ（<a href="#s3">CPP.3</a>）にあります。</p></div>
+    <p>アンダースコアは、人が読むための約束です。コンパイラは特別な意味を読み取りません。外から使えないようにしているのは、<code>private:</code> のほうです。</p>
+
+    <h3 id="s2-2"><span class="sec-no">CPP.2.2</span> 位置によって、表すものが違う</h3>
+    <p>本編には、アンダースコアを使った名前がほかにも出てきます。付く位置と、後ろに続く文字で見分けます。</p>
+    <div class="table-wrap"><table>
+      <caption>表CPP.1 本編に出る名前の付け方</caption>
+      <thead><tr><th class="min-col">形</th><th>例</th><th>表すもの</th></tr></thead>
+      <tbody>
+        <tr><td>先頭に <code>_</code></td><td><code>_gain_p</code>、<code>_armed</code></td><td>メンバー変数。PX4 の書き方</td></tr>
+        <tr><td>先頭に <code>_</code> の付いた関数</td><td><code>_velocityControl()</code></td><td>クラスの外からは使わない関数（<code>private</code> か <code>protected</code>）。公式の決まりではなく、一部のクラスの書き方</td></tr>
+        <tr><td>末尾に <code>_</code></td><td><code>offboard_setpoint_counter_</code></td><td>メンバー変数。第16章の <a class="term-link" href="https://www.ros.org/">ROS 2</a> の例で使われる書き方</td></tr>
+        <tr><td>末尾に <code>_sub</code>、<code>_pub</code></td><td><code>_status_sub</code>、<code>_warning_pub</code></td><td>uORB のトピックを読み取る側（subscribe）と、書き込む側（publish）</td></tr>
+        <tr><td>先頭に <code>_param_</code></td><td><code>_param_sys_autostart</code></td><td>パラメータの値を持つメンバー変数。続きが、パラメータの名前の小文字。第3章の <code>_param_sub</code> は、末尾が <code>_sub</code> なので、uORB を読み取る側</td></tr>
+        <tr><td>末尾に <code>_sp</code></td><td><code>rate_sp</code>、<code>_vel_sp</code></td><td>目標値（setpoint）</td></tr>
+        <tr><td>型の末尾に <code>_s</code></td><td><code>vehicle_status_s</code></td><td>uORB のメッセージの構造体</td></tr>
+        <tr><td>数字の直後に <code>_s</code>、<code>_ms</code></td><td><code>1_s</code>、<code>100_ms</code></td><td>時間。マイクロ秒の整数に直される。<code>1_s</code> は 1000000</td></tr>
+        <tr><td>型の末尾に <code>_t</code></td><td><code>perf_counter_t</code></td><td>型の名前。C 言語の <code>uint8_t</code> と同じ習慣</td></tr>
+        <tr><td>大文字で始まる</td><td><code>RateControl</code></td><td>クラスの名前</td></tr>
+        <tr><td>小文字で始まり、途中が大文字</td><td><code>updateParams()</code></td><td>関数の名前</td></tr>
+      </tbody>
+    </table></div>
+    <p>末尾に付ける形は、Google の C++ の規約の書き方です。PX4 もこの規約を土台にしていますが、メンバー変数では先頭に付けるように変えています。どちらの形でも、メンバー変数だと読めば十分です。</p>
+    <p>PX4 のソースコードのすべてが、この決まりに従っているわけではありません。ワークキューの <code>Run()</code> や <code>ScheduleNow()</code> は、大文字で始まる関数です。<code>ModuleBase</code> の <code>should_exit()</code> は、小文字を <code>_</code> でつなぐ関数です。後ろに <code>()</code> が付く名前の多くは関数ですが、<code>_velocity(2)</code> のように、ベクトルの成分を表すものもあります（<a href="#s9">CPP.9</a>）。迷ったら、<code>.hpp</code> の宣言で確かめてください。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s3">
+    <h2 id="s3"><span class="sec-no">CPP.3</span> 作るときと、消えるとき</h2>
+    <h3 id="s3-1"><span class="sec-no">CPP.3.1</span> コンストラクタ: 作るときに動く関数</h3>
+    <p>クラスと同じ名前で、戻り値の型が無い関数を、コンストラクタと呼びます。インスタンスを作ると自動で呼ばれ、初めの値をそろえます。次は、第16章で手本にするモジュールのコンストラクタです。</p>
+    <p class="code-label">src/examples/work_item/WorkItemExample.cpp（抜粋）</p>
+    <pre><code>WorkItemExample::WorkItemExample() :
+	ModuleParams(nullptr),
+	ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::test1)
+{
+}</code></pre>
+    <p><code>:</code> と <code>{</code> の間は、初期化リストです。継承元のクラス（基底クラス。<a href="#s4">CPP.4</a>）のコンストラクタに渡す値や、メンバー変数の初めの値を書きます。<a href="#s1">CPP.1</a> の <code>: _max(max)</code> も同じもので、引数の <code>max</code> をメンバー変数の <code>_max</code> に入れています。このモジュールでは、初期化リストだけで準備が終わるので、<code>{ }</code> の中は空です。<code>nullptr</code> は何も指さないポインタ、<code>MODULE_NAME</code> はモジュールの名前の文字列になるマクロです。<code>px4::</code> はクラスではなく、名前をまとめる名前空間です（<a href="#s7-1">CPP.7.1</a>）。</p>
+    <p>初期化は、基底クラス、メンバー変数、<code>{ }</code> の中、の順に進みます。メンバー変数どうしの順番は、初期化リストに書いた順ではなく、クラスの中で宣言した順です。</p>
+
+    <h3 id="s3-2"><span class="sec-no">CPP.3.2</span> { } で初めの値を入れる</h3>
+    <p>変数の名前のすぐ後ろに付く <code>{ }</code> は、初めの値です。主な使い方は、次の3つです。</p>
+    <div class="table-wrap"><table>
+      <caption>表CPP.2 { } の使い方</caption>
+      <thead><tr><th>例</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>tilt_warning_s msg{};</code></td><td>中が空なら、数値は 0、<code>bool</code> は <code>false</code> になる。構造体なら、中の全部の項目がそうなる</td></tr>
+        <tr><td><code>bool _armed{false};</code></td><td><code>_armed = false</code> と同じ。メンバー変数なら、初期化リストに書かなかったときの初めの値になる</td></tr>
+        <tr><td><code>uORB::Subscription _status_sub{ORB_ID(vehicle_status)};</code></td><td>コンストラクタに渡す値。関数の呼び出しではなく、<code>_status_sub</code> という変数の宣言。<code>ORB_ID(vehicle_status)</code> は、どのトピックかを指すマクロ</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>Quatf qd_red(e_z, e_z_d);</code> のように、<code>( )</code> でコンストラクタに値を渡す宣言もあります。<code>Vector3f()</code> のように変数の名前が無ければ、その場で使うだけのインスタンスを作ります。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>関数の中で <code>float x;</code> や <code>vehicle_status_s status;</code> とだけ書くと、C 言語と同じで、中身は決まっていません。publish するメッセージは <code>{}</code> を付けて作ってください。付けないと、書き忘れた項目に意味の無い値が入ったまま publish されます。</p></div>
+
+    <h3 id="s3-3"><span class="sec-no">CPP.3.3</span> デストラクタ: 消えるときに動く関数</h3>
+    <p>クラスの名前の前に <code>~</code> が付いた関数は、デストラクタです。インスタンスが消えるときに自動で呼ばれ、後片付けをします。<code>~WorkItemExample()</code> は、処理時間を測るカウンタを <code>perf_free()</code> で解放しています。関数の中で宣言したインスタンスは、宣言を囲む <code>{ }</code> を抜けるときに消えます。</p>
+    <p>関数を抜けても残すインスタンスは、<code>new WorkItemExample()</code> のように <code>new</code> で作り、<code>delete</code> で消します。C 言語の <code>malloc()</code> と <code>free()</code> に当たり、コンストラクタとデストラクタも呼ばれます。モジュールのインスタンスは、起動のときに <code>new</code> で作られ、停止のときに <code>delete</code> で消えます。</p>
+    <p>宣言の後ろに <code>= default</code> とあれば、コンパイラが用意する普通の動きをそのまま使うという意味です。<code>= delete</code> は、その関数を使えなくする印です。第8章の <code>EKF2() = delete;</code> は、引数なしでは <code>EKF2</code> のインスタンスを作れないことを表します。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s4">
+    <h2 id="s4"><span class="sec-no">CPP.4</span> 継承と、関数の上書き</h2>
+    <p>継承は、あるクラスの変数と関数を引き継いで、新しいクラスを作ることです。引き継がれる側を基底クラス、引き継ぐ側を派生クラスと呼びます。PX4 では、共通の枠組みを基底クラスに置き、中身の違う部分だけを派生クラスに書くために使います。</p>
+    <p class="code-label">この教科書の例（第9章のアームの点検を簡単にしたもの）</p>
+    <pre><code>class Check
+{
+public:
+	virtual ~Check() = default;
+	virtual bool isOk() = 0;
+};
+
+class BatteryCheck : public Check
+{
+public:
+	bool isOk() override { return _voltage &gt; 10.5f; }
+
+private:
+	float _voltage{0.f};
+};
+
+class GpsCheck : public Check
+{
+public:
+	bool isOk() override { return _satellites &gt;= 6; }
+
+private:
+	int _satellites{0};
+};</code></pre>
+    <div class="table-wrap"><table>
+      <caption>表CPP.3 継承で使う言葉</caption>
+      <thead><tr><th class="min-col">書き方</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>: public Check</code></td><td><code>Check</code> を継承する。基底クラスの <code>public</code> の関数は、派生クラスでも <code>public</code> のまま使える。<code>private</code> のメンバーは、派生クラスからも使えない</td></tr>
+        <tr><td><code>virtual</code></td><td>派生クラスが中身を上書きできる関数（仮想関数）</td></tr>
+        <tr><td><code>= 0</code></td><td>基底クラスでは中身を決めず、派生クラスに必ず書かせる（純粋仮想関数）。このままの <code>Check</code> のインスタンスは作れない</td></tr>
+        <tr><td><code>override</code></td><td>基底クラスの仮想関数を上書きしているという印。名前や引数が違って上書きになっていなければ、コンパイルエラーになる。デストラクタだけは、<code>~ICM42688P() override</code> のように、クラスごとに名前が違っても上書きになる</td></tr>
+        <tr><td><code>final</code></td><td>これより先は継承させない（クラスに付けたとき）</td></tr>
+      </tbody>
+    </table></div>
+    <p>上書きが役に立つのは、基底クラスのポインタや参照（<a href="#s6">CPP.6</a>）を通して呼ぶときです。</p>
+    <pre><code>BatteryCheck battery;
+GpsCheck gps;
+Check *checks[] = {&amp;battery, &amp;gps};
+
+for (int i = 0; i &lt; 2; i++) {
+	if (!checks[i]-&gt;isOk()) {
+		// アームさせない
+	}
+}</code></pre>
+    <p>派生クラスのポインタは、そのまま基底クラスのポインタとして使えます。<code>checks[i]-&gt;isOk()</code> と書いたときに動くのは、<code>Check</code> の関数ではなく、実際のインスタンスの関数です。1つ目なら <code>BatteryCheck</code> の、2つ目なら <code>GpsCheck</code> の <code>isOk()</code> が動きます。C 言語で、構造体に関数ポインタを入れて呼び分けるのと同じことを、コンパイラに任せた形です。</p>
+    <p>点検を足すときは、派生クラスを1つ書いて並びに加えるだけで済み、ループは変えません。第9章のアームの点検（<a href="ch09-commander-safety.html#s4-3">9.4.3</a>）、第10章の自律飛行のモード（<a href="ch10-navigation-modes.html#s2-2">10.2.2</a>）、ワークキューの <code>Run()</code> は、どれもこの形です。</p>
+    <p>基底クラスの <code>virtual ~Check()</code> は、後片付けのためです。これがあれば、基底クラスのポインタから <code>delete</code> しても、派生クラスのデストラクタまで正しく動きます。</p>
+    <p>上書きした関数の中から、元の関数を呼ぶこともできます。<code>ModuleParams::updateParams();</code> のように、基底クラスの名前を付けて書きます。</p>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>コードを追っていて、呼んでいる関数の宣言に <code>virtual</code> が付いていたら、実際に動くのは派生クラスの関数かもしれません。<code>= 0</code> なら、中身は必ず派生クラスにあります。基底クラスに中身があっても、そこで読み終えず、その関数の名前と <code>override</code> で検索してください。</p></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s5">
+    <h2 id="s5"><span class="sec-no">CPP.5</span> 複数のクラスの継承</h2>
+    <p>C++ では、<code>:</code> の後ろにコンマで並べて、複数のクラスを継承できます。PX4 のモジュールの多くは、この書き方をしています。次は、第3章で読むモジュールの骨組みの1行目です。</p>
+    <pre><code>class MyModule : public ModuleBase, public ModuleParams, public px4::ScheduledWorkItem</code></pre>
+
+    <h3 id="s5-1"><span class="sec-no">CPP.5.1</span> 役割を1つずつ足している</h3>
+    <p>3つの基底クラスは、それぞれ別の役割を持っています。<code>MyModule</code> は、3つの役割を1つのインスタンスにまとめたものです。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 350" role="img" aria-label="クラスの継承の図。MyModule が ModuleBase、ModuleParams、ScheduledWorkItem の3つを継承し、ScheduledWorkItem が WorkItem を継承する">
+          <defs>
+            <marker id="ahc1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box-sub" x="550" y="10" width="220" height="50" rx="8"/>
+          <text class="t-m" x="660" y="40" text-anchor="middle">WorkItem</text>
+          <line class="line" x1="660" y1="110" x2="660" y2="60" marker-end="url(#ahc1)"/>
+
+          <rect class="box-sub" x="30" y="110" width="220" height="74" rx="8"/>
+          <text class="t-m" x="140" y="140" text-anchor="middle">ModuleBase</text>
+          <text class="t-s" x="140" y="166" text-anchor="middle">シェルの操作を受ける</text>
+          <rect class="box-sub" x="290" y="110" width="220" height="74" rx="8"/>
+          <text class="t-m" x="400" y="140" text-anchor="middle">ModuleParams</text>
+          <text class="t-s" x="400" y="166" text-anchor="middle">パラメータを読む</text>
+          <rect class="box-sub" x="550" y="110" width="220" height="74" rx="8"/>
+          <text class="t-m" x="660" y="140" text-anchor="middle">ScheduledWorkItem</text>
+          <text class="t-s" x="660" y="166" text-anchor="middle">ワークキューで動く</text>
+
+          <line class="line" x1="400" y1="270" x2="400" y2="184" marker-end="url(#ahc1)"/>
+          <line class="line" x1="140" y1="228" x2="660" y2="228"/>
+          <line class="line" x1="140" y1="228" x2="140" y2="184" marker-end="url(#ahc1)"/>
+          <line class="line" x1="660" y1="228" x2="660" y2="184" marker-end="url(#ahc1)"/>
+
+          <rect class="box" x="290" y="270" width="220" height="64" rx="8"/>
+          <text class="t-m" x="400" y="307" text-anchor="middle">MyModule</text>
+        </svg>
+      </div>
+      <figcaption>図CPP.1 モジュールが継承するクラス（矢印は基底クラスを指す。濃い枠は自分で書くクラス、薄い枠は PX4 が用意するクラス）</figcaption>
+    </figure>
+    <p>インスタンスは1つですが、見る側によって、別の型として扱われます。シェルからの操作を受ける処理は <code>ModuleBase</code> として、ワークキューは <code>WorkItem</code> として扱います。ワークキューは、相手が何のモジュールかを知らないまま <code>Run()</code> を呼び、<a href="#s4">CPP.4</a> の仕組みで <code>MyModule</code> の <code>Run()</code> が動きます。</p>
+    <p>トピックの更新で動かす変数を宣言するときに、<code>this</code> を渡すのも同じ理由です。</p>
+    <pre><code>uORB::SubscriptionCallbackWorkItem _accel_sub{this, ORB_ID(sensor_accel)};</code></pre>
+    <p>1つ目の引数の型は <code>px4::WorkItem *</code> です。<code>this</code> は <code>MyModule</code> のポインタですが、<code>MyModule</code> は <code>ScheduledWorkItem</code> を通して <code>WorkItem</code> も継承しているので、そのまま渡せます。</p>
+
+    <h3 id="s5-2"><span class="sec-no">CPP.5.2</span> その関数は、どこから来たのか</h3>
+    <p>複数のクラスを継承していると、コードに出てくる関数が、どのクラスのものか分かりにくくなります。第3章の <code>MyModule</code> で使う関数は、次の場所にあります。</p>
+    <div class="table-wrap"><table>
+      <caption>表CPP.4 MyModule で使う関数の出どころ</caption>
+      <thead><tr><th>関数</th><th>宣言しているクラス</th><th>役割</th></tr></thead>
+      <tbody>
+        <tr><td><code>should_exit()</code>、<code>exit_and_cleanup()</code></td><td><code>ModuleBase</code></td><td>停止の指示が出たかを調べる、後片付けをする</td></tr>
+        <tr><td><code>updateParams()</code></td><td><code>ModuleParams</code></td><td>パラメータを読み直す</td></tr>
+        <tr><td><code>ScheduleOnInterval()</code>、<code>ScheduleClear()</code></td><td><code>ScheduledWorkItem</code></td><td>一定の間隔で動かす、予約を取り消す</td></tr>
+        <tr><td><code>ScheduleNow()</code></td><td><code>WorkItem</code></td><td>すぐにキューに並ぶ</td></tr>
+        <tr><td><code>Run()</code></td><td><code>WorkItem</code>（中身は <code>MyModule</code>）</td><td>モジュールの処理</td></tr>
+        <tr><td><code>init()</code></td><td><code>MyModule</code></td><td>動くきっかけを登録する</td></tr>
+      </tbody>
+    </table></div>
+    <p>知らない関数に出会ったら、次の順に探します。</p>
+    <ol>
+      <li>そのクラスの <code>.hpp</code> に宣言があるかを見る。</li>
+      <li>無ければ、<code>class</code> の行に並んだ基底クラスのヘッダファイルを、1つずつ見る。<code>ModuleBase</code> は <code>module.h</code>、<code>ModuleParams</code> は <code>module_params.h</code> にある。</li>
+      <li>それでも無ければ、基底クラスがさらに継承しているクラスを見る。<code>ScheduleNow()</code> は、この段階で見つかる。</li>
+    </ol>
+    <p>エディタの「定義へ移動」が使えれば、この順番をたどらずに済みます。</p>
+
+    <h3 id="s5-3"><span class="sec-no">CPP.5.3</span> 継承するか、メンバー変数として持つか</h3>
+    <p>継承は、「そのクラスとして扱ってほしい」ときに使います。機能を使いたいだけなら、メンバー変数として持てば済みます。第8章の <code>EKF2</code> は、モジュールとして動くために <code>ModuleParams</code> と <code>ScheduledWorkItem</code> を継承し、推定の計算をする <code>Ekf</code> は <code>_ekf</code> というメンバー変数で持っています（<a href="ch08-estimation.html#s3-2">8.3.2</a>）。</p>
+    <p>中身のあるクラスをいくつも継承すると、関数の出どころを追いにくくなります。Google の規約も、この使い方を強く避けるように書いています。PX4 のモジュールが継承する3つのクラスにも、中身があります。それでも読めるのは、役割が重ならず、どのモジュールでもほぼ同じ組み合わせだからです。自分のモジュールでも、継承するのは手本と同じ基底クラスまでにし、ほかの部品はメンバー変数にすると読みやすくなります。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s6">
+    <h2 id="s6"><span class="sec-no">CPP.6</span> 参照と const</h2>
+    <p>型の後ろに <code>&amp;</code> が付いた変数は、参照です。すでにある変数の別名で、ポインタと同じように、コピーせずに元の変数を使えます。</p>
+    <pre><code>void addOne(int &amp;value) { value = value + 1; }
+
+int n = 5;
+addOne(n);  // n は 6 になる</code></pre>
+    <div class="table-wrap"><table>
+      <caption>表CPP.5 ポインタと参照の違い</caption>
+      <thead><tr><th class="min-col">比べる点</th><th>ポインタ</th><th>参照</th></tr></thead>
+      <tbody>
+        <tr><td>宣言</td><td><code>int *p = &amp;n;</code></td><td><code>int &amp;r = n;</code></td></tr>
+        <tr><td>中身を使う</td><td><code>*p</code>、<code>p-&gt;x</code></td><td><code>r</code>、<code>r.x</code>。普通の変数と同じ</td></tr>
+        <tr><td>指すもの</td><td>後から変えられる。何も指さない <code>nullptr</code> もある</td><td>宣言のときに決め、後から変えられない。<code>r = 3;</code> と書くと、元の <code>n</code> の値が変わる</td></tr>
+      </tbody>
+    </table></div>
+    <p>関数の引数では、<code>const</code> が付くかどうかで役割が分かれます。次は、第9章の点検の関数です。</p>
+    <pre><code>void checkAndReport(const Context &amp;context, Report &amp;reporter)</code></pre>
+    <ul>
+      <li><strong><code>const Context &amp;context</code></strong>: 読むだけの入力です。コピーの時間とメモリを使わずに渡せて、関数の中で書き換えるとコンパイルエラーになります。</li>
+      <li><strong><code>Report &amp;reporter</code></strong>: 関数の中で書き換えるものです。結果を書き込む先として渡しています。</li>
+    </ul>
+    <div class="callout warn"><p class="callout-label">注意</p><p>参照で渡すときは、呼ぶ側に <code>&amp;</code> が付きません。<code>addOne(n)</code> だけを見ても、<code>n</code> が書き換わるかは分からないので、関数の宣言を見て確かめてください。</p></div>
+    <p>uORB のクラスには、両方の書き方があります。書き込む <code>_warning_pub.publish(msg)</code> は、参照で受け取ります。読み取る <code>_status_sub.update(&amp;status)</code> は、C 言語と同じポインタです。ここでの <code>&amp;</code> は、変数のアドレスを取る記号です。<code>Report &amp;reporter</code> のように、型の名前と変数の名前の間にあれば参照です。<code>update(&amp;status)</code> のように、型の名前が無く、すでにある変数の前にだけ付いていればアドレスです。<code>a &amp; 2</code> のように2つの値の間にあれば、C 言語と同じビットごとの AND です。</p>
+    <p>関数の後ろに付く <code>const</code> は、その関数がメンバー変数を書き換えないという約束です。<code>bool canRun(uint8_t nav_state) const</code> なら、呼んでもインスタンスの状態は変わりません。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s7">
+    <h2 id="s7"><span class="sec-no">CPP.7</span> ::、static、enum class、nullptr</h2>
+    <h3 id="s7-1"><span class="sec-no">CPP.7.1</span> :: は「〜の中の」</h3>
+    <p><code>::</code> の左には、名前の入れ物が来ます。入れ物には、次の3つがあります。</p>
+    <ul>
+      <li><strong>名前空間</strong>: 名前がぶつからないように、まとめて付ける名字のようなものです。<code>uORB::Subscription</code>、<code>px4::ScheduledWorkItem</code>、<code>math::constrain()</code> の左側がこれに当たります。<code>using namespace matrix;</code> と書いてあれば、そのファイルでは <code>matrix::</code> を省いて <code>Vector3f</code> と書けます。</li>
+      <li><strong>クラスや構造体</strong>: <code>MyModule::Run()</code> は、<code>MyModule</code> の関数です。<code>vehicle_status_s::ARMING_STATE_ARMED</code> は、メッセージの構造体の中で決めた定数です。</li>
+      <li><strong>列挙</strong>: <code>Action::RTL</code> は、<code>enum class</code> の <code>Action</code> の値です。</li>
+    </ul>
+
+    <h3 id="s7-2"><span class="sec-no">CPP.7.2</span> クラスの中の static</h3>
+    <p>C 言語の <code>static</code> は、ファイルの外から見えなくする印か、関数を抜けても値を残す印でした。メンバー変数やメンバー関数の宣言に付けると意味が変わり、インスタンスごとではなく、クラスに1つだけあることを表します。</p>
+    <p>モジュールの <code>static int task_spawn(int argc, char *argv[]);</code> は、インスタンスがまだ無いときに呼ばれ、<code>new</code> でインスタンスを作る関数です。そのため <code>static</code> になっています。<code>static</code> の関数には <code>this</code> が無いので、<code>_armed</code> のような普通のメンバー変数を、そのままでは使えません。</p>
+
+    <h3 id="s7-3"><span class="sec-no">CPP.7.3</span> enum class</h3>
+    <p>C 言語の <code>enum</code> と違い、値を使うときに <code>Action::RTL</code> と型の名前を付けます。整数へ自動では変わらないので、整数と比べるときは <code>int32_t(RcInMode::DisableManualControl)</code> のように、型を書いて変換します。<code>enum class Action : uint8_t</code> の <code>: uint8_t</code> は継承ではなく、値を入れる整数の型です。</p>
+
+    <h3 id="s7-4"><span class="sec-no">CPP.7.4</span> nullptr</h3>
+    <p>何も指していないポインタです。C 言語の <code>NULL</code> に当たります。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s8">
+    <h2 id="s8"><span class="sec-no">CPP.8</span> &lt; &gt; の付いた型（テンプレート）</h2>
+    <p>型の名前の後ろに <code>&lt; &gt;</code> が付いていたら、中に書いた型や値に合わせて作られた型です。元になるひな形を、テンプレートと呼びます。本編のコードを読むときは、「〜用の」と読めば足ります。</p>
+    <div class="table-wrap"><table>
+      <caption>表CPP.6 本編に出るテンプレート</caption>
+      <thead><tr><th>例</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td><code>uORB::Publication&lt;tilt_warning_s&gt;</code></td><td><code>tilt_warning_s</code> 用の、書き込むクラス。ほかの構造体を <code>publish()</code> に渡すと、コンパイルエラーになる</td></tr>
+        <tr><td><code>ParamInt&lt;px4::params::SYS_AUTOSTART&gt;</code></td><td>パラメータ <code>SYS_AUTOSTART</code> 用の、整数の値を持つクラス</td></tr>
+        <tr><td><code>I2CSPIDriver&lt;ICM42688P&gt;</code></td><td>センサのドライバ <code>ICM42688P</code> 用の、起動やバスを扱う基底クラス</td></tr>
+        <tr><td><code>std::array&lt;float, 3&gt;</code></td><td><code>float</code> が3つの配列</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>class ICM42688P : public device::SPI, public I2CSPIDriver&lt;ICM42688P&gt;</code> では、自分の型を、基底クラスのひな形に渡しています。ひな形は <code>ICM42688P</code> 用に作られるので、基底クラスの <code>Run()</code> は、<code>this</code> を <code>ICM42688P</code> のポインタに直して <code>RunImpl()</code> を呼べます。呼ぶ関数がビルドのときに決まるので、仮想関数は要りません。<code>RunImpl()</code> に <code>override</code> が付いていないのは、そのためです。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s9">
+    <h2 id="s9"><span class="sec-no">CPP.9</span> ベクトルの計算と演算子</h2>
+    <p>C++ では、クラスに対する <code>+</code> や <code>*</code> の動きを、クラスの側で決められます。PX4 の行列のライブラリもこれを使っていて、3つの成分を持つ <code>Vector3f</code> の計算を、数式に近い形で書けます。</p>
+    <div class="table-wrap"><table>
+      <caption>表CPP.7 Vector3f の書き方</caption>
+      <thead><tr><th>書き方</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>rate_sp - rate</code></td><td>成分ごとの引き算。結果も <code>Vector3f</code></td></tr>
+        <tr><td><code>2.f * v</code>、<code>v * 2.f</code></td><td>全部の成分を2倍する</td></tr>
+        <tr><td><code>a * b</code>（どちらも <code>Vector3f</code>）</td><td>内積。結果は1つの <code>float</code></td></tr>
+        <tr><td><code>a.emult(b)</code></td><td>成分ごとの掛け算。軸ごとに違うゲインを掛けるときに使う</td></tr>
+        <tr><td><code>v(2)</code></td><td>3つ目の成分。番号は 0 から始まる。関数の呼び出しに見えるが、配列の <code>v[2]</code> と同じ役割</td></tr>
+        <tr><td><code>v(2) = 0.f</code></td><td>3つ目の成分に書き込む。<code>v(2)</code> が参照を返すので、代入できる</td></tr>
+        <tr><td><code>a += b</code></td><td><code>a = a + b</code> と同じ。<code>*=</code> も同じ形で、クラスが決めた掛け算をする</td></tr>
+      </tbody>
+    </table></div>
+    <p>行列の成分は、<code>effectiveness(j, i)</code> のように、行と列の番号を並べて書きます。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s10">
+    <h2 id="s10"><span class="sec-no">CPP.10</span> そのほかの書き方</h2>
+    <p>出てくる場所の少ないものを、表にまとめます。初めは読み飛ばし、本編で出会ったときに戻ってください。</p>
+    <div class="table-wrap"><table>
+      <caption>表CPP.8 そのほかの書き方</caption>
+      <thead><tr><th>例</th><th>意味</th><th class="min-col">出る場所</th></tr></thead>
+      <tbody>
+        <tr><td><code>print_usage(const char *reason = nullptr)</code></td><td>引数の既定の値。呼ぶときに省くと、この値になる</td><td>第3章</td></tr>
+        <tr><td><code>EKF2()</code> と、引数が3つの <code>EKF2(bool multi_mode, …)</code></td><td>引数が違えば、同じ名前の関数を複数作れる（オーバーロード）</td><td>第8章</td></tr>
+        <tr><td><code>static_cast&lt;float&gt;(x)</code></td><td>型の変換。C 言語の <code>(float)x</code> に当たる</td><td>第16章</td></tr>
+        <tr><td><code>auto</code></td><td>右側の値から、コンパイラが型を決める</td><td>第16章</td></tr>
+        <tr><td><code>[this]() { ... }</code></td><td>その場で書く、名前の無い関数（ラムダ式）。<code>[ ]</code> には、中で使う外の変数を書く。<code>[=]</code> なら、使う変数をコピーして持つ。<code>-&gt; void</code> と続けば、戻り値の型</td><td>第16章</td></tr>
+        <tr><td><code>*this</code></td><td>自分のインスタンスそのもの。参照を受け取る関数に、自分を渡すときに使う</td><td>第16章</td></tr>
+        <tr><td><code>100ms</code></td><td>C++ の標準ライブラリの時間の書き方。PX4 の <code>100_ms</code> とは別のもの</td><td>第16章</td></tr>
+        <tr><td><code>std::make_shared&lt;T&gt;(...)</code></td><td><code>T</code> のインスタンスを作り、使う人がいなくなったら自動で消えるポインタを返す。<code>-&gt;</code> で、普通のポインタと同じように使える</td><td>第16章</td></tr>
+        <tr><td><code>explicit</code></td><td>引数1つのコンストラクタが、自動の型変換に使われるのを防ぐ</td><td>第16章</td></tr>
+        <tr><td><code>std::cout &lt;&lt; "text"</code></td><td>画面に文字を出す。C 言語の <code>printf</code> に当たる。<code>&lt;&lt;</code> は、ここではビットをずらす記号ではなく、出すものを順につなぐ記号。<code>std::endl</code> は改行</td><td>第16章</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="s11">
+    <h2 id="s11"><span class="sec-no">CPP.11</span> モジュールの骨組みを読む</h2>
+    <p>ここまでの内容で、第3章のモジュールの骨組み（<a href="ch03-uorb-modules.html#s5-2">3.5.2</a>）を読めます。1行ずつ確かめてみましょう。</p>
+    <pre><code>class MyModule : public ModuleBase, public ModuleParams, public px4::ScheduledWorkItem
+{
+public:
+	static Descriptor desc;
+	static int task_spawn(int argc, char *argv[]);
+	static int custom_command(int argc, char *argv[]);
+	static int print_usage(const char *reason = nullptr);
+	bool init();
+private:
+	void Run() override;
+};</code></pre>
+    <div class="table-wrap"><table>
+      <caption>表CPP.9 骨組みの読み方</caption>
+      <thead><tr><th>行</th><th>読み取れること</th><th class="min-col">説明</th></tr></thead>
+      <tbody>
+        <tr><td><code>class MyModule : public ...</code></td><td>シェルの操作、パラメータ、ワークキューの3つの役割を持つ</td><td><a href="#s5">CPP.5</a></td></tr>
+        <tr><td><code>static Descriptor desc;</code></td><td>クラスに1つだけある変数。<code>Descriptor</code> は、<code>ModuleBase</code> の中で宣言された構造体なので、継承した <code>MyModule</code> では <code>ModuleBase::</code> を省ける。中身は <code>.cpp</code> に書く（<a href="ch03-uorb-modules.html#s5-1">3.5.1</a>）</td><td><a href="#s7-2">CPP.7.2</a></td></tr>
+        <tr><td><code>static int task_spawn(...)</code> など</td><td>インスタンスが無くても呼べる関数</td><td><a href="#s7-2">CPP.7.2</a></td></tr>
+        <tr><td><code>const char *reason = nullptr</code></td><td>引数を省くと、<code>nullptr</code> になる</td><td><a href="#s10">CPP.10</a></td></tr>
+        <tr><td><code>bool init();</code></td><td><code>static</code> が無いので、インスタンスを作ってから呼ぶ関数</td><td><a href="#s1">CPP.1</a></td></tr>
+        <tr><td><code>void Run() override;</code></td><td>基底クラスの <code>Run()</code> を上書きする。<code>private</code> なので、ほかのコードからは呼べない。ワークキューが呼べるのは、基底クラスの <code>WorkItem</code> が、ワークキューにだけ特別に許しているため</td><td><a href="#s4">CPP.4</a></td></tr>
+      </tbody>
+    </table></div>
+    <p>第3章からは、uORB やモジュールの仕組みの説明が中心になります。コードの書き方で止まったら、このページに戻って確かめてください。</p>
+  </section>
+
+  <section class="chapter-section" aria-labelledby="sources">
+    <h2 id="sources"><span class="sec-no">CPP.12</span> 出典</h2>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、PX4 のソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
+    <ul class="sources">
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/docs/en/contribute/code.md">PX4 Guide (v1.18): Source Code Management</a>（名前の付け方）</li>
+      <li><a href="https://google.github.io/styleguide/cppguide.html">Google C++ Style Guide</a>（名前の付け方、複数のクラスの継承）</li>
+      <li>cppreference.com: <a href="https://en.cppreference.com/w/cpp/language/derived_class">Derived classes</a>、<a href="https://en.cppreference.com/w/cpp/language/virtual">virtual function specifier</a>、<a href="https://en.cppreference.com/w/cpp/language/constructor">Constructors and member initializer lists</a>、<a href="https://en.cppreference.com/w/cpp/language/reference">Reference declaration</a></li>
+      <li>モジュールの基底クラス（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module.h">module.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module_params.h">module_params.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/WorkItem.hpp">WorkItem.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/ScheduledWorkItem.hpp">ScheduledWorkItem.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/i2c_spi_buses.h">i2c_spi_buses.h</a></li>
+      <li>uORB と時間（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Publication.hpp">Publication.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Subscription.hpp">Subscription.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionCallback.hpp">SubscriptionCallback.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/drv_hrt.h">drv_hrt.h</a></li>
+      <li>コードの例（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/examples/work_item">src/examples/work_item/</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rate_control/rate_control.cpp">rate_control.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_pos_control/PositionControl/PositionControl.hpp">PositionControl.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/matrix/matrix/Vector3.hpp">Vector3.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/ekf2/EKF2.hpp">EKF2.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/imu/invensense/icm42688p/ICM42688P.hpp">ICM42688P.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/Common.hpp">Common.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/failsafe/framework.h">framework.h</a></li>
+    </ul>
+  </section>
+
+  <nav class="pager" aria-label="ページの移動">
+    <span class="prev">前: なし</span>
+    <a href="../index.html">目次</a>
+    <a class="next" href="abbreviations.html">略語集 →</a>
+  </nav>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は、PX4 については公式の文書とソースコードで、C++ の継承・仮想関数・コンストラクタ・参照については cppreference.com で確かめています。そのほかの C++ の文法は、資料と照らしていません。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+</div></footer>
+</body>
+</html>

@@ -34,3 +34,4 @@ parts-assembly DAYSCAPE MOTOR  # 店の名前と、製品の名前（T-MOTOR）�
 parts-assembly GPS1 GPS2 OUT POWER TELEM  # 端子の名前
 parts-assembly CTS GND RTS SCL SDA VCC  # 信号の線の名前。PARTS.4.1 の本文で説明している
 parts-assembly IC LED  # 一般の語
+cpp-notes AND  # ビットごとの計算の名前。C 言語を知っている人には説明が要らない

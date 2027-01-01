@@ -56,7 +56,7 @@ base "$@"
 [ -z "$before" ] || for page in "$@"; do start "differ-$(basename "$page" .html)" differ "$page"; done
 start links py -3.13 -I tools/check_links.py
 start abbr py -3.13 -I tools/check_chapter.py --abbr
-start terms py -3.13 -I tools/term_links.py --per each chapters/ch*.html chapters/flight-law.html chapters/parts-assembly.html chapters/tips.html  # 用語のリンクの抜けと、対応表との違い
+start terms py -3.13 -I tools/term_links.py --per each chapters/ch*.html chapters/flight-law.html chapters/parts-assembly.html chapters/tips.html chapters/cpp-notes.html  # 用語のリンクの抜けと、対応表との違い
 for tool in check_chapter check_links connect_chapter build_request apply_review apply_edits guard_write check_done new_notes render_figures split_log term_links; do
   start "self-$tool" py -3.13 -I "tools/$tool.py" --self-test
 done
