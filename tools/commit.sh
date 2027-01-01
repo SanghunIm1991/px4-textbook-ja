@@ -7,7 +7,9 @@
 # 書き終えた章（chapters/ の、コミット済みのページ）を直したときは、--compare と --seams の結果（work/<章>-compare.txt・-seams.txt）が章より新しくなければ、ステージする前に止まる。
 # 本編の章（chapters/chNN-）を名指ししたときは、check_done.py を動かし、抜けが 0 件でなければ、ステージする前に止まる。残すなら、理由を決まった一覧（tools/expand_ok.txt など）に書く。
 # 仕上げの点検は作業ツリーを見る。理由の一覧・QA表・index.html を直しても、名指しし忘れると、止まらずに章だけがコミットされる。
-# 見ていないこと: ファイルの中身、比較の結果や図の画像を読んだか。push はしない。
+# QA表を名指ししたときは、コミット済みの行（「| 20」で始まる行）が消えたか変わっていれば、ステージする前に止まる。docs/qa_archive/ に同じ行があれば、切り離しとみなして通す。
+# コミットのあとに、決まりの文書と道具（CLAUDE.md、LICENSE、.claude/、tools/、docs/ の手順とひな形）が入っていれば、報告で名前を挙げるものとして出す。
+# 見ていないこと: ファイルの中身、比較の結果や図の画像を読んだか、足した決まりの中身。push はしない。
 set -u -o pipefail
 [ $# -ge 3 ] || { echo "使い方: commit.sh \"<要約>\" \"<Co-Authored-By の行>\" <ファイル...>"; exit 2; }
 summary="${1#"[claude] "}"; trailer="$2"; shift 2
@@ -32,6 +34,13 @@ if [ -n "$numbers" ]; then
     || { echo "仕上げの抜けがあるので止めた。直すか、理由を一覧に書いてから、もう一度実行する"; exit 1; }
 fi
 
+for file in "$@"; do
+  [ "${file#./}" = docs/qa_log.md ] || continue
+  rows=$(git diff --no-ext-diff --no-color HEAD -- docs/qa_log.md) || { echo "QA表の差分を読めないので止めた"; exit 1; }
+  gone=$(printf '%s\n' "$rows" | tr -d '\r' | grep '^-| 20' | cut -c2- | grep -vxFf <(cat docs/qa_archive/*.md 2>/dev/null | tr -d '\r' | grep '^| 20'))
+  [ -z "$gone" ] || { echo "QA表のコミット済みの行が消えたか、変わっている。元の行に戻し、訂正は新しい行で足す（git show HEAD:docs/qa_log.md で元の行を見る）"; printf '%s\n' "$gone" | LC_ALL=C.UTF-8 cut -c1-120 | sed 's/^/  /'; exit 1; }
+done
+
 git add -- "$@" || { echo "git add に失敗したので止めた"; exit 1; }
 staged=$(git -c core.quotepath=off diff --cached --name-only --no-renames | LC_ALL=C sort)
 named=$(printf '%s\n' "$@" | sed 's#^\./##' | LC_ALL=C sort -u)
@@ -42,4 +51,6 @@ if [ "$staged" != "$named" ]; then
   exit 1
 fi
 git diff --cached --stat
-git commit -q -m "[claude] $summary" -m "$trailer" && git log --oneline -1
+git commit -q -m "[claude] $summary" -m "$trailer" && git log --oneline -1 || exit 1
+rules=$(printf '%s\n' "$staged" | grep -E '^(CLAUDE\.md|LICENSE|\.claude/|tools/|docs/)' | grep -vE '^docs/(qa_log\.md|qa_archive/|handoff\.md)')
+[ -z "$rules" ] || { echo "== ユーザーへの報告で、名前と変えた中身を挙げるもの（決まりの文書と道具）"; printf '%s\n' "$rules" | sed 's/^/  /'; }
