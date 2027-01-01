@@ -143,7 +143,7 @@
       <thead><tr><th>項目</th><th>意味</th><th>気をつけること</th></tr></thead>
       <tbody>
         <tr><td><code>unit</code></td><td>単位</td><td>角度の単位は、度（<code>deg</code>）のものとラジアン（<code>rad</code>）のものがある</td></tr>
-        <tr><td><code>min</code>、<code>max</code></td><td>範囲の目安</td><td>範囲の外の値も設定できてしまう。設定するときには止められない。あとからモジュールが範囲内に直すものもある</td></tr>
+        <tr><td><code>min</code>、<code>max</code></td><td>範囲の目安</td><td>範囲の外の値も設定できてしまう。PX4 は、設定するときには止めない。あとからモジュールが範囲内に直すものもある</td></tr>
         <tr><td><code>reboot_required</code></td><td>再起動してから効く</td><td><a href="#s5-4">6.5.4</a></td></tr>
         <tr><td><code>volatile</code></td><td>PX4 が自分で書き換えることがある</td><td>変えた値が、知らないうちに変わることがある。この印が無くても、PX4 が書き換えるものがある</td></tr>
       </tbody>
@@ -596,7 +596,7 @@ parameters:
         <tr><td>名前が見つからない</td><td>使うモジュールが動いていない。ファームウェアに入っていない。版が違う</td><td><code>param find 名前</code>（<a href="#s2-4">6.2.4</a>）</td></tr>
         <tr><td>変えたのに、動きが変わらない</td><td>再起動が必要。モジュールが読み直していない</td><td><a href="#s5-4">6.5.4</a>、<a href="ch03-uorb-modules.html#s7-5">3.7.5</a></td></tr>
         <tr><td>再起動すると元に戻る</td><td>保存の前に電源を切った。<code>param load</code> などのあとに保存していない。<code>config.txt</code> や機体のスクリプトが <code>param set</code> で書き換えている</td><td><code>param show</code> の記号（<a href="#s5-2">6.5.2</a>）と、起動スクリプトの内容</td></tr>
-        <tr><td>変えていないのに、値が変わっている</td><td>モジュールが書き換えた（飛行の記録、校正、自動調整、範囲や組み合わせの修正）</td><td>地上局の警告を見る。ソースを <code>param_set</code> と <code>commit</code> で検索する</td></tr>
+        <tr><td>変えていないのに、値が変わっている</td><td>モジュールが書き換えた（飛行の記録、校正、自動調整、範囲や組み合わせの修正、ほかの値をまとめて書き換えるパラメータ〈<a href="ch11-controllers.html#s5-5">11.5.5</a>〉）</td><td>上限や組み合わせの修正なら、多くは地上局に警告が出る。警告が出ない書き換えもあるので、パラメータの名前でソースを検索し、使っているモジュールの中に、値を書き込む <code>param_set()</code> か <code>commit()</code> があるかを見る</td></tr>
         <tr><td>スクリプトで設定したはずの値が入っていない</td><td>名前の綴りが違う。<code>param set</code> は、名前が無くても成功として扱われるので、スクリプトは止まらない</td><td><code>param set 名前 値 fail</code> と書くと、失敗として扱われる</td></tr>
         <tr><td>文書の既定値と違う</td><td>基板か機体のスクリプトが、既定値を変えている</td><td><a href="#s4-5">6.4.5</a> の方法で、スクリプトを検索する</td></tr>
       </tbody>
