@@ -96,7 +96,7 @@ float out = limiter.apply(12.f);  // out は 10 になる</code></pre>
     <ul>
       <li><strong>クラスとインスタンス</strong>: <code>Limiter</code> は型の名前、<code>limiter</code> はその型で作った実物です。実物をインスタンスと呼びます（オブジェクトとも呼びます）。同じ名前のトピックを並べたときの「インスタンス」（第2章）とは、別のものです。インスタンスを2つ作れば、<code>_max</code> と <code>_count</code> も2組できます。</li>
       <li><strong>メンバー変数とメンバー関数</strong>: クラスに属する変数と関数です。メンバー関数の中では、自分のインスタンスの変数を、そのまま名前で使えます。</li>
-      <li><strong><code>public</code> と <code>private</code></strong>: <code>public:</code> の下は、クラスの外からも使えます。<code>private:</code> の下は、そのクラスのメンバー関数からしか使えず、外から <code>limiter._max</code> と書くとコンパイルエラーになります。もう1つ、2つの中間の <code>protected:</code> があります。その下は、そのクラスと、そのクラスを継承して作ったクラス（派生クラス。<a href="#s4">CPP.4</a>）から使えます。</li>
+      <li><strong><code>public</code> と <code>private</code></strong>: <code>public:</code> の下は、クラスの外からも使えます。<code>private:</code> の下は、そのクラスのメンバー関数からしか使えず、外から <code>limiter._max</code> と書くとコンパイルエラーになります。クラスの側で特別に許した相手だけは、例外です（<a href="#s11">CPP.11</a>）。もう1つ、2つの中間の <code>protected:</code> があります。その下は、そのクラスと、そのクラスを継承して作ったクラス（派生クラス。<a href="#s4">CPP.4</a>）から使えます。</li>
       <li><strong><code>Limiter::apply</code></strong>: 「<code>Limiter</code> クラスの <code>apply</code>」という意味です。多くの場合、クラスの宣言は <code>.hpp</code> に、関数の中身は <code>.cpp</code> に書かれています。短い関数は、宣言の中にそのまま中身を書くこともあり、そのときは <code>Limiter::</code> が要りません。</li>
       <li><strong><code>this</code></strong>: 自分のインスタンスを指すポインタです。C 言語の例の <code>self</code> に当たり、書かなくても渡されています。<code>_max</code> は <code>this-&gt;_max</code> と同じ意味です。</li>
     </ul>
@@ -227,7 +227,7 @@ for (int i = 0; i &lt; 2; i++) {
     <p>点検を足すときは、派生クラスを1つ書いて並びに加えるだけで済み、ループは変えません。第9章のアームの点検（<a href="ch09-commander-safety.html#s4-3">9.4.3</a>）、第10章の自律飛行のモード（<a href="ch10-navigation-modes.html#s2-2">10.2.2</a>）、ワークキューの <code>Run()</code> は、どれもこの形です。</p>
     <p>基底クラスの <code>virtual ~Check()</code> は、後片付けのためです。これがあれば、基底クラスのポインタから <code>delete</code> しても、派生クラスのデストラクタまで正しく動きます。</p>
     <p>上書きした関数の中から、元の関数を呼ぶこともできます。<code>ModuleParams::updateParams();</code> のように、基底クラスの名前を付けて書きます。</p>
-    <div class="callout point"><p class="callout-label">ポイント</p><p>コードを追っていて、呼んでいる関数の宣言に <code>virtual</code> が付いていたら、実際に動くのは派生クラスの関数かもしれません。<code>= 0</code> なら、中身は必ず派生クラスにあります。基底クラスに中身があっても、そこで読み終えず、その関数の名前と <code>override</code> で検索してください。</p></div>
+    <div class="callout point"><p class="callout-label">ポイント</p><p>コードを追っていて、呼んでいる関数の宣言に <code>virtual</code> が付いていたら、実際に動くのは派生クラスの関数かもしれません。<code>= 0</code> なら、実際に動くのは必ず派生クラスの関数です。基底クラスに中身があっても、そこで読み終えず、その関数の名前と <code>override</code> で検索してください。</p></div>
   </section>
 
   <section class="chapter-section" aria-labelledby="s5">
@@ -317,7 +317,8 @@ addOne(n);  // n は 6 になる</code></pre>
       </tbody>
     </table></div>
     <p>関数の引数では、<code>const</code> が付くかどうかで役割が分かれます。次は、第9章の点検の関数です。</p>
-    <pre><code>void checkAndReport(const Context &amp;context, Report &amp;reporter)</code></pre>
+    <p class="code-label">src/modules/commander/HealthAndArmingChecks/Common.hpp（抜粋）</p>
+    <pre><code>virtual void checkAndReport(const Context &amp;context, Report &amp;reporter) = 0;</code></pre>
     <ul>
       <li><strong><code>const Context &amp;context</code></strong>: 読むだけの入力です。コピーの時間とメモリを使わずに渡せて、関数の中で書き換えるとコンパイルエラーになります。</li>
       <li><strong><code>Report &amp;reporter</code></strong>: 関数の中で書き換えるものです。結果を書き込む先として渡しています。</li>
@@ -435,11 +436,11 @@ private:
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources"><span class="sec-no">CPP.12</span> 出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、PX4 のソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、PX4 のソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。C++ の文法と Google の規約は、cppreference.com（CC BY-SA 3.0）と Google C++ Style Guide（CC BY 3.0）で内容を確かめました。文章とコードは写していません。</p>
     <ul class="sources">
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/docs/en/contribute/code.md">PX4 Guide (v1.18): Source Code Management</a>（名前の付け方）</li>
       <li><a href="https://google.github.io/styleguide/cppguide.html">Google C++ Style Guide</a>（名前の付け方、複数のクラスの継承）</li>
-      <li>cppreference.com: <a href="https://en.cppreference.com/w/cpp/language/derived_class">Derived classes</a>、<a href="https://en.cppreference.com/w/cpp/language/virtual">virtual function specifier</a>、<a href="https://en.cppreference.com/w/cpp/language/constructor">Constructors and member initializer lists</a>、<a href="https://en.cppreference.com/w/cpp/language/reference">Reference declaration</a></li>
+      <li>cppreference.com: <a href="https://en.cppreference.com/w/cpp/language/derived_class">Derived classes</a>、<a href="https://en.cppreference.com/w/cpp/language/virtual">virtual function specifier</a>、<a href="https://en.cppreference.com/w/cpp/language/constructor">Constructors and member initializer lists</a>、<a href="https://en.cppreference.com/w/cpp/language/reference">Reference declaration</a>、<a href="https://en.cppreference.com/w/cpp/language/reference_initialization">Reference initialization</a>、<a href="https://en.cppreference.com/w/cpp/language/abstract_class">Abstract class</a>、<a href="https://en.cppreference.com/w/cpp/language/static">static members</a>、<a href="https://en.cppreference.com/w/cpp/language/enum">Enumeration declaration</a>、<a href="https://en.cppreference.com/w/cpp/language/class_template">Class template</a>、<a href="https://en.cppreference.com/w/cpp/language/lambda">Lambda expressions</a>、<a href="https://en.cppreference.com/w/cpp/language/list_initialization">List-initialization</a></li>
       <li>モジュールの基底クラス（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module.h">module.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module_params.h">module_params.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/WorkItem.hpp">WorkItem.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/ScheduledWorkItem.hpp">ScheduledWorkItem.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/i2c_spi_buses.h">i2c_spi_buses.h</a></li>
       <li>uORB と時間（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Publication.hpp">Publication.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Subscription.hpp">Subscription.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionCallback.hpp">SubscriptionCallback.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/drv_hrt.h">drv_hrt.h</a></li>
       <li>コードの例（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/examples/work_item">src/examples/work_item/</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rate_control/rate_control.cpp">rate_control.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_pos_control/PositionControl/PositionControl.hpp">PositionControl.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/matrix/matrix/Vector3.hpp">Vector3.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/ekf2/EKF2.hpp">EKF2.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/imu/invensense/icm42688p/ICM42688P.hpp">ICM42688P.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/Common.hpp">Common.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/failsafe/framework.h">framework.h</a></li>
@@ -455,7 +456,7 @@ private:
 </div></main>
 
 <footer><div class="wrap">
-  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は、PX4 については公式の文書とソースコードで、C++ の継承・仮想関数・コンストラクタ・参照については cppreference.com で確かめています。そのほかの C++ の文法は、資料と照らしていません。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は、PX4 については公式の文書とソースコードで、C++ の継承・仮想関数・コンストラクタ・参照・static・enum class・テンプレート・ラムダ式については cppreference.com で確かめています。そのほかの C++ の文法（空の { } で構造体の全部の項目が 0 になることなど）は、資料と照らしていません。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
 </div></footer>
 </body>
 </html>
