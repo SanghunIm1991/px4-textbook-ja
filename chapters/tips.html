@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tips集 — PX4の教科書</title>
-<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯、ArduPilot との違い、ジンバルロック、クォータニオン、PX4 の開発への加わり方、設定や機能がいつ決まるかを収める。">
+<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯、ArduPilot との違い、ジンバルロック、クォータニオン、PX4 の開発への加わり方、設定や機能がいつ決まるか、NuttX とリアルタイム性を収める。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body class="with-toc">
@@ -13,7 +13,7 @@
   <h1><span class="chapter-no">付録（TIPS）</span>Tips集</h1>
   <dl class="meta">
     <div><dt>使い方</dt><dd>気になる話題だけ読む</dd></div>
-    <div><dt>前提</dt><dd><a href="#s1">TIPS.1</a>・<a href="#s2">TIPS.2</a> は第1章、<a href="#s3">TIPS.3</a>・<a href="#s4">TIPS.4</a> は第0章、<a href="#s5">TIPS.5</a> は第15章、<a href="#s6">TIPS.6</a> は第13章と第14章</dd></div>
+    <div><dt>前提</dt><dd><a href="#s1">TIPS.1</a>・<a href="#s2">TIPS.2</a> は第1章、<a href="#s3">TIPS.3</a>・<a href="#s4">TIPS.4</a> は第0章、<a href="#s5">TIPS.5</a> は第15章、<a href="#s6">TIPS.6</a> は第13章と第14章、<a href="#s7">TIPS.7</a> は第3章と第5章</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
 </div></header>
@@ -39,7 +39,8 @@
       <li><a href="#s4"><span class="sec-no">TIPS.4</span> クォータニオン</a></li>
       <li><a href="#s5"><span class="sec-no">TIPS.5</span> PX4 の開発に加わる</a></li>
       <li><a href="#s6"><span class="sec-no">TIPS.6</span> いつ、何が決まるか</a></li>
-      <li><a href="#sources"><span class="sec-no">TIPS.7</span> 出典</a></li>
+      <li><a href="#s7"><span class="sec-no">TIPS.7</span> NuttX とリアルタイム性</a></li>
+      <li><a href="#sources"><span class="sec-no">TIPS.8</span> 出典</a></li>
     </ol>
     <p class="toc-extra"><a href="abbreviations.html">略語集</a></p>
   </nav>
@@ -336,8 +337,134 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
     <p>使う機体が決まっていて、フラッシュを空けたいときは、要らないモジュールを外せます。FMUv6X には、固定翼と VTOL の制御や、対気速度の処理を外した <code>multicopter.px4board</code> が用意されていて、<code>make px4_fmu-v6x_multicopter</code> でビルドします。</p>
   </section>
 
+  <section class="chapter-section" aria-labelledby="s7">
+    <h2 id="s7"><span class="sec-no">TIPS.7</span> NuttX とリアルタイム性</h2>
+    <p>PX4 に機能を足していくと、どこかで角速度の制御が間に合わなくなるおそれがあります。ここでは、<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> が何をしてくれるのか、間に合わなくなることを前もって計算できるのか、めったに起きない重なりにどう備えるのかを説明します。<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> で動く、FMUv6X のような基板の話です。</p>
+
+    <h3 id="s7-1"><span class="sec-no">TIPS.7.1</span> NuttX は順番を守るが、締め切りは知らない</h3>
+    <p><a class="term-link" href="https://nuttx.apache.org/">NuttX</a> は、動ける処理の中から、優先度の最も高いものを選んで動かします。低い優先度の処理が動いている途中でも、高い優先度の処理が動けるようになれば、すぐに切り替わります。割り込みがきっかけなら、割り込みの処理が終わった時点で切り替わります。</p>
+    <p>PX4 のワークキューは、キューごとに1つのスレッドで動き、方式は <code>SCHED_FIFO</code> です。この方式では、時間で区切って交代することはありません。自分から待ちに入るか、優先度のもっと高い処理が来るまで、動き続けます。</p>
+    <p>一方で、「この処理は 1.25 ミリ秒以内に終わらせる」という締め切りを <a class="term-link" href="https://nuttx.apache.org/">NuttX</a> に伝える場所は、PX4 のワークキューにはありません。間に合わなくても、エラーにはならず、遅れたまま動き続けます。<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> が守るのは優先度の順番で、間に合うかどうかを決めるのは、上に載せる処理の長さと回数です。</p>
+
+    <h3 id="s7-2"><span class="sec-no">TIPS.7.2</span> 遅れが生まれる4つの場所</h3>
+    <p>図TIPS.2は、ジャイロの値を読んでから、モーターへの出力を計算するまでの流れです。マルチコプターで、FMU の端子から DShot で出力する場合を描いています。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 520" role="img" aria-label="割り込みが IMU のドライバを SPI のワークキューで動かし、その結果で wq:rate_ctrl の中の VehicleAngularVelocity、mc_rate_control、control_allocator、dshot が順に動く。右側に、遅れが生まれる4つの場所を示す">
+          <defs>
+            <marker id="ah7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="box" x="210" y="10" width="220" height="40" rx="6"/>
+          <text class="t-b" x="320" y="35" text-anchor="middle">割り込み</text>
+          <rect class="box-sub" x="20" y="74" width="530" height="74" rx="8"/>
+          <text class="t-s" x="36" y="121">SPI のキュー</text>
+          <rect class="box" x="210" y="96" width="220" height="40" rx="6"/>
+          <text class="t-b" x="320" y="121" text-anchor="middle">IMU のドライバ</text>
+          <rect class="box-sub" x="20" y="184" width="530" height="324" rx="8"/>
+          <text class="t-m" x="36" y="351">wq:rate_ctrl</text>
+          <rect class="box" x="210" y="206" width="220" height="40" rx="6"/>
+          <text class="t-m" x="320" y="231" text-anchor="middle">VehicleAngularVelocity</text>
+          <rect class="box" x="210" y="286" width="220" height="40" rx="6"/>
+          <text class="t-m" x="320" y="311" text-anchor="middle">mc_rate_control</text>
+          <rect class="box" x="210" y="366" width="220" height="40" rx="6"/>
+          <text class="t-m" x="320" y="391" text-anchor="middle">control_allocator</text>
+          <rect class="box" x="210" y="446" width="220" height="40" rx="6"/>
+          <text class="t-m" x="320" y="471" text-anchor="middle">dshot</text>
+          <line class="line" x1="320" y1="50" x2="320" y2="96" marker-end="url(#ah7)"/>
+          <line class="line" x1="320" y1="136" x2="320" y2="206" marker-end="url(#ah7)"/>
+          <text class="t-m" x="332" y="171">sensor_gyro</text>
+          <line class="line" x1="320" y1="246" x2="320" y2="286" marker-end="url(#ah7)"/>
+          <text class="t-m" x="332" y="271">vehicle_angular_velocity</text>
+          <line class="line" x1="320" y1="326" x2="320" y2="366" marker-end="url(#ah7)"/>
+          <text class="t-m" x="332" y="351">vehicle_torque_setpoint</text>
+          <line class="line" x1="320" y1="406" x2="320" y2="446" marker-end="url(#ah7)"/>
+          <text class="t-m" x="332" y="431">actuator_motors</text>
+          <text class="t-b" x="570" y="28">1. 割り込みの禁止</text>
+          <text class="t-s" x="570" y="46">禁止が解けるまで待つ</text>
+          <text class="t-b" x="570" y="108">2. 優先度の高い処理</text>
+          <text class="t-s" x="570" y="126">先に動くのを待つ</text>
+          <text class="t-b" x="570" y="300">3. 同じキューの順番待ち</text>
+          <text class="t-s" x="570" y="318">前の処理が終わるまで待つ</text>
+          <text class="t-b" x="570" y="380">4. 処理そのものの長さ</text>
+          <text class="t-s" x="570" y="398">4つを足した時間がかかる</text>
+        </svg>
+      </div>
+      <figcaption>図TIPS.2 ジャイロの割り込みからモーターの出力まで（簡略化した図）</figcaption>
+    </figure>
+    <p>濃い箱が動く処理で、薄い枠がワークキューです。同じ枠の中の処理は、1つのキューで順に動きます。割り込みは、タイマーか IMU が起こします。割り込みの処理は、IMU のドライバをキューに積むだけで、すぐ終わります。ドライバによっては、<code>sensor_gyro</code> の代わりに、数回分をまとめた <code>sensor_gyro_fifo</code> に書き込みます。</p>
+    <ol>
+      <li><strong>割り込みの禁止</strong>: uORB は、トピックの値をコピーする間、途中で割り込まれて値が混ざらないように、割り込みを禁止します。ワークキューに処理を積む間も同じです。この間は、優先度がどれだけ高い処理も動けません。1回は短くても、大きなトピックほど長くなります。</li>
+      <li><strong>優先度の高い処理</strong>: 割り込みの処理と、優先度の高いキューの処理は、いつでも先に動きます。<code>wq:rate_ctrl</code> は最も高いキューなので、主に割り込みの処理だけを待ちます。優先度の低いキューほど、待つ相手が増えます。</li>
+      <li><strong>同じキューの順番待ち</strong>: 同じキューの処理は、積まれた順に1つずつ、最後まで動きます。急ぐ処理でも、前の処理を追い越せません。<code>wq:rate_ctrl</code> に自分の処理を足すと、優先度に関係なく、角速度の制御を待たせます。</li>
+      <li><strong>処理そのものの長さ</strong>: 条件の分岐や繰り返しの回数によって、同じ処理でも長さが変わります。</li>
+    </ol>
+    <p>このほか、低い優先度の処理が持っている共有の資源を、高い優先度の処理が待つこともあります。その間に中くらいの優先度の処理が割り込むと、高い側がさらに待たされます。これを優先度の逆転と呼びます。FMUv6X の設定では、資源を持っている側の優先度を一時的に上げる仕組み（優先度の継承）が有効で、待つ時間を短くします。</p>
+
+    <h3 id="s7-3"><span class="sec-no">TIPS.7.3</span> 間に合うかを、動かす前に計算する</h3>
+    <p>必要な値がそろえば、最も遅い場合の時間は、動かさなくても計算できます。たとえば、次の条件で考えます。値は、計算のしかたを示すための仮のものです。</p>
+    <div class="table-wrap"><table>
+      <caption>表TIPS.1 計算の条件（仮の値）</caption>
+      <thead><tr><th>項目</th><th>1回の長さの最大</th><th>起きる間隔の最短</th></tr></thead>
+      <tbody>
+        <tr><td><code>wq:rate_ctrl</code> の4つの処理の合計</td><td>400 µs</td><td>1250 µs（800 Hz）</td></tr>
+        <tr><td>割り込みの処理</td><td>30 µs</td><td>200 µs</td></tr>
+        <tr><td>割り込みの禁止</td><td>50 µs</td><td>1回だけ待つとする</td></tr>
+        <tr><td>自分で足した処理（<code>wq:rate_ctrl</code> に置く）</td><td>300 µs</td><td>決めていない。ふだんは1秒に10回</td></tr>
+      </tbody>
+    </table></div>
+    <p>求めたいのは、<code>sensor_gyro</code> が更新されてから、4つの処理が終わるまでの最も長い時間です。次の更新が来る 1250 µs より短ければ、間に合います。自分の処理を足す前は、次のように計算します。</p>
+    <ol>
+      <li>割り込みの処理を除いて足すと、400 + 50 = 450 µs です。</li>
+      <li>450 µs の間に、割り込みは最大で3回起きます（450 ÷ 200 を切り上げ）。30 × 3 = 90 µs を足して、540 µs です。</li>
+      <li>540 µs の間でも、割り込みは最大3回のままです。値が変わらなくなったので、答えは 540 µs です。</li>
+    </ol>
+    <p>自分の処理が1回重なると、同じ計算で 900 µs になり、まだ間に合います。ところが、3回続けて重なると 1590 µs になり、間に合いません。</p>
+    <div class="table-wrap"><table>
+      <caption>表TIPS.2 自分の処理が重なる回数と、終わるまでの時間</caption>
+      <thead><tr><th>重なる回数</th><th>割り込みを除いた時間</th><th>割り込みの回数</th><th>終わるまでの最大</th><th>1250 µs に</th></tr></thead>
+      <tbody>
+        <tr><td>0回</td><td>450 µs</td><td>3回</td><td>540 µs</td><td>間に合う</td></tr>
+        <tr><td>1回</td><td>750 µs</td><td>5回</td><td>900 µs</td><td>間に合う</td></tr>
+        <tr><td>3回</td><td>1350 µs</td><td>8回</td><td>1590 µs</td><td>間に合わない</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p>CPU の使用率に余裕があっても、間に合うとは言えません。この例の使用率は、4つの処理が 32 %、割り込みが 15 %、自分の処理が 0.3 % で、合わせて約 47 % です。それでも、3回重なった瞬間だけは間に合いません。アームの前の点検（<a href="ch05-hardware.html#s5-6">5.5.6</a>）も、使用率が 95 % を超えた状態が2秒続いたかを見るだけなので、一瞬の遅れは見つかりません。</p></div>
+    <p>計算が簡単でも、正しい値を集めるのは大変です。1回の長さの最大は、コードを読むだけでは決まりません。FMUv6X のマイコンはキャッシュを使うので、同じ命令でも、データがキャッシュにあるかどうかで時間が変わります。割り込みを禁止する場所も、PX4 と <a class="term-link" href="https://nuttx.apache.org/">NuttX</a> の全体に散らばっています。PX4 の文書とソースコードにも、このような計算の結果は見当たりません。</p>
+    <p>そのため、計算は2つの目的で使うのが現実的です。1つは、明らかに無理な設計を、作る前に見つけることです。使用率の合計が 100 % を超えれば、必ず間に合いません。もう1つは、どの値が効いているかを知り、実機で測る場所を決めることです。</p>
+
+    <h3 id="s7-4"><span class="sec-no">TIPS.7.4</span> 実機で遅れを測る</h3>
+    <p>実機では、平均ではなく最大値を見ます。試す直前に <code>perf reset</code> で値を消し、機能を全部動かしてから表示します。表示の読み方は <a href="ch03-uorb-modules.html#s6-3">3.6.3</a> にあります。</p>
+    <div class="table-wrap"><table>
+      <caption>表TIPS.3 遅れの測り方</caption>
+      <thead><tr><th>コマンド</th><th>見るところ</th><th>分かること</th></tr></thead>
+      <tbody>
+        <tr><td><code>perf</code></td><td>処理ごとの <code>cycle</code> の最大値</td><td>処理が始まってから終わるまでの時間。途中で割り込まれた時間も入る</td></tr>
+        <tr><td><code>perf</code></td><td><code>control latency</code> の最大値</td><td>ジャイロが測ってから、出力を計算し終えるまでの時間。最初の出力がモーターのときに測る</td></tr>
+        <tr><td><code>perf</code></td><td><code>vehicle_imu: gyro data gap</code> の回数</td><td>推定に使う IMU の処理が、ジャイロの値を読み飛ばした回数。角速度の制御とは別の、優先度の低いキュー（<code>wq:INS0</code> など）の遅れが分かる</td></tr>
+        <tr><td><code>perf latency</code></td><td>遅れの長さ（µs）ごとの回数</td><td>タイマー割り込みが、予定の時刻からどれだけ遅れたか。割り込みの禁止が長いと、長い遅れの回数が増える</td></tr>
+        <tr><td><code>work_queue status</code></td><td>処理ごとの頻度</td><td>平均の頻度が下がっていないか。まれな遅れは分からない</td></tr>
+      </tbody>
+    </table></div>
+    <p>処理が長く止まったときは、<code>logger</code> が記録を残します。ログを書くスレッドが、動ける状態なのに1秒以上動けないと、<code>logger</code> は自分の優先度を一時的に上げ、そのときの <code>perf</code> と <code>top</code> の内容をログに書きます。見つかるのは1秒単位の停止なので、数ミリ秒の遅れには使えません。</p>
+    <p><a class="term-link" href="https://nuttx.apache.org/">NuttX</a> には、割り込みや切り替えを禁止した時間の最大値を、スレッドごとに測る機能（<code>CONFIG_SCHED_CRITMONITOR</code>）もあります。v1.18.0 の基板の設定では、どれも有効になっていません。使うには、基板の <a class="term-link" href="https://nuttx.apache.org/">NuttX</a> の設定を変えてビルドします。</p>
+
+    <h3 id="s7-5"><span class="sec-no">TIPS.7.5</span> まれな重なりに、設計で備える</h3>
+    <p>測った最大値は、測っている間に起きた中での最大です。何時間測っても、最も悪い重なりがその間に起きたとは限りません。周期的でない処理が重なる場合まで保証するには、測るだけでは足りず、重なっても間に合う形に作っておく必要があります。</p>
+    <p>鍵になるのは、起きる間隔の最短を決めることです。表TIPS.1 の自分の処理は、間隔に下限が無いので、何回重なるかを計算できません。「5ミリ秒に1回まで」と決めれば、1250 µs の間に重なるのは1回だけになり、最も遅い場合でも 900 µs で終わると言えます。具体的には、次の順に考えます。</p>
+    <ol>
+      <li><strong>急がない処理は、優先度の低いキューに置く</strong>: <code>lp_default</code> か専用のタスクに置けば、何回重なっても、<code>wq:rate_ctrl</code> が割り込んで先に動きます。表TIPS.1 の例では、540 µs に戻ります。まずこれを検討してください。割り込みを長く禁止しないことが条件です。</li>
+      <li><strong>間隔に下限を付ける</strong>: トピックの更新で動く処理なら、<code>set_interval_us()</code> で付けられます（<a href="ch03-uorb-modules.html#s5-7">3.5.7</a>）。来るたびに処理せず、<code>ScheduleOnInterval()</code> で一定の間隔で見に行く方法もあります。</li>
+      <li><strong>1回の仕事の量に上限を付ける</strong>: たまったデータを全部処理する繰り返しは、データが多いほど長くなります。1回に処理する数を決め、残りは次に回します。</li>
+      <li><strong>割り込みの処理を短くする</strong>: 割り込みの中では、キューに積むだけにします。外の機器の信号で起きる割り込みは、機器の故障や雑音で、間隔が想定より短くなることがあります。一定の間隔で読む方式に替えられないかも考えてください。</li>
+      <li><strong>重い計算は、外に出す</strong>: 画像処理や経路の計算は、コンパニオンコンピュータに任せます（<a href="ch05-hardware.html#s7">5.7</a>）。</li>
+    </ol>
+    <p>そのうえで、起きてほしくない重なりを、わざと起こして測ります。自分の処理を最短の間隔で動かし続けながら、ログの記録、パラメータの読み出し、操縦の入力を同時に行い、<code>control latency</code> の最大値を、機能を足す前と比べます。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>この試験は、プロペラを外し、機体を机に固定して行います。制御が遅れると、モーターが思わぬ動きをすることがあります。</p></div>
+    <p>ここまでしても、「絶対に遅れない」と証明できたわけではありません。言えるのは、「決めた間隔と長さの上限が守られる限り、間に合う」ということです。上限の値は測ったものなので、余裕を大きめに取ります。コードや PX4 の版を変えたら、測り直してください。</p>
+  </section>
+
   <section class="chapter-section" aria-labelledby="sources">
-    <h2 id="sources"><span class="sec-no">TIPS.7</span> 出典</h2>
+    <h2 id="sources"><span class="sec-no">TIPS.8</span> 出典</h2>
     <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul class="sources">
       <li><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License（Version 3）</a>（配布するときのソースコードの提供）</li>
@@ -376,6 +503,14 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/airframes/CMakeLists.txt">ROMFS/px4fmu_common/init.d/airframes/CMakeLists.txt</a>（ビルドに入る機体の設定）</li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rc.vehicle_setup">ROMFS/px4fmu_common/init.d/rc.vehicle_setup</a>（機体の種類ごとの起動）</li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d-posix/rcS">ROMFS/px4fmu_common/init.d-posix/rcS</a>（SITL の起動）</li>
+      <li><a href="https://nuttx.apache.org/docs/latest/os/scheduling/index.html">NuttX: Scheduling</a>（優先度と切り替えの規則）</li>
+      <li><a href="https://nuttx.apache.org/docs/latest/reference/user/05_counting_semaphore.html">NuttX: Counting Semaphore Interfaces</a>（優先度の逆転と継承）</li>
+      <li><a href="https://nuttx.apache.org/docs/latest/applications/system/critmon/index.html">NuttX: critmon</a>（割り込みや切り替えを禁止した時間の測定）</li>
+      <li>PX4 v1.18.0 が使う NuttX のソース: <a href="https://github.com/PX4/NuttX/blob/3cc0c49601597d4a0c4df43b134b0dbc633dd04c/sched/Kconfig">sched/Kconfig</a>、<a href="https://github.com/PX4/NuttX/blob/3cc0c49601597d4a0c4df43b134b0dbc633dd04c/sched/sched/sched_addreadytorun.c">sched_addreadytorun.c</a>、<a href="https://github.com/PX4/NuttX/blob/3cc0c49601597d4a0c4df43b134b0dbc633dd04c/sched/semaphore/sem_holder.c">sem_holder.c</a></li>
+      <li><a href="https://cs.york.ac.uk/rts/static/papers/R:Davis:2005.pdf">R. I. Davis, A. Burns, Hierarchical Fixed Priority Pre-emptive Scheduling</a>（最も遅い場合の時間の計算、周期的でない処理の間隔の下限）</li>
+      <li>ワークキューとタイマー（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueue.cpp">WorkQueue.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueueManager.cpp">WorkQueueManager.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/Kconfig">Kconfig</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/nuttx/src/px4/stm/stm32_common/hrt/hrt.c">hrt.c</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceNode.cpp">uORBDeviceNode.cpp</a></li>
+      <li>計測と監視（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/perf/perf_counter.cpp">perf_counter.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/mixer_module/mixer_module.cpp">mixer_module.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/sensors/vehicle_imu/VehicleIMU.cpp">VehicleIMU.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/logger/watchdog.cpp">watchdog.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/cpuResourceCheck.cpp">cpuResourceCheck.cpp</a></li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/nuttx-config/nsh/defconfig">boards/px4/fmu-v6x/nuttx-config/nsh/defconfig</a>（FMUv6X の NuttX の設定）</li>
     </ul>
   </section>
 

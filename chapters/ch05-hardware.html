@@ -398,7 +398,7 @@
         <tr><td>周期と処理時間</td><td><code>work_queue status</code>、<code>perf</code></td><td>動いた頻度と、処理時間の最大値</td></tr>
       </tbody>
     </table></div>
-    <p>PX4 も、アームの前に CPU と RAM の使用率を調べます。CPU が <code>COM_CPU_MAX</code>、RAM が <code>COM_RAM_MAX</code>（どちらも既定は 95 %）を超えていると、「CPU load too high」などと表示して、アームさせません。使わないモジュールを止めるか、<code>IMU_GYRO_RATEMAX</code> を下げて対処します。</p>
+    <p>PX4 も、アームの前に CPU と RAM の使用率を調べます。CPU が <code>COM_CPU_MAX</code>、RAM が <code>COM_RAM_MAX</code>（どちらも既定は 95 %）を超えていると、「CPU load too high」などと表示して、アームさせません。使わないモジュールを止めるか、<code>IMU_GYRO_RATEMAX</code> を下げて対処します。使用率に余裕があっても、処理が重なった瞬間だけ間に合わないことがあります。その見積もりと測り方は、付録の <a href="tips.html#s7">TIPS.7</a> にあります。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s6">
