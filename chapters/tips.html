@@ -340,7 +340,7 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
   <section class="chapter-section" aria-labelledby="s7">
     <h2 id="s7"><span class="sec-no">TIPS.7</span> NuttX とリアルタイム性</h2>
     <p>PX4 に機能を足していくと、どこかで角速度の制御が間に合わなくなるおそれがあります。ここでは、<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> が何をしてくれるのか、間に合わなくなることを前もって計算できるのか、めったに起きない重なりにどう備えるのかを説明します。<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> で動く、FMUv6X のような基板の話です。</p>
-    <p>先に答えをまとめます。明らかに無理な設計は、動かす前の計算で分かります。一方、計算に使う処理の長さは、実機で測らないと決まりません。まれな重なりは、測っても見つかるとは限らないので、重なる回数に上限がある設計にして備えます。</p>
+    <p>先に答えをまとめます。明らかに無理な設計は、動かす前の計算で分かります。一方、計算に使う処理の長さは、実機で測らないと決まりません。まれな重なりは、測っても見つかるとは限らないので、重なっても間に合う設計にして備えます。</p>
 
     <h3 id="s7-1"><span class="sec-no">TIPS.7.1</span> NuttX は順番を守るが、締め切りは知らない</h3>
     <p><a class="term-link" href="https://nuttx.apache.org/">NuttX</a> は、動ける処理の中から、優先度の最も高いものを選んで動かします。低い優先度の処理が動いている途中でも、高い優先度の処理が動けるようになれば、すぐに切り替わります。割り込みがきっかけなら、割り込みの処理が終わった時点で切り替わります。</p>
@@ -420,7 +420,7 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
       <li>450 µs の間に、割り込みは最大で3回起きます（450 ÷ 200 を切り上げ）。30 × 3 = 90 µs を足して、540 µs です。</li>
       <li>時間が延びると、その間に起きる割り込みも増えることがあるので、数え直します。540 µs の間でも、最大3回のままです。値が変わらなくなったので、答えは 540 µs です。</li>
     </ol>
-    <p>自分の処理が1回重なると、割り込みも5回に増えて 900 µs になりますが、まだ間に合います。ところが、2回重なると 1260 µs になり、間に合いません。ワークキューは、同じ処理を二重には積みません。それでも、4つの処理は前の処理が終わるたびに1つずつ積まれるので、自分の処理はそれぞれの前に1回ずつ、最大で4回入り込めます。きっかけになるトピックが、短い間に何度も更新されたときなどです。</p>
+    <p>自分の処理が1回重なると、割り込みも5回に増えて 900 µs になりますが、まだ間に合います。ところが、2回重なると 1260 µs になり、間に合いません。ワークキューは、同じ処理を二重には積みません。それでも、4つの処理は前の処理が終わるたびに1つずつ積まれるので、自分の処理はそれぞれの前に1回ずつ、最大で4回入り込めます。こうなるのは、タイマーなどの割り込みや、IMU のドライバと4つの処理が書き込むトピックをきっかけに、自分の処理が何度も積まれるときです。優先度の低いモジュールはこの間は動けないので、そのトピックがきっかけなら重なりません。</p>
     <div class="table-wrap"><table>
       <caption>表TIPS.2 自分の処理が重なる回数と、終わるまでの時間</caption>
       <thead><tr><th>重なる回数</th><th>割り込みを除いた時間</th><th>割り込みの回数</th><th>終わるまでの最大</th><th>1250 µs に</th></tr></thead>
@@ -468,7 +468,7 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources"><span class="sec-no">TIPS.8</span> 出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、ソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、PX4 のソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul class="sources">
       <li><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License（Version 3）</a>（配布するときのソースコードの提供）</li>
       <li><a href="https://pixhawk.org/">Pixhawk</a>（ETH Zurich の学生プロジェクト、創設者）</li>
@@ -511,8 +511,8 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
       <li><a href="https://nuttx.apache.org/docs/latest/applications/system/critmon/index.html">NuttX: critmon</a>（割り込みや切り替えを禁止した時間の測定）</li>
       <li>PX4 v1.18.0 が使う NuttX のソース: <a href="https://github.com/PX4/NuttX/blob/3cc0c49601597d4a0c4df43b134b0dbc633dd04c/sched/Kconfig">sched/Kconfig</a>、<a href="https://github.com/PX4/NuttX/blob/3cc0c49601597d4a0c4df43b134b0dbc633dd04c/sched/sched/sched_addreadytorun.c">sched_addreadytorun.c</a>、<a href="https://github.com/PX4/NuttX/blob/3cc0c49601597d4a0c4df43b134b0dbc633dd04c/sched/semaphore/sem_holder.c">sem_holder.c</a></li>
       <li><a href="https://cs.york.ac.uk/rts/static/papers/R:Davis:2005.pdf">R. I. Davis, A. Burns, Hierarchical Fixed Priority Pre-emptive Scheduling</a>（最も遅い場合の時間の計算、周期的でない処理の間隔の下限）</li>
-      <li>ワークキューとタイマー（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueue.cpp">WorkQueue.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueueManager.cpp">WorkQueueManager.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/Kconfig">Kconfig</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/nuttx/src/px4/stm/stm32_common/hrt/hrt.c">hrt.c</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceNode.cpp">uORBDeviceNode.cpp</a></li>
-      <li>計測と監視（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/perf/perf_counter.cpp">perf_counter.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/mixer_module/mixer_module.cpp">mixer_module.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/sensors/vehicle_imu/VehicleIMU.cpp">VehicleIMU.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/logger/watchdog.cpp">watchdog.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/cpuResourceCheck.cpp">cpuResourceCheck.cpp</a></li>
+      <li>ワークキューとタイマー（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueue.cpp">WorkQueue.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueueManager.cpp">WorkQueueManager.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/Kconfig">Kconfig</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/nuttx/src/px4/stm/stm32_common/hrt/hrt.c">hrt.c</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceNode.cpp">uORBDeviceNode.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionInterval.cpp">SubscriptionInterval.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/include/containers/IntrusiveQueue.hpp">IntrusiveQueue.hpp</a></li>
+      <li>計測と監視（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/perf/perf_counter.cpp">perf_counter.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/mixer_module/mixer_module.cpp">mixer_module.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/sensors/vehicle_imu/VehicleIMU.cpp">VehicleIMU.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/logger/logger.cpp">logger.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/logger/watchdog.cpp">watchdog.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/cpuResourceCheck.cpp">cpuResourceCheck.cpp</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/nuttx-config/nsh/defconfig">boards/px4/fmu-v6x/nuttx-config/nsh/defconfig</a>（FMUv6X の NuttX の設定）</li>
     </ul>
   </section>
