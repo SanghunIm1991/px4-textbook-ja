@@ -165,6 +165,7 @@
     <h3 id="s2-3"><span class="sec-no">2.2.3</span> publish と subscribe でつながる</h3>
     <p>モジュールは、データをトピックに publish（書き込んで公開すること）し、必要なモジュールがそれを subscribe（読み取る登録をすること）します。この受け渡しをするのが uORB です。書き込む側と読み取る側は、お互いを知りません。知っているのはトピックの名前と中身だけです。そのため、片方だけを差し替えたり、試験用の値を書き込んで1つのモジュールだけを試したりできます。</p>
     <p>気をつけるのは、読み取る前にデータが上書きされて失われることがある点です。詳しくは <a href="#s3">2.3</a> で説明します。</p>
+    <p>uORB を通さないやり取りもあります。代表はパラメータ（設定値）で、どのモジュールも共通の関数で同じ値を読み書きします。トピックを追っても原因が見つからないときは、パラメータも確かめてください。</p>
 
     <h3 id="s2-4"><span class="sec-no">2.2.4</span> どの機体も同じソースコードを使う</h3>
     <p>マルチコプターも固定翼もローバーも、同じソースコードから作られます。違うのは、動かすモジュールの組み合わせとパラメータです。マルチコプターでは <code>mc_rate_control</code>、<code>mc_att_control</code>、<code>mc_pos_control</code>、固定翼では <code>fw_*</code>、ローバーでは <code>rover_*</code> という名前のモジュールが動きます。推定、ログ、通信のような共通の部分は、どの機体でも同じものを使います。</p>
@@ -604,6 +605,7 @@ CONFIG_MODULES_MC_RATE_CONTROL=y
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rcS">rcS（v1.18.0）</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rc.vehicle_setup">rc.vehicle_setup</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rc.mc_apps">rc.mc_apps</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rc.mc_defaults">rc.mc_defaults</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/airframes/4001_quad_x">4001_quad_x</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/default.px4board">boards/px4/fmu-v6x/default.px4board（v1.18.0）</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/WorkQueueManager.hpp">WorkQueueManager.hpp（v1.18.0）</a>（ワークキューの名前と優先度）</li>
+      <li>パラメータを読み書きする関数（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/parameters/param.h">param.h</a></li>
       <li>各モジュールのソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mc_rate_control">mc_rate_control</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mc_att_control">mc_att_control</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mc_pos_control">mc_pos_control</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/control_allocator">control_allocator</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/flight_mode_manager">flight_mode_manager</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/ekf2">ekf2</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/sensors">sensors</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/commander">commander</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/navigator">navigator</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/logger">logger</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/modules/mavlink">mavlink</a></li>
     </ul>
   </section>

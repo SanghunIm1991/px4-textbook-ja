@@ -143,9 +143,9 @@
       <thead><tr><th>項目</th><th>意味</th><th>気をつけること</th></tr></thead>
       <tbody>
         <tr><td><code>unit</code></td><td>単位</td><td>角度の単位は、度（<code>deg</code>）のものとラジアン（<code>rad</code>）のものがある</td></tr>
-        <tr><td><code>min</code>、<code>max</code></td><td>範囲の目安</td><td>範囲の外の値も設定できてしまう。PX4 は止めない</td></tr>
+        <tr><td><code>min</code>、<code>max</code></td><td>範囲の目安</td><td>範囲の外の値も設定できてしまう。設定するときには止められない。あとからモジュールが範囲内に直すものもある</td></tr>
         <tr><td><code>reboot_required</code></td><td>再起動してから効く</td><td><a href="#s5-4">6.5.4</a></td></tr>
-        <tr><td><code>volatile</code></td><td>PX4 が自分で書き換えることがある</td><td>変えた値が、知らないうちに変わることがある</td></tr>
+        <tr><td><code>volatile</code></td><td>PX4 が自分で書き換えることがある</td><td>変えた値が、知らないうちに変わることがある。この印が無くても、PX4 が書き換えるものがある</td></tr>
       </tbody>
     </table></div>
 
@@ -596,6 +596,7 @@ parameters:
         <tr><td>名前が見つからない</td><td>使うモジュールが動いていない。ファームウェアに入っていない。版が違う</td><td><code>param find 名前</code>（<a href="#s2-4">6.2.4</a>）</td></tr>
         <tr><td>変えたのに、動きが変わらない</td><td>再起動が必要。モジュールが読み直していない</td><td><a href="#s5-4">6.5.4</a>、<a href="ch03-uorb-modules.html#s7-5">3.7.5</a></td></tr>
         <tr><td>再起動すると元に戻る</td><td>保存の前に電源を切った。<code>param load</code> などのあとに保存していない。<code>config.txt</code> や機体のスクリプトが <code>param set</code> で書き換えている</td><td><code>param show</code> の記号（<a href="#s5-2">6.5.2</a>）と、起動スクリプトの内容</td></tr>
+        <tr><td>変えていないのに、値が変わっている</td><td>モジュールが書き換えた（飛行の記録、校正、自動調整、範囲や組み合わせの修正）</td><td>地上局の警告を見る。ソースを <code>param_set</code> と <code>commit</code> で検索する</td></tr>
         <tr><td>スクリプトで設定したはずの値が入っていない</td><td>名前の綴りが違う。<code>param set</code> は、名前が無くても成功として扱われるので、スクリプトは止まらない</td><td><code>param set 名前 値 fail</code> と書くと、失敗として扱われる</td></tr>
         <tr><td>文書の既定値と違う</td><td>基板か機体のスクリプトが、既定値を変えている</td><td><a href="#s4-5">6.4.5</a> の方法で、スクリプトを検索する</td></tr>
       </tbody>
@@ -642,6 +643,7 @@ parameters:
       <li>MAVLink の文書: <a href="https://mavlink.io/en/services/parameter.html">Parameter Protocol</a>、<a href="https://mavlink.io/en/services/component_metadata.html">Component Metadata Protocol</a></li>
       <li>パラメータの仕組みのソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/parameters/parameters.cpp">parameters.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/parameters/param.h">param.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/parameters/autosave.cpp">autosave.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/parameters/param_translation.cpp">param_translation.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/parameters/ConstLayer.h">ConstLayer.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/parameters/DynamicSparseLayer.h">DynamicSparseLayer.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/parameters/parameters_common.cpp">parameters_common.cpp</a></li>
       <li>ソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/param/param.cpp">systemcmds/param/param.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/mavlink_parameters.cpp">mavlink/mavlink_parameters.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/ParameterUpdate.msg">msg/ParameterUpdate.msg</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/validation/module_schema.yaml">validation/module_schema.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/Tools/migrate_param_file.py">Tools/migrate_param_file.py</a></li>
+      <li>モジュールがパラメータを書き換える例のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/land_detector/LandDetector.cpp">LandDetector.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/sensors/vehicle_imu/VehicleIMU.cpp">VehicleIMU.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_autotune_attitude_control/mc_autotune_attitude_control.cpp">mc_autotune_attitude_control.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_pos_control/MulticopterPositionControl.cpp">MulticopterPositionControl.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/manual_control/ManualControl.cpp">ManualControl.cpp</a></li>
       <li>起動スクリプトと基板の既定（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rcS">init.d/rcS</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/ROMFS/px4fmu_common/init.d/rc.mc_defaults">rc.mc_defaults</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/nuttx/init/stm32h7/rc.board_arch_defaults">stm32h7/rc.board_arch_defaults</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/ark/fmu-v6x/init/rc.board_defaults">ark/fmu-v6x/init/rc.board_defaults</a></li>
       <li>パラメータの定義のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/ekf2/params_multi.yaml">ekf2/params_multi.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/sensors/sensor_params.yaml">sensors/sensor_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/systemlib/system_params.yaml">systemlib/system_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/circuit_breaker/circuit_breaker_params.yaml">circuit_breaker/circuit_breaker_params.yaml</a></li>
     </ul>
