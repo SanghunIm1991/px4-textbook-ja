@@ -18,7 +18,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HEADING = "## 依頼文に入れる値"
-PARTS = [(6, "第1部 基礎"), (14, "第2部 コンポーネントの特集"), (16, "第3部 実践")]
+PARTS = [(6, "第1部 基礎"), (14, "第2部 モジュールの特集"), (16, "第3部 実践")]
 
 
 def read(*path):
