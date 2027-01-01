@@ -447,7 +447,7 @@ perf_end(_loop_perf);     // Run() の最後で</code></pre>
         <ul>
           <li><code>ScheduleOnInterval()</code>: 引数が周期です。<code>load_mon</code> は <code>500_ms</code> なので、1秒に2回動きます。</li>
           <li><code>registerCallback()</code>: トピックが更新されるたびに動くので、周期の数字は書かれていません。<code>mc_rate_control</code> のきっかけは <code>vehicle_angular_velocity</code> で、その更新の頻度の上限は、パラメータ <code>IMU_GYRO_RATEMAX</code> で決まります（<a href="ch05-hardware.html#s5-2">5.5.2</a>）。</li>
-          <li><code>set_interval_us()</code>: <code>registerCallback()</code> と一緒に使い、<a href="#s3-4">3.3.4</a> の <code>SubscriptionInterval</code> と同じように、動く間隔に下限を付けます。<code>flight_mode_manager</code> は <code>20_ms</code> なので、多くても1秒に約50回です。</li>
+          <li><code>set_interval_us()</code>: <code>registerCallback()</code> と一緒に使い、<a href="#s3-4">3.3.4</a> の <code>SubscriptionInterval</code> と同じように、動く回数を、平均でこの間隔に1回までに抑えます。<code>flight_mode_manager</code> は <code>20_ms</code> なので、多くても1秒に約50回です。</li>
         </ul>
       </li>
       <li><strong><code>Run()</code> の中の <code>ScheduleDelayed()</code> は、役割を見分ける</strong>: <code>registerCallback()</code> と一緒に使っていれば、多くは、更新が途絶えても動くための予備です。<code>mc_pos_control</code> の <code>100_ms</code> がこれに当たり、ふだんの周期ではありません。<code>registerCallback()</code> も <code>ScheduleOnInterval()</code> も無ければ、次に動く時刻を毎回予約する書き方です。ふだん通る処理の最後にある値が、動く間隔になります。気圧センサのドライバ <code>ms5611</code> がこの形です。ただし、センサのドライバでは、リセットを待つ時間などにも使います。どの場面の値かを、前後のコードとコメントで確かめてください。</li>
