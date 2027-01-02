@@ -69,4 +69,4 @@
 - 色のコントラストを測る道具を `pages-html-page` に足す案は、次に配色を決めるページを作るときまで見送った（2026-12-27）。
 - 参照を「3.2.1」とだけ書く形は、`learning-text-authoring` の 2-14（「3.1節」と書く）と違う。スキルは直していない。
 - `static-checks.sh`（`pages-html-page`）の「位置で指す表現」は、「左右の」「左右に」にも当たる。除く直しは別の機会に回した（直すと「左右の図」のような文は見逃す）。それまでは、当たった語を行ごとに確かめてから理由を書く。
-- 自己点検つきの `render-figures.py`（`pages-html-page`）と `check-site.py`（`github-pages-site`）がある。`tools/` の道具をこれに置き換えるかは、まだ決めていない。
+- 自己点検つきの `render-figures.py`（`pages-html-page`）と `check-site.py`（`github-pages-site`）がある。`render-figures.py` は、この教科書では使わないと決めた（2027-01-02。`docs/workflow.md` の「ブラウザの起動について」）。`tools/` のリンクの点検を `check-site.py` に置き換えるかは、まだ決めていない。

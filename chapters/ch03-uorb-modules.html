@@ -214,9 +214,9 @@ _warning_pub.publish(msg);</code></pre>
 
 vehicle_status_s status;
 if (_status_sub.update(&amp;status)) {
-	// 前に読んだあとで更新があったときだけ、ここに来る
+	// 更新があるときだけ、ここに来る
 }</code></pre>
-    <p>読むための関数は3つあります。uORB は、<code>Subscription</code> ごとに「どこまで読んだか」を番号で覚えています。更新とは、前に読んだあとに publish があったことです。3つの関数の動きを、更新があるときと無いときに分けて比べます。</p>
+    <p>読むための関数は3つあります。uORB は、<code>Subscription</code> ごとに「どこまで読んだか」を番号で覚えています。更新があるとは、まだ読んでいない値があることです。3つの関数の動きを、更新があるときと無いときに分けて比べます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">updated・update・copy の違い</caption>
       <thead><tr><th>関数</th><th>更新があるとき</th><th>更新が無いとき</th><th>使う場面</th></tr></thead>
