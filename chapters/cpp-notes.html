@@ -160,7 +160,7 @@ Vector3f torque = _gain_p.emult(rate_error) + _rate_int - _gain_d.emult(angular_
       <caption>表CPP.2 { } の使い方</caption>
       <thead><tr><th>例</th><th>意味</th></tr></thead>
       <tbody>
-        <tr><td><code>tilt_warning_s msg{};</code></td><td>中が空なら、数値は 0、<code>bool</code> は <code>false</code> になる。uORB のメッセージの構造体なら、中の全部の項目がそうなる。構造体の宣言で初めの値を決めた項目があれば、そこだけはその値になる</td></tr>
+        <tr><td><code>tilt_warning_s msg{};</code></td><td>中が空なら、数値は 0、<code>bool</code> は <code>false</code> になる。uORB のメッセージの構造体なら、中の全部の項目がそうなる。ほかの構造体で、宣言に初めの値が書いてある項目は、その値になる</td></tr>
         <tr><td><code>bool _armed{false};</code></td><td><code>_armed = false</code> と同じ。メンバー変数なら、初期化リストに書かなかったときの初めの値になる</td></tr>
         <tr><td><code>uORB::Subscription _status_sub{ORB_ID(vehicle_status)};</code></td><td>コンストラクタに渡す値。関数の呼び出しではなく、<code>_status_sub</code> という変数の宣言。<code>ORB_ID(vehicle_status)</code> は、どのトピックかを指すマクロ</td></tr>
       </tbody>
@@ -367,7 +367,7 @@ addOne(n);  // n は 6 になる</code></pre>
 
   <section class="chapter-section" aria-labelledby="s9">
     <h2 id="s9"><span class="sec-no">CPP.9</span> ベクトルの計算と演算子</h2>
-    <p>C++ では、クラスに対する <code>+</code> や <code>*</code> の動きを、クラスの側で決められます。PX4 の行列のライブラリもこれを使っていて、3つの成分を持つ <code>Vector3f</code> の計算を、数式に近い形で書けます。</p>
+    <p>C++ では、クラスに対する <code>+</code> や <code>*</code> の動きを、メンバー関数かクラスの外の関数で決められます。PX4 の行列のライブラリもこれを使っていて、3つの成分を持つ <code>Vector3f</code> の計算を、数式に近い形で書けます。</p>
     <div class="table-wrap"><table>
       <caption>表CPP.7 Vector3f の書き方</caption>
       <thead><tr><th>書き方</th><th>意味</th></tr></thead>
@@ -436,7 +436,7 @@ private:
 
   <section class="chapter-section" aria-labelledby="sources">
     <h2 id="sources"><span class="sec-no">CPP.12</span> 出典</h2>
-    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、PX4 のソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。C++ の文法と Google の規約は、cppreference.com（CC BY-SA 3.0）と Google C++ Style Guide（CC BY 3.0）で内容を確かめました。文章とコードは写していません。</p>
+    <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、PX4 のソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。C++ の文法（ページの末尾に書いたものを除く）と Google の規約は、cppreference.com（CC BY-SA 3.0）と Google C++ Style Guide（CC BY 3.0）で内容を確かめました。文章とコードは写していません。</p>
     <ul class="sources">
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/docs/en/contribute/code.md">PX4 Guide (v1.18): Source Code Management</a>（名前の付け方）</li>
       <li><a href="https://google.github.io/styleguide/cppguide.html">Google C++ Style Guide</a>（名前の付け方、複数のクラスの継承）</li>
@@ -456,7 +456,7 @@ private:
 </div></main>
 
 <footer><div class="wrap">
-  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は、PX4 については公式の文書とソースコードで、C++ の文法については cppreference.com で確かめています。ただし、public・protected・final・const・std::array などの説明は、資料と照らしていません。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は、PX4 については公式の文書とソースコードで、C++ の文法については cppreference.com で確かめています。ただし、public・private・protected、struct と class の違い、friend、final、const、( ) で値を渡す宣言、基底クラスの関数を名前を付けて呼ぶ書き方、std::array、std::make_shared で作ったものが消える時期、static_cast と C 言語の型変換の対応などは、資料と照らしていません。= default と = delete は、資料の要約だけで確かめています。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
 </div></footer>
 </body>
 </html>

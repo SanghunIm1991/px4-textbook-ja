@@ -5,7 +5,7 @@ PX4 を2時間ほど触ってみた人が、その中身を体系的に理解し
 **読む**: https://sanghunim1991.github.io/px4-textbook-ja/
 
 - **PX4 の公式のものではありません。** 設定や飛行の前には、使う版の[公式の文書](https://docs.px4.io/)で確かめてください。
-- 生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。法令は、官公庁の資料で確かめています。実機編2の部品・電池・店は、各社と NITE（製品評価技術基盤機構）のページで確かめています。補章の C++ の文法は、cppreference.com で確かめています。ただし、public・protected・final・const・std::array などの説明は、資料と照らしていません。
+- 生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。法令は、官公庁の資料で確かめています。実機編2の部品・電池・店は、各社と NITE（製品評価技術基盤機構）のページで確かめています。補章の C++ の文法は、cppreference.com で確かめています。ただし、public・private・protected、struct と class の違い、friend、final、const、( ) で値を渡す宣言、基底クラスの関数を名前を付けて呼ぶ書き方、std::array、std::make_shared で作ったものが消える時期、static_cast と C 言語の型変換の対応などは、資料と照らしていません。`= default` と `= delete` は、資料の要約だけで確かめています。
 - 対象の版は PX4 v1.18 です。
 
 ## 読む前に必要な知識
