@@ -675,7 +675,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
         <tr><td><code>UAVCAN_NODE_ID</code></td><td>フライトコントローラのノード ID</td><td>1</td></tr>
       </tbody>
     </table></div>
-    <p>つまずきやすいのは <code>UAVCAN_SUB_*</code> です。測距センサなどは、つないだだけでは値が来ません。対応するパラメータを 1 にしてください。ノード ID を自動で決めるには、SD カードも必要です。</p>
+    <p>つまずきやすいのは <code>UAVCAN_SUB_*</code> です。測距センサなどは、つないだだけでは値が来ません。対応するパラメータを 1 にしてください。PX4 がノード ID を自動で決めるには、SD カードも必要です。</p>
     <p>ESC もつなぐときは、センサとは別の CAN の端子に分けると、通信が混み合うのを避けられます。ESC に使う端子は <code>UAVCAN_ESC_IFACE</code> で選びます。ただし、PX4 は CAN2 の端子ではノード ID を自動で決めません。CAN2 だけにつなぐ機器には、機器の側でノード ID を設定しておきます。PX4 が ESC に指令を送る頻度は、v1.18.0 のソースコードでは最大 400 Hz です（公式の文書には 200 Hz と書かれています）。</p>
     <p>つながっている機器は、シェルの <code>uavcan status</code> で一覧できます。</p>
   </section>
@@ -687,9 +687,9 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
       <caption class="sr-only">ESC のプロトコルの比較</caption>
       <thead><tr><th>プロトコル</th><th>信号</th><th>特徴</th></tr></thead>
       <tbody>
-        <tr><td>PWM（Pulse Width Modulation）</td><td>1000〜2000 μs のパルスの幅で伝える。毎秒 50〜490 回</td><td>ほとんどの ESC で使える。ESC ごとに校正が必要</td></tr>
+        <tr><td>PWM（Pulse Width Modulation）</td><td>1000〜2000 μs のパルスの幅で伝える。ESC が受け取れるのは、一般に毎秒 50〜490 回（PX4 の既定は 400 回。<a href="ch12-outputs.html#s5-1">12.5.1</a>）</td><td>ほとんどの ESC で使える。ESC ごとに校正が必要</td></tr>
         <tr><td>OneShot125</td><td>PWM の8分の1の幅（125〜250 μs）のパルス</td><td>PWM より速い。校正は必要。DShot が使えるなら DShot を選ぶ</td></tr>
-        <tr><td>DShot</td><td>デジタルの信号。速さによって DShot150、300、600 がある</td><td>校正がいらない。誤りを検出できる。回転の向きも設定で変えられる。速いものほど遅れが短い。配線が長い大きな機体では、遅いもののほうが安定する</td></tr>
+        <tr><td>DShot</td><td>デジタルの信号。PX4 で選べる速さは DShot150、300、600</td><td>校正がいらない。誤りを検出できる。回転の向きも設定で変えられる。速いものほど遅れが短い。配線が長い大きな機体では、遅いもののほうが安定する</td></tr>
         <tr><td><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a></td><td>CAN のメッセージ</td><td>長いケーブルに強い。<code>UAVCAN_ENABLE</code> を 3 にする</td></tr>
       </tbody>
     </table></div>
