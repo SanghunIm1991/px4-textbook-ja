@@ -19,6 +19,7 @@ docs/qa_log.md は追記だけを受け付ける（書いた行は書き換え�
 @@.
 
 @@+ は末尾への追記で、@@. の行までを足す。改行は、相手のファイルの改行（CRLF か LF）に合わせる。
+QA表に足した行に、これからの進め方を言う文（「次から」「今後」など）があれば、手順書に反映したかを確かめるために出す（止めない。言い方が違う文は拾えない）。
 見ないもの: 直した文の正しさと、同じことを書いたほかの箇所。
 自己点検: py -3.13 -I tools/apply_edits.py --self-test
 """
@@ -33,6 +34,7 @@ sys.stderr.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = "docs/qa_log.md"
 ARCHIVE = "docs/qa_archive/"
+RULE = re.compile(r"[^。|「」]*(?:次から|次の[^。、|「」]{1,12}からは|今後|これから|以後)[^。|]*")
 ROW = re.compile(r"\| \d{4}-\d\d-\d\d \|(?:[^|\\\n]|\\.)+\|(?:[^|\\\n]|\\.)+\|(?:[^|\\\n]|\\.)+\|")
 
 
@@ -74,6 +76,11 @@ def parse(text):
     return edits
 
 
+def promises(edits):
+    """QA表に足す行から、これからの進め方を言う文を抜き出す。"""
+    return [m.group().strip() for path, old, add in edits if path == LOG and old is None for m in RULE.finditer(add)]
+
+
 def plan(edits, texts):
     """texts（{ファイル: 中身}）に edits を当て、(新しい中身, 問題の一覧) を返す。"""
     new, problems = dict(texts), []
@@ -113,6 +120,9 @@ def self_test():
     edits = parse("# 注釈\n@@ a.html\n<<<<\n甲\n乙\n====\n丙\n>>>>\n<<<<\n丙\n====\n\n>>>>\n@@+ docs/qa_log.md\n| 2026-01-01 | a | b | c |\n@@.\n")
     ok, none = plan(edits, {"a.html": "x\r\n甲\r\n乙\r\ny\r\n", LOG: "| 表 |\n"})
     failed = []
+    found = promises([(LOG, None, "| 2026-01-01 | 図 | 次の図を見せた。今後の予定 | 甲。次の動く図からは、表だけで承認を求めず、試作を見せる。乙 |\n"), ("a.html", "甲", "今後は")])
+    if found != ["今後の予定", "次の動く図からは、表だけで承認を求めず、試作を見せる"]:
+        failed.append(f"進め方の文 {found}")
     if none or ok != {"a.html": "x\r\n\r\ny\r\n", LOG: "| 表 |\n| 2026-01-01 | a | b | c |\n"}:
         failed.append(f"正しい一覧 {ok} {none}")
     texts = {"a.html": "甲甲\n", LOG: "| 2026-01-01 | a | b | c |\n", "b.md": "改行なし", ARCHIVE + "a.md": "| 2025-01-01 | a | b | c |\n"}
@@ -182,6 +192,8 @@ def run(root, tracked, text, label, write):
     print(f"{'書いた' if write else '当たる（まだ書いていない）'}: 直し {len(edits)} 件、{'、'.join(changed)}")
     for copy in copies.values() if write else ():
         print(f"控え: work/before-{label}/{os.path.basename(copy)}")
+    for sentence in promises(edits):
+        print(f"手順書に反映したか（決まりでなければそのまま）: {sentence[:160]}")
     return 0
 
 
