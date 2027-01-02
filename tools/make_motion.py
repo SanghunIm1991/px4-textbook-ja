@@ -15,7 +15,7 @@ turn tilt 0:0 6:0 6.6:11 13.5:0
 
 1行目は、クラスの名前の初めの部分と、1周の秒数。show は見せる時間（ほかの時間は消す）。move は 秒:横 か 秒:横,縦（px）、turn は 秒:角度（度、時計回り）で、間は一定の速さで動く。
 fade は、1周の初めと終わりだけ消して、元の位置へ飛ぶのを隠す。クラス .wq-now1 などを付けた部品が動く。
-段階は show now1、now2、… で書く。ほかの show の文字が段階の途中で出入りすれば、問題として止める（読者に「何かを見逃したか」と思わせないため。動くメッセージの札〈tag〉は除く）。
+段階は show now1、now2、… で書く。ほかの show の文字が段階の途中で出入りすれば、問題として止める（読者に「何かを見逃したか」と思わせないため。動くメッセージの札〈tag〉は除く。札は、動きのクラスを付けた専用の g で囲み、四角を文字より先に書く。ほかの置き方では札も止まる）。
 見ないもの: 秒数が図の意味に合うか、止まった図の見た目（opacity や transform の初めの値は、ページに手で書く）、表を使わずに手で書いた動き。
 自己点検: py -3.13 -I tools/make_motion.py --self-test
 """
@@ -125,8 +125,8 @@ class Texts(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         classes = (dict(attrs).get("class") or "").split()
-        if "tag" in classes and self.stack:
-            self.stack[-1][1].append("tag")  # 札の四角は文字の前に並ぶので、囲む g ごと札とみなす
+        if "tag" in classes and self.stack and self.stack[-1][0] == "g" and self.stack[-1][1]:
+            self.stack[-1][1].append("tag")  # 札の四角は文字の前に並ぶので、囲む g ごと札とみなす。クラスの無い g と svg には広げない（札でない文字まで外れるため）
         if tag not in ("input", "br", "img", "meta", "link", "hr", "wbr", "source", "col"):
             self.stack.append((tag, classes))
 
@@ -167,7 +167,7 @@ def self_test():
     failed = []
     figure = '/* 動きの表 wq 10\nshow now1 0-4\nshow now2 4-10\nshow a {}\n*/\n/* 動きの表 wq 終わり */</style><input class="wq-a"><svg><g class="wq-a{}">{}</g></svg>'
     for span, tag, inside, want in (("4-7", "", "<g><text>突風</text></g>", 1), ("4-10", "", "<text>突風</text>", 0), ("4-7 7-10", "", "<text>突風</text>", 0),
-                                    ("5-7", "", '<rect class="tag" x="1"/><text>札</text>', 0),("5-7", "", '<rect x="1"/>', 0), ("5-7", "", "</g><g><text>外</text>", 0)):
+                                    ("5-7", "", '<rect class="tag" x="1"/><text>札</text>', 0),("5-7", "", '</g><rect class="tag" x="1"/><g class="wq-a"><text>札でない</text>', 1), ("5-7", "", '<rect x="1"/>', 0), ("5-7", "", "</g><g><text>外</text>", 0)):
         if len(late_texts(figure.format(span, tag, inside))) != want:
             failed.append(f"段階の途中の文字 {span} {inside}")
     page = "a\n/* 動きの表 wq 10\nshow now 0-2 5-10\nmove go fade 0:0 5:10,-4 10:10\nturn tip 0:0 10:-8\n*/\n/* 動きの表 wq 終わり */\nb\n"
