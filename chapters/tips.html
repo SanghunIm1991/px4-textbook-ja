@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tips集 — PX4の教科書</title>
-<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯、ArduPilot との違い、ジンバルロック、クォータニオン、PX4 の開発への加わり方、設定や機能がいつ決まるか、NuttX とリアルタイム性を収める。">
+<meta name="description" content="本文を読むのに必須ではないが、知っていると役に立つ話題を集めた付録。PX4 が生まれた経緯、ArduPilot との違い、ジンバルロック、クォータニオン、PX4 の開発への加わり方、設定や機能がいつ決まるか、NuttX とリアルタイム性、DroneCAN と自動車の CAN・CAN FD の違いを収める。">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body class="with-toc">
@@ -13,7 +13,7 @@
   <h1><span class="chapter-no">付録（TIPS）</span>Tips集</h1>
   <dl class="meta">
     <div><dt>使い方</dt><dd>気になる話題だけ読む</dd></div>
-    <div><dt>前提</dt><dd><a href="#s1">TIPS.1</a>・<a href="#s2">TIPS.2</a> は第1章、<a href="#s3">TIPS.3</a>・<a href="#s4">TIPS.4</a> は第0章、<a href="#s5">TIPS.5</a> は第15章、<a href="#s6">TIPS.6</a> は第13章と第14章、<a href="#s7">TIPS.7</a> は第3章と第5章</dd></div>
+    <div><dt>前提</dt><dd><a href="#s1">TIPS.1</a>・<a href="#s2">TIPS.2</a> は第1章、<a href="#s3">TIPS.3</a>・<a href="#s4">TIPS.4</a> は第0章、<a href="#s5">TIPS.5</a> は第15章、<a href="#s6">TIPS.6</a> は第13章と第14章、<a href="#s7">TIPS.7</a> は第3章と第5章、<a href="#s8">TIPS.8</a> は第4章</dd></div>
     <div><dt>対象の版</dt><dd>PX4 v1.18</dd></div>
   </dl>
 </div></header>
@@ -40,7 +40,8 @@
       <li><a href="#s5"><span class="sec-no">TIPS.5</span> PX4 の開発に加わる</a></li>
       <li><a href="#s6"><span class="sec-no">TIPS.6</span> いつ、何が決まるか</a></li>
       <li><a href="#s7"><span class="sec-no">TIPS.7</span> NuttX とリアルタイム性</a></li>
-      <li><a href="#sources"><span class="sec-no">TIPS.8</span> 出典</a></li>
+      <li><a href="#s8"><span class="sec-no">TIPS.8</span> DroneCAN と、自動車の CAN・CAN FD</a></li>
+      <li><a href="#sources"><span class="sec-no">TIPS.9</span> 出典</a></li>
     </ol>
     <p class="toc-extra"><a href="abbreviations.html">略語集</a></p>
   </nav>
@@ -466,8 +467,107 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
     <p>ここまでしても、「絶対に遅れない」と証明できたわけではありません。言えるのは、「決めた間隔と長さの上限が守られる限り、間に合う」ということです。上限の値は測ったものなので、余裕を大きめに取ります。コードや PX4 の版を変えたら、測り直してください。</p>
   </section>
 
+  <section class="chapter-section" aria-labelledby="s8">
+    <h2 id="s8"><span class="sec-no">TIPS.8</span> DroneCAN と、自動車の CAN・CAN FD</h2>
+    <p>CAN はもともと、自動車のために Bosch が作り、1986年に発表した通信です。自動車で CAN や CAN FD（CAN with Flexible Data-Rate）を扱った人は、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> がそれらと何が違うのか、CAN FD を PX4 で使えるのかが気になるはずです。配線とパラメータは <a href="ch04-communication.html#s7-2">4.7.2</a> で説明したので、ここでは違いに絞ります。</p>
+    <p>先に答えをまとめます。CAN と CAN FD は、データをフレームという単位で送る方式です。<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> は、その上で、データの意味や機器の番号を決めるプロトコルです。CAN に代わるものではなく、CAN を使って動きます。PX4 v1.18.0 の <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> が使うのは従来の CAN で、CAN FD は使いません。</p>
+
+    <h3 id="s8-1"><span class="sec-no">TIPS.8.1</span> 比べる階層が違う</h3>
+    <p>CAN が決めているのは、ID と最大8バイトのデータを、線に流す方法までです。届いた8バイトが温度なのか回転数なのかは、CAN だけでは分かりません。自動車でもドローンでも、その意味を決める約束を CAN の上に載せています。図TIPS.3 で、どの約束がどの階層に当たるかを比べます。</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 800 350" role="img" aria-label="通信の階層の比較。上から、データの意味、長いデータの分割、フレームの送り方、線の4段。自動車では、データの意味を DBC や J1939 や UDS、長いデータの分割を ISO-TP など、フレームの送り方を CAN と CAN FD が受け持つ。PX4 v1.18.0 では、上の2段を DroneCAN、フレームの送り方を CAN が受け持つ。線はどちらも2本1組">
+          <text class="t-b" x="350" y="28" text-anchor="middle">自動車の例</text>
+          <text class="t-b" x="640" y="28" text-anchor="middle">PX4 v1.18.0</text>
+          <text class="t-s" x="20" y="80">データの意味</text>
+          <text class="t-s" x="20" y="156">長いデータの分割</text>
+          <text class="t-s" x="20" y="232">フレームの送り方</text>
+          <text class="t-s" x="20" y="308">線</text>
+          <rect class="box-sub" x="220" y="44" width="260" height="60" rx="8"/>
+          <text class="t-b" x="350" y="79" text-anchor="middle">DBC、J1939、UDS</text>
+          <rect class="box-sub" x="220" y="120" width="260" height="60" rx="8"/>
+          <text class="t-b" x="350" y="155" text-anchor="middle">ISO-TP など</text>
+          <rect class="box-sub" x="220" y="196" width="260" height="60" rx="8"/>
+          <text class="t-b" x="350" y="231" text-anchor="middle">CAN、CAN FD</text>
+          <rect class="box" x="510" y="44" width="260" height="136" rx="8"/>
+          <text class="t-b" x="640" y="117" text-anchor="middle">DroneCAN</text>
+          <rect class="box-sub" x="510" y="196" width="260" height="60" rx="8"/>
+          <text class="t-b" x="640" y="231" text-anchor="middle">CAN</text>
+          <rect class="box-sub" x="220" y="272" width="550" height="60" rx="8"/>
+          <text class="t-b" x="495" y="307" text-anchor="middle">2本1組の線</text>
+        </svg>
+      </div>
+      <figcaption>図TIPS.3 CAN の上に載る約束の比較（簡略化した図で、段をまたぐ細かい決まりは省いた。濃い枠が DroneCAN の決める範囲）</figcaption>
+    </figure>
+    <p>自動車の側の名前は、次のものを指します。</p>
+    <ul>
+      <li><strong>DBC</strong>: どの ID の何ビット目が何の信号かを書いた、テキストのファイルです。線を流れるプロトコルではなく、データを読み解くための表です。</li>
+      <li><strong>J1939</strong>: トラックやバスなどの大型の車両で使う、共通のプロトコルです。</li>
+      <li><strong>UDS</strong>（Unified Diagnostic Services）: 故障の診断のために、検査の機器と車載の制御装置がやり取りするプロトコルです。</li>
+      <li><strong>ISO-TP</strong>（ISO 15765-2）: 1つのフレームに入らないデータを分けて送るプロトコルで、CAN で UDS を使うときの土台です。</li>
+    </ul>
+    <p><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> と比べる相手は、CAN や CAN FD よりも、J1939 のような上の階層のプロトコルです。</p>
+
+    <h3 id="s8-2"><span class="sec-no">TIPS.8.2</span> CAN と CAN FD の違い</h3>
+    <p>CAN FD は、1回に送れる量と速度を増やした CAN です。GM と Bosch が2011年に開発を始めました。車載の制御装置にソフトウェアを書き込む時間を短くすることが、動機の1つでした。</p>
+    <div class="table-wrap"><table>
+      <caption>表TIPS.4 CAN と CAN FD の違い</caption>
+      <thead><tr><th class="min-col">項目</th><th>CAN</th><th>CAN FD</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1フレームのデータ</th><td>最大8バイト</td><td>最大64バイト。8バイトを超える長さは、12、16、20、24、32、48、64 から選ぶ</td></tr>
+        <tr><th scope="row">速度</th><td>フレームの全体が同じ速度で、最大 1 Mbit/s</td><td>ID を送る部分は最大 1 Mbit/s。データの部分は、もっと速くできる</td></tr>
+        <tr><th scope="row">もう一方のフレーム</th><td>CAN FD のフレームは読めない</td><td>CAN のフレームも送受信できる</td></tr>
+      </tbody>
+    </table></div>
+    <p>CAN FD が途中で速度を変えるのは、ID の部分だけは速くできないためです。複数の機器が同時に送り始めると、ID を1ビットずつ比べ、値の小さいほうが送り続けます。負けた機器は、送るのをやめて次の機会を待ちます。比べている間は、線の両端にある機器どうしでも、相手が送ったビットを同じ1ビットの時間のうちに確かめ合います。1ビットの時間は、信号が線を往復する時間より長くなければならないので、線が長いほど速度を下げます。勝った機器が決まれば、送り手は1つだけになるので、データの部分は速くできます。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p>CAN FD のフレームを流すバスに、従来の CAN にしか対応しない機器をつながないでください。その機器は CAN FD のフレームを誤りとみなすので、通信が乱れます。1台でも混ざるなら、全部の機器を従来の CAN で動かします。</p></div>
+
+    <h3 id="s8-3"><span class="sec-no">TIPS.8.3</span> DroneCAN が CAN に足すもの</h3>
+    <p>CAN の ID には11ビットと29ビットの2種類があり、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> は29ビットだけを使います。センサの値やモーターへの指令を運ぶメッセージでは、29ビットを次のように分けます。</p>
+    <div class="table-wrap"><table>
+      <caption>表TIPS.5 DroneCAN のメッセージの ID の分け方（上位のビットから）</caption>
+      <thead><tr><th class="min-col">欄</th><th class="min-col">長さ</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">優先度</th><td>5ビット</td><td>0 が最も強く、31 が最も弱い。ID の先頭にあるので、同時に送り始めると、優先度の強いメッセージが勝つ</td></tr>
+        <tr><th scope="row">データ型の番号</th><td>16ビット</td><td>GNSS の測位、電池の状態、ESC への指令などの種類</td></tr>
+        <tr><th scope="row">種別</th><td>1ビット</td><td>メッセージでは 0。相手を決めて問い合わせるとき（サービス）は 1 で、ほかの欄の分け方も変わる</td></tr>
+        <tr><th scope="row">送り手のノード ID</th><td>7ビット</td><td>1〜127 の、機器ごとの番号</td></tr>
+      </tbody>
+    </table></div>
+    <p>メッセージに宛先が無い点は、もとの CAN と同じです。送り手はデータ型の番号を付けて流し、必要とする機器が選んで受け取ります。uORB の publish / subscribe と似た考え方です。</p>
+    <p>長いデータは、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> が自分で分けて送ります。各フレームの最後の1バイトは、先頭か末尾かなどを示す管理用なので、データに使えるのは7バイトです。7バイトを超えるデータは複数のフレームに分け、先頭に2バイトの CRC を付けます。たとえば14バイトのデータは、CRC を足した16バイトを 7、7、2 に分け、3つのフレームで送ります。</p>
+    <p>この CRC の計算には、データ型の定義から作った値も混ぜます。送り手と受け手で定義が食い違うと CRC が合わず、受け手はそのデータを捨てます。7バイト以下のデータにはこの CRC が付かないので、定義が食い違っていても、そのまま読んでしまうことがあります。</p>
+    <p><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> は、機器を管理する方法も決めています。</p>
+    <ul>
+      <li>どの機器も、自分の状態を1秒以内の間隔で送り続けます。3秒途絶えた機器は、つながっていないとみなされます。</li>
+      <li>ノード ID を自動で割り当てる手順があります（PX4 での使い方は <a href="ch04-communication.html#s7-2">4.7.2</a>）。</li>
+      <li>機器の名前やバージョンの問い合わせ、パラメータの読み書き、ファームウェアの更新の手順もあります。必須ではないので、対応していない機器もありえます。</li>
+    </ul>
+
+    <h3 id="s8-4"><span class="sec-no">TIPS.8.4</span> 自動車での使い方との違い</h3>
+    <p>自動車では、つなぐ機器と信号を、設計の段階で決めておくのが普通です。<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> は、別々の会社が作った機器を、あとから足したり取り替えたりする使い方に向いています。この違いは、表TIPS.6 のデータの意味と機器の番号の決め方に、特によく表れます。</p>
+    <div class="table-wrap"><table>
+      <caption>表TIPS.6 自動車での CAN の使い方と DroneCAN の比較</caption>
+      <thead><tr><th class="min-col">項目</th><th>自動車</th><th>DroneCAN</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">データの意味</th><td>乗用車では、メーカーが決める。DBC は、多くが非公開。大型の車両には、共通の J1939 がある</td><td>標準のデータ型が公開されている。同じ型に対応していれば、メーカーの違う機器の値も読める</td></tr>
+        <tr><th scope="row">機器の番号</th><td>多くは、設計のときに決めておく</td><td>自動で割り当てられる。手でも決められる</td></tr>
+        <tr><th scope="row">長いデータ</th><td>診断では ISO-TP で分ける</td><td>どのデータも、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の同じ方法で分ける</td></tr>
+        <tr><th scope="row">機器の状態</th><td>動作中の確かめ方は、メーカーやプロトコルによって違う。故障の診断では、検査の機器が UDS で問い合わせる</td><td>動作中の状態を、どの機器も同じ形のメッセージで送り続ける</td></tr>
+      </tbody>
+    </table></div>
+    <p>数珠つなぎの配線と、両端に入れる終端抵抗は、自動車で広く使われる高速の CAN と同じ考え方です。同じ線につなぐ機器の通信速度を全部そろえる点も変わりませんが、速度の値は確かめてください。PX4 の既定は 1 Mbit/s です。一方、自動車用のセンサを PX4 の CAN の端子につないでも、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> に対応していなければ、値は読めません。<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> に変換する機器を間に入れます。その機器用のドライバを自分で作る方法もありますが、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> のドライバが使っている端子は使えません。</p>
+    <div class="callout warn"><p class="callout-label">注意</p><p><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> のバスに、J1939 のように29ビットの ID を使う、ほかのプロトコルの機器をつながないでください。PX4 は29ビットの ID をすべて <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の欄として読むので、別のデータと取り違えるおそれがあります。11ビットの ID のフレームは無視しますが、バスの時間は使います。PX4 の別の CAN の端子に分けても、解決しません。<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> のドライバは、ビルドで有効にした CAN の端子を全部使い、受信も送信もするからです。ほかのプロトコルの機器は PX4 につながない別の線にまとめ、変換する機器を通して値を渡します。</p></div>
+
+    <h3 id="s8-5"><span class="sec-no">TIPS.8.5</span> PX4 で CAN FD は使えるか</h3>
+    <p><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の規格には、CAN FD で送る方法も書かれています。データの部分の速度は、1、2、4、5、8 Mbit/s から、ハードウェアに合わせて選びます。14バイトのデータなら、管理用の1バイトを足しても、16バイトのフレーム1つに収まります。</p>
+    <p>しかし、PX4 v1.18.0 は対応していません。FMUv6X などに載る STM32H7 には CAN FD の回路がありますが、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> のドライバがその機能を無効にしています。NXP のマイコンを使う FMUv6X-RT などは別のドライバ（SocketCAN）で動きますが、こちらも従来の CAN に固定しています。<code>UAVCAN_BITRATE</code> の上限も 1000000（1 Mbit/s）です。基板の資料に FDCAN1 のような名前があっても、それはマイコンの回路の名前で、CAN FD で通信できるという意味ではありません。</p>
+    <p><a class="term-link" href="https://ardupilot.org/ardupilot/">ArduPilot</a> には、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> で CAN FD を使う設定があります。PX4 でも、2026年8月に対応の提案が出ました。この提案そのものは取り込まれずに閉じられましたが、別の提案として進んでいるかどうかは未確認です。v1.18 より新しい版を使うときは、リリースノートで対応を確かめてください。</p>
+    <p>PX4 v1.18.0 で使う機器を選ぶときは、従来の CAN で動くことを確かめます。通信が混み合うときは、ESC を別の端子に分けます（<a href="ch04-communication.html#s7-2">4.7.2</a>）。センサが送る量を減らすには、機器の側の設定で、使わないメッセージを止めます。PX4 の <code>UAVCAN_SUB_*</code> を 0 にしても、PX4 が受け取らなくなるだけで、機器は送り続けます。</p>
+  </section>
+
   <section class="chapter-section" aria-labelledby="sources">
-    <h2 id="sources"><span class="sec-no">TIPS.8</span> 出典</h2>
+    <h2 id="sources"><span class="sec-no">TIPS.9</span> 出典</h2>
     <p>次の資料をもとに、要約・再構成しました（PX4 の文書は CC BY 4.0、PX4 のソースコードは BSD 3-Clause）。「抜粋」と示したコードは、行頭の字下げを詰めたほかは原文のままです。</p>
     <ul class="sources">
       <li><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License（Version 3）</a>（配布するときのソースコードの提供）</li>
@@ -514,6 +614,17 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
       <li>ワークキューとタイマー（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueue.cpp">WorkQueue.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueueManager.cpp">WorkQueueManager.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/Kconfig">Kconfig</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/nuttx/src/px4/stm/stm32_common/hrt/hrt.c">hrt.c</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceNode.cpp">uORBDeviceNode.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionInterval.cpp">SubscriptionInterval.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/include/containers/IntrusiveQueue.hpp">IntrusiveQueue.hpp</a></li>
       <li>計測と監視（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/perf/perf_counter.cpp">perf_counter.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/mixer_module/mixer_module.cpp">mixer_module.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/sensors/vehicle_imu/VehicleIMU.cpp">VehicleIMU.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/logger/logger.cpp">logger.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/logger/watchdog.cpp">watchdog.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/checks/cpuResourceCheck.cpp">cpuResourceCheck.cpp</a></li>
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/fmu-v6x/nuttx-config/nsh/defconfig">boards/px4/fmu-v6x/nuttx-config/nsh/defconfig</a>（FMUv6X の NuttX の設定）</li>
+      <li><a href="https://dronecan.github.io/Specification/4.1_CAN_bus_transport_layer/">DroneCAN Specification: CAN bus transport layer</a>（ID の分け方、長いデータの分割）</li>
+      <li><a href="https://dronecan.github.io/Specification/4.4_CANFD_bus_transport_layer/">DroneCAN Specification: CANFD bus transport layer</a>（CAN FD で送る方法）</li>
+      <li><a href="https://dronecan.github.io/Specification/6._Application_level_functions/">DroneCAN Specification: Application level functions</a>（機器の状態、番号の割り当て、更新）</li>
+      <li><a href="https://www.can-cia.org/can-knowledge/can-fd-the-basic-idea">CAN in Automation: CAN FD - The basic idea</a>（データの長さと2段の速度）</li>
+      <li><a href="https://www.can-cia.org/can-knowledge/history-of-can-technology">CAN in Automation: History of CAN technology</a>（CAN と CAN FD の由来、J1939）</li>
+      <li><a href="https://www.kernel.org/doc/html/latest/networking/iso15765-2.html">The Linux Kernel: ISO 15765-2 (ISO-TP)</a>（ISO-TP と UDS の関係）</li>
+      <li><a href="https://www.csselectronics.com/pages/can-dbc-file-database-intro">CSS Electronics: CAN DBC File Explained</a>（DBC の中身と公開の状況。企業の解説）</li>
+      <li><a href="https://ardupilot.org/copter/docs/common-uavcan-setup-advanced.html">ArduPilot: DroneCAN Setup</a>（CAN FD の設定）</li>
+      <li><a href="https://github.com/PX4/PX4-Autopilot/pull/28432">PX4-Autopilot の提案 #28432</a>（CAN FD への対応の提案と、機器を混ぜない注意。2027年1月2日に確認）</li>
+      <li><a href="https://docs.px4.io/v1.18/en/can/">PX4 Guide (v1.18): CAN</a>、<a href="https://docs.px4.io/v1.18/en/dronecan/">DroneCAN</a>（配線、標準のデータ型）</li>
+      <li>DroneCAN のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/uavcan/uavcan_drivers/stm32h7/driver/src/uc_stm32h7_can.cpp">uc_stm32h7_can.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/uavcan/uavcan_drivers/socketcan/driver/src/socketcan.cpp">socketcan.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/uavcan/uavcan_params.yaml">uavcan_params.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/drivers/uavcan/libdronecan/libuavcan">libuavcan</a>（フレームの組み立てと読み取り）</li>
     </ul>
   </section>
 

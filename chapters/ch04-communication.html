@@ -660,7 +660,7 @@ mavlink stream -d /dev/ttyS6 -s ATTITUDE -r 10   # FMUv6X の TELEM 1 で、同�
     <p>CAN は、2本1組の線に複数の機器をつなぐ接続です。ノイズに強く、長いケーブルでも安定するので、大きな機体で GNSS、ESC、測距センサなどをつなぐのに向いています。</p>
 
     <h3 id="s7-1"><span class="sec-no">4.7.1</span> DroneCAN を使う</h3>
-    <p>CAN で使うプロトコルは <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> です。以前は UAVCAN v0 と呼ばれていて、PX4 のモジュールやパラメータには、いまも <code>uavcan</code> という名前が残っています。後継として作られた Cyphal（UAVCAN v1）もありますが、PX4 での対応は途中で、対応する機器も多くありません。2つを同時に使うことはできません。</p>
+    <p>CAN で使うプロトコルは <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> です。以前は UAVCAN v0 と呼ばれていて、PX4 のモジュールやパラメータには、いまも <code>uavcan</code> という名前が残っています。後継として作られた Cyphal（UAVCAN v1）もありますが、PX4 での対応は途中で、対応する機器も多くありません。2つを同時に使うことはできません。自動車で使われる CAN や CAN FD との違いは、<a href="tips.html#s8">TIPS.8</a> で説明しています。</p>
 
     <h3 id="s7-2"><span class="sec-no">4.7.2</span> 配線と設定</h3>
     <p>機器は数珠つなぎにし、両端に 120 Ω の終端抵抗を1つずつ入れます。フライトコントローラや一部の GNSS には終端抵抗が入っているので、合わせて2つになるように数えてください。CAN の端子が2つある基板でも、機器ごとに別の端子につなぐのは誤りです。2つ目は、配線を二重にして故障に備えるときや、ESC をセンサと分けるときに使います。</p>
