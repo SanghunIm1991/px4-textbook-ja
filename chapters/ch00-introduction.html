@@ -419,7 +419,7 @@
     <p>多くのフライトコントローラには、IMU、気圧計、磁気センサ（コンパス）が載っています。外付けのセンサもつなげます。IMU（Inertial Measurement Unit）は、加速度センサとジャイロ（角速度を測るセンサ）をまとめた部品です。</p>
     <p>PX4 は、主に IMU の値から機体の姿勢を求めます。ただし、IMU だけに頼ると、時間がたつほど誤差がたまります。そこで、GNSS、気圧計、磁気センサの値も使って補正します。この補正の仕組みが、第8章（状態推定）の主題です。</p>
     <h3 id="s6-2"><span class="sec-no">0.6.2</span> 操縦者の入力とテレメトリ</h3>
-    <p>RC（Remote Control）は、操縦者の操作を、手元の送信機から機体の受信機へ送る無線です。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> につないだジョイスティックでも操縦できますが、公式の文書は、新しい機体を初めて調整するときや、レースや曲技飛行のように遅れを小さくしたいときに、RC を使うよう勧めています。</p>
+    <p>RC（Remote Control）は、操縦者の操作を、手元の送信機から機体の受信機へ送る無線です。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> につないだゲームパッドなどのジョイスティックでも操縦できますが、公式の文書は、新しい機体を初めて調整するときや、レースや曲技飛行のように遅れを小さくしたいときに、RC を使うよう勧めています。</p>
     <p>テレメトリ無線は、地上局と機体が双方向に通信するための無線です。飛行中に機体の状態を見たり、パラメータやミッションを変えたりするのに使います。このとき使う通信の規格が、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a>（Micro Air Vehicle Message Marshalling Library）です。ドローン向けに作られた軽量な規格で、機体の状態や指令を、決まった形のメッセージにしてやり取りします。RC とテレメトリはどちらも無線ですが、RC は操縦の入力を、テレメトリは <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> のメッセージを運びます。</p>
     <h3 id="s6-3"><span class="sec-no">0.6.3</span> GNSS とコンパス</h3>
     <p>GNSS（Global Navigation Satellite System）は、衛星を使って位置を測る仕組みの総称です。米国の GPS もその1つです。自動で飛ぶモードのすべてと、手動の操縦を助けるモードの一部は、GNSS など、地球上での位置が分かる情報源が無いと使えません。</p>
