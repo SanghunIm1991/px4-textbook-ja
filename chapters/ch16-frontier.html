@@ -202,7 +202,7 @@
     <h2 id="s2"><span class="sec-no">16.2</span> Offboard モード: 外から目標を送る</h2>
 
     <h3 id="s2-1"><span class="sec-no">16.2.1</span> 2つのものを送る</h3>
-    <p>Offboard モードでは、外のプログラムが2つのものを送り続けます。プログラムが生きていることを示す合図と、目標値です。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a>（機体と地上局などの通信の約束）では、目標値のメッセージが合図を兼ねます。<a class="term-link" href="https://www.ros.org/">ROS 2</a> では分かれていて、合図は <code>OffboardControlMode</code>、目標値は <code>TrajectorySetpoint</code> などの別のトピックです（表16.2）。</p>
+    <p>Offboard モードでは、外のプログラムが2つのものを送り続けます。プログラムが生きていることを示す合図と、目標値です。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a>（機体と地上局などの通信の約束）で送る場合、PX4 は目標値のメッセージを合図としても扱います。<a class="term-link" href="https://www.ros.org/">ROS 2</a> では分かれていて、合図は <code>OffboardControlMode</code>、目標値は <code>TrajectorySetpoint</code> などの別のトピックです（表16.2）。</p>
     <div class="table-wrap"><table>
       <caption>表16.2 送り方ごとの、合図と目標値</caption>
       <thead><tr><th>送り方</th><th>合図</th><th>目標値</th><th>送れる目標の種類</th></tr></thead>

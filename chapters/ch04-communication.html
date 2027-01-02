@@ -255,7 +255,7 @@
       <li><strong>コマンドを送って、返事を受ける</strong>: 「アームする」「離陸する」のような依頼です。<code>COMMAND_LONG</code> か <code>COMMAND_INT</code> というメッセージに、<code>MAV_CMD_</code> で始まるコマンドの番号を入れて送ると、相手が <code>COMMAND_ACK</code> で結果を返します。返事が来なければ、同じ依頼を送り直します。</li>
       <li><strong>何度もやり取りして、確実に届ける</strong>: パラメータの読み書き、ミッションの転送、ファイルの転送です。欠けた部分は送り直します。</li>
     </ul>
-    <p>2つ目と3つ目のように、目的ごとに決まったやり取りの手順を、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> ではマイクロサービスと呼びます。手順を決めているのは <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> です。一方、どのメッセージをどの頻度で送り続けるかと、どのマイクロサービスに対応するかは、PX4 の側で決まります。送る内容と頻度は設定で変えられます（<a href="#s3-5">4.3.5</a>）。</p>
+    <p>2つ目と3つ目のように、目的ごとに決まったやり取りの手順を、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> ではマイクロサービスと呼びます。手順を決めているのは <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> です。一方、どのメッセージをどの頻度で送り続けるかと、どのマイクロサービスに対応するかは、PX4 の側で決まります。送る内容と頻度は設定で変えられます（<a href="#s3-5">4.3.5</a>）。ただし、<code>HEARTBEAT</code> を定期的に送ることは <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の決まりです（<a href="#s3-3">4.3.3</a>）。</p>
 
     <figure>
       <input class="play-switch" type="checkbox" id="play42" autocomplete="off" checked><label class="play-label" for="play42"><span>最初から見る</span></label>
@@ -406,7 +406,7 @@
 
     <h3 id="s3-3"><span class="sec-no">4.3.3</span> システム ID とコンポーネント ID</h3>
     <p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> では、1台の機体や1つの地上局をシステムと呼び、その中のフライトコントローラ、カメラ、ジンバルなどをコンポーネントと呼びます。それぞれに番号があり、PX4 の既定は、システム ID（<code>MAV_SYS_ID</code>）もコンポーネント ID（<code>MAV_COMP_ID</code>）も 1 です。1つの地上局に複数の機体をつなぐときは、機体ごとに <code>MAV_SYS_ID</code> を変えます。</p>
-    <p>相手がつながっているかは、<code>HEARTBEAT</code> で分かります。PX4 が毎秒1回送るメッセージで、機体の種類やオートパイロットの種類も入っています。テレメトリ無線では、4〜5回続けて届かなければ切断されたと考えるのが目安ですが、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の仕様で決まった回数ではありません。PX4 が地上局との通信の途切れと判断するまでの時間は、パラメータ <code>COM_DL_LOSS_T</code>（既定 10 秒）で決まります（<a href="ch09-commander-safety.html#s6-5">9.6.5</a>）。相手が何の機器かを知りたいときも、ID の番号から推測せず、<code>HEARTBEAT</code> の <code>type</code> と <code>autopilot</code> を見ます。</p>
+    <p>相手がつながっているかは、<code>HEARTBEAT</code> で分かります。PX4 が毎秒1回送るメッセージで、機体の種類やオートパイロットの種類も入っています。テレメトリ無線では、4〜5回続けて届かなければ切断されたと考えるのが目安ですが、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> の仕様で決まった回数ではありません。PX4 も、地上局から届く <code>HEARTBEAT</code> を見ています。途切れたと判断するまでの時間は、パラメータ <code>COM_DL_LOSS_T</code>（既定 10 秒）で決まります（<a href="ch09-commander-safety.html#s6-5">9.6.5</a>）。相手が何の機器かを知りたいときも、ID の番号から推測せず、<code>HEARTBEAT</code> の <code>type</code> と <code>autopilot</code> を見ます。</p>
 
     <h3 id="s3-4"><span class="sec-no">4.3.4</span> メッセージの定義を読む</h3>
     <p>メッセージの定義は、用途ごとの XML ファイルに分かれています。この1つひとつをダイアレクト（dialect）と呼びます。多くの機体が共通で使うのが <code>common.xml</code>、開発中の定義が <code>development.xml</code> です。PX4 は既定で <code>common</code> を使い、SITL のビルドだけ <code>development</code> を使います。</p>
