@@ -326,7 +326,8 @@
     <p>離陸の依頼への <code>COMMAND_ACK</code> は、依頼を受け付けたかどうかの返事で、離陸が終わった知らせではありません。離陸したかどうかは、そのあとに届く位置の値で確かめます。高さを指定しない依頼なら、マルチコプターは <code>MIS_TAKEOFF_ALT</code>（既定 2.5 m）の高さまで上がって止まります。</p>
 
     <h3 id="s3-2"><span class="sec-no">4.3.2</span> パケットの構造</h3>
-    <p>メッセージは、1つずつパケットに入れて送られます。PX4 が標準で使う <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 のパケットを、図4.3 に示します。自分で解析するプログラムを書くことは少ないものの、通信の記録を見て、誰が何を送ったかを調べるときに役立ちます。</p>
+    <p>メッセージは、1つずつパケットに入れて送られます。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> には、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 と <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 があります。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 は、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 のあとに作られた、今の形式です。パケットに署名を付けられるようになり（<a href="#s4">4.4</a>）、メッセージに項目を足せるようにもなりました。足された項目は、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 では届きません（<a href="#s3-4">4.3.4</a>）。</p>
+    <p>PX4 は、既定で <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 を使います。そのパケットを、図4.3 に示します。自分で解析するプログラムを書くことは少ないものの、通信の記録を見て、誰が何を送ったかを調べるときに役立ちます。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 190" role="img" aria-label="MAVLink 2 のパケットの構造。左から、開始の印、長さ、非互換フラグ、互換フラグ、連番、システム ID、コンポーネント ID、メッセージ ID（3バイト）で合計10バイトのヘッダ。続いて0から255バイトのペイロード、2バイトのチェックサム、署名を付ける場合のみ13バイトの署名。">
@@ -398,9 +399,8 @@
       </tbody>
     </table></div>
     <div class="callout ref">
-      <p class="callout-label">参考: <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 と <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2</p>
-      <p><a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 は、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 のあとに作られた、今の形式です。パケットに署名を付けられるようになり（<a href="#s4">4.4</a>）、メッセージに項目を足せるようにもなりました。足された項目は、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 では届きません（<a href="#s3-4">4.3.4</a>）。</p>
-      <p>PX4 は、v1.17 から、既定で <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 を使います。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 を使うのは、地上局やテレメトリ無線が古く、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 に対応していないときです。相手を更新できなければ、<code>MAV_PROTO_VER</code> を 1 にします。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 で送り始め、相手から <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 のパケットが届くと、送るほうも <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 に切り替わります。いま送っている形式は、<code>mavlink status</code> の <code>MAVLink version</code> で分かります。</p>
+      <p class="callout-label">参考: <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 を使うとき</p>
+      <p>PX4 の既定が <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 になったのは、v1.17 からです。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 を使うのは、地上局やテレメトリ無線が古く、<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 に対応していないときです。相手を更新できなければ、<code>MAV_PROTO_VER</code> を 1 にします。<a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 1 で送り始め、相手から <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 のパケットが届くと、送るほうも <a class="term-link" href="https://mavlink.io/en/">MAVLink</a> 2 に切り替わります。いま送っている形式は、<code>mavlink status</code> の <code>MAVLink version</code> で分かります。</p>
     </div>
 
     <h3 id="s3-3"><span class="sec-no">4.3.3</span> システム ID とコンポーネント ID</h3>
