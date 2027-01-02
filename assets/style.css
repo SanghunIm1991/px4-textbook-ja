@@ -95,9 +95,10 @@ nav.toc ol.numbered{list-style:none;padding-left:0} /* 番号を見出しと同�
 
 /* 囲み */
 .callout{border-left:4px solid;border-radius:6px;padding:14px 18px;display:flex;flex-direction:column;gap:8px}
-/* 枠の中の変数名・コード・表の見出しに敷く色。本文用の --code-bg は枠の地とほぼ同じ色で溶けるため、どの枠でも、その地の色より一段濃く（暗い表示では明るく）する。
-   12% は、変数名の多い枠でもうるさくならずに見分けられる濃さ（地との差は 1.26〜1.40。本文は 1.13〜1.17） */
-.callout{--code-bg:color-mix(in srgb,var(--ink) 12%,transparent)}
+/* 枠と、ページの地に直接置く章の冒頭の文（.lead・.name-hint）の中の、変数名・コード・表の見出しに敷く色。
+   節の白い面に合わせた --code-bg は、これらの地とほぼ同じ色で溶けるため、その地の色より一段濃く（暗い表示では明るく）する。
+   12% は、変数名の多い枠でもうるさくならずに見分けられる濃さ（地との差は 1.26〜1.40。節の中は 1.13〜1.17） */
+.callout,.lead,.name-hint{--code-bg:color-mix(in srgb,var(--ink) 12%,transparent)}
 .callout > .callout-label{font-weight:700;font-size:15px}
 .callout.point{border-color:var(--point);background:var(--point-bg)}
 .callout.point > .callout-label{color:var(--point)}
