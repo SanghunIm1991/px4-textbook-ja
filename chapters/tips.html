@@ -557,7 +557,7 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
       </tbody>
     </table></div>
     <p>数珠つなぎの配線と、両端に入れる終端抵抗は、自動車で広く使われる高速の CAN と同じ考え方です。同じ線につなぐ機器の通信速度を全部そろえる点も変わりませんが、速度の値は確かめてください。PX4 の既定は 1 Mbit/s です。一方、自動車用のセンサを PX4 の CAN の端子につないでも、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> に対応していなければ、値は読めません。<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> に変換する機器を間に入れます。その機器用のドライバを自分で作る方法もありますが、<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> のドライバが使っている端子は使えません。</p>
-    <div class="callout warn"><p class="callout-label">注意</p><p><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> のバスに、J1939 のように29ビットの ID を使う、ほかのプロトコルの機器をつながないでください。PX4 は29ビットの ID をすべて <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の欄として読むので、別のデータと取り違えるおそれがあります。11ビットの ID のフレームは無視しますが、バスの時間は使います。PX4 の別の CAN の端子に分けても、解決しません。<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> のドライバは、ビルドで有効にした CAN の端子を全部使い、受信も送信もするからです。ほかのプロトコルの機器は PX4 につながない別の線にまとめ、変換する機器を通して値を渡します。</p></div>
+    <div class="callout warn"><p class="callout-label">注意</p><p><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> のバスに、J1939 のように29ビットの ID を使う、ほかのプロトコルの機器をつながないでください。PX4 は29ビットの ID をすべて <a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の欄として読むので、別のデータと取り違えるおそれがあります。11ビットの ID のフレームは無視しますが、バスの時間は使います。PX4 の別の CAN の端子に分けても、FMUv6X や FMUv6X-RT では解決しません。<a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> のドライバは、ビルドで有効にした CAN の端子を全部使い、受信も送信もするからです。ほかのプロトコルの機器は PX4 につながない別の線にまとめ、変換する機器を通して値を渡します。</p></div>
 
     <h3 id="s8-5"><span class="sec-no">TIPS.8.5</span> PX4 で CAN FD は使えるか</h3>
     <p><a class="term-link" href="https://dronecan.github.io/">DroneCAN</a> の規格には、CAN FD で送る方法も書かれています。データの部分の速度は、1、2、4、5、8 Mbit/s から、ハードウェアに合わせて選びます。14バイトのデータなら、管理用の1バイトを足しても、16バイトのフレーム1つに収まります。</p>
@@ -637,7 +637,7 @@ Vector3f rate_setpoint = eq.emult(_proportional_gain);</code></pre>
 </div></main>
 
 <footer><div class="wrap">
-  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は PX4 の公式の文書とソースコードで確かめています。自動車の CAN と CAN FD は、CAN in Automation などのページで確かめましたが、一部は資料と照らしていません。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
 </div></footer>
 </body>
 </html>
