@@ -6,172 +6,6 @@
 <title>3. uORBとモジュールの実際 — PX4の教科書</title>
 <meta name="description" content="メッセージの定義（.msg）、publish / subscribe のクラス、メッセージのバージョン管理、モジュールの骨組み、シェルでの調べ方を、v1.18 のソースコードに沿って説明する章。">
 <link rel="stylesheet" href="../assets/style.css">
-<style>
-
-/* 図3.2: 13.2 秒で1周。時間は実際の長さではない。機体は一定の速さ（1 m を 3 秒）で進み、1・2・3・4 m を通るときに書き込む。止まった図は、段階4で読み終えたあとの絵。 */
-.uo-now{fill:none;stroke:var(--accent);stroke-width:4}
-.uo-run{fill:color-mix(in srgb,var(--accent) 24%,var(--surface));stroke:var(--ink);stroke-width:1.5}
-.uo-hide{opacity:0}
-.uo-arm{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linecap:round}
-.uo-known{stroke:var(--ink);stroke-width:1.8;stroke-dasharray:5 3;fill:none}
-.uo-tick{stroke:var(--box-line);stroke-width:1.5;stroke-dasharray:4 4}
-.uo-fly{transform:translate(509px,0)}
-/* 動きの表 uo 13.2
-show now1 0-1.7
-show now2 1.7-4.2
-show now3 4.2-11.2
-show now4 11.2-13.2
-show w1 1.2-1.7
-show w2 4.2-4.7
-show w3 7.2-7.7
-show w4 10.2-10.7
-show s0 0-1.7
-show s1 1.7-4.7
-show s2 4.7-7.7
-show s3 7.7-10.7
-show s4 10.7-13.2
-show note 1.8-2.4 4.8-5.3 7.8-8.3 10.7-11.2
-show r1 2.7-3.3
-show r4 11.4-11.9
-show k0 0-3.3
-show k1 3.3-11.9
-show k4 11.9-13.2
-show idle 0-2.4 4.2-5.3
-show going 2.4-4.2 11.2-13.2
-show queued 5.3-11.2
-show busy 4.2-11.2
-show free 0-4.2 11.2-13.2
-show lost2 7.7-13.2
-show lost3 10.7-13.2
-move write 0:0 1.2:0 1.7:56 1.8:0 4.2:0 4.7:56 4.8:0 7.2:0 7.7:56 7.8:0 10.2:0 10.7:56 10.8:0 13.2:0
-move tell 0:0 1.8:0 2.4:78 2.5:0 4.8:0 5.3:78 5.4:0 7.8:0 8.3:78 8.4:0 10.7:0 11.2:78 11.3:0 13.2:0
-move read 0:0 2.7:0 3.3:78 3.4:0 11.4:0 11.9:78 12:0 13.2:0
-move fly fade 0:63.6 0.15:68.9 13.05:524.7 13.2:530
-*/
-@media screen and (prefers-reduced-motion:no-preference){
-  .play-switch:checked ~ .diagram .uo-now1{animation:uo-now1 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-now2{animation:uo-now2 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-now3{animation:uo-now3 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-now4{animation:uo-now4 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-w1{animation:uo-w1 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-w2{animation:uo-w2 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-w3{animation:uo-w3 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-w4{animation:uo-w4 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-s0{animation:uo-s0 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-s1{animation:uo-s1 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-s2{animation:uo-s2 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-s3{animation:uo-s3 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-s4{animation:uo-s4 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-note{animation:uo-note 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-r1{animation:uo-r1 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-r4{animation:uo-r4 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-k0{animation:uo-k0 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-k1{animation:uo-k1 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-k4{animation:uo-k4 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-idle{animation:uo-idle 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-going{animation:uo-going 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-queued{animation:uo-queued 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-busy{animation:uo-busy 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-free{animation:uo-free 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-lost2{animation:uo-lost2 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-lost3{animation:uo-lost3 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-write{animation:uo-write 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-tell{animation:uo-tell 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-read{animation:uo-read 13.2s linear infinite}
-  .play-switch:checked ~ .diagram .uo-fly{animation:uo-fly 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-now1{animation:uo-now1-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-now2{animation:uo-now2-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-now3{animation:uo-now3-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-now4{animation:uo-now4-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-w1{animation:uo-w1-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-w2{animation:uo-w2-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-w3{animation:uo-w3-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-w4{animation:uo-w4-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-s0{animation:uo-s0-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-s1{animation:uo-s1-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-s2{animation:uo-s2-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-s3{animation:uo-s3-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-s4{animation:uo-s4-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-note{animation:uo-note-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-r1{animation:uo-r1-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-r4{animation:uo-r4-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-k0{animation:uo-k0-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-k1{animation:uo-k1-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-k4{animation:uo-k4-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-idle{animation:uo-idle-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-going{animation:uo-going-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-queued{animation:uo-queued-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-busy{animation:uo-busy-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-free{animation:uo-free-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-lost2{animation:uo-lost2-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-lost3{animation:uo-lost3-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-write{animation:uo-write-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-tell{animation:uo-tell-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-read{animation:uo-read-again 13.2s linear infinite}
-  .play-switch:not(:checked) ~ .diagram .uo-fly{animation:uo-fly-again 13.2s linear infinite}
-}
-@keyframes uo-now1{0%,12.8688%{opacity:1}12.8788%,100%{opacity:0}}
-@keyframes uo-now2{0%,12.8688%{opacity:0}12.8788%,31.8082%{opacity:1}31.8182%,100%{opacity:0}}
-@keyframes uo-now3{0%,31.8082%{opacity:0}31.8182%,84.8385%{opacity:1}84.8485%,100%{opacity:0}}
-@keyframes uo-now4{0%,84.8385%{opacity:0}84.8485%,100%{opacity:1}}
-@keyframes uo-w1{0%,9.0809%{opacity:0}9.0909%,12.8688%{opacity:1}12.8788%,100%{opacity:0}}
-@keyframes uo-w2{0%,31.8082%{opacity:0}31.8182%,35.5961%{opacity:1}35.6061%,100%{opacity:0}}
-@keyframes uo-w3{0%,54.5355%{opacity:0}54.5455%,58.3233%{opacity:1}58.3333%,100%{opacity:0}}
-@keyframes uo-w4{0%,77.2627%{opacity:0}77.2727%,81.0506%{opacity:1}81.0606%,100%{opacity:0}}
-@keyframes uo-s0{0%,12.8688%{opacity:1}12.8788%,100%{opacity:0}}
-@keyframes uo-s1{0%,12.8688%{opacity:0}12.8788%,35.5961%{opacity:1}35.6061%,100%{opacity:0}}
-@keyframes uo-s2{0%,35.5961%{opacity:0}35.6061%,58.3233%{opacity:1}58.3333%,100%{opacity:0}}
-@keyframes uo-s3{0%,58.3233%{opacity:0}58.3333%,81.0506%{opacity:1}81.0606%,100%{opacity:0}}
-@keyframes uo-s4{0%,81.0506%{opacity:0}81.0606%,100%{opacity:1}}
-@keyframes uo-note{0%,13.6264%{opacity:0}13.6364%,18.1718%{opacity:1}18.1818%,36.3536%{opacity:0}36.3636%,40.1415%{opacity:1}40.1515%,59.0809%{opacity:0}59.0909%,62.8688%{opacity:1}62.8788%,81.0506%{opacity:0}81.0606%,84.8385%{opacity:1}84.8485%,100%{opacity:0}}
-@keyframes uo-r1{0%,20.4445%{opacity:0}20.4545%,24.99%{opacity:1}25%,100%{opacity:0}}
-@keyframes uo-r4{0%,86.3536%{opacity:0}86.3636%,90.1415%{opacity:1}90.1515%,100%{opacity:0}}
-@keyframes uo-k0{0%,24.99%{opacity:1}25%,100%{opacity:0}}
-@keyframes uo-k1{0%,24.99%{opacity:0}25%,90.1415%{opacity:1}90.1515%,100%{opacity:0}}
-@keyframes uo-k4{0%,90.1415%{opacity:0}90.1515%,100%{opacity:1}}
-@keyframes uo-idle{0%,18.1718%{opacity:1}18.1818%,31.8082%{opacity:0}31.8182%,40.1415%{opacity:1}40.1515%,100%{opacity:0}}
-@keyframes uo-going{0%,18.1718%{opacity:0}18.1818%,31.8082%{opacity:1}31.8182%,84.8385%{opacity:0}84.8485%,100%{opacity:1}}
-@keyframes uo-queued{0%,40.1415%{opacity:0}40.1515%,84.8385%{opacity:1}84.8485%,100%{opacity:0}}
-@keyframes uo-busy{0%,31.8082%{opacity:0}31.8182%,84.8385%{opacity:1}84.8485%,100%{opacity:0}}
-@keyframes uo-free{0%,31.8082%{opacity:1}31.8182%,84.8385%{opacity:0}84.8485%,100%{opacity:1}}
-@keyframes uo-lost2{0%,58.3233%{opacity:0}58.3333%,100%{opacity:1}}
-@keyframes uo-lost3{0%,81.0506%{opacity:0}81.0606%,100%{opacity:1}}
-@keyframes uo-write{0%{transform:translate(0px,0)}9.0909%{transform:translate(0px,0)}12.8788%{transform:translate(56px,0)}13.6364%{transform:translate(0px,0)}31.8182%{transform:translate(0px,0)}35.6061%{transform:translate(56px,0)}36.3636%{transform:translate(0px,0)}54.5455%{transform:translate(0px,0)}58.3333%{transform:translate(56px,0)}59.0909%{transform:translate(0px,0)}77.2727%{transform:translate(0px,0)}81.0606%{transform:translate(56px,0)}81.8182%{transform:translate(0px,0)}100%{transform:translate(0px,0)}}
-@keyframes uo-tell{0%{transform:translate(0px,0)}13.6364%{transform:translate(0px,0)}18.1818%{transform:translate(78px,0)}18.9394%{transform:translate(0px,0)}36.3636%{transform:translate(0px,0)}40.1515%{transform:translate(78px,0)}40.9091%{transform:translate(0px,0)}59.0909%{transform:translate(0px,0)}62.8788%{transform:translate(78px,0)}63.6364%{transform:translate(0px,0)}81.0606%{transform:translate(0px,0)}84.8485%{transform:translate(78px,0)}85.6061%{transform:translate(0px,0)}100%{transform:translate(0px,0)}}
-@keyframes uo-read{0%{transform:translate(0px,0)}20.4545%{transform:translate(0px,0)}25%{transform:translate(78px,0)}25.7576%{transform:translate(0px,0)}86.3636%{transform:translate(0px,0)}90.1515%{transform:translate(78px,0)}90.9091%{transform:translate(0px,0)}100%{transform:translate(0px,0)}}
-@keyframes uo-fly{0%{transform:translate(63.6px,0);opacity:0}1.1364%{transform:translate(68.9px,0);opacity:1}98.8636%{transform:translate(524.7px,0);opacity:1}100%{transform:translate(530px,0);opacity:0}}
-@keyframes uo-now1-again{0%,12.8688%{opacity:1}12.8788%,100%{opacity:0}}
-@keyframes uo-now2-again{0%,12.8688%{opacity:0}12.8788%,31.8082%{opacity:1}31.8182%,100%{opacity:0}}
-@keyframes uo-now3-again{0%,31.8082%{opacity:0}31.8182%,84.8385%{opacity:1}84.8485%,100%{opacity:0}}
-@keyframes uo-now4-again{0%,84.8385%{opacity:0}84.8485%,100%{opacity:1}}
-@keyframes uo-w1-again{0%,9.0809%{opacity:0}9.0909%,12.8688%{opacity:1}12.8788%,100%{opacity:0}}
-@keyframes uo-w2-again{0%,31.8082%{opacity:0}31.8182%,35.5961%{opacity:1}35.6061%,100%{opacity:0}}
-@keyframes uo-w3-again{0%,54.5355%{opacity:0}54.5455%,58.3233%{opacity:1}58.3333%,100%{opacity:0}}
-@keyframes uo-w4-again{0%,77.2627%{opacity:0}77.2727%,81.0506%{opacity:1}81.0606%,100%{opacity:0}}
-@keyframes uo-s0-again{0%,12.8688%{opacity:1}12.8788%,100%{opacity:0}}
-@keyframes uo-s1-again{0%,12.8688%{opacity:0}12.8788%,35.5961%{opacity:1}35.6061%,100%{opacity:0}}
-@keyframes uo-s2-again{0%,35.5961%{opacity:0}35.6061%,58.3233%{opacity:1}58.3333%,100%{opacity:0}}
-@keyframes uo-s3-again{0%,58.3233%{opacity:0}58.3333%,81.0506%{opacity:1}81.0606%,100%{opacity:0}}
-@keyframes uo-s4-again{0%,81.0506%{opacity:0}81.0606%,100%{opacity:1}}
-@keyframes uo-note-again{0%,13.6264%{opacity:0}13.6364%,18.1718%{opacity:1}18.1818%,36.3536%{opacity:0}36.3636%,40.1415%{opacity:1}40.1515%,59.0809%{opacity:0}59.0909%,62.8688%{opacity:1}62.8788%,81.0506%{opacity:0}81.0606%,84.8385%{opacity:1}84.8485%,100%{opacity:0}}
-@keyframes uo-r1-again{0%,20.4445%{opacity:0}20.4545%,24.99%{opacity:1}25%,100%{opacity:0}}
-@keyframes uo-r4-again{0%,86.3536%{opacity:0}86.3636%,90.1415%{opacity:1}90.1515%,100%{opacity:0}}
-@keyframes uo-k0-again{0%,24.99%{opacity:1}25%,100%{opacity:0}}
-@keyframes uo-k1-again{0%,24.99%{opacity:0}25%,90.1415%{opacity:1}90.1515%,100%{opacity:0}}
-@keyframes uo-k4-again{0%,90.1415%{opacity:0}90.1515%,100%{opacity:1}}
-@keyframes uo-idle-again{0%,18.1718%{opacity:1}18.1818%,31.8082%{opacity:0}31.8182%,40.1415%{opacity:1}40.1515%,100%{opacity:0}}
-@keyframes uo-going-again{0%,18.1718%{opacity:0}18.1818%,31.8082%{opacity:1}31.8182%,84.8385%{opacity:0}84.8485%,100%{opacity:1}}
-@keyframes uo-queued-again{0%,40.1415%{opacity:0}40.1515%,84.8385%{opacity:1}84.8485%,100%{opacity:0}}
-@keyframes uo-busy-again{0%,31.8082%{opacity:0}31.8182%,84.8385%{opacity:1}84.8485%,100%{opacity:0}}
-@keyframes uo-free-again{0%,31.8082%{opacity:1}31.8182%,84.8385%{opacity:0}84.8485%,100%{opacity:1}}
-@keyframes uo-lost2-again{0%,58.3233%{opacity:0}58.3333%,100%{opacity:1}}
-@keyframes uo-lost3-again{0%,81.0506%{opacity:0}81.0606%,100%{opacity:1}}
-@keyframes uo-write-again{0%{transform:translate(0px,0)}9.0909%{transform:translate(0px,0)}12.8788%{transform:translate(56px,0)}13.6364%{transform:translate(0px,0)}31.8182%{transform:translate(0px,0)}35.6061%{transform:translate(56px,0)}36.3636%{transform:translate(0px,0)}54.5455%{transform:translate(0px,0)}58.3333%{transform:translate(56px,0)}59.0909%{transform:translate(0px,0)}77.2727%{transform:translate(0px,0)}81.0606%{transform:translate(56px,0)}81.8182%{transform:translate(0px,0)}100%{transform:translate(0px,0)}}
-@keyframes uo-tell-again{0%{transform:translate(0px,0)}13.6364%{transform:translate(0px,0)}18.1818%{transform:translate(78px,0)}18.9394%{transform:translate(0px,0)}36.3636%{transform:translate(0px,0)}40.1515%{transform:translate(78px,0)}40.9091%{transform:translate(0px,0)}59.0909%{transform:translate(0px,0)}62.8788%{transform:translate(78px,0)}63.6364%{transform:translate(0px,0)}81.0606%{transform:translate(0px,0)}84.8485%{transform:translate(78px,0)}85.6061%{transform:translate(0px,0)}100%{transform:translate(0px,0)}}
-@keyframes uo-read-again{0%{transform:translate(0px,0)}20.4545%{transform:translate(0px,0)}25%{transform:translate(78px,0)}25.7576%{transform:translate(0px,0)}86.3636%{transform:translate(0px,0)}90.1515%{transform:translate(78px,0)}90.9091%{transform:translate(0px,0)}100%{transform:translate(0px,0)}}
-@keyframes uo-fly-again{0%{transform:translate(63.6px,0);opacity:0}1.1364%{transform:translate(68.9px,0);opacity:1}98.8636%{transform:translate(524.7px,0);opacity:1}100%{transform:translate(530px,0);opacity:0}}
-/* 動きの表 uo 終わり */
-</style>
 </head>
 <body class="with-toc">
 <header class="masthead" id="top"><div class="wrap">
@@ -424,103 +258,7 @@ while (_cmd_sub.update(&amp;cmd)) {
 // init() の中で
 if (!_accel_sub.registerCallback()) { return false; }</code></pre>
     <p>気をつける点が1つあります。すでに列に並んでいるときは、もう1つ並ぶことはありません。<code>Run()</code> が動く前に3回 publish されても、<code>Run()</code> が動くのは1回です。キューのあるトピックを読むときは、<code>Run()</code> の中で、更新が無くなるまで繰り返し読みます。</p>
-    <p>図3.2は、飛んでいる機体の位置を、自作の処理が読む様子です。<code>ekf2</code> は、推定した位置をトピック <code>vehicle_local_position</code> に書き込みます。自作の処理は、このトピックの更新で動くように登録してあり、優先度の低いキューの <code>wq:lp_default</code> で動きます。</p>
-    <figure>
-      <input class="play-switch" type="checkbox" id="play32" autocomplete="off" checked><label class="play-label" for="play32"><span>最初から見る</span></label>
-      <div class="diagram">
-        <svg viewBox="0 0 800 376" role="img" aria-label="ekf2 が機体の位置をトピックに書き込み、自作の処理が読むまでの図。更新の通知に値は入っておらず、自作の処理は Run が動いたときにトピックから値を読む。同じキューの別の処理が長引いて Run が遅れる間に、2 m、3 m、4 m の3回が書き込まれると、2 m と 3 m は上書きされ、自作の処理が読めるのは最後の 4 m だけになる">
-          <defs>
-            <marker id="ahq3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker>
-          </defs>
-          <rect class="box" x="20" y="10" width="175" height="48" rx="8"/>
-          <text class="t-b" x="107" y="30" text-anchor="middle">1. 値を書き込む</text>
-          <text class="t-s" x="107" y="49" text-anchor="middle">ekf2 が位置を</text>
-          <rect class="uo-now uo-now1 uo-hide" x="20" y="10" width="175" height="48" rx="8"/>
-          <line class="line" x1="195" y1="34" x2="215" y2="34" marker-end="url(#ahq3)"/>
-          <rect class="box" x="215" y="10" width="175" height="48" rx="8"/>
-          <text class="t-b" x="302" y="30" text-anchor="middle">2. 通知で読みに行く</text>
-          <text class="t-s" x="302" y="49" text-anchor="middle">値は読む側が取る</text>
-          <rect class="uo-now uo-now2 uo-hide" x="215" y="10" width="175" height="48" rx="8"/>
-          <line class="line" x1="390" y1="34" x2="410" y2="34" marker-end="url(#ahq3)"/>
-          <rect class="box" x="410" y="10" width="175" height="48" rx="8"/>
-          <text class="t-b" x="497" y="30" text-anchor="middle">3. 読むのが遅れる</text>
-          <text class="t-s" x="497" y="49" text-anchor="middle">その間に3回書き込まれる</text>
-          <rect class="uo-now uo-now3 uo-hide" x="410" y="10" width="175" height="48" rx="8"/>
-          <line class="line" x1="585" y1="34" x2="605" y2="34" marker-end="url(#ahq3)"/>
-          <rect class="box" x="605" y="10" width="175" height="48" rx="8"/>
-          <text class="t-b" x="692" y="30" text-anchor="middle">4. 最後の値だけ読む</text>
-          <text class="t-s" x="692" y="49" text-anchor="middle">Run() は1回</text>
-          <rect class="uo-now uo-now4" x="605" y="10" width="175" height="48" rx="8"/>
-          <rect class="box" x="20" y="100" width="100" height="90" rx="8"/>
-          <text class="t-m" x="70" y="140" text-anchor="middle">ekf2</text>
-          <text class="t-s" x="70" y="160" text-anchor="middle">位置を推定する</text>
-          <path class="line" d="M120,145 H240" marker-end="url(#ahq3)"/>
-          <text class="t-s" x="178" y="128" text-anchor="middle">publish()</text>
-          <g class="uo-write">
-            <g class="uo-w1 uo-hide"><rect class="tag" x="124" y="136" width="50" height="18"/><text class="t-b" x="149" y="150" text-anchor="middle">1 m</text></g>
-            <g class="uo-w2 uo-hide"><rect class="tag" x="124" y="136" width="50" height="18"/><text class="t-b" x="149" y="150" text-anchor="middle">2 m</text></g>
-            <g class="uo-w3 uo-hide"><rect class="tag" x="124" y="136" width="50" height="18"/><text class="t-b" x="149" y="150" text-anchor="middle">3 m</text></g>
-            <g class="uo-w4 uo-hide"><rect class="tag" x="124" y="136" width="50" height="18"/><text class="t-b" x="149" y="150" text-anchor="middle">4 m</text></g>
-          </g>
-          <rect class="store" x="240" y="100" width="180" height="90"/>
-          <path class="store-edge" d="M240,100 H420 M240,190 H420"/>
-          <text class="t-m" x="330" y="122" text-anchor="middle">vehicle_local_position</text>
-          <text class="t-b uo-s0 uo-hide" x="330" y="150" text-anchor="middle">x = 0 m</text>
-          <text class="t-b uo-s1 uo-hide" x="330" y="150" text-anchor="middle">x = 1 m</text>
-          <text class="t-b uo-s2 uo-hide" x="330" y="150" text-anchor="middle">x = 2 m</text>
-          <text class="t-b uo-s3 uo-hide" x="330" y="150" text-anchor="middle">x = 3 m</text>
-          <text class="t-b uo-s4" x="330" y="150" text-anchor="middle">x = 4 m</text>
-          <text class="t-s" x="330" y="176" text-anchor="middle">最新の値を1つだけ持つ</text>
-          <rect class="box-sub" x="560" y="80" width="220" height="126" rx="8"/>
-          <text class="t-m" x="570" y="99">wq:lp_default</text><text class="t-s" x="770" y="99" text-anchor="end">1つずつ動く</text>
-          <rect class="box-sub" x="570" y="110" width="102" height="86" rx="8"/>
-          <rect class="uo-run uo-going" x="570" y="110" width="102" height="86" rx="8"/>
-          <text class="t" x="621" y="130" text-anchor="middle">自作の処理</text>
-          <text class="t-s uo-idle uo-hide" x="621" y="148" text-anchor="middle">通知を待つ</text>
-          <text class="t-s uo-queued uo-hide" x="621" y="148" text-anchor="middle">列で待つ</text>
-          <text class="t-s uo-going" x="621" y="148" text-anchor="middle">Run() が動く</text>
-          <text class="t-s" x="621" y="168" text-anchor="middle">読んだ値</text>
-          <text class="t-b uo-k0 uo-hide" x="621" y="187" text-anchor="middle">x = 0 m</text>
-          <text class="t-b uo-k1 uo-hide" x="621" y="187" text-anchor="middle">x = 1 m</text>
-          <text class="t-b uo-k4" x="621" y="187" text-anchor="middle">x = 4 m</text>
-          <rect class="box-sub" x="679" y="110" width="94" height="86" rx="8"/>
-          <rect class="uo-run uo-busy uo-hide" x="679" y="110" width="94" height="86" rx="8"/>
-          <text class="t" x="726" y="148" text-anchor="middle">別の処理</text>
-          <text class="t-s uo-free" x="726" y="168" text-anchor="middle">動いていない</text>
-          <text class="t-s uo-busy uo-hide" x="726" y="168" text-anchor="middle">まだ終わらない</text>
-          <path class="line" d="M420,122 H570" marker-end="url(#ahq3)"/>
-          <text class="t-s" x="490" y="107" text-anchor="middle">更新の通知</text>
-          <g class="uo-tell"><g class="uo-note uo-hide"><rect class="tag" x="424" y="113" width="56" height="18"/><text class="t-s" x="452" y="126" text-anchor="middle">更新あり</text></g></g>
-          <path class="line" d="M420,172 H570" marker-end="url(#ahq3)"/>
-          <text class="t-s" x="490" y="157" text-anchor="middle">update() で読む</text>
-          <g class="uo-read">
-            <g class="uo-r1 uo-hide"><rect class="tag" x="427" y="163" width="50" height="18"/><text class="t-b" x="452" y="177" text-anchor="middle">1 m</text></g>
-            <g class="uo-r4 uo-hide"><rect class="tag" x="427" y="163" width="50" height="18"/><text class="t-b" x="452" y="177" text-anchor="middle">4 m</text></g>
-          </g>
-          <path class="uo-tick" d="M215,232 V296 M321,232 V296 M427,232 V296 M533,232 V296 M639,232 V296 M745,232 V296"/>
-          <text class="t" x="20" y="263">機体の位置</text>
-          <g class="uo-fly"><g transform="translate(215,258)"><path class="uo-arm" d="M-8,10 L-14,22 M8,10 L14,22 M-26,0 H26 M-26,0 V-6 M26,0 V-6 M-40,-6 H-12 M12,-6 H40"/><rect class="box" x="-14" y="-2" width="28" height="13" rx="4"/></g></g>
-          <text class="t" x="20" y="311">自作の処理が</text>
-          <text class="t" x="20" y="329">知っている位置</text>
-          <path class="uo-known uo-k0 uo-hide" transform="translate(215,316)" d="M-8,10 L-14,22 M8,10 L14,22 M-26,0 H26 M-26,0 V-6 M26,0 V-6 M-40,-6 H-12 M12,-6 H40 M-14,-2 H14 V11 H-14 Z"/>
-          <path class="uo-known uo-k1 uo-hide" transform="translate(321,316)" d="M-8,10 L-14,22 M8,10 L14,22 M-26,0 H26 M-26,0 V-6 M26,0 V-6 M-40,-6 H-12 M12,-6 H40 M-14,-2 H14 V11 H-14 Z"/>
-          <path class="uo-known uo-k4" transform="translate(639,316)" d="M-8,10 L-14,22 M8,10 L14,22 M-26,0 H26 M-26,0 V-6 M26,0 V-6 M-40,-6 H-12 M12,-6 H40 M-14,-2 H14 V11 H-14 Z"/>
-          <text class="t-s uo-lost2" x="427" y="323" text-anchor="middle">読む前に上書き</text>
-          <text class="t-s uo-lost3" x="533" y="323" text-anchor="middle">読む前に上書き</text>
-          <text class="t-s" x="20" y="362">x（北へ進んだ距離）</text>
-          <text class="t-s" x="215" y="362" text-anchor="middle">0 m</text>
-          <text class="t-s" x="321" y="362" text-anchor="middle">1 m</text>
-          <text class="t-s" x="427" y="362" text-anchor="middle">2 m</text>
-          <text class="t-s" x="533" y="362" text-anchor="middle">3 m</text>
-          <text class="t-s" x="639" y="362" text-anchor="middle">4 m</text>
-          <text class="t-s" x="745" y="362" text-anchor="middle">5 m</text>
-        </svg>
-      </div>
-      <figcaption>図3.2 位置を書き込む <code>ekf2</code> と、通知を受けて読みに行く自作の処理（模式図。書き込みの間隔と、その間に機体が進む距離は、実際よりずっと大きく描いた）</figcaption>
-    </figure>
-    <p>上の段は段階で、太い枠が、図の示している段階です。その下では、上下の線で挟んだ所がトピックです。キューの中の枠は処理で、色の付いた濃い枠が動いている処理、薄い枠が動いていない処理です。下の段では、実線の機体が実際の位置、破線の機体が、自作の処理が最後に読んだ位置を表します。推定の誤差は省いています。</p>
-    <p>通知が伝えるのは、更新されたことだけです。値はトピックに残っていて、<code>Run()</code> の中で <code>update()</code> を呼んだときに、自作の処理へコピーされます。同じキューの別の処理が長引いて <code>Run()</code> が遅れると、機体が進んでも、自作の処理が知っている位置は古いままです。<code>vehicle_local_position</code> のキューの長さは1なので、2 m と 3 m は読む前に上書きされ、読めるのは最後の 4 m だけです。</p>
-    <p>これは実機での動きです。SIH などのシミュレーションでは、キューの処理が終わるまでシミュレーションの時間のほうが待つので、このような遅れは起きません（<a href="ch02-architecture.html#s4-3">2.4.3</a>）。</p>
+    <p>通知が伝えるのは、更新されたことだけです。値はトピックに残っていて、<code>Run()</code> の中で <code>update()</code> などを呼んだときに、モジュールへコピーされます。</p>
     <p>多くのモジュールは、きっかけにするトピックを1つだけ選び、ほかのトピックは普通の <code>Subscription</code> で <code>Run()</code> の中から読んでいます。たとえば <code>mc_att_control</code> は、<code>vehicle_attitude</code> をきっかけに動きます。トピックの更新のほかにも、モジュールを動かす方法があります。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">モジュールを動かすきっかけの選び方</caption>
@@ -610,7 +348,7 @@ private:
       <li><code>ModuleParams</code>: パラメータを読む（<a href="#s5-3">3.5.3</a>）。</li>
       <li><code>px4::ScheduledWorkItem</code>: ワークキューで動く。<code>Run()</code> が仮想関数になっていて、モジュールが上書きして処理を書く。すぐに列に並ぶ <code>ScheduleNow()</code>、時間を指定して動かす <code>ScheduleDelayed()</code>、<code>ScheduleOnInterval()</code>、<code>ScheduleAt()</code>、予約を取り消す <code>ScheduleClear()</code> を使える。</li>
     </ul>
-    <p>どのワークキューで動かすかは、コンストラクタで <code>ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::test1)</code> のように指定します。同じ場所で <code>ModuleParams(nullptr)</code> も書きます。<code>nullptr</code> は、親になるモジュールが無いという意味です（<a href="#s5-3">3.5.3</a>）。起動から停止までの流れを、図3.3 に示します。</p>
+    <p>どのワークキューで動かすかは、コンストラクタで <code>ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::test1)</code> のように指定します。同じ場所で <code>ModuleParams(nullptr)</code> も書きます。<code>nullptr</code> は、親になるモジュールが無いという意味です（<a href="#s5-3">3.5.3</a>）。起動から停止までの流れを、図3.2 に示します。</p>
     <figure>
       <div class="diagram">
         <svg viewBox="0 0 800 340" role="img" aria-label="ワークキューで動くモジュールの一生。上の段で、起動コマンド、task_spawn、init の順に進む。下の段は右から左へ、更新が届いて Run が予約される段、Run が実行される段、停止の段。更新が届く段と Run の段は、更新のたびに繰り返す。">
@@ -661,7 +399,7 @@ private:
           <text class="t-s" x="360" y="328">1回だけ起きる（1〜3、6）</text>
         </svg>
       </div>
-      <figcaption>図3.3 ワークキューで動くモジュールの起動から停止まで（<code>src/examples/work_item</code> をもとに簡略化した図。濃い枠は更新のたびに繰り返す部分、薄い枠は1回だけ行う部分）</figcaption>
+      <figcaption>図3.2 ワークキューで動くモジュールの起動から停止まで（<code>src/examples/work_item</code> をもとに簡略化した図。濃い枠は更新のたびに繰り返す部分、薄い枠は1回だけ行う部分）</figcaption>
     </figure>
     <p><code>start</code> を打つと、<code>task_spawn()</code> がモジュールのインスタンスを作り、<code>init()</code> がきっかけのトピックを登録します。図の <code>task_id_is_work_queue</code> は、専用のタスクではなくワークキューで動くことを示す印です。ここまでが起動です。あとは、トピックが更新されるたびに <code>Run()</code> が動きます。<code>stop</code> を打つと、次に動いた <code>Run()</code> が <code>should_exit()</code> で気づき、予約を取り消して終わります。</p>
     <p>モジュールの処理を調べるときは、<code>Run()</code> から読み始めます。どのモジュールの <code>Run()</code> も、だいたい次の順に書かれています。</p>
@@ -759,9 +497,9 @@ perf_end(_loop_perf);     // Run() の最後で</code></pre>
           <text class="t-m" x="685" y="208" text-anchor="middle">&lt;モジュール名&gt; status</text>
         </svg>
       </div>
-      <figcaption>図3.4 シェルを開く3つの方法（濃い枠は PX4 の側、薄い枠は人が操作する側）</figcaption>
+      <figcaption>図3.3 シェルを開く3つの方法（濃い枠は PX4 の側、薄い枠は人が操作する側）</figcaption>
     </figure>
-    <p>図3.4の3つの方法のうち、ふだんは <strong>MAVLink コンソール</strong> を使います。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の Analyze 画面にあり、無線でつないだ機体でも使えます。PC の端末から <code>Tools/mavlink_shell.py</code> でつなぐこともできます。</p>
+    <p>図3.3の3つの方法のうち、ふだんは <strong>MAVLink コンソール</strong> を使います。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> の Analyze 画面にあり、無線でつないだ機体でも使えます。PC の端末から <code>Tools/mavlink_shell.py</code> でつなぐこともできます。</p>
     <p>基板が起動しないときは、<strong>System Console</strong> を使います。基板のデバッグ用の UART に、USB と UART の変換ケーブルなどで PC をつなぐ方法です。UART（Universal Asynchronous Receiver/Transmitter）は、2本の信号線でデータを1ビットずつ送り合うシリアル通信の回路です。<a class="term-link" href="https://qgroundcontrol.com">QGroundControl</a> とつながる前の、起動の途中のログをその場で見られるのは、この方法だけです。起動が終わった基板なら、あとから <code>dmesg</code> でも見られます（<a href="#s6-2">3.6.2</a>）。</p>
     <p>SITL では、起動した端末に出る <strong>pxh&gt;</strong> というプロンプトが、そのままシェルになります。</p>
     <p>MAVLink コンソールや <code>pxh&gt;</code> に表示されるのは、そこで打ったコマンドの出力だけです。ワークキューで動くモジュールが <code>PX4_INFO</code> で出したメッセージは、打ったシェルには出ません。<a class="term-link" href="https://nuttx.apache.org/">NuttX</a> の一部の基板では、<code>dmesg -f &amp;</code> と打つと、ほかのタスクの出力も見られます。</p>
@@ -920,9 +658,9 @@ work_item_example: interval: 12040 events, 1250.00us avg, min 800us max 4200us 3
       <li><a href="https://docs.px4.io/v1.18/en/modules/module_template">PX4 Guide (v1.18): Module Template for Full Applications</a>、<a href="https://docs.px4.io/v1.18/en/modules/hello_sky">First Application Tutorial (Hello Sky)</a></li>
       <li><a href="https://docs.px4.io/v1.18/en/concept/architecture">PX4 Guide (v1.18): Architectural Overview</a>（タスクとワークキュータスク）</li>
       <li><a href="https://docs.px4.io/v1.18/en/debug/consoles">PX4 Guide (v1.18): PX4 Consoles/Shells</a>、<a href="https://docs.px4.io/v1.18/en/debug/mavlink_shell">MAVLink Shell</a>、<a href="https://docs.px4.io/v1.18/en/debug/system_console">System Console</a>、<a href="https://docs.px4.io/v1.18/en/debug/sensor_uorb_topic_debugging">Sensor/Topic Debugging using the Listener Command</a></li>
-      <li>uORB のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Publication.hpp">Publication.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/PublicationMulti.hpp">PublicationMulti.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Subscription.cpp">Subscription.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionInterval.hpp">SubscriptionInterval.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionCallback.hpp">SubscriptionCallback.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceNode.hpp">uORBDeviceNode.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceMaster.cpp">uORBDeviceMaster.cpp</a>（<code>uorb top</code> の出力）、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORB.h">uORB.h</a></li>
+      <li>uORB のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Publication.hpp">Publication.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/PublicationMulti.hpp">PublicationMulti.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Subscription.cpp">Subscription.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionInterval.hpp">SubscriptionInterval.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionCallback.hpp">SubscriptionCallback.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceNode.hpp">uORBDeviceNode.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceNode.cpp">uORBDeviceNode.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORBDeviceMaster.cpp">uORBDeviceMaster.cpp</a>（<code>uorb top</code> の出力）、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/uORB.h">uORB.h</a></li>
       <li>メッセージの生成（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/msg/CMakeLists.txt">msg/CMakeLists.txt</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/Tools/msg/templates/uorb/msg.h.em">msg.h.em</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/Tools/msg/templates/uorb/msg.cpp.em">msg.cpp.em</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/msg/versioned">msg/versioned</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/msg/px4_msgs_old/msg">msg/px4_msgs_old/msg</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/msg/translation_node/translations">msg/translation_node/translations</a></li>
-      <li>モジュールとワークキューのソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module.h">module.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/module_base.cpp">module_base.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module_params.h">module_params.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/ScheduledWorkItem.hpp">ScheduledWorkItem.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/WorkQueueManager.hpp">WorkQueueManager.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/Kconfig">px4_work_queue/Kconfig</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueue.cpp">WorkQueue.cpp</a></li>
+      <li>モジュールとワークキューのソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module.h">module.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/module_base.cpp">module_base.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module_params.h">module_params.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/ScheduledWorkItem.hpp">ScheduledWorkItem.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/WorkQueueManager.hpp">WorkQueueManager.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/Kconfig">px4_work_queue/Kconfig</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/px4_work_queue/WorkQueue.cpp">WorkQueue.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/include/containers/IntrusiveQueue.hpp">IntrusiveQueue.hpp</a></li>
       <li>動く周期の例のソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/ekf2/EKF2.cpp">EKF2.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/load_mon/LoadMon.cpp">LoadMon.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_rate_control/MulticopterRateControl.cpp">MulticopterRateControl.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/flight_mode_manager/FlightModeManager.cpp">FlightModeManager.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_pos_control/MulticopterPositionControl.cpp">MulticopterPositionControl.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/sensors/vehicle_angular_velocity/imu_gyro_parameters.yaml">imu_gyro_parameters.yaml</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/barometer/ms5611/ms5611.cpp">ms5611.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/i2c_spi_buses.h">i2c_spi_buses.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/mixer_module/mixer_module.hpp">mixer_module.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mavlink/mavlink_main.h">mavlink_main.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/Commander.cpp">Commander.cpp</a></li>
       <li>サンプルとひな形（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/examples/work_item">src/examples/work_item</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/examples/px4_simple_app">src/examples/px4_simple_app</a>、<a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/templates/template_module">src/templates/template_module</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/boards/px4/sitl/default.px4board">boards/px4/sitl/default.px4board</a></li>
       <li>シェルのコマンドのソース（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/topic_listener/listener_main.cpp">listener_main.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/uorb/uorb.cpp">uorb.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/perf/perf.cpp">perf.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/work_queue/work_queue_main.cpp">work_queue_main.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/systemcmds/param/param.cpp">param.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/perf/perf_counter.h">perf_counter.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/nuttx/src/px4/common/print_load.cpp">print_load.cpp</a>（<code>top</code> の表示）</li>
