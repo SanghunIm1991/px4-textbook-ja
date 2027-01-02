@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # 互いに依存しない点検を同時に動かし、結果を1つにまとめて出す。使い方: bash tools/check_all.sh [--before <直す前の控えのフォルダ>] <chapters/ のページ> [...]
-# 動かすもの: 書式と文体（check_chapter.py）、HTML（static-checks.sh）、全ページのリンク、用語のリンクの抜け、略語集との照合、tools/ の自己点検。
+# 動かすもの: 書式と文体（check_chapter.py）、HTML（static-checks.sh）、全ページのリンク、用語のリンクの抜け、略語集との照合、全ページの色の差（check_colors.py）、tools/ の自己点検。
 # 全文は work/check-<名前>.txt。画面には、読む行のある点検だけを60行まで出し（超えたら全文の場所も）、問題の無い点検は最後に名前だけを、自己点検は成功した数を出す。
 # 書式と文体・HTML は、最後にコミットした版と比べて増えた指摘だけを出し、前からある指摘は件数にする（tools/new_notes.py）。変えていないページと新しいページは全部を出す。
-# 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。リンク切れと、用語のリンクの抜けも 1。ほかの指摘があるだけなら 0。ほかの check_all.sh が動いているときは 3。
+# 動かなかった点検（使い方の誤り、異常終了、出力なし）は「動いていない」と出し、終了コード 1。リンク切れ、用語のリンクの抜け、色の差の不足も 1。ほかの指摘があるだけなら 0。ほかの check_all.sh が動いているときは 3。
 # --before を付けると、同じ名前の控えとの --compare と --seams も動かし、消えたもの（文を含む）・参照の行と、つなぎ目の数を出す。つなぎ目は全文（work/<章>-seams.txt）を読む。
 # 含まないもの: --expand、--shared、図の描画。別に行う。
 set -u -o pipefail
@@ -56,8 +56,9 @@ base "$@"
 [ -z "$before" ] || for page in "$@"; do start "differ-$(basename "$page" .html)" differ "$page"; done
 start links py -3.13 -I tools/check_links.py
 start abbr py -3.13 -I tools/check_chapter.py --abbr
+start colors py -3.13 -I tools/check_colors.py
 start terms py -3.13 -I tools/term_links.py --per each chapters/ch*.html chapters/flight-law.html chapters/parts-assembly.html chapters/tips.html chapters/cpp-notes.html  # 用語のリンクの抜けと、対応表との違い
-for tool in check_chapter check_links connect_chapter build_request apply_review apply_edits guard_write check_done new_notes render_figures split_log term_links; do
+for tool in check_chapter check_links connect_chapter build_request apply_review apply_edits guard_write check_done new_notes render_figures split_log term_links check_colors make_sample; do
   start "self-$tool" py -3.13 -I "tools/$tool.py" --self-test
 done
 wait
@@ -74,8 +75,8 @@ for name in "${names[@]}"; do
        trouble=""
        # 指摘ありの終了コードは道具ごとに違うので、結果の行が出ているかで見分ける
        grep -qE '指摘|問題 [0-9]+ 件|^変わった所' "$out" && ! grep -qE 'Traceback|使い方:' "$out" || trouble="動いていない: $name"
-       # リンク切れと、用語のリンクの抜けは候補でなく確かな誤りなので、終了コードでも知らせる
-       [[ "$name" != links && "$name" != terms ]] || [ "$code" = 0 ] || trouble="${trouble:-リンクに問題がある}"
+       # リンク切れ、用語のリンクの抜け、色の差の不足は、候補でなく確かな誤りなので、終了コードでも知らせる
+       [[ "$name" != links && "$name" != terms && "$name" != colors ]] || [ "$code" = 0 ] || trouble="${trouble:-直す誤りがある}"
        if [ -z "$trouble" ] && ! grep -qvE "$clean" "$shown"; then fine+=("$name"); continue; fi
        lines=$(grep -cvE "$clean" "$shown"); echo "== $name（終了コード $code、全文 $out）"; grep -vE "$clean" "$shown" | head -n 60
        [ "$lines" -le 60 ] || echo "  続きがある。読む: $shown"

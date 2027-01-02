@@ -7,7 +7,7 @@
    ただし、引用符の中でも、| ; & か改行のすぐ後ろに描画のコマンドを書くと、検索の語やコミットのメッセージでも止まる（言い回しを変えて打ち直す）。
 
 登録は .claude/settings.json。標準入力の JSON の command を文字として読むだけで、何も実行しない。
-書き込みとみなすもの: tools/ のスクリプトの --write、build_request.py（--self-test を除く）、sed -i、tools/ の外の .py の実行（使い捨ての置換スクリプト）。
+書き込みとみなすもの: tools/ のスクリプトの --write、build_request.py と make_sample.py（--self-test を除く）、sed -i、tools/ の外の .py の実行（使い捨ての置換スクリプト）。
 work/ の中の read_ で始まる .py は、読むだけのスクリプトとみなして通す。中身は見ないので、書き込むものにこの名前を付けない。
 点検とみなすもの: tools/check_*、tools/render_figures.py。
 見つけられないもの: grep などの検索とまとめた書き込み、cp・tee・使い捨てのスクリプト・PowerShell のコマンドレットでの書き込み、cd したあとの相対パスへのリダイレクト、変数で始まるパス（"$CLAUDE_PROJECT_DIR/docs/…"）へのリダイレクト、
@@ -24,7 +24,7 @@ PYTHON = r"(?:py(?:\s+-3[.\d]*)?|\S*python[\d.]*(?:\.exe)?)(?:\s+-[A-Za-z]+)*\s+
 RUN = rf"(?:{PYTHON}|bash\s+|sh\s+)?"
 TOOL = r"[\"']?(?:\./|\S*[/\\])?tools[/\\]"
 READ = r"[\"']?(?:\./|\S*[/\\])?work[/\\](?:\S*[/\\])?read_\w+\.py\b"
-WRITE = re.compile(rf"{RUN}{TOOL}\w+\.py\b.*\s--write\b|{RUN}{TOOL}build_request\.py\b(?!\s+--self-test)|sed\s+(?:-\w+\s+)*(?:-\w*i|--in-place)|{PYTHON}(?!{TOOL}|{READ})[\"']?[^\s\"']+\.py\b")
+WRITE = re.compile(rf"{RUN}{TOOL}\w+\.py\b.*\s--write\b|{RUN}{TOOL}(?:build_request|make_sample)\.py\b(?!\s+--self-test)|sed\s+(?:-\w+\s+)*(?:-\w*i|--in-place)|{PYTHON}(?!{TOOL}|{READ})[\"']?[^\s\"']+\.py\b")
 CHECK = re.compile(rf"{RUN}{TOOL}(?:check_\w+\.(?:py|sh)|render_figures\.py)\b")
 REASON = ("書き込みと点検が1回のコマンドにまとまっている。書き込みだけを先に、本文で目的・内容・危険度を説明してから実行し、"
           "点検は次のコマンドに分ける（docs/workflow.md の「承認済みの操作と範囲」）")
@@ -86,6 +86,7 @@ def self_test():
         "py -3.13 -I tools/connect_chapter.py 14 --write | tail -3; py -3.13 -I tools/check_links.py",
         "py -3.13 -I tools/check_links.py\nsed -i 's/a/b/' chapters/a.html",
         "py -3.13 -I tools/build_request.py write 15; py -3.13 -I tools/check_links.py",
+        "py -3.13 -I tools/make_sample.py x .callout && py -3.13 -I tools/render_figures.py work/sample-x.html out",
         "py -3.13 -I tools/apply_review.py a.md b.html --write 322b02 && bash tools/check_published.sh d107a60",
     ]
     stop += ["py -3.13 -I work/s/figs.py; py -3.13 -I tools/check_links.py", "py -3.13 -I read_x.py; py -3.13 -I tools/check_links.py"]
@@ -94,6 +95,7 @@ def self_test():
         "py -3.13 -I tools/connect_chapter.py 14 --write | tail -3",
         "py -3.13 -I tools/connect_chapter.py 14; py -3.13 -I tools/check_links.py",
         "py -3.13 -I tools/build_request.py --self-test; py -3.13 -I tools/check_links.py",
+        "py -3.13 -I tools/make_sample.py --self-test; py -3.13 -I tools/check_colors.py",
         "py -3.13 -I tools/check_chapter.py --self-test & py -3.13 -I tools/check_links.py",
         "cat > x.py <<'EOF'\npy -3.13 -I tools/check_links.py\nEOF\npy -3.13 -I x.py",
         "grep -n 'tools/check_links.py --write' docs/workflow.md; sed -n 1,5p a.txt",
