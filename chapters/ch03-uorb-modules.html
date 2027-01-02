@@ -216,18 +216,18 @@ vehicle_status_s status;
 if (_status_sub.update(&amp;status)) {
 	// 前に読んだあとで更新があったときだけ、ここに来る
 }</code></pre>
-    <p>読むための関数は3つあります。uORB は、<code>Subscription</code> ごとに「どこまで読んだか」を番号で覚えています。3つの違いは、更新が無いときの動きと、この位置を進めるかどうかです。</p>
+    <p>読むための関数は3つあります。uORB は、<code>Subscription</code> ごとに「どこまで読んだか」を番号で覚えています。更新とは、前に読んだあとに publish があったことです。3つの関数の動きを、更新があるときと無いときに分けて比べます。</p>
     <div class="table-wrap"><table>
       <caption class="sr-only">updated・update・copy の違い</caption>
-      <thead><tr><th>関数</th><th>更新が無いとき</th><th>読んだ位置</th><th>使う場面</th></tr></thead>
+      <thead><tr><th>関数</th><th>更新があるとき</th><th>更新が無いとき</th><th>使う場面</th></tr></thead>
       <tbody>
-        <tr><td><code>updated()</code></td><td><code>false</code> を返す</td><td>進めない</td><td>更新があるかだけを知りたい</td></tr>
-        <tr><td><code>update(&amp;data)</code></td><td><code>false</code> を返し、何もコピーしない</td><td>進める</td><td>更新があったときだけ処理したい</td></tr>
-        <tr><td><code>copy(&amp;data)</code></td><td>直近の値をコピーして <code>true</code> を返す。一度も publish されていなければ <code>false</code></td><td>進める</td><td>更新が無くても、いまの値が欲しい</td></tr>
+        <tr><td><code>updated()</code></td><td><code>true</code> を返すだけで、コピーしない。<strong>読んだ位置は進まない</strong></td><td><code>false</code> を返す</td><td>更新があるかだけを知りたい</td></tr>
+        <tr><td><code>update(&amp;data)</code></td><td>新しい値をコピーして <code>true</code> を返す。読んだ位置が進む</td><td><code>false</code> を返し、何もコピーしない</td><td>更新があったときだけ処理したい</td></tr>
+        <tr><td><code>copy(&amp;data)</code></td><td>新しい値をコピーして <code>true</code> を返す。読んだ位置が進む</td><td>前と同じ値をもう一度コピーして <code>true</code> を返す。一度も publish されていなければ <code>false</code></td><td>更新が無くても、いまの値が欲しい</td></tr>
       </tbody>
     </table></div>
     <p>PX4 のソースコードでは、<code>updated()</code> で確かめてから <code>copy()</code> で読む書き方もよく見かけます。<code>update()</code> は、この2つを1回で済ませるものです。</p>
-    <p><code>copy()</code> の「直近の値」には例外があります。キューの長さが2以上のトピックで、まだ読んでいない値が残っているときは、最新の値ではなく、残っている中で最も古い値を返します。</p>
+    <p>表の「新しい値」は、キューの長さが1なら最新の値です。2以上なら、まだ読んでいない値の中で最も古い値で、読んだ位置も1つずつ進みます（<a href="#s3-3">3.3.3</a>）。</p>
     <p>モジュールの起動の順番は、気にしなくて構いません。publish する側がまだ動いていないうちに <code>Subscription</code> を作っても、あとで publish が始まれば読めるようになります。逆に、publish が始まったあとに起動しても、最初の <code>update()</code> で最新の値を読み取れます。</p>
 
     <h3 id="s3-3"><span class="sec-no">3.3.3</span> キューがあるときの読み方</h3>
