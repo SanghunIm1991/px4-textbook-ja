@@ -15,6 +15,7 @@ turn tilt 0:0 6:0 6.6:11 13.5:0
 
 1行目は、クラスの名前の初めの部分と、1周の秒数。show は見せる時間（ほかの時間は消す）。move は 秒:横 か 秒:横,縦（px）、turn は 秒:角度（度、時計回り）で、間は一定の速さで動く。
 fade は、1周の初めと終わりだけ消して、元の位置へ飛ぶのを隠す。クラス .wq-now1 などを付けた部品が動く。
+段階は show now1、now2、… で書く。ほかの show の文字が段階の途中で出入りすれば、問題として止める（読者に「何かを見逃したか」と思わせないため。動くメッセージの札〈tag〉は除く）。
 見ないもの: 秒数が図の意味に合うか、止まった図の見た目（opacity や transform の初めの値は、ページに手で書く）、表を使わずに手で書いた動き。
 自己点検: py -3.13 -I tools/make_motion.py --self-test
 """
@@ -22,6 +23,7 @@ import glob
 import os
 import re
 import sys
+from html.parser import HTMLParser
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
@@ -114,8 +116,60 @@ def remake(text):
     return (new.replace("\n", "\r\n") if "\r\n" in text else new), len(names), stale
 
 
+class Texts(HTMLParser):
+    """文字が入っている部品のクラスを、図ごとに集める（動くメッセージの札 tag の中は除く）。"""
+
+    def __init__(self):
+        super().__init__()
+        self.stack, self.names = [], set()
+
+    def handle_starttag(self, tag, attrs):
+        classes = (dict(attrs).get("class") or "").split()
+        if "tag" in classes and self.stack:
+            self.stack[-1][1].append("tag")  # 札の四角は文字の前に並ぶので、囲む g ごと札とみなす
+        if tag not in ("input", "br", "img", "meta", "link", "hr", "wbr", "source", "col"):
+            self.stack.append((tag, classes))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                break
+
+    def handle_data(self, data):
+        classes = {c for _, cs in self.stack for c in cs}
+        if data.strip() and any(t == "text" for t, _ in self.stack) and "tag" not in classes:
+            self.names |= classes
+
+
+def late_texts(text):
+    """段階の途中で出入りする文字。段階は show now1、now2、… の初めの秒で見分ける。"""
+    plain, out = text.replace("\r\n", "\n"), []
+    reader = Texts()
+    reader.feed(plain)
+    for prefix, seconds, table, _ in BLOCK.findall(plain):
+        shows = {}
+        for line in table.split("\n"):
+            kind, name, *words = line.split()
+            if kind == "show":
+                shows[name] = [tuple(map(float, w.split("-"))) for w in words]
+        edges = {0.0, float(seconds)} | {a for n, spans in shows.items() if re.fullmatch(r"now\d+", n) for a, _ in spans}
+        for name, spans in shows.items():
+            late = sorted({x for span in spans for x in span} - edges)
+            # 続いた範囲（0-2 2-5）の境目では、見た目が変わらない
+            late = [x for x in late if not (any(a == x for a, _ in spans) and any(b == x for _, b in spans))]
+            if late and f"{prefix}-{name}" in reader.names:
+                out.append(f"段階の途中（{'、'.join(f'{x:g}' for x in late)} 秒）で文字が変わる: {prefix}-{name}。段階の切り替わりにそろえる（読者に「何かを見逃したか」と思わせないため）")
+    return out
+
+
 def self_test():
     failed = []
+    figure = '/* 動きの表 wq 10\nshow now1 0-4\nshow now2 4-10\nshow a {}\n*/\n/* 動きの表 wq 終わり */</style><input class="wq-a"><svg><g class="wq-a{}">{}</g></svg>'
+    for span, tag, inside, want in (("4-7", "", "<g><text>突風</text></g>", 1), ("4-10", "", "<text>突風</text>", 0), ("4-7 7-10", "", "<text>突風</text>", 0),
+                                    ("5-7", "", '<rect class="tag" x="1"/><text>札</text>', 0),("5-7", "", '<rect x="1"/>', 0), ("5-7", "", "</g><g><text>外</text>", 0)):
+        if len(late_texts(figure.format(span, tag, inside))) != want:
+            failed.append(f"段階の途中の文字 {span} {inside}")
     page = "a\n/* 動きの表 wq 10\nshow now 0-2 5-10\nmove go fade 0:0 5:10,-4 10:10\nturn tip 0:0 10:-8\n*/\n/* 動きの表 wq 終わり */\nb\n"
     new, count, stale = remake(page)
     for want in ("@keyframes wq-now{0%,19.99%{opacity:1}20%,49.99%{opacity:0}50%,100%{opacity:1}}",
@@ -164,6 +218,7 @@ def main():
             problems.append(f"{name}: {e}")
             continue
         tables += count
+        problems += [f"{name}: {p}" for p in late_texts(text)]
         if stale:
             made[page] = new
             if "--write" not in args:
