@@ -151,7 +151,7 @@ Vector3f torque = _gain_p.emult(rate_error) + _rate_int - _gain_d.emult(angular_
 	ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::test1)
 {
 }</code></pre>
-    <p><code>:</code> と <code>{</code> の間は、初期化リストです。継承元のクラス（基底クラス。<a href="#s4">CPP.4</a>）のコンストラクタに渡す値や、メンバー変数の初めの値を書きます。<a href="#s1">CPP.1</a> の <code>: _max(max)</code> も同じもので、引数の <code>max</code> をメンバー変数の <code>_max</code> に入れています。このモジュールでは、初期化リストだけで準備が終わるので、<code>{ }</code> の中は空です。<code>nullptr</code> は何も指さないポインタ、<code>MODULE_NAME</code> はモジュールの名前の文字列になるマクロです。<code>px4::</code> はクラスではなく、名前をまとめる名前空間です（<a href="#s7-1">CPP.7.1</a>）。</p>
+    <p><code>:</code> と <code>{</code> の間は、初期化リストです。継承元のクラス（基底クラス。<a href="#s4">CPP.4</a>）のコンストラクタに渡す値や、メンバー変数の初めの値を書きます。<a href="#s1">CPP.1</a> の <code>: _max(max)</code> も同じもので、引数の <code>max</code> をメンバー変数の <code>_max</code> に入れています。このモジュールでは、初期化リストだけで準備が終わるので、<code>{ }</code> の中は空です。<code>nullptr</code> は何も指さないことを表す値、<code>MODULE_NAME</code> はモジュールの名前の文字列になるマクロです。<code>px4::</code> はクラスではなく、名前をまとめる名前空間です（<a href="#s7-1">CPP.7.1</a>）。</p>
     <p>初期化は、基底クラス、メンバー変数、<code>{ }</code> の中、の順に進みます。メンバー変数どうしの順番は、初期化リストに書いた順ではなく、クラスの中で宣言した順です。</p>
 
     <h3 id="s3-2"><span class="sec-no">CPP.3.2</span> { } で初めの値を入れる</h3>
@@ -160,7 +160,7 @@ Vector3f torque = _gain_p.emult(rate_error) + _rate_int - _gain_d.emult(angular_
       <caption>表CPP.2 { } の使い方</caption>
       <thead><tr><th>例</th><th>意味</th></tr></thead>
       <tbody>
-        <tr><td><code>tilt_warning_s msg{};</code></td><td>中が空なら、数値は 0、<code>bool</code> は <code>false</code> になる。構造体なら、中の全部の項目がそうなる</td></tr>
+        <tr><td><code>tilt_warning_s msg{};</code></td><td>中が空なら、数値は 0、<code>bool</code> は <code>false</code> になる。uORB のメッセージの構造体なら、中の全部の項目がそうなる。構造体の宣言で初めの値を決めた項目があれば、そこだけはその値になる</td></tr>
         <tr><td><code>bool _armed{false};</code></td><td><code>_armed = false</code> と同じ。メンバー変数なら、初期化リストに書かなかったときの初めの値になる</td></tr>
         <tr><td><code>uORB::Subscription _status_sub{ORB_ID(vehicle_status)};</code></td><td>コンストラクタに渡す値。関数の呼び出しではなく、<code>_status_sub</code> という変数の宣言。<code>ORB_ID(vehicle_status)</code> は、どのトピックかを指すマクロ</td></tr>
       </tbody>
@@ -333,7 +333,7 @@ addOne(n);  // n は 6 になる</code></pre>
     <h3 id="s7-1"><span class="sec-no">CPP.7.1</span> :: は「〜の中の」</h3>
     <p><code>::</code> の左には、名前の入れ物が来ます。入れ物には、次の3つがあります。</p>
     <ul>
-      <li><strong>名前空間</strong>: 名前がぶつからないように、まとめて付ける名字のようなものです。<code>uORB::Subscription</code>、<code>px4::ScheduledWorkItem</code>、<code>math::constrain()</code> の左側がこれに当たります。<code>using namespace matrix;</code> と書いてあれば、そのファイルでは <code>matrix::</code> を省いて <code>Vector3f</code> と書けます。</li>
+      <li><strong>名前空間</strong>: 名前がぶつからないように、まとめて付ける名字のようなものです。<code>uORB::Subscription</code>、<code>px4::ScheduledWorkItem</code>、<code>math::constrain()</code> の左側がこれに当たります。<code>using namespace matrix;</code> と書いてあれば、そこから後ろでは <code>matrix::</code> を省いて <code>Vector3f</code> と書けます。関数の中に書いたものは、その <code>{ }</code> の終わりまで効きます。ヘッダファイルの先頭に書いたものは、それを読み込んだファイルでも効きます。</li>
       <li><strong>クラスや構造体</strong>: <code>MyModule::Run()</code> は、<code>MyModule</code> の関数です。<code>vehicle_status_s::ARMING_STATE_ARMED</code> は、メッセージの構造体の中で決めた定数です。</li>
       <li><strong>列挙</strong>: <code>Action::RTL</code> は、<code>enum class</code> の <code>Action</code> の値です。</li>
     </ul>
@@ -346,7 +346,7 @@ addOne(n);  // n は 6 になる</code></pre>
     <p>C 言語の <code>enum</code> と違い、値を使うときに <code>Action::RTL</code> と型の名前を付けます。整数へ自動では変わらないので、整数と比べるときは <code>int32_t(RcInMode::DisableManualControl)</code> のように、型を書いて変換します。<code>enum class Action : uint8_t</code> の <code>: uint8_t</code> は継承ではなく、値を入れる整数の型です。</p>
 
     <h3 id="s7-4"><span class="sec-no">CPP.7.4</span> nullptr</h3>
-    <p>何も指していないポインタです。C 言語の <code>NULL</code> に当たります。</p>
+    <p>何も指していないことを表す値です。ポインタに入れたり、ポインタと比べたりするときに、C 言語の <code>NULL</code> と同じように使います。</p>
   </section>
 
   <section class="chapter-section" aria-labelledby="s8">
@@ -400,7 +400,7 @@ addOne(n);  // n は 6 になる</code></pre>
         <tr><td><code>100ms</code></td><td>C++ の標準ライブラリの時間の書き方。PX4 の <code>100_ms</code> とは別のもの</td><td>第16章</td></tr>
         <tr><td><code>std::make_shared&lt;T&gt;(...)</code></td><td><code>T</code> のインスタンスを作り、使う人がいなくなったら自動で消えるポインタを返す。<code>-&gt;</code> で、普通のポインタと同じように使える</td><td>第16章</td></tr>
         <tr><td><code>explicit</code></td><td>引数1つのコンストラクタが、自動の型変換に使われるのを防ぐ</td><td>第16章</td></tr>
-        <tr><td><code>std::cout &lt;&lt; "text"</code></td><td>画面に文字を出す。C 言語の <code>printf</code> に当たる。<code>&lt;&lt;</code> は、ここではビットをずらす記号ではなく、出すものを順につなぐ記号。<code>std::endl</code> は改行</td><td>第16章</td></tr>
+        <tr><td><code>std::cout &lt;&lt; "text"</code></td><td>画面に文字を出す。C 言語の <code>printf</code> に当たる。<code>&lt;&lt;</code> は、ここではビットをずらす記号ではなく、出すものを順につなぐ記号。<code>std::endl</code> は、改行して、ためてある文字をすぐに出す</td><td>第16章</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -440,7 +440,7 @@ private:
     <ul class="sources">
       <li><a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/docs/en/contribute/code.md">PX4 Guide (v1.18): Source Code Management</a>（名前の付け方）</li>
       <li><a href="https://google.github.io/styleguide/cppguide.html">Google C++ Style Guide</a>（名前の付け方、複数のクラスの継承）</li>
-      <li>cppreference.com: <a href="https://en.cppreference.com/w/cpp/language/derived_class">Derived classes</a>、<a href="https://en.cppreference.com/w/cpp/language/virtual">virtual function specifier</a>、<a href="https://en.cppreference.com/w/cpp/language/constructor">Constructors and member initializer lists</a>、<a href="https://en.cppreference.com/w/cpp/language/reference">Reference declaration</a>、<a href="https://en.cppreference.com/w/cpp/language/reference_initialization">Reference initialization</a>、<a href="https://en.cppreference.com/w/cpp/language/abstract_class">Abstract class</a>、<a href="https://en.cppreference.com/w/cpp/language/static">static members</a>、<a href="https://en.cppreference.com/w/cpp/language/enum">Enumeration declaration</a>、<a href="https://en.cppreference.com/w/cpp/language/class_template">Class template</a>、<a href="https://en.cppreference.com/w/cpp/language/lambda">Lambda expressions</a>、<a href="https://en.cppreference.com/w/cpp/language/list_initialization">List-initialization</a></li>
+      <li>cppreference.com: <a href="https://en.cppreference.com/w/cpp/language/derived_class">Derived classes</a>、<a href="https://en.cppreference.com/w/cpp/language/virtual">virtual function specifier</a>、<a href="https://en.cppreference.com/w/cpp/language/constructor">Constructors and member initializer lists</a>、<a href="https://en.cppreference.com/w/cpp/language/reference">Reference declaration</a>、<a href="https://en.cppreference.com/w/cpp/language/reference_initialization">Reference initialization</a>、<a href="https://en.cppreference.com/w/cpp/language/abstract_class">Abstract class</a>、<a href="https://en.cppreference.com/w/cpp/language/static">static members</a>、<a href="https://en.cppreference.com/w/cpp/language/enum">Enumeration declaration</a>、<a href="https://en.cppreference.com/w/cpp/language/class_template">Class template</a>、<a href="https://en.cppreference.com/w/cpp/language/lambda">Lambda expressions</a>、<a href="https://en.cppreference.com/w/cpp/language/list_initialization">List-initialization</a>、<a href="https://en.cppreference.com/cpp/language/value_initialization">Value-initialization</a>、<a href="https://en.cppreference.com/cpp/language/aggregate_initialization">Aggregate initialization</a>、<a href="https://en.cppreference.com/cpp/language/zero_initialization">Zero-initialization</a>、<a href="https://en.cppreference.com/cpp/language/default_initialization">Default-initialization</a>、<a href="https://en.cppreference.com/cpp/language/new">new expression</a>、<a href="https://en.cppreference.com/cpp/language/delete">delete expression</a>、<a href="https://en.cppreference.com/w/cpp/language/destructor.html">Destructors</a>、<a href="https://en.cppreference.com/cpp/language/function">Function declaration</a>、<a href="https://en.cppreference.com/cpp/language/namespace">Namespaces</a>、<a href="https://en.cppreference.com/cpp/language/operators">Operator overloading</a>、<a href="https://en.cppreference.com/cpp/language/nullptr">nullptr</a>、<a href="https://en.cppreference.com/cpp/language/default_arguments">Default arguments</a>、<a href="https://en.cppreference.com/cpp/language/overload_resolution">Overload resolution</a>、<a href="https://en.cppreference.com/cpp/language/static_cast">static_cast conversion</a>、<a href="https://en.cppreference.com/cpp/language/auto">Placeholder type specifiers</a>、<a href="https://en.cppreference.com/cpp/language/this">The this pointer</a>、<a href="https://en.cppreference.com/cpp/language/explicit">explicit specifier</a>、<a href="https://en.cppreference.com/cpp/chrono/operator%22%22ms">operator""ms</a>、<a href="https://en.cppreference.com/cpp/memory/shared_ptr/make_shared">std::make_shared</a>、<a href="https://en.cppreference.com/cpp/io/cout">std::cout</a>、<a href="https://en.cppreference.com/cpp/io/basic_ostream/operator_ltlt2">operator&lt;&lt;</a>、<a href="https://en.cppreference.com/cpp/io/manip">Input/output manipulators</a></li>
       <li>モジュールの基底クラス（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module.h">module.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/module_params.h">module_params.h</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/WorkItem.hpp">WorkItem.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/px4_work_queue/ScheduledWorkItem.hpp">ScheduledWorkItem.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/include/px4_platform_common/i2c_spi_buses.h">i2c_spi_buses.h</a></li>
       <li>uORB と時間（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Publication.hpp">Publication.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/Subscription.hpp">Subscription.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/platforms/common/uORB/SubscriptionCallback.hpp">SubscriptionCallback.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/drv_hrt.h">drv_hrt.h</a></li>
       <li>コードの例（v1.18.0）: <a href="https://github.com/PX4/PX4-Autopilot/tree/v1.18.0/src/examples/work_item">src/examples/work_item/</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/rate_control/rate_control.cpp">rate_control.cpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/mc_pos_control/PositionControl/PositionControl.hpp">PositionControl.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/matrix/matrix/Vector3.hpp">Vector3.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/ekf2/EKF2.hpp">EKF2.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/drivers/imu/invensense/icm42688p/ICM42688P.hpp">ICM42688P.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/HealthAndArmingChecks/Common.hpp">Common.hpp</a>、<a href="https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/modules/commander/failsafe/framework.h">framework.h</a></li>
@@ -456,7 +456,7 @@ private:
 </div></main>
 
 <footer><div class="wrap">
-  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は、PX4 については公式の文書とソースコードで、C++ の継承・仮想関数・コンストラクタ・参照・static・enum class・テンプレート・ラムダ式については cppreference.com で確かめています。そのほかの C++ の文法（空の { } で構造体の全部の項目が 0 になることなど）は、資料と照らしていません。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
+  <p>PX4 の公式のものではありません。生成AI（Claude）の支援を受けて作成し、事実は、PX4 については公式の文書とソースコードで、C++ の文法については cppreference.com で確かめています。ただし、public・protected・final・const・std::array などの説明は、資料と照らしていません。© 2026 SanghunIm1991。文章と図は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、コードは MIT License です（範囲は <a href="https://github.com/SanghunIm1991/px4-textbook-ja/blob/master/LICENSE">LICENSE</a>）。誤りの連絡は、<a href="https://github.com/SanghunIm1991/px4-textbook-ja">リポジトリ</a>へ。</p>
 </div></footer>
 </body>
 </html>
