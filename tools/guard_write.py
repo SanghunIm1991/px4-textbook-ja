@@ -1,7 +1,7 @@
 """PreToolUse フック: 次の3つのコマンドを差し戻す。
 1. 書き込みと、tools/ の点検を1回にまとめたもの（docs/workflow.md の「承認済みの操作と範囲」）。
 2. LC_ALL=C.UTF-8 の付かない wc -m（Git Bash では文字数でなくバイト数を返し、日本語の文書の大きさを2倍以上に誤るため）。
-3. リダイレクト（> と >>）で docs/ か chapters/ に直接書くもの（試しと控えのある tools/apply_edits.py を通すため）。
+3. リダイレクト（> と >>）で docs/ か chapters/ に直接書くもの（書く前の検査と控えのある tools/apply_edits.py を通すため）。
 
 登録は .claude/settings.json。標準入力の JSON の command を文字として読むだけで、何も実行しない。
 書き込みとみなすもの: tools/ のスクリプトの --write、build_request.py（--self-test を除く）、sed -i、tools/ の外の .py の実行（使い捨ての置換スクリプト）。
@@ -33,7 +33,7 @@ COUNT_REASON = ("この環境の wc -m は、文字数でなくバイト数を�
 
 DIRECT = re.compile(r">>?\|?\s*(?:\.[/\\]|\S*PX4Text[/\\])?(?:docs|chapters)[/\\]")
 DIRECT_REASON = ("docs/ か chapters/ に、リダイレクトで直接書いている。文の直しと追記は、一覧を work/<名前>.txt に書き、"
-                 "py -3.13 -I tools/apply_edits.py <一覧> で試してから --write で書く。新しいファイルは Write ツールで作る")
+                 "py -3.13 -I tools/apply_edits.py <一覧> --write で書く（書く前に検査する）。新しいファイルは Write ツールで作る")
 
 
 def without_heredoc(command):

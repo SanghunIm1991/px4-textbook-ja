@@ -1,9 +1,9 @@
 """文の置き換えと末尾への追記を、一覧のファイルからまとめて行う。使い方: py -3.13 -I tools/apply_edits.py <一覧.txt> [--write]
 
-付けなければ、当たるかどうかを見るだけで何も書かない。--write で書く。書く前の検査で1つでも問題があれば、どのファイルにも書かない
-（書き込みの途中で失敗したときは、一部だけ書けていることがある。git diff と控えで確かめる）。
-直せるのは、Git で追跡しているリポジトリの中のファイルだけ。書く前に、章（chapters/）の控えを work/<章>-before-<一覧の名前>.html に作る
-（--compare と --seams に使う。同じ名前の控えがあれば止まるので、一覧の名前を変える）。
+--write で書く。書く前の検査で1つでも問題があれば、どのファイルにも書かないので、試しは要らない。書いたら git diff で読む
+（書き込みの途中で失敗したときは、一部だけ書けていることがある。git diff と控えで確かめる）。付けなければ、同じ検査だけをして何も書かない。
+直せるのは、Git で追跡しているリポジトリの中のファイルだけ。書く前に、章（chapters/）の控えを work/before-<一覧の名前>/<ページ>.html に作る
+（check_all.sh --before には、このフォルダを渡す。同じ控えがあれば止まるので、一覧の名前を変える）。
 docs/qa_log.md は追記だけを受け付ける（書いた行は書き換えない決まりのため）。切り離した記録（docs/qa_archive/）は、追記も受け付けない。
 
 一覧の書き方（UTF-8。区切りの記号は、その行に1つだけ書く。# で始まる行は、ブロックの外でだけ注釈になる）:
@@ -142,7 +142,7 @@ def self_test():
         tracked = {"chapters/a.html", LOG}
         steps = [run(folder, tracked, good, "t", False), read(page)]
         steps += [run(folder, tracked, good + "@@+ docs/qa_log.md\n壊れた行\n@@.\n", "t", True), read(page)]
-        steps += [run(folder, tracked, good, "t", True), read(page), read(os.path.join(folder, "work", "a-before-t.html"))]
+        steps += [run(folder, tracked, good, "t", True), read(page), read(os.path.join(folder, "work", "before-t", "a.html"))]
         steps += [run(folder, tracked, good.replace("甲", "乙").replace("\n乙\n>", "\n丙\n>"), "t", True), read(page)]
         if steps != [0, "甲\r\n", 1, "甲\r\n", 0, "乙\r\n", "甲\r\n", 1, "乙\r\n"]:
             failed.append(f"書き込み {steps}")
@@ -166,13 +166,14 @@ def run(root, tracked, text, label, write):
     texts = {p: read(os.path.join(root, p)) for p in {e[0] for e in edits} & tracked}
     new, problems = plan(edits, texts)
     changed = sorted(p for p in new if new[p] != texts[p])
-    copies = {p: os.path.join(root, "work", f"{os.path.splitext(os.path.basename(p))[0]}-before-{label}.html") for p in changed if p.startswith("chapters/")}
+    copies = {p: os.path.join(root, "work", f"before-{label}", os.path.basename(p)) for p in changed if p.startswith("chapters/")}
     problems += [f"控えが既にある（一覧の名前を変える）: {c}" for c in copies.values() if os.path.exists(c)]
     if problems:
         print("\n".join(problems) + "\n何も書いていない")
         return 1
     if write:
         for path, copy in copies.items():
+            os.makedirs(os.path.dirname(copy), exist_ok=True)
             with open(copy, "xb") as f:
                 f.write(texts[path].encode("utf-8"))
         for path in changed:
@@ -180,7 +181,7 @@ def run(root, tracked, text, label, write):
                 f.write(new[path].encode("utf-8"))
     print(f"{'書いた' if write else '当たる（まだ書いていない）'}: 直し {len(edits)} 件、{'、'.join(changed)}")
     for copy in copies.values() if write else ():
-        print(f"控え: work/{os.path.basename(copy)}")
+        print(f"控え: work/before-{label}/{os.path.basename(copy)}")
     return 0
 
 
